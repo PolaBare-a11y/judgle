@@ -10,6 +10,7 @@
         const PROJECTS = [
             {
                 id: "rtinput",
+                group: "live",
                 title: "Electronic Judging Interface",
                 description: "Real-time execution input",
                 url: "rtinput.html",
@@ -20,6 +21,7 @@
             },
             {
                 id: "jed",
+                group: "create",
                 title: "Judge Education Designer",
                 description: "Execution Overlay and Video Export",
                 url: "jed.html",
@@ -30,8 +32,10 @@
             },
             {
                 id: "qira",
+                group: "practice",
+                order: 3,
                 title: "Qira HD Simulator",
-                description: "Qira HD Software Simulator",
+                description: "Learn the Eurotramp HD software: start, review and recovery",
                 url: "qira.html",
                 icon: "fas fa-bullseye",
                 badge: "Simulator",
@@ -40,26 +44,31 @@
             },
 			 {
                 id: "landings",
+                group: "practice",
+                order: 2,
                 title: "Landing Deductions Trainer",
-                description: "Landing Deductions Trainer",
+                description: "Practise DMT, TUM & TRP landing zones, outbounces and stability",
                 url: "landings.html",
                 icon: "fas fa-running",
-                badge: "Practice",
+                badge: "Trainer",
                 theme: "orange",
                 visible: true
             },
             {
                 id: "judgle",
-                title: "Judgle",
-                description: "Video execution judging practice across TRP, DMT & TUM",
+                group: "practice",
+                order: 1,
+                title: "Judgle Video Quiz",
+                description: "Judge real routines across TRP, DMT & TUM and compare with the panel",
                 url: "judgle.html",
                 icon: "fas fa-play-circle",
-                badge: "Practice",
-                theme: "orange",
-                visible: false
+                badge: "Quiz",
+                theme: "pink",
+                visible: true
             },
             {
                 id: "resources",
+                group: "learn",
                 title: "Resources",
                 description: "CJP/DD rules, reference sheets & deduction video library",
                 url: "judgle.html?view=resources",
@@ -70,45 +79,71 @@
             }
         ];
 
+        /* Groups shown on the page, in order. A project joins a group with group: "<id>". */
+        const GROUPS = [
+            { id: "learn",    title: "Learn",        icon: "fas fa-book-open",              description: "Reference sheets and video examples" },
+            { id: "practice", title: "Practice",     icon: "fas fa-bullseye",               description: "Test your eye against official rulings" },
+            { id: "live",     title: "Live judging", icon: "fas fa-tablet-screen-button",   description: "Record deductions in real time" },
+            { id: "create",   title: "Create",       icon: "fas fa-wand-magic-sparkles",    description: "Build training material from your own judging" }
+        ];
+
         const THEME_MAP = {
             green:  { color: "var(--fig-green)",   bg: "var(--fig-green-bg)" },
             blue:   { color: "var(--fig-blue)",    bg: "var(--fig-blue-bg)" },
             orange: { color: "var(--fig-orange)",  bg: "var(--fig-orange-bg)" },
             purple: { color: "var(--qira-purple)", bg: "var(--qira-purple-bg)" },
-            teal:   { color: "var(--fig-teal)",    bg: "var(--fig-teal-bg)" }
+            teal:   { color: "var(--fig-teal)",    bg: "var(--fig-teal-bg)" },
+            pink:   { color: "var(--fig-pink)",    bg: "var(--fig-pink-bg)" }
         };
 
         function renderProjects() {
-            const grid = document.getElementById("projectGrid");
-            grid.innerHTML = "";
+            const root = document.getElementById("projectGroups");
+            root.innerHTML = "";
+            let n = 0;
 
-            const visibleProjects = PROJECTS.filter(project => project.visible !== false);
+            GROUPS.forEach(group => {
+                const items = PROJECTS.filter(p => p.visible !== false && p.group === group.id)
+                    .sort((x, y) => (x.order ?? 99) - (y.order ?? 99));
+                if (!items.length) return;
 
-            visibleProjects.forEach((project, index) => {
-                const palette = THEME_MAP[project.theme] || THEME_MAP.blue;
+                const section = document.createElement("section");
+                section.className = "project-group";
+                section.setAttribute("aria-labelledby", `group-${group.id}`);
+                section.innerHTML = `
+                    <div class="group-head">
+                        <i class="${group.icon}" aria-hidden="true"></i>
+                        <h2 id="group-${group.id}">${group.title}</h2>
+                        <span class="group-desc">${group.description}</span>
+                    </div>`;
+                const grid = document.createElement("div");
+                grid.className = "project-grid";
 
-                const card = document.createElement("a");
-                card.className = "project-card";
-                card.href = project.url;
-                card.style.setProperty("--accent-color", palette.color);
-                card.style.setProperty("--accent-bg", palette.bg);
-                card.style.animationDelay = `${index * 35}ms`;
-
-                card.innerHTML = `
-                    <div class="card-icon">
-                        <i class="${project.icon}" aria-hidden="true"></i>
-                    </div>
-                    <div class="card-content">
-                        <div class="card-title-row">
-                            <h2>${project.title}</h2>
-                            ${project.badge ? `<span class="card-badge">${project.badge}</span>` : ""}
+                items.forEach(project => {
+                    const palette = THEME_MAP[project.theme] || THEME_MAP.blue;
+                    const card = document.createElement("a");
+                    card.className = "project-card";
+                    card.href = project.url;
+                    card.style.setProperty("--accent-color", palette.color);
+                    card.style.setProperty("--accent-bg", palette.bg);
+                    card.style.animationDelay = `${n++ * 35}ms`;
+                    card.innerHTML = `
+                        <div class="card-icon">
+                            <i class="${project.icon}" aria-hidden="true"></i>
                         </div>
-                        <p>${project.description}</p>
-                    </div>
-                    <i class="fas fa-chevron-right card-chevron" aria-hidden="true"></i>
-                `;
+                        <div class="card-content">
+                            <div class="card-title-row">
+                                <h3>${project.title}</h3>
+                                ${project.badge ? `<span class="card-badge">${project.badge}</span>` : ""}
+                            </div>
+                            <p>${project.description}</p>
+                        </div>
+                        <i class="fas fa-chevron-right card-chevron" aria-hidden="true"></i>
+                    `;
+                    grid.appendChild(card);
+                });
 
-                grid.appendChild(card);
+                section.appendChild(grid);
+                root.appendChild(section);
             });
         }
 
