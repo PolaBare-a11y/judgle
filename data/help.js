@@ -12,12 +12,11 @@ window.JUDGLE_HELP = {
     title: 'Welcome to Judgle',
     purpose: 'Practice tools for trampoline and gymnastics judges: learn the rules, sharpen your eye and build training material.',
     quick: [
-      'Choose a tool from the list. Every tool has its own ? help in the top-right corner.',
-      'Landing Deductions Trainer: practise landing zones, outbounces and stability.',
-      'Qira HD Simulator: learn the HD software, from START to REVIEW and recovery.',
-      'Electronic Judging Interface: record execution deductions in real time.',
-      'Judge Education Designer: turn your own judging into overlay and training videos.',
-      'Resources: Code of Points sheets and the deduction video library.'
+      'Tools are grouped by purpose: Learn, Practice, Live judging and Create. Every tool has its own ? help in the top-right corner.',
+      'Learn: Resources, with Code of Points sheets and the deduction video library.',
+      'Practice: the Judgle video quiz, the Landing Deductions Trainer and the Qira HD Simulator.',
+      'Live judging: the Electronic Judging Interface, to record execution deductions in real time.',
+      'Create: the Judge Education Designer, to turn your own judging into overlay and training videos.'
     ],
     controls: [
       { heading: 'On every tool', items: [
