@@ -99,7 +99,7 @@ main {
             padding: 0.5rem 1rem 1rem;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
         }
 
 .project-grid {
@@ -165,7 +165,7 @@ main {
             margin-bottom: 0.15rem;
         }
 
-.card-content h2 {
+.card-content h3 {
             font-size: 1rem;
             font-weight: 700;
             letter-spacing: -0.01em;
@@ -240,7 +240,7 @@ main {
                 height: 38px;
                 font-size: 1rem;
             }
-            .card-content h2 {
+            .card-content h3 {
                 font-size: 0.95rem;
             }
             .card-content p {
@@ -254,3 +254,10 @@ body > header { padding-right: 52px; }
 
 /* Room for the shared help button */
 header { padding-right: 52px; }
+
+/* ---- Project groups ---- */
+.project-group { margin-bottom: 0.4rem; }
+.group-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.45rem; margin: 0.95rem 0.15rem 0.5rem; }
+.group-head i { color: var(--fig-blue); font-size: 0.8rem; }
+.group-head h2 { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-primary); }
+.group-desc { font-size: 0.74rem; color: var(--text-secondary); }
