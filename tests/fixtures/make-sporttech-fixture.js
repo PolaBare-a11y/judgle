@@ -115,7 +115,9 @@ comp(13, 'Youth U13 Boys TRP', 0, [[3, [
   ['Both Gone', [TH(0, 0)]],                              // tofhd-missing
   ['Tof Gone', [TH(0, 930)]],                             // tof-missing
   ['Tof Typo', [TH(1385, 930)]],                          // tof-low (1.385 s for 10 skills)
-  ['Hd Typo', [TH(13200, 500)]],                          // hd-low (5.00 for 10 skills)
+  ['Hd Typo', [TH(13200, 450)]],                          // hd-low (4.50 for 10 skills: impossible)
+  ['Hd Worst', [TH(13200, 550)]],                         // hd-very-low (5.50 for 10 skills)
+  ['Hd Short', [TH(6900, 260, 5)]],                       // 2.60 for 5 skills: possible, under 0.6 per skill -> hd-very-low
   ['Hd Big', [TH(13200, 1000, 9)]],                       // hd-high (10.00 for 9 skills)
   ['Balked', [TH(0, 0, 0)]]                               // no skills: not checked
 ]]]);

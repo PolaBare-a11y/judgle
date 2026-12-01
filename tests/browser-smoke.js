@@ -96,14 +96,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
     await p.fill('#eventSearch', ''); await p.click('.ig-event'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
-    check('integrity: fixture event gives 23 red, 6 orange, 3 info, 84 routines', counts === '23,6,3,84', counts);
+    check('integrity: fixture event gives 23 red, 8 orange, 3 info, 86 routines', counts === '23,8,3,86', counts);
     check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
     check('integrity: title from Sporttech', (await p.textContent('#eventTitle')) === 'Test Clubs Invitational', await p.textContent('#eventTitle'));
     const shown = await p.$$eval('.ig-issue', e => e.length);
-    check('integrity: info hidden by default (29 flags shown)', shown === 29, shown);
+    check('integrity: info hidden by default (31 flags shown)', shown === 31, shown);
     await p.click('.ig-ack'); await p.waitForTimeout(100);
     const after = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.querySelectorAll('#issues .ig-issue').length].join(','));
-    check('integrity: Reviewed moves a flag out of the open list', after === '22,28', after);
+    check('integrity: Reviewed moves a flag out of the open list', after === '22,30', after);
     const cov = await p.textContent('#coverageSummary');
     check('integrity: coverage says 11 of 13 competitions have DD rules', cov === '11 of 13 with DD rules', cov);
     const fulls = sporttechHits.full; await p.selectOption('#pollSelect', '10'); await p.click('#btnRefresh'); await p.waitForTimeout(600);

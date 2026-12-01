@@ -27,6 +27,9 @@
     DMT: { U13: 40, U15: 46, U17: 46, U22: 52 },
     TUM: { U13: 28, U15: 43, U17: 43, U22: 45 }
   };
+  var HD_MIN_PER_SKILL = 50;  // HD in hundredths: worst deduction is 0.5 per skill, so HD can't go below 0.5 per skill
+  var HD_LOW_PER_SKILL = 60;  // 0.6 per skill or less (6.00 for 10 skills): possible but worth a check
+  var TOF_MIN_PER_SKILL = 500, TOF_MAX_PER_SKILL = 2500;  // ToF in ms per skill (5 s / 25 s for 10 skills)
   var TUM_BONUS = 20;          // national stream: 2.0 for an 8 skill 2nd / final exercise
   var TRP_REQUIREMENT_PEN = 20; // 2.0 per missing requirement or repeated element in routine 1
 
@@ -267,13 +270,16 @@
                 'No time of flight or HD for a routine with ' + skillsTxt + ', while the rest of the competition has them. The scores may not have been brought across from the HD/ToF machine.');
               else if (noTof) add('tof-missing', 'high', 'Missing ToF', 'No time of flight for a routine with ' + skillsTxt + ', while the rest of the competition has it.');
               else if (noHd) add('hd-missing', 'high', 'Missing HD', 'No HD for a routine with ' + skillsTxt + ', while the rest of the competition has it.');
-              if (tof && tof < 500 * ne) add('tof-low', 'high', 'ToF looks wrong',
+              if (tof && tof < TOF_MIN_PER_SKILL * ne) add('tof-low', 'high', 'ToF looks wrong',
                 'Time of flight ' + (tof / 1000).toFixed(3) + ' s is under 0.5 s per skill for ' + skillsTxt + '. A digit may be missing.', { tof: tof });
-              else if (tof > 2500 * ne) add('tof-high', 'medium', 'ToF looks too high',
+              else if (tof > TOF_MAX_PER_SKILL * ne) add('tof-high', 'medium', 'ToF looks too high',
                 'Time of flight ' + (tof / 1000).toFixed(3) + ' s is over 2.5 s per skill for ' + skillsTxt + '.', { tof: tof });
-              if (hd && hd < 70 * ne) add('hd-low', 'high', 'Impossible HD',
-                'HD ' + (hd / 100).toFixed(2) + ' is below ' + (0.7 * ne).toFixed(2) + ', the lowest possible for ' + skillsTxt +
-                ' (at most 0.3 off per skill). Check the manual entry.', { hd: hd });
+              // HD deductions are 0.1, 0.3 or 0.5 per skill, so the lowest possible HD is 0.5 per skill (5.00 for 10).
+              if (hd && hd < HD_MIN_PER_SKILL * ne) add('hd-low', 'high', 'Impossible HD',
+                'HD ' + (hd / 100).toFixed(2) + ' is below ' + (HD_MIN_PER_SKILL * ne / 100).toFixed(2) + ', the lowest possible for ' + skillsTxt +
+                ' (at most 0.5 off per skill). Check the manual entry.', { hd: hd });
+              else if (hd && hd <= HD_LOW_PER_SKILL * ne) add('hd-very-low', 'medium', 'Very low HD',
+                'HD ' + (hd / 100).toFixed(2) + ' for ' + skillsTxt + ' means nearly every skill lost 0.5 or more. Possible, but check the manual entry.', { hd: hd });
               else if (hd > 100 * ne) add('hd-high', 'high', 'Impossible HD',
                 'HD ' + (hd / 100).toFixed(2) + ' is more than ' + skillsTxt + ' allows (' + (ne).toFixed(2) + ' max). Check the manual entry.', { hd: hd });
             }

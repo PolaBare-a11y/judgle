@@ -58,14 +58,14 @@ eq('TUM complete', [R.isComplete('TUM', { NElements: 8 }), R.isComplete('TUM', {
 // Whole-event check on the fixture (cases are described in tests/fixtures/make-sporttech-fixture.js)
 const res = R.checkEvent(M);
 const got = res.issues.map(i => i.athlete + ' R' + i.routine + ' ' + i.code).sort();
-eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Both Gone R1 tofhd-missing", "Hd Big R1 hd-high", "Hd Typo R1 hd-low", "Tof Gone R1 tof-missing", "Tof Typo R1 tof-low", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
+eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Both Gone R1 tofhd-missing", "Hd Big R1 hd-high", "Hd Typo R1 hd-low", "Hd Worst R1 hd-very-low", "Hd Short R1 hd-very-low", "Tof Gone R1 tof-missing", "Tof Typo R1 tof-low", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
   "Comb Over R1 dd-missing", "Dmt Odd R2 cjp-odd", "Etum Eight R2 tum-bonus-missing", "Etum Five R2 tum-bonus-extra", "F1 Only R1 dd-missing", "No Gender R2 dd-missing", "Dmt Under R2 dd-missing", "Extra Pen R2 dd-extra", "Final High R1 dd-missing", "Final Miss R1 dd-missing",
   "Fine Skills R1 trp-r1-pen", "Men Final R1 dd-missing", "Miss Over R2 dd-missing", "Miss Under R2 dd-missing", "Odd Req R1 trp-r1-pen",
   "Short Pen R2 dd-short", "Tum Eightfirst R1 tum-8-first", "Tum Final R1 dd-missing", "Tum Fivebonus R2 tum-bonus-extra",
   "Tum Nobonus R2 tum-bonus-missing", "Tum Stopped R2 dd-incomplete", "Tum Under R2 dd-missing", "Wrong Box R2 cjp-odd",
   "Wrong Box R2 dd-missing"].sort());
-eq('fixture: counts', res.counts, { high: 23, medium: 6, info: 3 });
-eq('fixture: in-progress and DNS routines skipped', res.checked, 84);
+eq('fixture: counts', res.counts, { high: 23, medium: 8, info: 3 });
+eq('fixture: in-progress and DNS routines skipped', res.checked, 86);
 eq('fixture: wrong-box hint', /CJP box/.test(res.issues.find(i => i.code === 'dd-missing' && i.athlete === 'Wrong Box').detail), true);
 eq('fixture: expected penalty reported', res.issues.find(i => i.athlete === 'Miss Under').expectedDdPenalty, 5);
 eq('fixture: DMT F1 + F2 total in message', /2\.5 \+ 2\.0 = 4\.5/.test(res.issues.find(i => i.athlete === 'Final Miss').detail), true);
