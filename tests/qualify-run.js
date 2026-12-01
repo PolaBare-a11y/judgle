@@ -1,0 +1,75 @@
+/* AGC qualification rule tests. Run: node tests/qualify-run.js */
+const Q = require('../js/qualify-rules.js');
+const models = require('./fixtures/qualify-events.json');
+let pass = 0, fail = 0;
+function eq(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  if (!ok) console.log('FAIL ' + name + '\n   got  ' + JSON.stringify(got) + '\n   want ' + JSON.stringify(want));
+}
+
+// Year of birth / gender, whatever Sporttech calls the field
+eq('yob: YearOfBirth number', Q.readYob({ YearOfBirth: 2012 }), 2012);
+eq('yob: BirthDate string', Q.readYob({ BirthDate: '2011-04-02' }), 2011);
+eq('yob: Born text', Q.readYob({ Born: 'b. 2009' }), 2009);
+eq('yob: none', Q.readYob({ GivenName: 'A', Representing: 'Club 2000' }), null);
+eq('gender: Female', Q.readGender({ Gender: 'Female' }), 'F');
+eq('gender: number ignored', Q.readGender({ Gender: 1 }), null);
+
+// Which competitions can give which divisions
+const src = t => Q.competitionSource({ Title: t, Discipline: 0 }).source;
+const can = (div, t) => Q.canQualify(Q.DIV[div], src(t));
+eq('L5 event -> N5', can('N5', 'Level 5 TRP Girls'), true);
+eq('L5 event -/-> N6', can('N6', 'Level 5 TRP Girls'), false);
+eq('L7 event -> N5', can('N5', 'Level 7 TRP Girls'), true);
+eq('L4 event -/-> N5', can('N5', 'Level 4 TRP Girls'), false);
+eq('Youth event -> N7', can('N7', 'Youth U13 Boys'), true);
+eq('Levels event -/-> Youth U13', can('Y13', 'Level 7 TRP Boys'), false);
+eq('Youth U13 event -> Junior U17 (age-up)', can('JU17', 'Youth U13 Boys'), true);
+eq('Junior 17+ event -/-> Senior', can('SEN', 'Junior 17+ Men'), false);
+eq('Senior event -> Senior', can('SEN', 'Senior TRP Men'), true);
+eq('Senior event -> Junior 17+', can('J17', 'Senior TRP Men'), true);
+
+// Age eligibility
+const el = (lo, hi, d) => Q.eligibility(lo == null ? null : { lo, hi }, Q.DIV[d]);
+eq('12 is N5', el(12, 12, 'N5'), 'yes');
+eq('13 is not N5', el(13, 13, 'N5'), 'no');
+eq('30 is N7', el(30, 30, 'N7'), 'yes');
+eq('8 is nothing', el(8, 8, 'N7'), 'no');
+eq('14-15 may be Y15', el(14, 15, 'Y15'), 'maybe');
+eq('17+ is J17', el(17, Infinity, 'J17'), 'yes');
+eq('unknown is maybe', el(null, null, 'N7'), 'maybe');
+
+// Standards
+const m = (disc, div, score, dd, g) => Q.meets(disc, div, { score, dd }, g).met;
+eq('TRP N7 men 32.5/7.9', m('TRP', 'N7', 32500, 79, 'M'), true);
+eq('TRP N7 men 32.499', m('TRP', 'N7', 32499, 79, 'M'), false);
+eq('TRP N7 men DD 7.8', m('TRP', 'N7', 33000, 78, 'M'), false);
+eq('TRP N7 women 32.0/7.2', m('TRP', 'N7', 32000, 72, 'F'), true);
+eq('DMT SEN women 45.0/8.0', m('DMT', 'SEN', 45000, 80, 'F'), true);
+eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
+
+// The fixture events
+const r = Q.analyse(models, { agcYear: 2027 });
+const row = (name, disc, club) => r.rows.find(x => x.person.name === name && x.disc === disc && (!club || x.person.clubs[0] === club));
+const sum = x => x && [x.status, x.entry ? x.entry.div.id : null, x.met.map(m => m.div.id + ':' + m.elig).join(' '), x.flags.map(f => f.code).join(',')];
+eq('Alice: Youth U13 2026 -> Youth U15 2027, ToF taken off', sum(row('Alice Ace', 'TRP')), ['qualified', 'Y15', 'Y15:yes Y13:no N6:yes N5:no', '']);
+eq('Alice: score without ToF', row('Alice Ace', 'TRP').entry.cand.score, 31500);
+eq('Ben: matched across events by name + club, YOB from 2027', sum(row('Ben Level', 'TRP')), ['qualified', 'N7', 'N7:yes N6:no N5:no', '']);
+eq('Ben: one person, two events', row('Ben Level', 'TRP').records.length, 2);
+eq('Cara: DMT both passes added, aged up to Junior U17', sum(row('Cara Cross', 'DMT')), ['qualified', 'JU17', 'JU17:yes Y15:no Y13:no N7:yes N6:yes N5:no', '']);
+eq('Dan: Senior uses the better routine', row('Dan Senior', 'TRP').entry.cand.label + ' ' + row('Dan Senior', 'TRP').entry.div.id, 'Routine 1 SEN');
+eq('Eve: Junior 17+ event cannot give Senior', sum(row('Eve Jun', 'TRP')), ['qualified', 'J17', 'J17:yes JU17:no Y15:no Y13:no N7:yes N6:no N5:no', '']);
+eq('Finn: highest age-eligible national stream across events', sum(row('Finn Tum', 'TUM')), ['qualified', 'N7', 'N7:yes N6:yes N5:yes', '']);
+eq('Gus: no gender, women\'s standard only', sum(row('Gus Mixed', 'TRP')), ['check', 'N7', 'N7:yes N6:no N5:no', 'gender']);
+eq('Hana: no YOB, age 14-15 guessed from Youth U15', sum(row('Hana Guess', 'TRP')), ['check', 'N7', 'JU17:maybe Y15:maybe Y13:no N7:yes N6:yes N5:no', 'age,maybe,maybe']);
+eq('Ivy (North): same name flagged, age unknown', sum(row('Ivy Twin', 'DMT', 'North Club')), ['check', null, 'N5:maybe', 'same-name,age,maybe']);
+eq('Ivy (South): kept separate', sum(row('Ivy Twin', 'DMT', 'South Club')), ['none', null, '', 'same-name,age']);
+eq('Jo: Level 4 gives nothing', sum(row('Jo Four', 'TRP')), ['none', null, '', '']);
+eq('Mia: final not used (qualification 29.0/6.0 -> N5 only)', sum(row('Mia Final', 'TRP')), ['qualified', 'N5', 'N5:yes', '']);
+eq('Ned: DNS routine 2', sum(row('Ned Dns', 'TRP')), ['none', null, '', '']);
+eq('Synchro ignored', r.rows.some(x => x.person.name === 'Kim Sync'), false);
+eq('13 people', r.people.length, 13);
+
+console.log(pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

@@ -266,5 +266,30 @@ window.JUDGLE_HELP = {
       'The link in your address bar includes the event, so you can bookmark it or send it to another official.',
       'Rules follow the Gymnastics Australia Competition Sheets 2025-2028. "Checks this page runs" lists every rule and limit.'
     ]
+    },
+
+  qualify: {
+    title: 'AGC Qualification',
+    purpose: 'Reads several Sporttech events and lists which athletes have met the Australian Gymnastics Championships qualifying standards (GA TRP Technical Regulations 2026, Appendix 1) in trampoline, double mini and tumbling, and the division each one would enter.',
+    quick: [
+      'Search for each qualifying event and tap it to add it. Start with National Clubs Carnival, then add the state events.',
+      'Check the AGC year, then tap Check qualification.',
+      'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
+      'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
+      'Use CSV to download the list as it is filtered.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
+        ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
+        ['CSV', 'Download what is listed']
+      ] }
+    ],
+    tips: [
+      'This is a guide, not an entry ruling. Check flagged athletes against the official results and entries.',
+      'Athletes are matched across events by name and year of birth, or name and club when there is no year of birth. People who share a name are kept apart and flagged.',
+      'The link in your address bar includes the chosen events and AGC year, so you can bookmark it or send it on.',
+      'Open "How qualification is worked out" for the rules and the full table of standards.'
+    ]
   }
 };

@@ -1,0 +1,318 @@
+/* ==========================================================================
+   AGC QUALIFICATION RULES - pure functions, no page code. Used by qualify.html
+   and by the node tests (tests/qualify-run.js).
+   Source: Gymnastics Australia TRP Technical Regulations 2026 V1, Appendix 1 (pp. 53-55),
+   sections 9.11-9.13 (qualifying process).
+
+   Units follow Sporttech: scores in thousandths (32500 = 32.500), DD in tenths (79 = 7.9),
+   time of flight in milliseconds (the same number as its score in thousandths).
+
+   Needs js/integrity-rules.js (competition name reading) loaded first.
+
+   EDIT HERE when the regulations change:
+     STANDARDS          Appendix 1 minimum score and DD per division
+     DIVISIONS          AGC divisions, ages in the AGC year, minimum level for national stream
+     TOF_IN_LEVEL_MARK  set true if Levels trampoline marks on Sporttech include time of flight
+   ========================================================================== */
+(function (root) {
+  'use strict';
+  var IR = root.IntegrityRules || (typeof require === 'function' ? require('./integrity-rules.js') : null);
+
+  // [men score, men DD, women score, women DD]
+  var STANDARDS = {
+    TRP: { N5: [29000, 45, 29000, 45], N6: [30500, 60, 30500, 60], N7: [32500, 79, 32000, 72],
+      Y13: [30500, 60, 30500, 60], Y15: [31000, 65, 31000, 65], JU17: [32500, 79, 32000, 72],
+      J17: [33000, 86, 32500, 79], SEN: [35000, 103, 34000, 90] },
+    DMT: { N5: [40500, 29, 40500, 29], N6: [41500, 40, 41500, 40], N7: [43500, 67, 43000, 60],
+      Y13: [41500, 40, 41500, 40], Y15: [42500, 53, 42000, 48], JU17: [43500, 67, 43000, 60],
+      J17: [45000, 81, 44000, 68], SEN: [46000, 92, 45000, 80] },
+    TUM: { N5: [37500, 24, 37500, 24], N6: [39000, 36, 39000, 36], N7: [40000, 48, 40000, 48],
+      Y13: [35500, 36, 35500, 36], Y15: [36000, 42, 36000, 42], JU17: [36500, 48, 36500, 48],
+      J17: [38000, 56, 38000, 56], SEN: [38500, 60, 38500, 60] }
+  };
+
+  // Highest first: international beats national, and within a stream the first one met wins.
+  // ages: [min, max] in the AGC year (null = no maximum).
+  var DIVISIONS = [
+    { id: 'SEN', name: 'Senior', stream: 'intl', ages: [17, null] },
+    { id: 'J17', name: 'Junior 17+', stream: 'intl', ages: [17, null] },
+    { id: 'JU17', name: 'Junior U17', stream: 'intl', ages: [15, 16] },
+    { id: 'Y15', name: 'Youth U15', stream: 'intl', ages: [13, 14] },
+    { id: 'Y13', name: 'Youth U13', stream: 'intl', ages: [9, 12] },
+    { id: 'N7', name: 'National 7', stream: 'nat', ages: [9, null], level: 7 },
+    { id: 'N6', name: 'National 6', stream: 'nat', ages: [9, 16], level: 6 },
+    { id: 'N5', name: 'National 5', stream: 'nat', ages: [9, 12], level: 5 }
+  ];
+  var DIV = {}; DIVISIONS.forEach(function (d, i) { d.order = i; DIV[d.id] = d; });
+
+  // International stream competitions: age group read from the name -> division, and ages in that event's year.
+  var AGE_TO_DIV = { U13: 'Y13', U15: 'Y15', U17: 'JU17', U22: 'J17' };
+  var SOURCE_AGES = { Y13: [9, 12], Y15: [13, 14], JU17: [15, 16], J17: [17, null], SEN: [17, null] };
+
+  var Q_STAGES = [0, 6];                    // Qualification, Qualification 2 (finals are not used)
+  var CHECKED_STATES = [2, 3, 5];
+  var SKIP_SUBSTATES = [1, 5, 6, 7];        // DNS, DSQ, DQB, DNC
+  var TOF_IN_LEVEL_MARK = false;
+  var DISC_NAMES = { TRP: 'Trampoline', DMT: 'Double mini', TUM: 'Tumbling' };
+
+  function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+  function score(v) { return (n(v) / 1000).toFixed(3); }
+  function tenths(v) { return (n(v) / 10).toFixed(1); }
+  function usable(f) { return f && CHECKED_STATES.indexOf(f.State) > -1 && SKIP_SUBSTATES.indexOf(f.SubState) < 0; }
+
+  function normName(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z\s-]/g, '').replace(/[\s-]+/g, ' ').trim();
+  }
+  function normClub(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  // Sporttech athlete records: find a year of birth / gender whatever the field is called.
+  function readYob(a) {
+    if (!a) return null;
+    for (var k in a) {
+      if (!/birth|yob|born/i.test(k)) continue;
+      var m = String(a[k] == null ? '' : a[k]).match(/\b(19[3-9]\d|20[0-4]\d)\b/);
+      if (m) return +m[1];
+    }
+    return null;
+  }
+  function readGender(a) {
+    if (!a) return null;
+    for (var k in a) {
+      if (!/^(gender|sex)$/i.test(k) || typeof a[k] !== 'string') continue;
+      var v = a[k].trim().toLowerCase();
+      if (/^(f|female|w|women|woman)$/.test(v)) return 'F';
+      if (/^(m|male|men|man)$/.test(v)) return 'M';
+    }
+    return null;
+  }
+
+  // What a competition can qualify for. { kind: 'level', level } | { kind: 'intl', div } | null
+  function competitionSource(comp) {
+    var r = IR.competitionRule(comp);
+    var out = { disc: r.disc, gender: r.gender, source: null, note: '' };
+    if (['TRP', 'DMT', 'TUM'].indexOf(r.disc) < 0) { out.note = r.disc === 'SYN' ? 'Synchro is not used' : 'Unknown discipline'; return out; }
+    if (r.kind === 'level') out.source = { kind: 'level', level: r.level, label: 'Level ' + r.level };
+    else if (r.kind === 'senior') out.source = { kind: 'intl', div: 'SEN', label: 'Senior' };
+    else if (r.kind === 'age') out.source = { kind: 'intl', div: AGE_TO_DIV[r.age], label: DIV[AGE_TO_DIV[r.age]].name };
+    else out.note = 'No level, age group or "Senior" found in the name';
+    return out;
+  }
+
+  // Can a competition of this source give this division?
+  // International: only from international stream events; Senior only from Senior events.
+  // National: international stream events, or Levels events at or above the division's level.
+  function canQualify(div, source) {
+    if (!source) return false;
+    if (div.stream === 'intl') return source.kind === 'intl' && (div.id !== 'SEN' || source.div === 'SEN');
+    return source.kind === 'intl' || (source.kind === 'level' && source.level >= div.level);
+  }
+
+  // One athlete in one competition: the qualification routines that can be used.
+  // TRP: routine 2 (time of flight taken off), or either routine in Senior. DMT / TUM: both passes added.
+  function candidates(disc, source, frames) {
+    var fs = frames.filter(usable), out = [];
+    if (disc === 'TRP') {
+      var tofIn = source.kind === 'intl' || TOF_IN_LEVEL_MARK;
+      var use = source.kind === 'intl' && source.div === 'SEN' ? [0, 1] : [1];
+      use.forEach(function (i) {
+        var f = frames[i]; if (!usable(f)) return;
+        var tof = tofIn ? n(f.TimeTMS_G) : 0;
+        out.push({ label: 'Routine ' + (i + 1), score: n(f.MarkTTT_G) - tof, mark: n(f.MarkTTT_G), tof: tof, dd: n(f.DifficultyT_G), elements: n(f.NElements) });
+      });
+    } else if (fs.length) {
+      var pair = frames.slice(0, 2).filter(usable);
+      if (pair.length) out.push({
+        label: pair.length === 2 ? 'Passes 1 + 2' : 'One pass only',
+        score: pair.reduce(function (s, f) { return s + n(f.MarkTTT_G); }, 0),
+        dd: pair.reduce(function (s, f) { return s + n(f.DifficultyT_G); }, 0),
+        parts: pair.map(function (f) { return { mark: n(f.MarkTTT_G), dd: n(f.DifficultyT_G) }; })
+      });
+    }
+    return out;
+  }
+
+  // Reads one Sporttech event model into athlete-in-competition records.
+  function readEvent(M, fallbackYear) {
+    var ev = M.Event || {}, year = +(String(ev.StartDate || '').slice(0, 4)) || fallbackYear || null;
+    var comps = M.Competitions || {}, stages = M.Stages || {}, groups = M.Groups || {},
+      perfs = M.Performances || {}, frames = M.Frames || {}, athletes = M.Athletes || {};
+    var records = [], coverage = [];
+    Object.keys(comps).forEach(function (cid) {
+      var comp = comps[cid], cs = competitionSource(comp);
+      var cov = { event: ev.Title || '', title: comp.Title, disc: cs.disc, source: cs.source, gender: cs.gender, note: cs.note, athletes: 0 };
+      coverage.push(cov);
+      if (!cs.source) return;
+      var byAthlete = {}, order = [];
+      (comp.Stages || []).map(function (sid) { return stages[sid]; }).filter(function (s) { return s && Q_STAGES.indexOf(s.Kind) > -1; })
+        .sort(function (a, b) { return Q_STAGES.indexOf(a.Kind) - Q_STAGES.indexOf(b.Kind); })
+        .forEach(function (st) {
+          (st.Groups || []).forEach(function (gid) {
+            var g = groups[gid]; if (!g) return;
+            (g.Performances || []).forEach(function (pid) {
+              var p = perfs[pid]; if (!p || (p.Athletes || []).length !== 1) return;
+              var aid = p.Athletes[0];
+              if (!byAthlete[aid]) { byAthlete[aid] = []; order.push(aid); }
+              (p.Frames || []).forEach(function (fid) { byAthlete[aid].push(frames[fid] || null); });
+            });
+          });
+        });
+      order.forEach(function (aid) {
+        var a = athletes[aid] || {}, fr = byAthlete[aid];
+        cov.athletes++;
+        records.push({
+          event: { id: ev.UUID || ev.ID || '', title: ev.Title || '', year: year },
+          comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
+          athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
+            club: a.Representing || '', yob: readYob(a), gender: readGender(a) },
+          candidates: candidates(cs.disc, cs.source, fr)
+        });
+      });
+    });
+    return { records: records, coverage: coverage, year: year, title: ev.Title || '' };
+  }
+
+  // Groups records into people. Same name, then: same year of birth; with no year of birth, the same club.
+  function matchAthletes(records) {
+    var byName = {}, people = [];
+    records.forEach(function (r) { var k = normName(r.athlete.name); (byName[k] = byName[k] || []).push(r); });
+    Object.keys(byName).forEach(function (k) {
+      var rs = byName[k], buckets = [], unsure = false;
+      function add(b, r) { b.records.push(r); if (r.athlete.club) b.clubs[normClub(r.athlete.club)] = r.athlete.club; }
+      rs.filter(function (r) { return r.athlete.yob; }).forEach(function (r) {
+        var b = buckets.filter(function (x) { return x.yob === r.athlete.yob; })[0];
+        if (!b) buckets.push(b = { yob: r.athlete.yob, clubs: {}, records: [] });
+        add(b, r);
+      });
+      rs.filter(function (r) { return !r.athlete.yob; }).forEach(function (r) {
+        var c = normClub(r.athlete.club);
+        var hits = buckets.filter(function (x) { return x.clubs[c] !== undefined; });
+        if (hits.length === 1) return add(hits[0], r);
+        if (hits.length > 1) unsure = true;
+        var b = buckets.filter(function (x) { return !x.yob && x.club === c; })[0];
+        if (!b) buckets.push(b = { yob: null, club: c, clubs: {}, records: [] });
+        add(b, r);
+      });
+      buckets.forEach(function (b) {
+        var flags = [];
+        if (buckets.length > 1) flags.push({ code: 'same-name', text: 'Another athlete has the same name (different ' +
+          (b.yob && buckets.some(function (x) { return x !== b && x.yob; }) ? 'year of birth' : 'club') + '). Check whether they are the same person.' });
+        if (unsure) flags.push({ code: 'same-name', text: 'Some results with this name could belong to more than one athlete.' });
+        var latest = b.records.slice().sort(function (x, y) { return (y.event.year || 0) - (x.event.year || 0); })[0];
+        people.push({ key: k + '|' + (b.yob || b.club || ''), name: latest.athlete.name, clubs: Object.keys(b.clubs).map(function (c) { return b.clubs[c]; }),
+          yob: b.yob, records: b.records, flags: flags });
+      });
+    });
+    return people;
+  }
+
+  function personGender(p) {
+    var g = {};
+    p.records.forEach(function (r) { var x = r.athlete.gender || r.compGender; if (x) g[x] = 1; });
+    var ks = Object.keys(g);
+    return { gender: ks.length === 1 ? ks[0] : null, conflict: ks.length > 1 };
+  }
+
+  // Age range in the AGC year: exact from the year of birth, otherwise from the international stream
+  // divisions the athlete has competed in (shifted to the AGC year).
+  function ageRange(p, agcYear) {
+    if (p.yob) { var a = agcYear - p.yob; return { lo: a, hi: a, how: 'yob' }; }
+    var lo = -Infinity, hi = Infinity, any = false;
+    p.records.forEach(function (r) {
+      if (!r.source || r.source.kind !== 'intl' || !r.event.year) return;
+      var s = SOURCE_AGES[r.source.div], shift = agcYear - r.event.year;
+      any = true; lo = Math.max(lo, s[0] + shift); hi = Math.min(hi, s[1] == null ? Infinity : s[1] + shift);
+    });
+    if (!any) return null;
+    if (lo > hi) return { lo: null, hi: null, how: 'conflict' };
+    return { lo: lo, hi: hi, how: 'guess' };
+  }
+  function eligibility(range, div) {
+    if (!range || range.lo == null) return 'maybe';
+    var dlo = div.ages[0], dhi = div.ages[1] == null ? Infinity : div.ages[1];
+    if (range.lo >= dlo && range.hi <= dhi) return 'yes';
+    if (range.hi < dlo || range.lo > dhi) return 'no';
+    return 'maybe';
+  }
+  function ageText(r) {
+    if (!r) return 'Unknown';
+    if (r.how === 'conflict') return 'Unclear';
+    if (r.lo === r.hi) return String(r.lo);
+    return r.hi === Infinity ? r.lo + '+' : r.lo + '-' + r.hi;
+  }
+
+  // Does a candidate meet a division's standard? With no gender, either standard counts (flagged).
+  function meets(disc, divId, cand, gender) {
+    var s = STANDARDS[disc][divId];
+    var m = cand.score >= s[0] && cand.dd >= s[1], f = cand.score >= s[2] && cand.dd >= s[3];
+    if (gender === 'M') return { met: m };
+    if (gender === 'F') return { met: f };
+    return { met: m || f, note: m === f ? '' : (f ? "Meets the women's standard only" : "Meets the men's standard only") };
+  }
+
+  // Everything together. models: Sporttech event models. opts.agcYear (default 2027).
+  function analyse(models, opts) {
+    opts = opts || {};
+    var agcYear = opts.agcYear || 2027, records = [], coverage = [], events = [];
+    models.forEach(function (M) {
+      var e = readEvent(M, opts.fallbackYear);
+      records = records.concat(e.records); coverage = coverage.concat(e.coverage);
+      events.push({ title: e.title, year: e.year, records: e.records.length });
+    });
+    var people = matchAthletes(records), rows = [];
+    people.forEach(function (p) {
+      var g = personGender(p), range = ageRange(p, agcYear);
+      p.gender = g.gender; p.age = range; p.ageText = ageText(range);
+      if (g.conflict) p.flags.push({ code: 'gender', text: 'Results show both men\'s and women\'s competitions.' });
+      ['TRP', 'DMT', 'TUM'].forEach(function (disc) {
+        var recs = p.records.filter(function (r) { return r.disc === disc; });
+        if (!recs.length) return;
+        var met = [];
+        DIVISIONS.forEach(function (div) {
+          var best = null;
+          recs.forEach(function (r) {
+            if (!canQualify(div, r.source)) return;
+            r.candidates.forEach(function (c) {
+              var m = meets(disc, div.id, c, p.gender);
+              if (m.met && (!best || c.score > best.cand.score)) best = { record: r, cand: c, note: m.note };
+            });
+          });
+          if (best) met.push({ div: div, elig: eligibility(range, div), record: best.record, cand: best.cand, note: best.note });
+        });
+        var entry = met.filter(function (m) { return m.elig === 'yes'; })[0] || null;
+        var flags = p.flags.slice();
+        if (!range) flags.push({ code: 'age', text: 'Age unknown: no year of birth and no international stream event.' });
+        else if (range.how === 'conflict') flags.push({ code: 'age', text: 'Age unclear: the international stream divisions entered don\'t agree.' });
+        else if (range.how === 'guess') flags.push({ code: 'age', text: 'No year of birth: age ' + ageText(range) + ' in ' + agcYear + ' estimated from the international stream division entered.' });
+        met.forEach(function (m) {
+          if (m.elig === 'maybe' && (!entry || m.div.order < entry.div.order)) flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' });
+        });
+        if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known).' });
+        rows.push({
+          person: p, disc: disc, entry: entry, met: met, records: recs, flags: flags,
+          status: entry ? (flags.some(function (f) { return f.code === 'maybe' || f.code === 'gender'; }) ? 'check' : 'qualified')
+            : met.some(function (m) { return m.elig === 'maybe'; }) ? 'check' : 'none'
+        });
+      });
+    });
+    rows.sort(function (a, b) {
+      var sa = { qualified: 0, check: 1, none: 2 };
+      return (sa[a.status] - sa[b.status]) || ((a.entry ? a.entry.div.order : 99) - (b.entry ? b.entry.div.order : 99)) ||
+        a.disc.localeCompare(b.disc) || a.person.name.localeCompare(b.person.name);
+    });
+    return { agcYear: agcYear, rows: rows, people: people, records: records, coverage: coverage, events: events };
+  }
+
+  var API = {
+    STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
+    readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
+    candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,
+    meets: meets, analyse: analyse, score: score, tenths: tenths, ageText: ageText,
+    parseEventId: IR.parseEventId,
+    // Whole event without per-skill judge entries (not needed here, and the largest part of the download).
+    QUERY: ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']
+      .map(function (x) { return 'fetch_' + x + '=true'; }).join('&')
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.QualifyRules = API;
+})(this);

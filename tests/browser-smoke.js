@@ -21,6 +21,9 @@ function sporttechModel() {
 }
 function sporttech(req, res, u, query) {
   const send = o => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  const qm = u.match(/^\/sporttech\/events\/([0-9a-f-]{36})\/ovs\/api\/event$/);
+  const qev = qm && JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === qm[1]);
+  if (qev) { sporttechHits.qualify = (sporttechHits.qualify || 0) + 1; return send(qev); }
   if (u === '/sporttech/api/events/') return fs.createReadStream(path.join(__dirname, 'fixtures', 'sporttech-events.json')).pipe(res);
   if (u === ST_EVENT && req.method === 'HEAD') { sporttechHits.head++; res.writeHead(200, { ETag: 'fixture-' + sporttechVersion }); return res.end(); }
   const m = sporttechModel();
@@ -43,8 +46,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -79,7 +82,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1 })); } catch (e) {} });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
@@ -119,6 +122,36 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('integrity: dashboard with flags fits a 390px phone', over <= 1, over + 'px over');
     await ic.close(); }
+
+  // 3c. AGC Qualification: two fixture events from the address, athletes matched across them
+  { const qc = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    await qc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ qualify: 1 })); } catch (e) {} });
+    const p = await qc.newPage(); watch(p);
+    await p.goto(base + 'qualify.html?events=aaaaaaaa-0000-4000-8000-000000002026,bbbbbbbb-0000-4000-8000-000000002027&year=2027');
+    await p.waitForSelector('.qa-row', { timeout: 5000 }).catch(() => {});
+    const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
+    check('qualify: fixture gives 7 qualified, 3 to check, 3 not, 13 athletes', counts === '7,3,3,13', counts);
+    check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
+    const shown = await p.$$eval('.qa-row', e => e.length);
+    check('qualify: qualified + check listed by default (10)', shown === 10, shown);
+    const ben = await p.$eval('.qa-row:has-text("Ben Level")', e => e.textContent);
+    check('qualify: Ben matched across both events, National 7, born 2010', /National 7/.test(ben) && /born 2010/.test(ben), ben.slice(0, 120));
+    await p.click('[data-disc="DMT"]');
+    const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));
+    check('qualify: DMT filter', dmt === 'Cara Cross|Ivy Twin', dmt);
+    await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
+    const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
+    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Hana Guess', n7);
+    await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
+    const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
+    check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
+    const csv = fs.readFileSync(await dl.path(), 'utf8');
+    check('qualify: CSV download has a header and 13 rows', csv.trim().split(/\r\n/).length === 14 && /AGC division/.test(csv), csv.slice(0, 80));
+    const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.qa-row', { timeout: 5000 }).catch(() => {});
+    const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('qualify: results fit a 390px phone', over <= 1, over + 'px over');
+    await qc.close(); }
 
   // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)
   { const hdCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });

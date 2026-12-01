@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>AGC Qualification - Judgle</title>
+  <meta name="jg-footer" content="Qualification read from Sporttech results against GA TRP Technical Regulations 2026, Appendix 1. Check before entries close.">
+  <meta name="jg-help" content="qualify">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/qualify.css">
+</head>
+<body>
+  <header class="ig-head">
+    <div class="ig-head-text">
+      <h1>AGC Qualification</h1>
+      <p id="headSub">Pick the Sporttech events to check</p>
+    </div>
+    <div class="ig-head-actions">
+      <span id="liveDot" class="ig-dot" title="Connection"></span>
+      <span id="statusText" class="ig-status">No events loaded</span>
+      <button class="ig-btn" type="button" id="btnEvents">Events</button>
+      <button class="ig-btn ig-icon" type="button" data-theme-toggle title="Change theme" aria-label="Change theme">&#9680;</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Proxy setup (shown only when no proxy is configured) -->
+    <section id="proxySetup" class="ig-card hidden">
+      <h2>Connection needed</h2>
+      <p>Sporttech doesn't let other websites read its results directly, so this page needs a small proxy (the same one
+        Results Integrity uses). See <code>tools/sporttech-proxy/README.md</code>, or run
+        <code>node tools/dev-server.js</code> on a laptop and open the page from there.</p>
+      <label class="ig-label" for="proxyInput">Proxy address</label>
+      <div class="ig-row">
+        <input id="proxyInput" class="ig-input" type="url" placeholder="https://sporttech-proxy.example.workers.dev">
+        <button class="ig-btn ig-primary" type="button" id="btnSaveProxy">Save</button>
+      </div>
+    </section>
+
+    <!-- Event picker -->
+    <section id="picker" class="ig-card">
+      <h2>Qualifying events</h2>
+      <div id="selected" class="qa-selected"></div>
+      <label class="ig-label" for="eventSearch">Search trampoline events, or paste a Sporttech link or event ID</label>
+      <input id="eventSearch" class="ig-input" type="search" autocomplete="off" placeholder="e.g. Clubs 2026, State Championships">
+      <div id="eventListNote" class="ig-muted">Loading events...</div>
+      <ul id="eventList" class="ig-event-list qa-event-list"></ul>
+      <div class="qa-run">
+        <label class="ig-check" for="agcYear">AGC year
+          <input id="agcYear" class="ig-input qa-year" type="number" min="2026" max="2040" step="1" value="2027">
+        </label>
+        <button class="ig-btn ig-primary" type="button" id="btnRun" disabled>Check qualification</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <div id="results" class="hidden">
+      <div class="ig-tiles">
+        <div class="ig-tile qa-ok"><span id="countQualified">0</span><small>Qualified</small></div>
+        <div class="ig-tile ig-medium"><span id="countCheck">0</span><small>To check</small></div>
+        <div class="ig-tile"><span id="countNone">0</span><small>Not qualified</small></div>
+        <div class="ig-tile"><span id="countPeople">0</span><small>Athletes</small></div>
+      </div>
+
+      <div class="ig-toolbar">
+        <div class="ig-seg" role="group" aria-label="Discipline">
+          <button type="button" data-disc="all" class="on">All</button>
+          <button type="button" data-disc="TRP">TRP</button>
+          <button type="button" data-disc="DMT">DMT</button>
+          <button type="button" data-disc="TUM">TUM</button>
+        </div>
+        <div class="ig-seg" role="group" aria-label="Show">
+          <button type="button" data-status="in" class="on">Qualified + check</button>
+          <button type="button" data-status="check">To check</button>
+          <button type="button" data-status="all">Everyone</button>
+        </div>
+        <select id="divFilter" class="ig-select" aria-label="Division"></select>
+        <input id="nameFilter" class="ig-input qa-name" type="search" placeholder="Name or club" aria-label="Filter by name or club">
+        <button class="ig-btn" type="button" id="btnCsv">CSV</button>
+      </div>
+
+      <section class="ig-card ig-flush">
+        <div id="rows" class="ig-issues"></div>
+      </section>
+
+      <details class="ig-card">
+        <summary>Events and competitions (<span id="coverageSummary">-</span>)</summary>
+        <p class="ig-muted">How each competition name was read. Competitions that can't be read are skipped.</p>
+        <div class="ig-table-wrap"><table id="coverage"></table></div>
+      </details>
+
+      <details class="ig-card">
+        <summary>How qualification is worked out</summary>
+        <ul class="ig-rules">
+          <li><strong>Qualification rounds only.</strong> Finals are not used.</li>
+          <li><strong>Trampoline</strong>: the 2nd voluntary, with time of flight taken off. Senior events: the better of the two routines. <strong>Double mini and tumbling</strong>: both passes added together, score and DD.</li>
+          <li><strong>International stream</strong> (Youth U13 to Senior): only from international stream events, judged against the division the athlete will be in at the AGC (so a 2026 Youth U13 turning 13 needs the Youth U15 standard). Senior only from Senior events; a Senior event can also give Junior 17+.</li>
+          <li><strong>National stream</strong> (National 5-7): from Levels events at or above the level needed (Level 5 for National 5, and so on), or from any international stream event.</li>
+          <li><strong>Which division</strong>: international beats national (athletes who meet an international standard must compete there), then the highest division the athlete's age allows. Every standard met is shown.</li>
+          <li><strong>Age</strong> is the AGC year minus year of birth, taken from any event that has it. Without one, it's estimated from the international stream divisions entered; with neither, the athlete is flagged.</li>
+          <li><strong>Same athlete across events</strong>: same name and year of birth, or, without a year of birth, same name and club. Athletes who share a name but not those are kept apart and flagged.</li>
+          <li><strong>Gender</strong> from the athlete record or competition name. Combined competitions with no gender: either standard counts, flagged.</li>
+          <li>Not covered: synchro, National Squad entry, special approvals.</li>
+        </ul>
+        <div class="ig-table-wrap"><table id="standardsTable"></table></div>
+        <p class="ig-muted">Gymnastics Australia TRP Technical Regulations 2026 V1, Appendix 1 and sections 9.11-9.13.</p>
+      </details>
+    </div>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
+  <script src="js/qualify.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

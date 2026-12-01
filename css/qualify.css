@@ -1,0 +1,41 @@
+/* AGC Qualification. Builds on integrity.css; tokens from theme.css. */
+.qa-selected { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.qa-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-3); border: 1px solid var(--border-col); border-radius: 999px; padding: 3px 4px 3px 11px; font-size: .8rem; }
+.qa-chip small { color: var(--text-sub); }
+.qa-chip.qa-loaded { border-color: var(--fig-green); }
+.qa-chip button { background: none; border: 0; color: var(--text-sub); font-size: 1rem; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 50%; }
+.qa-chip button:hover, .qa-chip button:focus-visible { color: var(--fig-red); }
+.qa-event-list { max-height: 340px; overflow-y: auto; }
+.ig-event.qa-on { border-color: var(--fig-green); background: var(--fig-green-bg); }
+.qa-tick { display: inline-block; width: 1.1em; color: var(--fig-green); font-weight: 700; }
+.qa-run { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.qa-year { width: 84px; padding: 5px 8px; }
+.ig-btn:disabled { opacity: .5; cursor: default; }
+.qa-name { width: 160px; padding: 5px 9px; font-size: .8rem; }
+#btnCsv { margin-left: auto; }
+.ig-tile.qa-ok span { color: var(--fig-green); }
+
+.qa-row { display: block; }
+.qa-row > summary { list-style: none; cursor: pointer; }
+.qa-row > summary::-webkit-details-marker { display: none; }
+.qa-row.sev-ok { border-left-color: var(--fig-green); }
+.qa-row.sev-medium { border-left-color: var(--fig-orange); }
+.qa-row[open] { background: var(--surface-deep); }
+.qa-pill { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--surface-3); color: var(--text-sub); }
+.qa-pill.qa-intl { background: var(--fig-blue); color: var(--on-accent); }
+.qa-pill.qa-nat { background: var(--fig-green); color: var(--on-accent); }
+.qa-pill.qa-check { background: var(--fig-orange-bg); color: var(--fig-orange); }
+.qa-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.qa-met { font-size: .7rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-col); color: var(--text-sub); }
+.qa-met.qa-yes { border-color: var(--fig-green); color: var(--fig-green); }
+.qa-met.qa-maybe { border-color: var(--fig-orange); color: var(--fig-orange); border-style: dashed; }
+.qa-met.qa-no { text-decoration: line-through; opacity: .6; }
+.qa-met.qa-entry { background: var(--fig-green-bg); font-weight: 700; }
+.qa-flag { font-size: .78rem; color: var(--fig-orange); margin-top: 4px; }
+.qa-flag::before { content: '\26A0  '; }
+.qa-detail { margin-top: 10px; }
+
+@media (max-width: 640px) {
+  .qa-name { width: 100%; }
+  #btnCsv { margin-left: 0; }
+}

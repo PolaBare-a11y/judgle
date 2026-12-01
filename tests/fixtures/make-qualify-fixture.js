@@ -1,0 +1,72 @@
+/* Builds tests/fixtures/qualify-events.json: two small synthetic Sporttech events (Clubs 2026, a state event 2027)
+   with one athlete per AGC qualification case. Run after changing cases: node tests/fixtures/make-qualify-fixture.js
+   tests/qualify-run.js holds what each case should give. */
+const fs = require('fs'), path = require('path');
+
+function event(uuid, title, start) {
+  const M = { Event: { Title: title, StartDate: start, UUID: uuid }, Competitions: {}, Stages: {}, Groups: {}, Performances: {}, Frames: {}, Athletes: {} };
+  let cid = 1, sid = 1, gid = 1, pid = 1, fid = 1, aid = 1;
+  // athletes: [given, surname, club, yob|null, frames, extra athlete ids for synchro]
+  // frames: [mark, dd, tof] in Sporttech units (thousandths, tenths, ms); a string 'DNS' for a did-not-start routine
+  M.comp = (title, disc, athletes, finals) => {
+    const c = cid++; M.Competitions[c] = { ID: c, Title: title, Discipline: disc, Stages: [] };
+    const stage = (kind, list) => {
+      const s = sid++; M.Stages[s] = { ID: s, CompetitionID: c, Kind: kind, Groups: [] }; M.Competitions[c].Stages.push(s);
+      const g = gid++; M.Groups[g] = { ID: g, StageID: s, Performances: [] }; M.Stages[s].Groups.push(g);
+      for (const [given, surname, club, yob, frames, pairs] of list) {
+        const ids = [aid++];
+        M.Athletes[ids[0]] = Object.assign({ ID: ids[0], GivenName: given, Surname: surname, Representing: club }, yob ? { YearOfBirth: yob } : {});
+        for (const name of pairs || []) { const x = aid++; M.Athletes[x] = { ID: x, GivenName: name, Surname: 'Pair', Representing: club }; ids.push(x); }
+        const p = pid++; M.Performances[p] = { ID: p, GroupID: g, Athletes: ids, Frames: [] }; M.Groups[g].Performances.push(p);
+        for (const fr of frames) {
+          const f = fid++;
+          M.Frames[f] = fr === 'DNS' ? { ID: f, PerformanceID: p, State: 3, SubState: 1, NElements: 0, DifficultyT_G: 0, MarkTTT_G: 0, TimeTMS_G: 0 }
+            : { ID: f, PerformanceID: p, State: 3, SubState: 0, NElements: { 0: 10, 1: 10, 2: 2, 3: 8 }[disc], DifficultyT_G: fr[1], MarkTTT_G: fr[0], TimeTMS_G: fr[2] || 0 };
+          M.Performances[p].Frames.push(f);
+        }
+      }
+    };
+    stage(0, athletes);
+    if (finals) stage(3, finals);
+  };
+  return M;
+}
+
+// ---- National Clubs Carnival 2026 ----
+const ncc = event('aaaaaaaa-0000-4000-8000-000000002026', 'National Clubs Carnival 2026', '2026-12-05T08:00:00+10:00');
+// Youth U13 in 2026, 13 in 2027: routine 2 = 46.500 - ToF 15.000 = 31.500, DD 6.6 -> Youth U15 (and National 6)
+ncc.comp('Youth U13 Girls TRP', 0, [['Alice', 'Ace', 'Sky Club', 2014, [[44000, 60, 14000], [46500, 66, 15000]]]]);
+// Level 7, no year of birth here (2010 at the state event, same club): 33.000 / 8.0 -> National 7
+ncc.comp('Level 7 Boys TRP', 0, [['Ben', 'Level', 'Bounce Club', null, [[30000, 0], [33000, 80]]]]);
+// Youth 13/14 in 2026, 15 in 2027: 22.000 + 22.000 = 44.000, DD 6.2 -> Junior U17 (aged up)
+ncc.comp('Youth 13/14 Girls DMT', 2, [['Cara', 'Cross', 'Sky Club', 2012, [[22000, 32], [22000, 30]]]]);
+// Senior: routine 1 = 52.000 - 16.500 = 35.500 / 10.5 counts (Senior uses the best routine)
+ncc.comp('Senior TRP Male', 0, [['Dan', 'Senior', 'Sky Club', 2000, [[52000, 105, 16500], [12000, 20, 4000]]]]);
+// Junior 17+: 34.500 / 9.2 meets the Senior women's numbers, but Senior needs a Senior event -> Junior 17+
+ncc.comp('Junior 17+ Women TRP', 0, [['Eve', 'Jun', 'Sky Club', 2008, [[40000, 0, 14000], [50000, 92, 15500]]]]);
+// Level 6 tumbling, age 11: 19.600 + 19.800 = 39.400, DD 3.7 -> National 6 and National 5
+ncc.comp('Level 6 TUM Boys', 3, [['Finn', 'Tum', 'Roll Club', 2016, [[19600, 18], [19800, 19]]]]);
+// Combined, no gender anywhere: 32.200 / 7.5 meets the women's National 7 standard only
+ncc.comp('Level 7 Combined TRP', 0, [['Gus', 'Mixed', 'Bounce Club', 2005, [[30000, 0], [32200, 75]]]]);
+// Youth U15 in 2026, no year of birth: 14-15 in 2027. 47.600 - 15.000 = 32.600 / 7.3 -> Youth U15 or Junior U17, depends on age
+ncc.comp('Youth U15 Girls TRP', 0, [['Hana', 'Guess', 'Sky Club', null, [[40000, 0, 14000], [47600, 73, 15000]]]]);
+// Two different athletes with the same name, different clubs, no year of birth
+ncc.comp('Level 5 DMT Girls', 2, [['Ivy', 'Twin', 'North Club', null, [[20500, 15], [20500, 15]]], ['Ivy', 'Twin', 'South Club', null, [[19000, 15], [19000, 15]]]]);
+// Level 4 can't give anything, however good the score
+ncc.comp('Level 4 TRP Girls', 0, [['Jo', 'Four', 'Sky Club', 2015, [[30000, 0], [40000, 44]]]]);
+// Synchro is ignored
+ncc.comp('Youth Synchro', 1, [['Kim', 'Sync', 'Sky Club', 2013, [[40000, 60], [40000, 60]], ['Lee']]]);
+// Finals are not used: a qualifying-standard final score doesn't count
+ncc.comp('Level 6 TRP Girls', 0, [['Mia', 'Final', 'Sky Club', 2016, [[30000, 0], [29000, 60]]]], [['Mia', 'Final', 'Sky Club', 2016, [[33000, 70]]]]);
+// DNS on routine 2: nothing to use
+ncc.comp('Level 5 TRP Boys', 0, [['Ned', 'Dns', 'Sky Club', 2015, [[35000, 0], 'DNS']]]);
+
+// ---- State Championships 2027 ----
+const st = event('bbbbbbbb-0000-4000-8000-000000002027', 'State Championships 2027', '2027-03-14T08:00:00+10:00');
+st.comp('Level 7 Boys TRP', 0, [['Ben', 'Level', 'Bounce Club', 2010, [[30000, 0], [32000, 80]]]]);
+// Finn moves up: 40.200 / 4.9 -> National 7 (open age), above his National 6 from Clubs
+st.comp('Level 7 TUM Boys', 3, [['Finn', 'Tum', 'Roll Club', 2016, [[20000, 24], [20200, 25]]]]);
+
+for (const M of [ncc, st]) delete M.comp;
+fs.writeFileSync(path.join(__dirname, 'qualify-events.json'), JSON.stringify([ncc, st]));
+console.log('wrote qualify-events.json');

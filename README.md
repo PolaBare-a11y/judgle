@@ -2,6 +2,7 @@
 
 index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, position.html   (pages)
 integrity.html   Results Integrity dashboard for live Sporttech events (not linked from index yet)
+qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (not linked from index yet)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -45,10 +46,25 @@ Open `integrity.html?event=<sporttech event id>`, or open it bare to pick an eve
 - Rules (from the GA Competition Sheets 2025-2028) and limits are at the top of `js/integrity-rules.js`.
   Test cases are built by `tests/fixtures/make-sporttech-fixture.js`.
 
+## AGC Qualification (qualify.html)
+
+Loads several Sporttech events (pick them, or open `qualify.html?events=<id>,<id>&year=2027`), matches athletes across
+them and lists who has met the Australian Gymnastics Championships qualifying standards
+(GA TRP Technical Regulations 2026 V1, Appendix 1 and sections 9.11-9.13). Uses the same proxy as Results Integrity.
+
+- Qualification rounds only. TRP: 2nd voluntary less ToF (Senior: better routine). DMT / TUM: both passes added.
+- International stream only from international stream events (Senior only from Senior), against the division for the
+  athlete's age in the AGC year. National stream from Levels events at or above the level, or international events.
+- Age from year of birth (any event), else estimated from international divisions entered, else flagged.
+- Same athlete: name + year of birth, or name + club without one.
+- Standards, divisions and `TOF_IN_LEVEL_MARK` are at the top of `js/qualify-rules.js`.
+  Test events are built by `tests/fixtures/make-qualify-fixture.js`.
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
+- `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.
