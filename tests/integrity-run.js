@@ -8,47 +8,67 @@ function eq(name, got, want) {
   if (!ok) console.log('FAIL ' + name + '\n   got  ' + JSON.stringify(got) + '\n   want ' + JSON.stringify(want));
 }
 
-// Competition names: level words, gender words
+// Competition names: level, gender, age group, senior
 const names = {
-  'Level 5 TRP Female': [5, 'F'], 'National 5 Women': [5, 'F'], 'Nat5 M': [5, 'M'], 'L6 Mens': [6, 'M'],
-  "Level 7 Women's Trampoline": [7, 'F'], 'Level 7 Girls 13-14': [7, 'F'], 'lvl 4 boys': [4, 'M'], 'N4 F': [4, 'F'],
-  'Level 6 TRP': [6, null], 'Mixed Level 4': [4, null], 'Senior TRP Male': [null, 'M'], 'Youth U13 TRP Female': [null, 'F'],
-  'Level 4 Men and Women': [4, null]
+  'Level 5 TRP Female': [5, 'F', null], 'National 5 Women': [5, 'F', null], 'Nat5 M': [5, 'M', null], 'L6 Mens': [6, 'M', null],
+  "Level 7 Women's Trampoline": [7, 'F', null], 'lvl 4 boys': [4, 'M', null], 'N4 F': [4, 'F', null],
+  'Level 6 TRP': [6, null, null], 'Mixed Level 4': [4, null, null], 'Level 4 Men and Women': [4, null, null],
+  'Youth U13 TRP Female': [null, 'F', 'U13'], 'Youth 11/12 Girls': [null, 'F', 'U13'], '11-12 Boys DMT': [null, 'M', 'U13'],
+  '12 & Under TUM': [null, null, 'U13'], 'Youth 13/14 Girls': [null, 'F', 'U15'], 'U15 M': [null, 'M', 'U15'],
+  'Junior 15-16 Boys': [null, 'M', 'U17'], 'Junior U17 Female': [null, 'F', 'U17'], 'Junior 17+ TRP Male': [null, 'M', 'U22'],
+  'Junior 17-21 Women': [null, 'F', 'U22'], 'Junior U22': [null, null, 'U22']
 };
-for (const [t, [lv, g]] of Object.entries(names)) eq('name: ' + t, R.parseCompetitionName(t), { level: lv, gender: g });
+for (const [t, [lv, g, age]] of Object.entries(names)) {
+  const p = R.parseCompetitionName(t);
+  eq('name: ' + t, [p.level, p.gender, p.age], [lv, g, age]);
+}
+eq('senior detected', R.parseCompetitionName('Senior TRP Male').senior, true);
 
-// Which limits apply
-eq('limits: L4 any gender', R.competitionRule({ Title: 'Level 4 TRP Male', Discipline: 0 }).limits, [31, 44]);
-eq('limits: L6 men', R.competitionRule({ Title: 'National 6 Men', Discipline: 0 }).limits, [60, 78]);
-eq('limits: L6 women', R.competitionRule({ Title: 'National 6 Women', Discipline: 0 }).limits, [60, 71]);
-eq('limits: L7 men', R.competitionRule({ Title: 'Level 7 M', Discipline: 0 }).limits, [79, 102]);
-eq('limits: L6 no gender -> none', R.competitionRule({ Title: 'Level 6', Discipline: 0 }).limits, null);
-eq('limits: DMT not set yet', R.competitionRule({ Title: 'Level 5 DMT Female', Discipline: 2 }).limits, null);
+// Which rules apply
+const rule = (t, d) => R.competitionRule({ Title: t, Discipline: d });
+eq('TRP L4 any gender', rule('Level 4 TRP Male', 0).limits, [31, 44]);
+eq('TRP L6 men', rule('National 6 Men', 0).limits, [60, 78]);
+eq('TRP L6 women', rule('National 6 Women', 0).limits, [60, 71]);
+eq('TRP L7 men', rule('Level 7 M', 0).limits, [79, 102]);
+eq('TRP L6 no gender -> none', rule('Level 6', 0).limits, null);
+eq('DMT L5', rule('Level 5 DMT Female', 2).limits, [29, 39, 20]);
+eq('DMT L7 men', rule('National 7 DMT Men', 2).limits, [67, 91, 46]);
+eq('TUM L6 any gender', rule('Level 6 TUM', 3).limits, [36, 47, 24]);
+eq('TRP U13 skill max', rule('Youth 11/12 Girls', 0).skillMax, 17);
+eq('DMT U22 skill max', rule('Junior 17+ DMT', 2).skillMax, 52);
+eq('TUM U15 skill max', rule('Youth 13-14 TUM', 3).skillMax, 43);
+eq('level beats age in the name', rule('Level 7 Girls 13-14', 0).kind, 'level');
+eq('senior: no DD rule', [rule('Senior Women TUM', 3).kind, rule('Senior Women TUM', 3).limits, rule('Senior Women TUM', 3).skillMax], ['senior', null, null]);
 
-// Expected trampoline DD penalty
+// Expected DD penalty and completeness
 const L4 = [31, 44];
-eq('qual R1 not checked', R.expectedTrpDdPenalty(L4, true, 0, 20, 10), null);
-eq('qual R2 under', R.expectedTrpDdPenalty(L4, true, 1, 27, 10).expected, 4);
-eq('qual R2 over', R.expectedTrpDdPenalty(L4, true, 1, 49, 10).expected, 5);
-eq('qual R2 in range', R.expectedTrpDdPenalty(L4, true, 1, 35, 10).expected, 0);
-eq('qual R2 incomplete: no min', R.expectedTrpDdPenalty(L4, true, 1, 12, 4).expected, 0);
-eq('final: no min', R.expectedTrpDdPenalty(L4, false, 0, 20, 10).expected, 0);
-eq('final: max applies', R.expectedTrpDdPenalty(L4, false, 0, 46, 10).expected, 2);
+eq('TRP qual R1 not checked', R.expectedTrpDdPenalty(L4, true, 0, 20, 10), null);
+eq('TRP qual R2 under', R.expectedTrpDdPenalty(L4, true, 1, 27, 10).expected, 4);
+eq('TRP qual R2 over', R.expectedTrpDdPenalty(L4, true, 1, 49, 10).expected, 5);
+eq('TRP qual R2 incomplete: no min', R.expectedTrpDdPenalty(L4, true, 1, 12, 4).expected, 0);
+eq('TRP final: no min', R.expectedTrpDdPenalty(L4, false, 0, 20, 10).expected, 0);
+eq('TRP final: max', R.expectedTrpDdPenalty(L4, false, 0, 46, 10).expected, 2);
+eq('DMT complete = 2 elements', [R.isComplete('DMT', { NElements: 2 }), R.isComplete('DMT', { NElements: 1 })], [true, false]);
+eq('TUM complete', [R.isComplete('TUM', { NElements: 8 }), R.isComplete('TUM', { NElements: 5 }, null),
+  R.isComplete('TUM', { NElements: 5 }, [0, 0, 0, 1, 1]), R.isComplete('TUM', { NElements: 7 })], [true, true, false, false]);
 
-// Whole-event check on the fixture
+// Whole-event check on the fixture (cases are described in tests/fixtures/make-sporttech-fixture.js)
 const res = R.checkEvent(M);
 const got = res.issues.map(i => i.athlete + ' R' + i.routine + ' ' + i.code).sort();
-eq('fixture: issues found', got, [
-  'Dmt Girl R2 cjp-odd', 'Extra Pen R2 dd-extra', 'Final High R1 dd-missing', 'Men Final R1 dd-missing',
-  'Miss Over R2 dd-missing', 'Miss Under R2 dd-missing', 'Broken Routine R2 dd-incomplete', 'Short Pen R2 dd-short',
-  'Wrong Box R2 cjp-odd', 'Wrong Box R2 dd-missing'
-].sort());
-eq('fixture: counts', res.counts, { high: 8, medium: 1, info: 1 });
-eq('fixture: in-progress and DNS routines skipped', res.checked, 28);
+eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
+  "Dmt Odd R2 cjp-odd", "Dmt Under R2 dd-missing", "Extra Pen R2 dd-extra", "Final High R1 dd-missing", "Final Miss R1 dd-missing",
+  "Fine Skills R1 trp-r1-pen", "Men Final R1 dd-missing", "Miss Over R2 dd-missing", "Miss Under R2 dd-missing", "Odd Req R1 trp-r1-pen",
+  "Short Pen R2 dd-short", "Tum Eightfirst R1 tum-8-first", "Tum Final R1 dd-missing", "Tum Fivebonus R2 tum-bonus-extra",
+  "Tum Nobonus R2 tum-bonus-missing", "Tum Stopped R2 dd-incomplete", "Tum Under R2 dd-missing", "Wrong Box R2 cjp-odd",
+  "Wrong Box R2 dd-missing"].sort());
+eq('fixture: counts', res.counts, { high: 14, medium: 5, info: 3 });
+eq('fixture: in-progress and DNS routines skipped', res.checked, 64);
 eq('fixture: wrong-box hint', /CJP box/.test(res.issues.find(i => i.code === 'dd-missing' && i.athlete === 'Wrong Box').detail), true);
 eq('fixture: expected penalty reported', res.issues.find(i => i.athlete === 'Miss Under').expectedDdPenalty, 5);
+eq('fixture: DMT F1 + F2 total in message', /2\.5 \+ 2\.0 = 4\.5/.test(res.issues.find(i => i.athlete === 'Final Miss').detail), true);
 eq('fixture: high flags listed first', res.issues[0].severity, 'high');
-eq('fixture: coverage', res.coverage.filter(c => c.limits).map(c => c.title).sort(), ["Level 4 TRP Female", "National 6 W", "Nat 6 Men's Trampoline"].sort());
+eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 6);
+eq('fixture: seniors get no DD flags', res.issues.filter(i => /Senior/.test(i.competition)).length, 0);
 
 // Event id from links
 eq('id from link', R.parseEventId('https://sporttech.io/events/5F9F64AA-7d99-4f17-5452-64d3eca10ef6/ovs/#/results'), '5f9f64aa-7d99-4f17-5452-64d3eca10ef6');

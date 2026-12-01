@@ -95,12 +95,16 @@
       <details class="ig-card">
         <summary>Checks this page runs</summary>
         <ul class="ig-rules">
-          <li><strong>CJP penalty</strong>: any odd number of tenths (0.1, 0.3, ...) is flagged. All disciplines.</li>
-          <li><strong>Trampoline DD, qualification</strong>: routine 2 only. Under the minimum or over the maximum must carry a DD penalty equal to the difference. The minimum applies only to a complete routine (10 elements).</li>
-          <li><strong>Trampoline DD, finals</strong>: every routine. Only the maximum applies.</li>
-          <li><strong>DD limits</strong>: <span id="limitsText"></span></li>
-          <li>Routines that are finished, published or being edited are checked. DNS, DSQ and DNC are skipped.</li>
+          <li><strong>CJP penalty</strong>: any odd number of tenths (0.1, 0.3, ...) is flagged. Every CJP penalty on the GA sheets is even. All disciplines, all categories.</li>
+          <li><strong>Levels / national stream, trampoline</strong>: qualification routine 2 only, min and max (min only when the routine has all 10 elements). Finals: max only, every routine. Routine 1 DD penalties must be whole 2.0s (missing requirement or repeated element).</li>
+          <li><strong>Levels, double mini and tumbling</strong>: qualification uses the total of both routines; min only when both are complete. The penalty is expected on routine 2. Finals with an F2: max on F1 + F2, penalty on F2. Finals without an F2: single pass max.</li>
+          <li><strong>Levels, tumbling bonus</strong>: 2.0 for a complete 8 skill pass in the 2nd exercise or a final. A real 8 skill pass has DD on its first three skills; a 5 skill pass is entered with three zero lead-ins. 8 skill passes are not allowed in the first exercise.</li>
+          <li><strong>Youth and junior</strong>: no single skill over the per-skill max, checked only when DD is entered skill by skill. Trampoline routine 1 DD penalties must be whole 2.0s.</li>
+          <li><strong>Senior</strong>: no DD checks.</li>
+          <li>DD penalties must equal the amount outside the range. Routines that are finished, published or being edited are checked. DNS, DSQ and DNC are skipped.</li>
         </ul>
+        <div class="ig-table-wrap"><table id="limitsTable"></table></div>
+        <p class="ig-muted">From the Gymnastics Australia TRP/DMT/TUM Competition Sheets 2025-2028.</p>
       </details>
     </div>
   </main>

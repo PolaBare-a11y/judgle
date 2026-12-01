@@ -1,0 +1,106 @@
+/* Builds tests/fixtures/sporttech-event.json and sporttech-events.json: a small synthetic Sporttech event
+   with one routine per rule case. Run after changing cases: node tests/fixtures/make-sporttech-fixture.js
+   Each case notes what the checks should say about it (tests/integrity-run.js holds the expected list). */
+const fs = require('fs'), path = require('path');
+const EVENT_ID = '11111111-2222-4333-8444-555555555555';
+const M = { Event: { Title: 'Test Clubs Invitational', Subtitle: 'Test Arena', StartDate: '2026-12-05T00:00:00Z', UUID: EVENT_ID },
+  Competitions: {}, Stages: {}, Groups: {}, Performances: {}, Frames: {}, Athletes: {} };
+let sid = 1, gid = 1, pid = 1, fid = 1, aid = 1;
+const athleteIds = {};
+
+// skills: per-skill DD in tenths (stage must be per-skill); sets DifficultyT_G to their sum unless given
+function comp(id, title, disc, stages) {
+  M.Competitions[id] = { ID: id, Title: title, Discipline: disc, Stages: [] };
+  for (const [kind, perfs, opts] of stages) {
+    const s = sid++; M.Stages[s] = { ID: s, CompetitionID: id, Kind: kind, Groups: [], CalcOptions: (opts && opts.calc) || [] };
+    M.Competitions[id].Stages.push(s);
+    const g = gid++; M.Groups[g] = { ID: g, StageID: s, Performances: [] }; M.Stages[s].Groups.push(g);
+    for (const [name, frames] of perfs) {
+      const key = id + ':' + name, a = athleteIds[key] || (athleteIds[key] = aid++);
+      const [gn, sn] = name.split(' ');
+      M.Athletes[a] = { ID: a, GivenName: gn, Surname: sn, Representing: 'Test Club' };
+      const p = pid++; M.Performances[p] = { ID: p, GroupID: g, Athletes: [a], Frames: [] }; M.Groups[g].Performances.push(p);
+      for (const fr of frames) {
+        const f = fid++, o = Object.assign({}, fr);
+        if (o.skills) {
+          const row = {}; for (let i = 0; i < 12; i++) row[i] = i < o.skills.length ? o.skills[i] : null;
+          o.JudgeDeducts = { 5: row };
+          if (o.DifficultyT_G == null) o.DifficultyT_G = o.skills.reduce((x, y) => x + y, 0);
+          if (o.NElements == null) o.NElements = o.skills.length;
+          delete o.skills;
+        }
+        M.Frames[f] = Object.assign({ ID: f, PerformanceID: p, State: 3, SubState: 0, NElements: { 0: 10, 2: 2, 3: 8 }[disc],
+          DifficultyT_G: 0, DPenaltyT: 0, PenaltyT: 0, BonusT: 0, MarkTTT_G: 40000,
+          LastPublishTime_G: '2026-12-05T10:' + String(10 + (f % 50)).padStart(2, '0') + ':00+10:00' }, o);
+        M.Performances[p].Frames.push(f);
+      }
+    }
+  }
+}
+const PS = { calc: [14] };   // DD entered skill by skill
+const LEAD = [0, 0, 0];      // TUM 5 skill pass: three zero-DD lead-in skills
+
+// ---- Trampoline levels (L4 3.1-4.4) ----
+comp(1, 'Level 4 TRP Female', 0, [[0, [
+  ['Ok Under', [{ DifficultyT_G: 20 }, { DifficultyT_G: 27, DPenaltyT: 4 }]],      // correct min penalty
+  ['Miss Under', [{ DifficultyT_G: 20 }, { DifficultyT_G: 26 }]],                 // dd-missing 0.5
+  ['Ok Over', [{ DifficultyT_G: 30 }, { DifficultyT_G: 49, DPenaltyT: 5 }]],        // correct max penalty
+  ['Miss Over', [{ DifficultyT_G: 30 }, { DifficultyT_G: 46 }]],                  // dd-missing 0.2
+  ['Wrong Box', [{ DifficultyT_G: 30 }, { DifficultyT_G: 28, PenaltyT: 3 }]],       // cjp-odd + dd-missing (wrong box hint)
+  ['Short Pen', [{ DifficultyT_G: 30 }, { DifficultyT_G: 25, DPenaltyT: 2 }]],      // dd-short
+  ['Extra Pen', [{ DifficultyT_G: 30 }, { DifficultyT_G: 35, DPenaltyT: 2 }]],      // dd-extra
+  ['Broken Routine', [{ DifficultyT_G: 30 }, { DifficultyT_G: 12, NElements: 4 }]], // dd-incomplete (info)
+  ['Not Yet', [{ DifficultyT_G: 30 }, { DifficultyT_G: 10, State: 1 }]],            // in progress: not checked
+  ['Did Not', [{ DifficultyT_G: 30 }, { DifficultyT_G: 0, SubState: 1 }]],          // DNS: skipped
+  ['Missing Req', [{ DifficultyT_G: 30, DPenaltyT: 20 }, { DifficultyT_G: 35 }]],   // R1 2.0: fine
+  ['Odd Req', [{ DifficultyT_G: 30, DPenaltyT: 5 }, { DifficultyT_G: 35 }]]         // trp-r1-pen
+]], [3, [
+  ['Final Low', [{ DifficultyT_G: 20 }]],                                      // finals: no min
+  ['Final High', [{ DifficultyT_G: 46, State: 2 }]]                            // dd-missing (finished, not published)
+]]]);
+comp(2, "Nat 6 Men's Trampoline", 0, [[3, [['Men Final', [{ DifficultyT_G: 80 }]]]]]);       // dd-missing 0.2 (7.8 max)
+comp(3, 'National 6 W', 0, [[3, [['Women Final', [{ DifficultyT_G: 75, DPenaltyT: 4 }]]]]]);  // correct 0.4 (7.1 max)
+comp(4, 'Level 6 TRP', 0, [[0, [['No Gender', [{ DifficultyT_G: 30 }, { DifficultyT_G: 90 }]]]]]); // no rule: gender unknown
+
+// ---- Trampoline age groups (U15: 2.1 per skill) and senior ----
+comp(5, 'Youth 13/14 Girls TRP', 0, [[0, [
+  ['Big Skill', [{ skills: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6] }, { skills: [22, 6, 6, 6, 6, 6, 6, 6, 6, 6] }]], // skill-max
+  ['Fine Skills', [{ skills: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6], DPenaltyT: 3 }, { skills: [21, 6, 6, 6, 6, 6, 6, 6, 6, 6] }]] // trp-r1-pen
+], PS]]);
+comp(6, 'Senior TRP Male', 0, [[0, [['Senior Guy', [{ DifficultyT_G: 100 }, { DifficultyT_G: 150 }]]]]]); // no checks
+
+// ---- Double mini, national 5 (2.9-3.9, single pass 2.0) with F1 + F2 ----
+comp(7, 'National 5 DMT Women', 2, [[0, [
+  ['Dmt Ok', [{ DifficultyT_G: 15 }, { DifficultyT_G: 16 }]],                    // total 3.1: fine
+  ['Dmt Under', [{ DifficultyT_G: 12 }, { DifficultyT_G: 14 }]],                 // total 2.6: dd-missing 0.3
+  ['Dmt Fell', [{ DifficultyT_G: 12 }, { DifficultyT_G: 8, NElements: 1 }]],     // incomplete: info
+  ['Dmt Over', [{ DifficultyT_G: 20 }, { DifficultyT_G: 22, DPenaltyT: 3 }]],    // total 4.2, 0.3 on R2: fine
+  ['Dmt Odd', [{ DifficultyT_G: 15, PenaltyT: 6 }, { DifficultyT_G: 16, PenaltyT: 1 }]] // cjp-odd on R2
+]], [8, [
+  ['Final Ok', [{ DifficultyT_G: 27 }]], ['Final Miss', [{ DifficultyT_G: 25 }]], ['Only F1', [{ DifficultyT_G: 30 }]]
+]], [7, [
+  ['Final Ok', [{ DifficultyT_G: 18, DPenaltyT: 6 }]],                         // 2.7 + 1.8 = 4.5: 0.6 fine
+  ['Final Miss', [{ DifficultyT_G: 20 }]]                                       // 2.5 + 2.0 = 4.5: dd-missing 0.6
+]]]);
+
+// ---- Tumbling, level 4 (1.9-2.3, single pass 1.2), per-skill DD, final without F2 ----
+comp(8, 'Level 4 TUM Male', 3, [[0, [
+  ['Tum Ok', [{ skills: LEAD.concat([1, 1, 1, 1, 6]) }, { skills: [1, 1, 1, 1, 1, 1, 1, 6], BonusT: 20 }]],   // 1.0 + 1.3 = 2.3, bonus: fine
+  ['Tum Nobonus', [{ skills: LEAD.concat([1, 1, 1, 1, 6]) }, { skills: [1, 1, 1, 1, 1, 1, 1, 6] }]],          // tum-bonus-missing
+  ['Tum Fivebonus', [{ skills: LEAD.concat([1, 1, 1, 1, 6]) }, { skills: LEAD.concat([1, 1, 1, 1, 6]), BonusT: 20 }]], // tum-bonus-extra
+  ['Tum Under', [{ skills: LEAD.concat([1, 1, 1, 1, 1]) }, { skills: LEAD.concat([1, 1, 1, 1, 6]) }]],      // 0.5 + 1.0 = 1.5: dd-missing 0.4
+  ['Tum Stopped', [{ skills: LEAD.concat([1, 1]), NElements: 5 }, { skills: LEAD.concat([1, 1, 1, 1, 6]) }]], // incomplete: info
+  ['Tum Eightfirst', [{ skills: [1, 1, 1, 1, 1, 1, 1, 1] }, { skills: [1, 1, 1, 1, 1, 1, 1, 6], BonusT: 20, DPenaltyT: 0 }]] // tum-8-first
+], PS], [3, [
+  ['Tum Final', [{ skills: [1, 1, 1, 1, 1, 1, 2, 6], BonusT: 20 }]]           // 1.4 > 1.2 single pass: dd-missing 0.2
+], PS]]);
+comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
+
+fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));
+const day = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10) + 'T00:00:00Z';
+fs.writeFileSync(path.join(__dirname, 'sporttech-events.json'), JSON.stringify({ event: {
+  [EVENT_ID]: { event_id: EVENT_ID, en_name: 'Test Clubs Invitational', sport: 'Trampoline', begin_date: day(0), end_date: day(1) },
+  '99999999-2222-4333-8444-555555555555': { event_id: '99999999-2222-4333-8444-555555555555', en_name: 'Some Rhythmic Cup', sport: 'Rhythmic gymnastics', begin_date: day(0), end_date: day(1) },
+  'aaaaaaaa-2222-4333-8444-555555555555': { event_id: 'aaaaaaaa-2222-4333-8444-555555555555', en_name: 'Old State Champs 2019', sport: 'Trampoline', begin_date: '2019-05-01T00:00:00Z', end_date: '2019-05-02T00:00:00Z' }
+} }));
+console.log('wrote fixtures');

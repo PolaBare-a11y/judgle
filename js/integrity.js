@@ -3,8 +3,9 @@
    Watches one Sporttech event and lists results that break the rules in js/integrity-rules.js.
 
    How it stays live: every few seconds it sends a HEAD request for the event. Sporttech returns an ETag
-   that changes whenever any result changes. Only when it changes (or every 5 minutes as a safety net)
-   does the page download the full event (about 0.5 MB gzipped) and re-run every check.
+   that changes whenever any result changes. When it changes, the page downloads the stage (round) list
+   (about 25 KB) and then only the rounds whose LastEdit_G moved (about 6 KB each), and re-runs every check.
+   The whole event (about 0.9 MB gzipped) is downloaded on opening and every 10 minutes as a safety net.
 
    Sporttech sends no CORS headers, so requests go through a proxy (see tools/sporttech-proxy/README.md).
    ========================================================================== */
@@ -14,7 +15,7 @@
 
   // Set this to the Cloudflare Worker address once it is deployed (tools/sporttech-proxy/README.md).
   var DEFAULT_PROXY = '';
-  var FULL_REFRESH_MS = 5 * 60 * 1000;
+  var FULL_REFRESH_MS = 10 * 60 * 1000;
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   var LS = { proxy: 'judgle_integrity_proxy', ack: 'judgle_integrity_ack_', events: 'judgle_integrity_events_v1',
     poll: 'judgle_integrity_poll', info: 'judgle_integrity_showinfo' };
@@ -122,7 +123,7 @@
   function start(id) {
     clearTimeout(S.timer);
     S.eventId = id; S.model = null; S.etag = null; S.lastFull = 0; S.result = null; S.prevKeys = null;
-    S.firstSeen = {}; S.resolved = []; S.ack = lsGet(LS.ack + id, {}); S.error = null; S.lastChange = null;
+    S.firstSeen = {}; S.resolved = []; S.lastUpdate = ''; S.ack = lsGet(LS.ack + id, {}); S.error = null; S.lastChange = null;
     var known = (S.events || lsGet(LS.events, { list: [] }).list || []).filter(function (e) { return e.id === id; })[0];
     $('eventTitle').textContent = known ? known.name : 'Loading event...';
     $('eventSub').textContent = '';
@@ -138,28 +139,56 @@
     S.timer = setTimeout(function () { tick(false); }, S.pollSec * 1000);
   }
 
+  function getJson(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('Sporttech replied ' + r.status);
+      return r.json();
+    });
+  }
+  function merge(model, part) {
+    Object.keys(part).forEach(function (type) {
+      if (type === 'Event') { model.Event = part.Event; return; }
+      var into = model[type] || (model[type] = {});
+      Object.keys(part[type] || {}).forEach(function (k) { into[k] = part[type][k]; });
+    });
+  }
+
+  // HEAD for the ETag. If it changed: fetch the stage list, then only the stages whose LastEdit_G moved.
+  // The whole event is fetched on opening, on "Check now" and every FULL_REFRESH_MS as a safety net.
   function tick(force) {
     if (S.busy || !S.eventId) return;
     S.busy = true; clearTimeout(S.timer);
-    var id = S.eventId, newEtag = null;
-    fetch(eventApi(id), { method: 'HEAD', cache: 'no-store' }).then(function (h) {
+    var id = S.eventId, newEtag = null, api = eventApi(id);
+    fetch(api, { method: 'HEAD', cache: 'no-store' }).then(function (h) {
       if (h.status === 404) throw new Error('Event not found on Sporttech');
       if (!h.ok) throw new Error('Sporttech replied ' + h.status);
       newEtag = h.headers.get('ETag');
-      var needFull = force || !S.model || !newEtag || newEtag !== S.etag || Date.now() - S.lastFull > FULL_REFRESH_MS;
-      if (!needFull) return null;
-      return fetch(eventApi(id) + '/event?' + R.FETCH_QUERY, { cache: 'no-store' }).then(function (r) {
-        if (!r.ok) throw new Error('Sporttech replied ' + r.status);
-        return r.json();
+      if (force || !S.model || !newEtag || Date.now() - S.lastFull > FULL_REFRESH_MS) {
+        return getJson(api + '/event?' + R.FULL_QUERY).then(function (m) { return { full: m }; });
+      }
+      if (newEtag === S.etag) return null;
+      return getJson(api + '/event?' + R.LIGHT_QUERY).then(function (light) {
+        var old = S.model.Stages || {};
+        var changed = Object.keys(light.Stages || {}).filter(function (sid) {
+          return !old[sid] || old[sid].LastEdit_G !== light.Stages[sid].LastEdit_G;
+        });
+        return Promise.all(changed.map(function (sid) { return getJson(api + '/stages/' + sid + '?' + R.STAGE_QUERY); }))
+          .then(function (parts) { return { light: light, parts: parts, changed: changed }; });
       });
-    }).then(function (model) {
+    }).then(function (got) {
       if (id !== S.eventId) return;
       S.lastCheck = new Date(); S.error = null;
-      if (model) {
-        if (S.model && newEtag !== S.etag) S.lastChange = new Date();
-        S.model = model; S.etag = newEtag; S.lastFull = Date.now();
-        analyse();
+      if (!got) return;
+      if (S.model && newEtag !== S.etag) S.lastChange = new Date();
+      if (got.full) { S.model = got.full; S.lastFull = Date.now(); S.lastUpdate = 'whole event'; }
+      else {
+        // stage parts first, then the stage list, so Stage records carry the new LastEdit_G
+        got.parts.forEach(function (p) { merge(S.model, p); });
+        merge(S.model, got.light);
+        S.lastUpdate = got.changed.length + (got.changed.length === 1 ? ' round' : ' rounds');
       }
+      S.etag = newEtag;
+      analyse();
     }).catch(function (e) {
       if (id !== S.eventId) return;
       S.error = e.message || 'Network error';
@@ -237,14 +266,19 @@
       : '<p class="ig-empty">Issues that disappear (for example after a score is corrected) are listed here.</p>';
 
     var cov = res.coverage.slice().sort(function (a, b) { return (!a.limits - !b.limits) || a.disc.localeCompare(b.disc) || a.title.localeCompare(b.title); });
-    var ruled = cov.filter(function (c) { return c.limits; }).length;
-    $('coverageSummary').textContent = ruled + ' of ' + cov.length + ' with DD limits';
+    var ruled = cov.filter(function (c) { return c.limits || c.skillMax; }).length;
+    $('coverageSummary').textContent = ruled + ' of ' + cov.length + ' with DD rules';
     $('coverage').innerHTML = '<tr><th>Competition</th><th>Read as</th><th>DD rule</th><th>Routines</th></tr>' +
       cov.map(function (c) {
-        var read = [c.disc, c.level !== null ? 'Level ' + c.level : '', c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : ''].filter(Boolean).join(' · ');
-        var rule = c.limits ? R.tenths(c.limits[0]) + ' to ' + R.tenths(c.limits[1]) : '<span class="ig-muted">' + esc(c.note) + '</span>';
-        return '<tr class="' + (c.limits ? '' : 'ig-dim') + '"><td>' + esc(c.title) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + c.routines + '</td></tr>';
+        var read = [c.disc, c.level !== null ? 'Level ' + c.level : '', c.kind === 'senior' ? 'Senior' : c.age || '',
+          c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : ''].filter(Boolean).join(' \u00b7 ');
+        var rule = c.limits ? limitText(c.limits) : c.skillMax ? 'Max ' + R.tenths(c.skillMax) + ' per skill'
+          : '<span class="ig-muted">' + esc(c.note) + '</span>';
+        return '<tr class="' + (c.limits || c.skillMax ? '' : 'ig-dim') + '"><td>' + esc(c.title) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + c.routines + '</td></tr>';
       }).join('');
+  }
+  function limitText(l) {
+    return R.tenths(l[0]) + ' to ' + R.tenths(l[1]) + (l[2] != null ? ' (single pass ' + R.tenths(l[2]) + ')' : '');
   }
 
   function renderStatus() {
@@ -253,22 +287,29 @@
     if (S.error) { dot.className = 'ig-dot err'; txt.textContent = S.error + ' · retry in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's'; return; }
     if (!S.lastCheck) { dot.className = 'ig-dot wait'; txt.textContent = 'Connecting...'; return; }
     dot.className = 'ig-dot ok';
-    txt.textContent = 'Checked ' + clock(S.lastCheck) + (S.lastChange ? ' · last change ' + clock(S.lastChange) : '') +
+    txt.textContent = 'Checked ' + clock(S.lastCheck) + (S.lastChange ? ' · last change ' + clock(S.lastChange) + (S.lastUpdate ? ' (' + S.lastUpdate + ')' : '') : '') +
       ' · next in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's';
   }
 
   /* ---------- wiring ---------- */
-  function limitsText() {
-    var t = R.DD_LIMITS.TRP;
-    return Object.keys(t).map(function (lv) {
-      var l = t[lv];
-      if (Array.isArray(l)) return 'L' + lv + ' ' + R.tenths(l[0]) + '-' + R.tenths(l[1]);
-      return 'L' + lv + ' W ' + R.tenths(l.F[0]) + '-' + R.tenths(l.F[1]) + ', M ' + R.tenths(l.M[0]) + '-' + R.tenths(l.M[1]);
-    }).join('; ') + ' (trampoline). "Level 5" and "National 5" are treated the same.';
+  function limitsTable() {
+    var discs = ['TRP', 'DMT', 'TUM'], rows = [];
+    [4, 5, 6, 7].forEach(function (lv) {
+      rows.push('<tr><td>Level ' + lv + '</td>' + discs.map(function (d) {
+        var l = R.LEVEL_LIMITS[d][lv];
+        if (!l) return '<td>-</td>';
+        if (Array.isArray(l)) return '<td>' + limitText(l) + '</td>';
+        return '<td>W ' + limitText(l.F) + '<br>M ' + limitText(l.M) + '</td>';
+      }).join('') + '</tr>');
+    });
+    ['U13', 'U15', 'U17', 'U22'].forEach(function (a) {
+      rows.push('<tr><td>' + a + ' (per skill)</td>' + discs.map(function (d) { return '<td>' + R.tenths(R.SKILL_MAX[d][a]) + '</td>'; }).join('') + '</tr>');
+    });
+    return '<tr><th></th><th>Trampoline</th><th>Double mini</th><th>Tumbling</th></tr>' + rows.join('');
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    $('limitsText').textContent = limitsText();
+    $('limitsTable').innerHTML = limitsTable();
     $('showInfo').checked = S.showInfo;
     $('pollSelect').value = String(S.pollSec);
 

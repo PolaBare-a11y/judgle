@@ -14,7 +14,7 @@ const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 // Only these upstream paths are forwarded.
 const EVENT_LIST = /^\/api\/events\/$/;
-const EVENT_API = /^\/events\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/ovs\/api(\/event)?$/;
+const EVENT_API = /^\/events\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/ovs\/api(\/event|\/stages\/\d+)?$/;
 
 export default {
   async fetch(request, env, ctx) {

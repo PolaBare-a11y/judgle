@@ -40,8 +40,10 @@ Open `integrity.html?event=<sporttech event id>`, or open it bare to pick an eve
 - Sporttech sends no CORS headers, so the page reads it through a proxy: the Cloudflare Worker in
   `tools/sporttech-proxy/` (set its address in `DEFAULT_PROXY` in `js/integrity.js`), or `node tools/dev-server.js`
   locally (then open http://localhost:8080/integrity.html).
-- It sends a HEAD request every 20 s. The full event (about 0.5 MB gzipped) is downloaded only when Sporttech's ETag changes.
-- DD limits and level/gender name matching are at the top of `js/integrity-rules.js`.
+- It sends a HEAD request every 20 s. When Sporttech's ETag changes it downloads the round list and only the rounds
+  that changed (tens of KB). The whole event (about 0.9 MB gzipped) is downloaded on opening and every 10 minutes.
+- Rules (from the GA Competition Sheets 2025-2028) and limits are at the top of `js/integrity-rules.js`.
+  Test cases are built by `tests/fixtures/make-sporttech-fixture.js`.
 
 ## Tests (run automatically on every push)
 

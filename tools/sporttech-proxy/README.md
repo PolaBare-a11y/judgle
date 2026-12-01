@@ -17,11 +17,13 @@ The page remembers it on that device.
 ## What it allows
 
 - `GET`/`HEAD` only. Everything else is refused, so it can't change anything on Sporttech.
-- Only `/api/events/` (event list, cached for 10 minutes) and `/events/<id>/ovs/api[/event]` (one event's results).
+- Only `/api/events/` (event list, cached for 10 minutes), `/events/<id>/ovs/api[/event]` (one event's results) and
+  `/events/<id>/ovs/api/stages/<n>` (one round's results).
 - Only pages from judgle.com, polabare-a11y.github.io and localhost.
 
-Load: one small `HEAD` check per open dashboard every 20 seconds, plus a full download (about 0.5 MB gzipped)
-only when the results change. That's well inside the free plan's 100,000 requests a day.
+Load per open dashboard: a tiny `HEAD` check every 20 seconds. When results change, the round list (about 25 KB)
+plus only the rounds that changed (about 6 KB each). The whole event (about 0.9 MB) is downloaded on opening and
+every 10 minutes as a safety net. That's well inside the free plan's 100,000 requests a day.
 
 ## Without Cloudflare
 

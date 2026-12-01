@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const port = +process.argv[2] || 8080;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-const ALLOWED = /^\/(api\/events\/|events\/[0-9a-f-]{36}\/ovs\/api(\/event)?)$/;
+const ALLOWED = /^\/(api\/events\/|events\/[0-9a-f-]{36}\/ovs\/api(\/event|\/stages\/\d+)?)$/;
 
 http.createServer(async (req, res) => {
   const [p, q] = req.url.split('?');

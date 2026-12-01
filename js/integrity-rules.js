@@ -1,182 +1,335 @@
 /* ==========================================================================
    RESULTS INTEGRITY RULES - pure functions, no page code. Used by integrity.html
    and by the node tests (tests/integrity-run.js).
+   Source: Gymnastics Australia TRP/DMT/TUM Competition Sheets 2025-2028.
 
-   Sporttech units: DD, E, and penalties are in tenths (37 = 3.7).
+   Sporttech units: DD, E, penalties and bonus are in tenths (37 = 3.7).
    Marks are in thousandths (24000 = 24.000).
 
    EDIT HERE when limits change:
-     DD_LIMITS   min / max DD per discipline, level and gender (tenths)
-     LEVEL_WORDS words in competition names that mean "level" ("Level 5" = "National 5")
+     LEVEL_LIMITS  national stream (levels): [min, max, single pass max for finals without F2], in tenths
+     SKILL_MAX     youth / junior: maximum DD of any one skill, in tenths
+     AGE_PATTERNS  how age groups appear in competition names
    ========================================================================== */
 (function (root) {
   'use strict';
 
   var DISCIPLINES = { 0: 'TRP', 1: 'SYN', 2: 'DMT', 3: 'TUM' };
 
-  // [min, max] in tenths. Use { F: [..], M: [..] } when men and women differ.
-  var DD_LIMITS = {
-    TRP: {
-      4: [31, 44],
-      5: [45, 59],
-      6: { F: [60, 71], M: [60, 78] },
-      7: { F: [72, 89], M: [79, 102] }
-    }
+  // Use { F: [..], M: [..] } when women and men differ.
+  var LEVEL_LIMITS = {
+    TRP: { 4: [31, 44], 5: [45, 59], 6: { F: [60, 71], M: [60, 78] }, 7: { F: [72, 89], M: [79, 102] } },
+    DMT: { 4: [20, 28, 14], 5: [29, 39, 20], 6: { F: [40, 59, 30], M: [40, 66, 33] }, 7: { F: [60, 79, 40], M: [67, 91, 46] } },
+    TUM: { 4: [19, 23, 12], 5: [24, 35, 18], 6: [36, 47, 24], 7: [48, 58, 29] }
   };
+  var SKILL_MAX = {
+    TRP: { U13: 17, U15: 21, U17: 21, U22: 22 },
+    DMT: { U13: 40, U15: 46, U17: 46, U22: 52 },
+    TUM: { U13: 28, U15: 43, U17: 43, U22: 45 }
+  };
+  var TUM_BONUS = 20;          // national stream: 2.0 for an 8 skill 2nd / final exercise
+  var TRP_REQUIREMENT_PEN = 20; // 2.0 per missing requirement or repeated element in routine 1
 
-  // Trampoline: should the minimum DD only apply to a complete routine (10 elements)?
-  // An interrupted routine naturally has low DD, so it is not penalised for the minimum by default.
-  var TRP_MIN_NEEDS_COMPLETE = true;
-  var TRP_ELEMENTS = 10;
-
+  // Checked against the lower-cased competition name, first match wins.
+  var AGE_PATTERNS = [
+    ['U22', /\bu\s?22\b|\b17\s*\+|\b17\s*(-|\/|to)\s*21\b|\b17\s*(&|and)\s*(o|over|older)\b/],
+    ['U17', /\bu\s?17\b|\b15\s*(-|\/|&|and)\s*16\b/],
+    ['U15', /\bu\s?15\b|\b13\s*(-|\/|&|and)\s*14\b/],
+    ['U13', /\bu\s?13\b|\b11\s*(-|\/|&|and)\s*12\b|\b12\s*(&|and)?\s*u(nder)?\b/]
+  ];
   var LEVEL_WORDS = ['level', 'lvl', 'lv', 'l', 'national', 'nat', 'n'];
   var FEMALE_WORDS = ['f', 'female', 'females', 'women', 'womens', 'woman', 'w', 'girls', 'girl', 'ladies', 'wag'];
   var MALE_WORDS = ['m', 'male', 'males', 'men', 'mens', 'man', 'boys', 'boy', 'mag'];
+  var SENIOR = /\bsenior|\bsnr\b|\bseniors\b/;
 
-  // Sporttech stage kinds. 0 = Qualification, 6 = Qualification 2; everything else is a final of some kind.
+  // Sporttech stage kinds. Minimum DD applies in Qualification (Q1) only.
   var STAGE_NAMES = { 0: 'Qualification', 1: 'Quarter-final', 2: 'Semi-final', 3: 'Final', 4: 'Team semi-final',
     5: 'Team final', 6: 'Qualification 2', 7: 'Final 2', 8: 'Final 1' };
-  var QUAL_KINDS = [0, 6];
+  var Q1 = 0, F2 = 7;
 
-  // Frame states and sub-states (from the Sporttech app).
   var STATE_NAMES = { 0: 'Not started', 1: 'Started', 2: 'Finished', 3: 'Published', 4: 'Failed', 5: 'Editing' };
   var CHECKED_STATES = [2, 3, 5];           // finished (not yet published), published, being edited
   var SKIP_SUBSTATES = [1, 5, 6, 7];        // DNS, DSQ, DQB, DNC
   var SUBSTATE_NAMES = { 1: 'DNS', 2: 'Blocked', 3: 'FSF', 4: 'DNF', 5: 'DSQ', 6: 'DQB', 7: 'DNC',
     8: 'Inquiry started', 9: 'Inquiry submitted', 10: 'Supervisor review', 11: 'Challenge: no answer' };
+  var PER_SKILL_OPTION = 14;                // stage CalcOptions: DD entered skill by skill
+  var J_DIFF = '5';                         // JudgeDeducts[5][0..9] = per-skill DD
 
   function tokens(s) {
     return String(s || '').toLowerCase().replace(/'/g, '').split(/[^a-z0-9]+/).filter(Boolean);
   }
 
-  // "Level 5 TRP Female", "National 5 Women", "L5 Men", "Nat5 M" -> { level: 5, gender: 'F' }
+  // "Level 5 TRP Female", "National 5 Women", "Youth 13/14 Boys", "Junior 17+ Men", "Senior TUM"
   function parseCompetitionName(title) {
-    var t = tokens(title), level = null, gender = null, i, m;
+    var t = tokens(title), lower = String(title || '').toLowerCase(), level = null, gender = null, age = null, i, m;
     for (i = 0; i < t.length && level === null; i++) {
       m = t[i].match(/^([a-z]+)(\d{1,2})$/);                       // "l5", "nat5", "level5"
       if (m && LEVEL_WORDS.indexOf(m[1]) > -1) level = +m[2];
       else if (LEVEL_WORDS.indexOf(t[i]) > -1 && /^\d{1,2}$/.test(t[i + 1] || '')) level = +t[i + 1];
     }
+    for (i = 0; i < AGE_PATTERNS.length && !age; i++) if (AGE_PATTERNS[i][1].test(lower)) age = AGE_PATTERNS[i][0];
     var f = t.some(function (w) { return FEMALE_WORDS.indexOf(w) > -1; });
     var mm = t.some(function (w) { return MALE_WORDS.indexOf(w) > -1; });
     if (f && !mm) gender = 'F'; else if (mm && !f) gender = 'M';
-    return { level: level, gender: gender };
+    return { level: level, gender: gender, age: age, senior: SENIOR.test(lower) };
   }
 
-  // Works out which DD rule (if any) applies to a competition.
-  // Returns { disc, level, gender, limits: [min,max] | null, note }
+  // Which DD rules apply to a competition. Level beats senior beats age group.
+  // Returns { disc, level, gender, age, kind: 'level'|'age'|'senior'|null, limits, skillMax, note }
   function competitionRule(comp) {
     var disc = DISCIPLINES[comp.Discipline] || ('D' + comp.Discipline);
     var p = parseCompetitionName(comp.Title);
-    var out = { disc: disc, level: p.level, gender: p.gender, limits: null, note: '' };
-    var table = DD_LIMITS[disc];
-    if (!table) { out.note = 'No DD limits set for ' + disc + ' yet'; return out; }
-    if (p.level === null) { out.note = 'No level found in the name'; return out; }
-    var lim = table[p.level];
-    if (!lim) { out.note = 'No DD limits for level ' + p.level; return out; }
-    if (Array.isArray(lim)) { out.limits = lim; return out; }
-    if (!p.gender) { out.note = 'Gender not found in the name (limits differ for men and women)'; return out; }
-    out.limits = lim[p.gender];
+    var out = { disc: disc, level: p.level, gender: p.gender, age: p.age, kind: null, limits: null, skillMax: null, note: '' };
+    if (p.level !== null) {
+      out.kind = 'level';
+      var lim = (LEVEL_LIMITS[disc] || {})[p.level];
+      if (!LEVEL_LIMITS[disc]) out.note = 'No DD limits for ' + disc;
+      else if (!lim) out.note = 'No DD limits for level ' + p.level;
+      else if (Array.isArray(lim)) out.limits = lim;
+      else if (!p.gender) out.note = 'Gender not found in the name (limits differ for women and men)';
+      else out.limits = lim[p.gender];
+      return out;
+    }
+    if (p.senior) { out.kind = 'senior'; out.age = null; out.note = 'Senior: no DD checks'; return out; }
+    if (p.age) {
+      out.kind = 'age';
+      out.skillMax = (SKILL_MAX[disc] || {})[p.age] || null;
+      if (!out.skillMax) out.note = 'No per-skill maximum for ' + disc + ' ' + p.age;
+      return out;
+    }
+    out.note = 'No level, age group or "Senior" found in the name';
     return out;
   }
 
   function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
   function tenths(v) { return (n(v) / 10).toFixed(1); }
 
-  // Expected DD penalty (tenths) for one trampoline routine, or null when no DD rule applies to it.
-  // routineIndex is 0-based within the performance. Qualification: rule on routine 2 only, min and max.
-  // Finals: max only, every routine.
+  // Per-skill DD values (tenths) when the stage enters DD skill by skill, else null.
+  function skillDDs(f, stage) {
+    if (!stage || (stage.CalcOptions || []).indexOf(PER_SKILL_OPTION) < 0) return null;
+    var row = f.JudgeDeducts && f.JudgeDeducts[J_DIFF];
+    if (!row) return null;
+    var out = [];
+    for (var i = 0; i < 10; i++) out.push(typeof row[i] === 'number' ? row[i] : (typeof row[String(i)] === 'number' ? row[String(i)] : null));
+    return out.some(function (v) { return v !== null; }) ? out : null;
+  }
+
+  // Is a routine / pass complete?
+  // TRP: 10 elements. DMT: 2 elements. TUM: 8 elements, or a 5 skill pass entered as 5 elements.
+  // (Sporttech enters a TUM 5 skill pass as 8 elements with three zero-DD lead-in skills, so 5 entered
+  // elements with zero lead-ins means the pass stopped after 2 skills.)
+  function isComplete(disc, f, skills) {
+    var ne = n(f.NElements);
+    if (disc === 'TRP') return ne >= 10;
+    if (disc === 'DMT') return ne >= 2;
+    if (disc === 'TUM') {
+      if (ne >= 8) return true;
+      if (ne === 5) return !(skills && !skills[0] && !skills[1] && !skills[2]);
+      return false;
+    }
+    return true;
+  }
+  // TUM: a real 8 skill pass has DD on its first three skills (needs per-skill DD to tell).
+  function tumPassType(f, skills) {
+    if (n(f.NElements) < 8) return 'short';
+    if (!skills) return 'unknown';
+    return (skills[0] || skills[1] || skills[2]) ? 'eight' : 'five';
+  }
+
+  // Expected DD penalty for a DD total against [min, max], or null when no rule applies.
+  function expectedDdPenalty(dd, min, max, applyMin) {
+    var under = applyMin && min != null ? Math.max(0, min - dd) : 0;
+    var over = max != null ? Math.max(0, dd - max) : 0;
+    return { expected: under + over, under: under, over: over };
+  }
+  // Kept for the trampoline-only callers and tests.
   function expectedTrpDdPenalty(limits, isQual, routineIndex, dd, nElements) {
     if (!limits) return null;
     if (isQual && routineIndex !== 1) return null;
-    var under = 0, over = Math.max(0, dd - limits[1]);
-    if (isQual && (!TRP_MIN_NEEDS_COMPLETE || nElements >= TRP_ELEMENTS)) under = Math.max(0, limits[0] - dd);
-    return { expected: under + over, under: under, over: over };
+    return expectedDdPenalty(dd, limits[0], limits[1], isQual && nElements >= 10);
   }
 
-  // Runs every check on a Sporttech event model and returns { issues, coverage, counts }.
+  // Runs every check on a Sporttech event model and returns { issues, coverage, counts, checked }.
   function checkEvent(M) {
     var issues = [], coverage = [], checked = 0;
     var comps = M.Competitions || {}, stages = M.Stages || {}, groups = M.Groups || {},
       perfs = M.Performances || {}, frames = M.Frames || {}, athletes = M.Athletes || {};
 
+    function athleteKey(p) { return (p.Athletes || []).slice().sort().join(','); }
+    function usable(f) { return f && CHECKED_STATES.indexOf(f.State) > -1 && SKIP_SUBSTATES.indexOf(f.SubState) < 0; }
+
     Object.keys(comps).forEach(function (cid) {
-      var comp = comps[cid], rule = competitionRule(comp);
-      var cov = { id: comp.ID, title: comp.Title, disc: rule.disc, level: rule.level, gender: rule.gender,
-        limits: rule.limits, note: rule.note, routines: 0 };
+      var comp = comps[cid], rule = competitionRule(comp), disc = rule.disc;
+      var cov = { id: comp.ID, title: comp.Title, disc: disc, level: rule.level, gender: rule.gender, age: rule.age,
+        kind: rule.kind, limits: rule.limits, skillMax: rule.skillMax, note: rule.note, routines: 0 };
       coverage.push(cov);
+      var compStages = (comp.Stages || []).map(function (sid) { return stages[sid]; }).filter(Boolean);
+      var hasF2 = compStages.some(function (s) { return s.Kind === F2; });
 
-      (comp.Stages || []).forEach(function (sid) {
-        var st = stages[sid]; if (!st) return;
-        var isQual = QUAL_KINDS.indexOf(st.Kind) > -1;
-        (st.Groups || []).forEach(function (gid) {
-          var g = groups[gid]; if (!g) return;
-          (g.Performances || []).forEach(function (pid) {
-            var p = perfs[pid]; if (!p) return;
-            var names = (p.Athletes || []).map(function (aid) {
-              var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid;
-            });
-            var club = (p.Athletes || []).map(function (aid) { return athletes[aid] && athletes[aid].Representing; })
-              .filter(Boolean).filter(function (c, i, arr) { return arr.indexOf(c) === i; }).join(' / ');
+      // DMT/TUM finals with F2: index each athlete's first final (F1) routine.
+      var f1ByAthlete = {};
+      if (hasF2) compStages.forEach(function (st) {
+        if (st.Kind === Q1 || st.Kind === F2) return;
+        eachPerf(st, function (p) { var f = frames[(p.Frames || [])[0]]; if (f) f1ByAthlete[athleteKey(p)] = f; });
+      });
 
-            (p.Frames || []).forEach(function (fid, idx) {
-              var f = frames[fid]; if (!f) return;
-              if (CHECKED_STATES.indexOf(f.State) < 0 || SKIP_SUBSTATES.indexOf(f.SubState) > -1) return;
-              checked++; cov.routines++;
-              var dd = n(f.DifficultyT_G), dpen = n(f.DPenaltyT), pen = n(f.PenaltyT);
-              var ctx = {
-                frameId: f.ID, performanceId: p.ID, competition: comp.Title, disc: rule.disc,
-                stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQual, routine: idx + 1,
-                athlete: names.join(' / '), club: club, dd: dd, ddPenalty: dpen, cjpPenalty: pen,
-                elements: n(f.NElements), mark: n(f.MarkTTT_G),
-                state: STATE_NAMES[f.State] || String(f.State), subState: SUBSTATE_NAMES[f.SubState] || '',
-                time: f.LastPublishTime_G || f.LastFinishTime_G || f.LastEdit_G || ''
-              };
-              function add(code, severity, title, detail, extra) {
-                var o = {}; for (var k in ctx) o[k] = ctx[k];
-                o.code = code; o.severity = severity; o.title = title; o.detail = detail;
-                if (extra) for (var e in extra) o[e] = extra[e];
-                // key changes when the values change, so a corrected score raises a fresh issue if still wrong
-                o.key = f.ID + ':' + code + ':' + dd + ':' + dpen + ':' + pen;
-                issues.push(o);
+      compStages.forEach(function (st) {
+        var isQ1 = st.Kind === Q1;
+        eachPerf(st, function (p) {
+          var names = (p.Athletes || []).map(function (aid) {
+            var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid;
+          });
+          var club = (p.Athletes || []).map(function (aid) { return athletes[aid] && athletes[aid].Representing; })
+            .filter(Boolean).filter(function (c, i, arr) { return arr.indexOf(c) === i; }).join(' / ');
+          var pf = (p.Frames || []).map(function (fid) { return frames[fid]; });
+
+          pf.forEach(function (f, idx) {
+            if (!usable(f)) return;
+            checked++; cov.routines++;
+            var skills = skillDDs(f, st);
+            var dd = n(f.DifficultyT_G), dpen = n(f.DPenaltyT), pen = n(f.PenaltyT), bonus = n(f.BonusT);
+            var ctx = {
+              frameId: f.ID, performanceId: p.ID, competition: comp.Title, disc: disc,
+              stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1, routine: idx + 1,
+              athlete: names.join(' / '), club: club, dd: dd, ddPenalty: dpen, cjpPenalty: pen, bonus: bonus,
+              elements: n(f.NElements), mark: n(f.MarkTTT_G), skills: skills,
+              state: STATE_NAMES[f.State] || String(f.State), subState: SUBSTATE_NAMES[f.SubState] || '',
+              time: f.LastPublishTime_G || f.LastFinishTime_G || f.LastEdit_G || ''
+            };
+            function add(code, severity, title, detail, extra) {
+              var o = {}; for (var k in ctx) o[k] = ctx[k];
+              o.code = code; o.severity = severity; o.title = title; o.detail = detail;
+              if (extra) for (var e in extra) o[e] = extra[e];
+              // key changes when the values change, so a corrected score raises a fresh issue if still wrong
+              o.key = f.ID + ':' + code + ':' + dd + ':' + dpen + ':' + pen + ':' + bonus + (extra && extra.keyExtra ? ':' + extra.keyExtra : '');
+              issues.push(o);
+            }
+            // Compare a recorded DD penalty with the expected one and raise the right flag.
+            function ddCheck(e, recorded, why, rangeText, extra) {
+              extra = extra || {}; extra.expectedDdPenalty = e.expected; extra.recordedDdPenalty = recorded;
+              var exp = tenths(e.expected), rec = tenths(recorded);
+              if (recorded < e.expected) {
+                var misfiled = pen > 0 && recorded + pen === e.expected
+                  ? ' The CJP penalty (' + tenths(pen) + ') makes up the difference, so it may have been entered in the CJP box instead of the DD penalty box.' : '';
+                add(recorded === 0 ? 'dd-missing' : 'dd-short', 'high', recorded === 0 ? 'Missing DD penalty' : 'DD penalty too small',
+                  why + ': expected penalty ' + exp + ', recorded ' + rec + '. (' + rangeText + ')' + misfiled, extra);
+              } else if (recorded > e.expected) {
+                add('dd-extra', 'medium', e.expected ? 'DD penalty too large' : 'Unexpected DD penalty',
+                  (e.expected ? why + ': expected penalty ' + exp : why + ', so no DD penalty expected') +
+                  ', recorded ' + rec + '. (' + rangeText + ') Check whether it is a different penalty.', extra);
               }
+            }
 
-              // 1. CJP penalty must be an even number of tenths
-              if (pen % 2 !== 0) {
-                add('cjp-odd', 'high', 'Odd CJP penalty',
-                  'CJP penalty ' + tenths(pen) + ' is not a valid amount (should be an even number of tenths).');
+            // 1. CJP penalty must be an even number of tenths (every listed CJP penalty is)
+            if (pen % 2 !== 0) {
+              add('cjp-odd', 'high', 'Odd CJP penalty',
+                'CJP penalty ' + tenths(pen) + ' is not a valid amount (every CJP penalty is an even number of tenths).');
+            }
+
+            // 2. Youth / junior: no single skill over the per-skill maximum (only when DD is entered per skill)
+            if (rule.kind === 'age' && rule.skillMax && skills) {
+              var over = [];
+              skills.forEach(function (v, i) { if (v !== null && v > rule.skillMax) over.push('skill ' + (i + 1) + ' = ' + tenths(v)); });
+              if (over.length) add('skill-max', 'high', 'Skill DD over maximum',
+                over.join(', ') + ' is over the ' + rule.age + ' maximum of ' + tenths(rule.skillMax) + ' per skill.',
+                { keyExtra: over.join('|') });
+            }
+
+            if (rule.kind !== 'level' || !rule.limits) {
+              // Youth / junior trampoline routine 1 still has requirement penalties.
+              if (disc === 'TRP' && rule.kind === 'age' && isQ1 && idx === 0) trpRoutineOne();
+              return;
+            }
+            var lim = rule.limits, range = 'Range ' + tenths(lim[0]) + '-' + tenths(lim[1]);
+
+            // 3. Trampoline DD limits: Q1 routine 2 min + max (min only if complete), finals max on every routine
+            if (disc === 'TRP') {
+              if (isQ1 && idx === 0) { trpRoutineOne(); return; }
+              if (isQ1 && idx !== 1) return;
+              var complete = isComplete('TRP', f, skills);
+              var e = expectedDdPenalty(dd, lim[0], lim[1], isQ1 && complete);
+              var why = e.under ? 'DD ' + tenths(dd) + ' is under the minimum ' + tenths(lim[0])
+                : e.over ? 'DD ' + tenths(dd) + ' is over the maximum ' + tenths(lim[1]) : 'DD ' + tenths(dd) + ' is inside the range';
+              ddCheck(e, dpen, why, range, { limits: lim });
+              if (isQ1 && !complete && dd < lim[0] && dpen === e.expected) {
+                add('dd-incomplete', 'info', 'Under minimum DD, routine incomplete',
+                  'DD ' + tenths(dd) + ' is under the minimum ' + tenths(lim[0]) + ' but only ' + n(f.NElements) +
+                  ' elements were completed, so no minimum penalty was expected.', { limits: lim });
               }
+            }
 
-              // 2. Trampoline DD limits
-              if (rule.disc === 'TRP' && rule.limits) {
-                var lim = rule.limits, e = expectedTrpDdPenalty(lim, isQual, idx, dd, n(f.NElements));
-                if (e) {
-                  var range = tenths(lim[0]) + '-' + tenths(lim[1]);
-                  var why = e.under ? 'DD ' + tenths(dd) + ' is under the minimum ' + tenths(lim[0])
-                    : e.over ? 'DD ' + tenths(dd) + ' is over the maximum ' + tenths(lim[1]) : '';
-                  var extra = { expectedDdPenalty: e.expected, limits: lim };
-                  if (dpen < e.expected) {
-                    var misfiled = pen > 0 && dpen + pen === e.expected
-                      ? ' The CJP penalty (' + tenths(pen) + ') makes up the difference, so it may have been entered in the CJP box instead of the DD penalty box.' : '';
-                    add(dpen === 0 ? 'dd-missing' : 'dd-short', 'high',
-                      dpen === 0 ? 'Missing DD penalty' : 'DD penalty too small',
-                      why + ': expected penalty ' + tenths(e.expected) + ', recorded ' + tenths(dpen) + '. (Range ' + range + ')' + misfiled, extra);
-                  } else if (dpen > e.expected) {
-                    add('dd-extra', 'medium', e.expected ? 'DD penalty too large' : 'Unexpected DD penalty',
-                      (why ? why + ': expected penalty ' + tenths(e.expected) : 'DD ' + tenths(dd) + ' is inside ' + range + ', so no DD penalty expected') +
-                      ', recorded ' + tenths(dpen) + '. Check whether it is a different penalty.', extra);
-                  } else if (isQual && idx === 1 && dd < lim[0] && n(f.NElements) < TRP_ELEMENTS && TRP_MIN_NEEDS_COMPLETE) {
-                    add('dd-incomplete', 'info', 'Under minimum DD, routine incomplete',
-                      'DD ' + tenths(dd) + ' is under the minimum ' + tenths(lim[0]) + ' but only ' + n(f.NElements) +
-                      ' elements were completed, so no minimum penalty was expected.', extra);
-                  }
+            // 4. DMT / TUM DD limits
+            if (disc === 'DMT' || disc === 'TUM') dmtTumDd();
+            function dmtTumDd() {
+              if (isQ1) {
+                // Total of both routines, checked once routine 2 is in. Min only when both are complete.
+                if (idx !== 1 || !usable(pf[0])) return;
+                var f1 = pf[0], s1 = skillDDs(f1, st);
+                var total = n(f1.DifficultyT_G) + dd, recorded = n(f1.DPenaltyT) + dpen;
+                var both = isComplete(disc, f1, s1) && isComplete(disc, f, skills);
+                var eq = expectedDdPenalty(total, lim[0], lim[1], both);
+                var whyQ = 'DD total ' + tenths(n(f1.DifficultyT_G)) + ' + ' + tenths(dd) + ' = ' + tenths(total) +
+                  (eq.under ? ' is under the minimum ' + tenths(lim[0]) : eq.over ? ' is over the maximum ' + tenths(lim[1]) : ' is inside the range');
+                ddCheck(eq, recorded, whyQ, range, { limits: lim, ddTotal: total });
+                if (!both && total < lim[0] && recorded === eq.expected) {
+                  add('dd-incomplete', 'info', 'Under minimum DD, routine incomplete',
+                    'DD total ' + tenths(total) + ' is under the minimum ' + tenths(lim[0]) +
+                    ' but not both routines were complete, so no minimum penalty was expected.', { limits: lim, ddTotal: total });
                 }
+              } else if (hasF2) {
+                // Finals with F2: max applies to F1 + F2, penalty on F2.
+                if (st.Kind !== F2) return;
+                var fa = f1ByAthlete[athleteKey(p)];
+                if (!usable(fa)) return;
+                var tot = n(fa.DifficultyT_G) + dd, rec = n(fa.DPenaltyT) + dpen;
+                var ef = expectedDdPenalty(tot, null, lim[1], false);
+                ddCheck(ef, rec, 'DD F1 + F2 ' + tenths(n(fa.DifficultyT_G)) + ' + ' + tenths(dd) + ' = ' + tenths(tot) +
+                  (ef.over ? ' is over the maximum ' + tenths(lim[1]) : ' is within the maximum'), 'Max ' + tenths(lim[1]) + ' for F1 + F2',
+                  { limits: lim, ddTotal: tot });
+              } else if (lim[2] != null) {
+                // Finals without F2: single pass maximum.
+                var es = expectedDdPenalty(dd, null, lim[2], false);
+                ddCheck(es, dpen, 'DD ' + tenths(dd) + (es.over ? ' is over the single pass maximum ' + tenths(lim[2]) : ' is within the single pass maximum'),
+                  'Single pass max ' + tenths(lim[2]) + ' (final with no F2)', { limits: lim });
               }
-            });
+            }
+
+            // 5. Tumbling national stream bonus: 2.0 for an 8 skill 2nd exercise or final exercise
+            if (disc === 'TUM') {
+              var eligible = !isQ1 || idx === 1, type = tumPassType(f, skills);
+              if (isQ1 && idx === 0 && type === 'eight') {
+                add('tum-8-first', 'medium', '8 skill pass in first exercise',
+                  'Routine 1 looks like an 8 skill pass (DD on the first three skills). The transition rule allows 8 skill passes only for the 2nd and final passes.');
+              }
+              if (eligible && type === 'eight' && bonus !== TUM_BONUS) {
+                add('tum-bonus-missing', 'high', bonus ? 'Wrong 8 skill bonus' : 'Missing 8 skill bonus',
+                  'Complete 8 skill pass in the ' + (isQ1 ? '2nd exercise' : 'final') + ': expected bonus ' + tenths(TUM_BONUS) + ', recorded ' + tenths(bonus) + '.');
+              } else if (bonus && (!eligible || type === 'five' || type === 'short')) {
+                add('tum-bonus-extra', 'medium', 'Unexpected bonus',
+                  'Bonus ' + tenths(bonus) + ' recorded, but ' + (!eligible ? 'the bonus is only for the 2nd and final exercises'
+                    : type === 'five' ? 'this is a 5 skill pass (no DD on its first three skills)' : 'the pass has only ' + n(f.NElements) + ' elements') + '.');
+              }
+            }
+
+            // Trampoline routine 1: requirement / repetition penalties come in whole 2.0s.
+            function trpRoutineOne() {
+              if (dpen % TRP_REQUIREMENT_PEN !== 0) {
+                add('trp-r1-pen', 'medium', 'Odd routine 1 DD penalty',
+                  'Routine 1 DD penalty ' + tenths(dpen) + ' is not a multiple of ' + tenths(TRP_REQUIREMENT_PEN) +
+                  ' (2.0 per missing requirement or repeated element).');
+              }
+            }
           });
         });
       });
     });
+
+    function eachPerf(st, fn) {
+      (st.Groups || []).forEach(function (gid) {
+        var g = groups[gid]; if (!g) return;
+        (g.Performances || []).forEach(function (pid) { var p = perfs[pid]; if (p) fn(p); });
+      });
+    }
 
     var order = { high: 0, medium: 1, info: 2 };
     issues.sort(function (a, b) { return (order[a.severity] - order[b.severity]) || String(b.time).localeCompare(String(a.time)); });
@@ -191,12 +344,19 @@
     return m ? m[0].toLowerCase() : null;
   }
 
+  function q(list) { return list.map(function (x) { return 'fetch_' + x + '=true'; }).join('&'); }
+
   var API = {
-    DISCIPLINES: DISCIPLINES, DD_LIMITS: DD_LIMITS, STAGE_NAMES: STAGE_NAMES, TRP_MIN_NEEDS_COMPLETE: TRP_MIN_NEEDS_COMPLETE,
-    parseCompetitionName: parseCompetitionName, competitionRule: competitionRule,
-    expectedTrpDdPenalty: expectedTrpDdPenalty, checkEvent: checkEvent, parseEventId: parseEventId, tenths: tenths,
-    FETCH_QUERY: ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances',
-      'performance_frames', 'performance_athletes'].map(function (x) { return 'fetch_' + x + '=true'; }).join('&')
+    DISCIPLINES: DISCIPLINES, LEVEL_LIMITS: LEVEL_LIMITS, SKILL_MAX: SKILL_MAX, STAGE_NAMES: STAGE_NAMES,
+    parseCompetitionName: parseCompetitionName, competitionRule: competitionRule, isComplete: isComplete,
+    expectedDdPenalty: expectedDdPenalty, expectedTrpDdPenalty: expectedTrpDdPenalty,
+    checkEvent: checkEvent, parseEventId: parseEventId, tenths: tenths,
+    // Whole event with per-skill DD (first load and safety refresh), the stage list only (to spot which stages
+    // changed), and one stage in full (to refresh just the stages that changed).
+    FULL_QUERY: q(['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances',
+      'performance_frames', 'performance_athletes', 'frame_judge_deducts']),
+    LIGHT_QUERY: q(['event', 'event_competitions', 'competition_stages']),
+    STAGE_QUERY: q(['stage_groups', 'group_performances', 'performance_frames', 'performance_athletes', 'frame_judge_deducts'])
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.IntegrityRules = API;

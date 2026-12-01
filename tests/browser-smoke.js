@@ -6,17 +6,40 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
-// Fake Sporttech for integrity.html (it uses /sporttech/... on localhost)
-const SPORTTECH = { '/sporttech/api/events/': 'sporttech-events.json', '/sporttech/events/11111111-2222-4333-8444-555555555555/ovs/api/event': 'sporttech-event.json', '/sporttech/events/11111111-2222-4333-8444-555555555555/ovs/api': null };
-let sporttechHits = { head: 0, get: 0 };
+// Fake Sporttech for integrity.html (it uses /sporttech/... on localhost). Version 2 of the event fixes one
+// routine ("Miss Under" gets its 0.5 DD penalty), so the page should refetch just that round and clear one flag.
+const ST_EVENT = '/sporttech/events/11111111-2222-4333-8444-555555555555/ovs/api';
+const fixture = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sporttech-event.json'), 'utf8'));
+let sporttechVersion = 1, sporttechHits = { head: 0, full: 0, light: 0, stage: 0 };
+function sporttechModel() {
+  const m = fixture();
+  if (sporttechVersion > 1) {
+    const f = Object.values(m.Frames).find(fr => m.Athletes[m.Performances[fr.PerformanceID].Athletes[0]].GivenName === 'Miss' && fr.DifficultyT_G === 26);
+    f.DPenaltyT = 5; m.Stages[m.Performances[f.PerformanceID].GroupID].LastEdit_G = '2026-12-05T11:00:00+10:00';
+  }
+  return m;
+}
+function sporttech(req, res, u, query) {
+  const send = o => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (u === '/sporttech/api/events/') return fs.createReadStream(path.join(__dirname, 'fixtures', 'sporttech-events.json')).pipe(res);
+  if (u === ST_EVENT && req.method === 'HEAD') { sporttechHits.head++; res.writeHead(200, { ETag: 'fixture-' + sporttechVersion }); return res.end(); }
+  const m = sporttechModel();
+  if (u === ST_EVENT + '/event') {
+    if (/fetch_group_performances/.test(query)) { sporttechHits.full++; return send(m); }
+    sporttechHits.light++; return send({ Event: m.Event, Competitions: m.Competitions, Stages: m.Stages });
+  }
+  const sm = u.match(/\/stages\/(\d+)$/);
+  if (u.startsWith(ST_EVENT + '/stages/') && sm && m.Stages[sm[1]]) {
+    sporttechHits.stage++; const st = m.Stages[sm[1]], out = { Stages: { [st.ID]: st }, Groups: {}, Performances: {}, Frames: {}, Athletes: {} };
+    st.Groups.forEach(g => { out.Groups[g] = m.Groups[g]; m.Groups[g].Performances.forEach(p => { const pp = m.Performances[p]; out.Performances[p] = pp;
+      pp.Frames.forEach(f => { out.Frames[f] = m.Frames[f]; }); pp.Athletes.forEach(a => { out.Athletes[a] = m.Athletes[a]; }); }); });
+    return send(out);
+  }
+  res.writeHead(404); res.end();
+}
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
-  if (u in SPORTTECH) {
-    if (req.method === 'HEAD') { sporttechHits.head++; res.writeHead(200, { ETag: 'fixture-1' }); return res.end(); }
-    if (!SPORTTECH[u]) { res.writeHead(405); return res.end(); }
-    sporttechHits.get++; res.writeHead(200, { 'Content-Type': 'application/json' });
-    return fs.createReadStream(path.join(__dirname, 'fixtures', SPORTTECH[u])).pipe(res);
-  } const f = path.join(root, u === '/' ? 'index.html' : u);
+  if (u.startsWith('/sporttech/')) return sporttech(req, res, u, req.url.split('?')[1] || ''); const f = path.join(root, u === '/' ? 'index.html' : u);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
@@ -73,20 +96,25 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
     await p.fill('#eventSearch', ''); await p.click('.ig-event'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
-    check('integrity: fixture event gives 8 red, 1 orange, 1 info, 28 routines', counts === '8,1,1,28', counts);
+    check('integrity: fixture event gives 14 red, 5 orange, 3 info, 64 routines', counts === '14,5,3,64', counts);
     check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
     check('integrity: title from Sporttech', (await p.textContent('#eventTitle')) === 'Test Clubs Invitational', await p.textContent('#eventTitle'));
     const shown = await p.$$eval('.ig-issue', e => e.length);
-    check('integrity: info hidden by default (9 flags shown)', shown === 9, shown);
+    check('integrity: info hidden by default (19 flags shown)', shown === 19, shown);
     await p.click('.ig-ack'); await p.waitForTimeout(100);
     const after = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.querySelectorAll('#issues .ig-issue').length].join(','));
-    check('integrity: Reviewed moves a flag out of the open list', after === '7,8', after);
+    check('integrity: Reviewed moves a flag out of the open list', after === '13,18', after);
     const cov = await p.textContent('#coverageSummary');
-    check('integrity: coverage says 3 of 6 competitions have DD limits', cov === '3 of 6 with DD limits', cov);
-    const gets = sporttechHits.get; await p.selectOption('#pollSelect', '10'); await p.click('#btnRefresh'); await p.waitForTimeout(600);
-    check('integrity: Check now downloads the event again', sporttechHits.get === gets + 1, (sporttechHits.get - gets) + ' downloads');
-    const h0 = sporttechHits.head, g0 = sporttechHits.get; await p.waitForTimeout(10800);
-    check('integrity: polls with HEAD and skips the download when nothing changed', sporttechHits.head > h0 && sporttechHits.get === g0, (sporttechHits.head - h0) + ' HEAD, ' + (sporttechHits.get - g0) + ' GET');
+    check('integrity: coverage says 6 of 9 competitions have DD rules', cov === '6 of 9 with DD rules', cov);
+    const fulls = sporttechHits.full; await p.selectOption('#pollSelect', '10'); await p.click('#btnRefresh'); await p.waitForTimeout(600);
+    check('integrity: Check now downloads the whole event again', sporttechHits.full === fulls + 1, (sporttechHits.full - fulls) + ' downloads');
+    const h0 = sporttechHits.head, f0 = sporttechHits.full, l0 = sporttechHits.light; await p.waitForTimeout(10800);
+    check('integrity: polls with HEAD and downloads nothing when unchanged', sporttechHits.head > h0 && sporttechHits.full === f0 && sporttechHits.light === l0,
+      (sporttechHits.head - h0) + ' HEAD, ' + (sporttechHits.full - f0) + ' full, ' + (sporttechHits.light - l0) + ' light');
+    sporttechVersion = 2; const s0 = sporttechHits.stage; await p.waitForTimeout(10800);
+    const upd = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.getElementById('resolvedCount').textContent].join(','));
+    check('integrity: a corrected score refetches only its round and clears the flag', sporttechHits.stage - s0 === 1 && sporttechHits.full === f0 && upd === '12,1',
+      (sporttechHits.stage - s0) + ' rounds, ' + (sporttechHits.full - f0) + ' full, counts ' + upd);
     const m = await ic.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('integrity: dashboard with flags fits a 390px phone', over <= 1, over + 'px over');

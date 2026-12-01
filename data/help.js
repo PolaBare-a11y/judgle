@@ -244,7 +244,7 @@ window.JUDGLE_HELP = {
 
   integrity: {
     title: 'Results Integrity',
-    purpose: 'Watches a live Sporttech competition and flags results that look wrong, such as a missing DD penalty or an impossible CJP penalty.',
+    purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus or an impossible CJP penalty.',
     quick: [
       'Pick the event from the list, search for it, or paste its Sporttech link.',
       'The page checks Sporttech every 20 seconds and downloads the results only when something has changed.',
@@ -263,7 +263,8 @@ window.JUDGLE_HELP = {
       'A flag is a prompt to check, not a ruling. The panel may have a reason the page cannot see.',
       'A flag marked New appeared in the last 5 minutes. "Resolved since opening" lists flags that cleared, for example after a correction.',
       'If a corrected score is still wrong, it comes back as a new flag even if you had marked the old one reviewed.',
-      'The link in your address bar includes the event, so you can bookmark it or send it to another official.'
+      'The link in your address bar includes the event, so you can bookmark it or send it to another official.',
+      'Rules follow the Gymnastics Australia Competition Sheets 2025-2028. "Checks this page runs" lists every rule and limit.'
     ]
   }
 };
