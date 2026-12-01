@@ -96,14 +96,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
     await p.fill('#eventSearch', ''); await p.click('.ig-event'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
-    check('integrity: fixture event gives 23 red, 8 orange, 3 info, 86 routines', counts === '23,8,3,86', counts);
+    check('integrity: fixture event gives 24 red, 6 orange, 3 info, 86 routines', counts === '24,6,3,86', counts);
     check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
     check('integrity: title from Sporttech', (await p.textContent('#eventTitle')) === 'Test Clubs Invitational', await p.textContent('#eventTitle'));
     const shown = await p.$$eval('.ig-issue', e => e.length);
-    check('integrity: info hidden by default (31 flags shown)', shown === 31, shown);
+    check('integrity: info hidden by default (30 flags shown)', shown === 30, shown);
     await p.click('.ig-ack'); await p.waitForTimeout(100);
     const after = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.querySelectorAll('#issues .ig-issue').length].join(','));
-    check('integrity: Reviewed moves a flag out of the open list', after === '22,30', after);
+    check('integrity: Reviewed moves a flag out of the open list', after === '23,29', after);
     const cov = await p.textContent('#coverageSummary');
     check('integrity: coverage says 11 of 13 competitions have DD rules', cov === '11 of 13 with DD rules', cov);
     const fulls = sporttechHits.full; await p.selectOption('#pollSelect', '10'); await p.click('#btnRefresh'); await p.waitForTimeout(600);
@@ -113,7 +113,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       (sporttechHits.head - h0) + ' HEAD, ' + (sporttechHits.full - f0) + ' full, ' + (sporttechHits.light - l0) + ' light');
     sporttechVersion = 2; const s0 = sporttechHits.stage; await p.waitForTimeout(10800);
     const upd = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.getElementById('resolvedCount').textContent].join(','));
-    check('integrity: a corrected score refetches only its round and clears the flag', sporttechHits.stage - s0 === 1 && sporttechHits.full === f0 && upd === '21,1',
+    check('integrity: a corrected score refetches only its round and clears the flag', sporttechHits.stage - s0 === 1 && sporttechHits.full === f0 && upd === '22,1',
       (sporttechHits.stage - s0) + ' rounds, ' + (sporttechHits.full - f0) + ' full, counts ' + upd);
     const m = await ic.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

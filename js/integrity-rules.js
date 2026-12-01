@@ -28,7 +28,6 @@
     TUM: { U13: 28, U15: 43, U17: 43, U22: 45 }
   };
   var HD_MIN_PER_SKILL = 50;  // HD in hundredths: worst deduction is 0.5 per skill, so HD can't go below 0.5 per skill
-  var HD_LOW_PER_SKILL = 60;  // 0.6 per skill or less (6.00 for 10 skills): possible but worth a check
   var TOF_MIN_PER_SKILL = 500, TOF_MAX_PER_SKILL = 2500;  // ToF in ms per skill (5 s / 25 s for 10 skills)
   var TUM_BONUS = 20;          // national stream: 2.0 for an 8 skill 2nd / final exercise
   var TRP_REQUIREMENT_PEN = 20; // 2.0 per missing requirement or repeated element in routine 1
@@ -278,8 +277,6 @@
               if (hd && hd < HD_MIN_PER_SKILL * ne) add('hd-low', 'high', 'Impossible HD',
                 'HD ' + (hd / 100).toFixed(2) + ' is below ' + (HD_MIN_PER_SKILL * ne / 100).toFixed(2) + ', the lowest possible for ' + skillsTxt +
                 ' (at most 0.5 off per skill). Check the manual entry.', { hd: hd });
-              else if (hd && hd <= HD_LOW_PER_SKILL * ne) add('hd-very-low', 'medium', 'Very low HD',
-                'HD ' + (hd / 100).toFixed(2) + ' for ' + skillsTxt + ' means nearly every skill lost 0.5 or more. Possible, but check the manual entry.', { hd: hd });
               else if (hd > 100 * ne) add('hd-high', 'high', 'Impossible HD',
                 'HD ' + (hd / 100).toFixed(2) + ' is more than ' + skillsTxt + ' allows (' + (ne).toFixed(2) + ' max). Check the manual entry.', { hd: hd });
             }
