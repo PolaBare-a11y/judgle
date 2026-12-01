@@ -31,3 +31,15 @@ Scripts are classic (non-module) so the site also works when opened straight fro
 - **When you add or rename a file**, add it to `PRECACHE` in `sw.js` (the test `node tests/precache-check.js` tells you), and bump `VERSION` in `sw.js` so phones refresh.
 - Install on a phone: open the site, then use the browser's "Add to Home screen".
 
+## Tests (run automatically on every push)
+
+- `node tests/run.js` - rules tests (shape, scoring and landing rules).
+- `node tests/precache-check.js` - every file a page uses is in the offline cache list.
+- `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
+  Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.
+
+## Rules version and About page
+
+`data/meta.js` says which Code of Points and newsletters the suite follows, and when it was last checked.
+It feeds the footer on every page and `about.html`. Update it whenever you check the suite against a new document.
+

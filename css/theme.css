@@ -206,6 +206,7 @@ html:fullscreen .jg-help,
 html:fullscreen .jg-help-btn { display: none; }
 
 .jg-footer {
+  box-sizing: border-box;
   width: 100%; flex-shrink: 0; margin-top: auto;
   padding: .65rem 1rem .8rem; text-align: center;
   font: .72rem/1.45 var(--font-ui); color: var(--text-sub);
@@ -214,6 +215,9 @@ html:fullscreen .jg-help-btn { display: none; }
 }
 .jg-footer strong { color: var(--fig-purple); font-weight: 700; }
 .jg-footer-note { margin-top: 2px; }
+.jg-footer-links { margin-top: 4px; }
+.jg-footer-links a { color: var(--text-sub); text-decoration: underline; text-underline-offset: 2px; }
+.jg-footer-links a:hover, .jg-footer-links a:focus-visible { color: var(--text-main); }
 
 /* ==========================================================================
    HELP BUTTON + HOW-TO SHEET (built by js/judgle-help.js from data/help.js)

@@ -52,6 +52,17 @@
       var meta = document.querySelector('meta[name="jg-footer"]');
       var note = meta && meta.getAttribute('content');
       if (note) { var n = document.createElement('div'); n.className = 'jg-footer-note'; n.textContent = note; f.appendChild(n); }
+      var M = window.JUDGLE_META;
+      if (M) {
+        var r = document.createElement('div'); r.className = 'jg-footer-note';
+        r.textContent = 'Rules: ' + M.rules + ' + ' + M.newsletters + '. Checked ' + M.checked + '.';
+        f.appendChild(r);
+      }
+      var links = document.createElement('div'); links.className = 'jg-footer-links';
+      var lk = function (text, href) { var a = document.createElement('a'); a.textContent = text; a.href = href; return a; };
+      links.appendChild(lk('About and credits', 'about.html'));
+      if (M && M.issues) { links.appendChild(document.createTextNode(' \u00B7 ')); var ra = lk('Report a problem', M.issues); ra.target = '_blank'; ra.rel = 'noopener'; links.appendChild(ra); }
+      f.appendChild(links);
       (document.querySelector('[data-jg-footer-mount]') || body).appendChild(f);
     }
   }

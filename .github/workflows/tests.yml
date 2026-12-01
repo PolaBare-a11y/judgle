@@ -1,4 +1,4 @@
-name: Rules tests
+name: Tests
 on:
   push:
   pull_request:
@@ -10,5 +10,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node tests/run.js
-      - run: node tests/precache-check.js
+      - name: Rules tests
+        run: node tests/run.js
+      - name: Offline cache check
+        run: node tests/precache-check.js
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: node tests/browser-smoke.js

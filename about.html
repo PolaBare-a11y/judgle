@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About and Credits - Judgle</title>
+  <meta name="jg-footer" content="Judgle is an independent training aid. Official documents always take precedence.">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/about.css">
+</head>
+<body>
+  <header class="about-head">
+    <div>
+      <h1>About and credits</h1>
+      <p>What Judgle is, which rules it follows, and what it stores</p>
+    </div>
+    <button class="theme-btn" type="button" data-theme-toggle title="Change theme" aria-label="Change theme">&#9680;</button>
+  </header>
+  <main>
+    <section>
+      <h2>What Judgle is</h2>
+      <p>Judgle is a set of free tools for people who want to learn trampoline judging, sharpen their skills, or build training material. It is a volunteer project and an independent training aid.</p>
+      <p><strong>It is not an official product of World Gymnastics (FIG) or any national federation, and it has not been approved by them.</strong> Where Judgle and the official Code of Points or newsletters disagree, the official documents apply. Please check anything important against them.</p>
+    </section>
+
+    <section>
+      <h2>Rules this suite follows</h2>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Document</th><th>Version</th></tr>
+          <tr><td>Code of Points</td><td id="meta-rules">-</td></tr>
+          <tr><td>Newsletters</td><td id="meta-news">-</td></tr>
+          <tr><td>Last checked</td><td id="meta-checked">-</td></tr>
+        </table>
+      </div>
+      <p class="muted" style="margin-top:8px">Newsletters take precedence over the Code of Points where they update it. Horizontal displacement, landing and shape rules follow the newest ruling. If you spot something out of date, please report it using the link below.</p>
+    </section>
+
+    <section>
+      <h2>Your privacy and your data</h2>
+      <ul>
+        <li><strong>Photos and videos you analyse stay on your device.</strong> The Position Analyser and the Judge Education Designer process them in your browser. Nothing is uploaded.</li>
+        <li><strong>Your settings and practice data</strong> (theme, handwriting patterns, routine logs, course branding, which help sheets you have seen) are saved only in your browser. Clearing site data removes them.</li>
+        <li><strong>The home page counts visits</strong> using Google Analytics. The other pages do not.</li>
+        <li><strong>Video links and shared documents</strong> open on YouTube and Google Drive. Those sites have their own privacy terms, and the videos belong to their owners.</li>
+        <li><strong>Offline use:</strong> the site stores a copy of itself in your browser so it opens without signal.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Credits and licences</h2>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Item</th><th>Used for</th><th>Licence</th></tr>
+          <tr><td>Font Awesome Free 6.4.2</td><td>Icons</td><td>Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT</td></tr>
+          <tr><td>MediaPipe Pose (Google)</td><td>Joint detection in the Position Analyser</td><td>Apache 2.0</td></tr>
+          <tr><td>mp4-muxer (Vanilagy)</td><td>Video export in the Judge Education Designer</td><td>MIT</td></tr>
+          <tr><td>$P point-cloud recogniser</td><td>Handwriting recognition</td><td>Based on the $P algorithm by Vatavu, Anthony and Wobbrock (2012). Judgle's version is its own implementation.</td></tr>
+        </table>
+      </div>
+      <p class="muted" style="margin-top:8px">Names of third-party products, such as Eurotramp and Qira, belong to their owners. The Qira HD Simulator is an unofficial practice tool.</p>
+    </section>
+
+    <section>
+      <h2>Report a problem</h2>
+      <p>Found a rule that looks wrong, a bug, or have an idea? <a id="issue-link" href="https://github.com/PolaBare-a11y/judgle/issues/new" target="_blank" rel="noopener">Open an issue on GitHub</a>. Please say which tool and which rule or screen.</p>
+      <p><a href="index.html">Back to the home page</a></p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var M = window.JUDGLE_META; if (!M) return;
+      document.getElementById('meta-rules').textContent = M.rules;
+      document.getElementById('meta-news').textContent = M.newsletters;
+      document.getElementById('meta-checked').textContent = M.checked;
+      if (M.issues) document.getElementById('issue-link').href = M.issues;
+    })();
+  </script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>
