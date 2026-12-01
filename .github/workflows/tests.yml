@@ -12,6 +12,8 @@ jobs:
           node-version: 20
       - name: Rules tests
         run: node tests/run.js
+      - name: Results Integrity tests
+        run: node tests/integrity-run.js
       - name: Offline cache check
         run: node tests/precache-check.js
       - name: Install browser

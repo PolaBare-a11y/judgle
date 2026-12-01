@@ -3,19 +3,20 @@
    - Site pages, CSS, JS and data: network first (always fresh when online), cached copy when offline.
    - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
      the Position Analyser uses them.
-   - Other websites (e.g. video links) are never touched. */
-var VERSION = 'judgle-2026-12-01-8';
+   - Other websites (e.g. video links, the Sporttech proxy) are never touched. */
+var VERSION = 'judgle-2026-12-01-9';
 var NETWORK_TIMEOUT_MS = 4000;
 
 var PRECACHE = [
-  './', 'index.html', 'jed.html', 'rtinput.html', 'judgle.html', 'landings.html', 'qira.html', 'position.html', 'about.html',
+  './', 'index.html', 'jed.html', 'rtinput.html', 'judgle.html', 'landings.html', 'qira.html', 'position.html', 'about.html', 'integrity.html',
   'site.webmanifest', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png',
   'android-chrome-192x192.png', 'android-chrome-512x512.png',
   'css/theme.css', 'css/components.css', 'css/index.css', 'css/jed.css', 'css/rtinput.css', 'css/judgle.css',
-  'css/landings.css', 'css/qira.css', 'css/position.css', 'css/about.css',
+  'css/landings.css', 'css/qira.css', 'css/position.css', 'css/about.css', 'css/integrity.css',
   'js/theme.js', 'js/register-sw.js', 'js/judgle-rules.js', 'js/judgle-storage.js', 'js/judgle-utils.js',
   'js/judgle-recognizer.js', 'js/judgle-trainer.js', 'js/judgle-help.js',
   'js/index.js', 'js/jed.js', 'js/rtinput.js', 'js/judgle.js', 'js/landings.js', 'js/qira.js', 'js/position.js',
+  'js/integrity-rules.js', 'js/integrity.js',
   'data/help.js', 'data/meta.js', 'data/videos.js', 'data/resources.js',
   'vendor/fontawesome/css/all.min.css',
   'vendor/fontawesome/webfonts/fa-solid-900.woff2', 'vendor/fontawesome/webfonts/fa-regular-400.woff2',
@@ -86,6 +87,7 @@ self.addEventListener('fetch', function (event) {
   if (req.method !== 'GET' || req.headers.has('range')) return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf('/sporttech/') !== -1) return; // live results (local proxy): never cache
   if (url.pathname.indexOf('/vendor/') !== -1) { event.respondWith(cacheFirst(req)); return; }
   event.respondWith(networkFirst(req));
 });

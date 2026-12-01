@@ -1,6 +1,7 @@
 # Judgle Suite - folder map
 
 index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, position.html   (pages)
+integrity.html   Results Integrity dashboard for live Sporttech events (not linked from index yet)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -31,9 +32,21 @@ Scripts are classic (non-module) so the site also works when opened straight fro
 - **When you add or rename a file**, add it to `PRECACHE` in `sw.js` (the test `node tests/precache-check.js` tells you), and bump `VERSION` in `sw.js` so phones refresh.
 - Install on a phone: open the site, then use the browser's "Add to Home screen".
 
+## Results Integrity dashboard (integrity.html)
+
+Watches a Sporttech event and flags results that break the rules in `js/integrity-rules.js` (DD limits, CJP penalties).
+Open `integrity.html?event=<sporttech event id>`, or open it bare to pick an event.
+
+- Sporttech sends no CORS headers, so the page reads it through a proxy: the Cloudflare Worker in
+  `tools/sporttech-proxy/` (set its address in `DEFAULT_PROXY` in `js/integrity.js`), or `node tools/dev-server.js`
+  locally (then open http://localhost:8080/integrity.html).
+- It sends a HEAD request every 20 s. The full event (about 0.5 MB gzipped) is downloaded only when Sporttech's ETag changes.
+- DD limits and level/gender name matching are at the top of `js/integrity-rules.js`.
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
+- `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.

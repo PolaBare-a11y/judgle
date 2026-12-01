@@ -6,13 +6,22 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+// Fake Sporttech for integrity.html (it uses /sporttech/... on localhost)
+const SPORTTECH = { '/sporttech/api/events/': 'sporttech-events.json', '/sporttech/events/11111111-2222-4333-8444-555555555555/ovs/api/event': 'sporttech-event.json', '/sporttech/events/11111111-2222-4333-8444-555555555555/ovs/api': null };
+let sporttechHits = { head: 0, get: 0 };
 const server = http.createServer((req, res) => {
-  const u = decodeURIComponent(req.url.split('?')[0]); const f = path.join(root, u === '/' ? 'index.html' : u);
+  const u = decodeURIComponent(req.url.split('?')[0]);
+  if (u in SPORTTECH) {
+    if (req.method === 'HEAD') { sporttechHits.head++; res.writeHead(200, { ETag: 'fixture-1' }); return res.end(); }
+    if (!SPORTTECH[u]) { res.writeHead(405); return res.end(); }
+    sporttechHits.get++; res.writeHead(200, { 'Content-Type': 'application/json' });
+    return fs.createReadStream(path.join(__dirname, 'fixtures', SPORTTECH[u])).pipe(res);
+  } const f = path.join(root, u === '/' ? 'index.html' : u);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -47,11 +56,41 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1 })); } catch (e) {} });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
     await m.close(); }
+
+  // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
+  { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
+    const p = await ic.newPage(); watch(p); await p.goto(base + 'integrity.html'); await p.waitForSelector('.ig-event', { timeout: 5000 }).catch(() => {});
+    const evs = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
+    check('integrity: picker lists current trampoline events only', evs.join('|') === 'Test Clubs Invitational', evs.join('|'));
+    await p.fill('#eventSearch', 'state champs');
+    const old = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
+    check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
+    await p.fill('#eventSearch', ''); await p.click('.ig-event'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
+    const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
+    check('integrity: fixture event gives 8 red, 1 orange, 1 info, 28 routines', counts === '8,1,1,28', counts);
+    check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
+    check('integrity: title from Sporttech', (await p.textContent('#eventTitle')) === 'Test Clubs Invitational', await p.textContent('#eventTitle'));
+    const shown = await p.$$eval('.ig-issue', e => e.length);
+    check('integrity: info hidden by default (9 flags shown)', shown === 9, shown);
+    await p.click('.ig-ack'); await p.waitForTimeout(100);
+    const after = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.querySelectorAll('#issues .ig-issue').length].join(','));
+    check('integrity: Reviewed moves a flag out of the open list', after === '7,8', after);
+    const cov = await p.textContent('#coverageSummary');
+    check('integrity: coverage says 3 of 6 competitions have DD limits', cov === '3 of 6 with DD limits', cov);
+    const gets = sporttechHits.get; await p.selectOption('#pollSelect', '10'); await p.click('#btnRefresh'); await p.waitForTimeout(600);
+    check('integrity: Check now downloads the event again', sporttechHits.get === gets + 1, (sporttechHits.get - gets) + ' downloads');
+    const h0 = sporttechHits.head, g0 = sporttechHits.get; await p.waitForTimeout(10800);
+    check('integrity: polls with HEAD and skips the download when nothing changed', sporttechHits.head > h0 && sporttechHits.get === g0, (sporttechHits.head - h0) + ' HEAD, ' + (sporttechHits.get - g0) + ' GET');
+    const m = await ic.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
+    const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('integrity: dashboard with flags fits a 390px phone', over <= 1, over + 'px over');
+    await ic.close(); }
 
   // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)
   { const hdCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });

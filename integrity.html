@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Results Integrity - Judgle</title>
+  <meta name="jg-footer" content="Live checks on published Sporttech results. A flag is a prompt to check, not a ruling.">
+  <meta name="jg-help" content="integrity">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+</head>
+<body>
+  <header class="ig-head">
+    <div class="ig-head-text">
+      <h1 id="eventTitle">Results Integrity</h1>
+      <p id="eventSub">Pick a Sporttech event to watch</p>
+    </div>
+    <div class="ig-head-actions">
+      <span id="liveDot" class="ig-dot" title="Connection"></span>
+      <span id="statusText" class="ig-status">Not connected</span>
+      <button class="ig-btn" type="button" id="btnChange">Change event</button>
+      <button class="ig-btn ig-icon" type="button" data-theme-toggle title="Change theme" aria-label="Change theme">&#9680;</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Event picker -->
+    <section id="picker" class="ig-card hidden">
+      <h2>Choose an event</h2>
+      <label class="ig-label" for="eventSearch">Search trampoline events, or paste a Sporttech link or event ID</label>
+      <input id="eventSearch" class="ig-input" type="search" autocomplete="off" placeholder="e.g. Clubs, State Championships, or https://sporttech.io/events/...">
+      <div id="eventListNote" class="ig-muted">Loading events...</div>
+      <ul id="eventList" class="ig-event-list"></ul>
+    </section>
+
+    <!-- Proxy setup (shown only when no proxy is configured) -->
+    <section id="proxySetup" class="ig-card hidden">
+      <h2>Connection needed</h2>
+      <p>Sporttech doesn't let other websites read its results directly, so this page needs a small proxy.
+        See <code>tools/sporttech-proxy/README.md</code> for the free Cloudflare setup, or run
+        <code>node tools/dev-server.js</code> on a laptop and open the page from there.</p>
+      <label class="ig-label" for="proxyInput">Proxy address</label>
+      <div class="ig-row">
+        <input id="proxyInput" class="ig-input" type="url" placeholder="https://sporttech-proxy.example.workers.dev">
+        <button class="ig-btn ig-primary" type="button" id="btnSaveProxy">Save</button>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <div id="dash" class="hidden">
+      <div class="ig-tiles">
+        <div class="ig-tile ig-high"><span id="countHigh">0</span><small>To check</small></div>
+        <div class="ig-tile ig-medium"><span id="countMedium">0</span><small>Worth a look</small></div>
+        <div class="ig-tile ig-info"><span id="countInfo">0</span><small>Info</small></div>
+        <div class="ig-tile"><span id="countChecked">0</span><small>Routines checked</small></div>
+      </div>
+
+      <div class="ig-toolbar">
+        <div class="ig-seg" role="group" aria-label="Show">
+          <button type="button" data-filter="open" class="on">Open</button>
+          <button type="button" data-filter="all">All</button>
+          <button type="button" data-filter="ack">Reviewed</button>
+        </div>
+        <label class="ig-check"><input type="checkbox" id="showInfo"> Show info</label>
+        <label class="ig-check">Check every
+          <select id="pollSelect" class="ig-select">
+            <option value="10">10 s</option><option value="20" selected>20 s</option>
+            <option value="30">30 s</option><option value="60">60 s</option>
+          </select>
+        </label>
+        <button class="ig-btn" type="button" id="btnRefresh">Check now</button>
+      </div>
+
+      <section class="ig-card ig-flush">
+        <div id="issues" class="ig-issues"></div>
+      </section>
+
+      <details class="ig-card" id="resolvedBox">
+        <summary>Resolved since opening (<span id="resolvedCount">0</span>)</summary>
+        <div id="resolved" class="ig-issues"></div>
+      </details>
+
+      <details class="ig-card" id="coverageBox">
+        <summary>Competitions and rules (<span id="coverageSummary">-</span>)</summary>
+        <p class="ig-muted">How each competition name was read. If a level or gender is missed, the DD check is skipped for it.</p>
+        <div class="ig-table-wrap"><table id="coverage"></table></div>
+      </details>
+
+      <details class="ig-card">
+        <summary>Checks this page runs</summary>
+        <ul class="ig-rules">
+          <li><strong>CJP penalty</strong>: any odd number of tenths (0.1, 0.3, ...) is flagged. All disciplines.</li>
+          <li><strong>Trampoline DD, qualification</strong>: routine 2 only. Under the minimum or over the maximum must carry a DD penalty equal to the difference. The minimum applies only to a complete routine (10 elements).</li>
+          <li><strong>Trampoline DD, finals</strong>: every routine. Only the maximum applies.</li>
+          <li><strong>DD limits</strong>: <span id="limitsText"></span></li>
+          <li>Routines that are finished, published or being edited are checked. DNS, DSQ and DNC are skipped.</li>
+        </ul>
+      </details>
+    </div>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/integrity.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>
