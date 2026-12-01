@@ -30,7 +30,7 @@
     DMT: { id: 'DMT', name: 'Double Mini-Trampoline', fullName: 'DOUBLE MINI TRAMPOLINE', skills: 2 },
     TUM: { id: 'TUM', name: 'Tumbling',               fullName: 'TUMBLING',               skills: 8 },
     // Horizontal displacement panel: one deduction per skill, no landing, no execution fault tags
-    HD:  { id: 'HD',  name: 'Horizontal Displacement', fullName: 'HORIZONTAL DISPLACEMENT', skills: 10, landing: false, faultPills: false }
+    HD:  { id: 'HD',  name: 'Horizontal Displacement', fullName: 'HORIZONTAL DISPLACEMENT', skills: 10, landing: false, faultPills: false, zoneMap: true }
   };
   var SKILL_COUNTS = { TRP: 10, DMT: 2, TUM: 8, HD: 10 };
 
@@ -47,6 +47,7 @@
   function fullName(disc) { return (DISCIPLINES[disc] || DISCIPLINES.TRP).fullName; }
   function hasLanding(disc) { var d = DISCIPLINES[disc]; return !d || d.landing !== false; }
   function hasFaultPills(disc) { var d = DISCIPLINES[disc]; return !d || d.faultPills !== false; }
+  function hasZoneMap(disc) { var d = DISCIPLINES[disc]; return !!(d && d.zoneMap); }
   function skillScale(disc) { return disc === 'HD' ? HD_SKILL_SCALE : SKILL_SCALE; }
   function isLandingActive(disc, performed) { return hasLanding(disc) && performed === maxSkills(disc); }
 
@@ -89,6 +90,40 @@
     return u > 0.28 ? 'inner' : 'centre';
   }
   function hdDeduction(xCm, yCm, halfLengthCm, halfWidthCm) { return HD_SCALE[hdZone(xCm, yCm, halfLengthCm, halfWidthCm)]; }
+
+  /* HD bed map: 5 columns x 3 rows, seen from above. Column widths are the zone boundaries as a fraction of the
+     bed length (corner/end 0.25, inner 0.11, centre 0.28); rows are 0.25 / 0.50 / 0.25 of the bed width.
+       0.5 corners | 0.3 ends and top/bottom edges | 0.1 either side of the centre | 0.0 centre only */
+  var HD_MAP_COLS = [0.25, 0.11, 0.28, 0.11, 0.25];
+  var HD_MAP_ROWS = [0.25, 0.50, 0.25];
+  var HD_CELLS = (function () {
+    var labels = [
+      ['Top Left Corner', 'Top Left', 'Top Centre', 'Top Right', 'Top Right Corner'],
+      ['Left End', 'Inner Left', 'Centre', 'Inner Right', 'Right End'],
+      ['Bottom Left Corner', 'Bottom Left', 'Bottom Centre', 'Bottom Right', 'Bottom Right Corner']
+    ];
+    var uMid = [-0.75, -0.39, 0, 0.39, 0.75], vMid = [0.75, 0, 0.75];   // a point inside each cell (fractions of half-length / half-width)
+    var cells = [];
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 5; c++) {
+      var zone = hdZone(uMid[c] * 214, vMid[r] * 107, 214, 107);
+      cells.push({ id: 'r' + r + 'c' + c, row: r, col: c, label: labels[r][c], zone: zone, value: HD_SCALE[zone] });
+    }
+    return cells;
+  })();
+  function hdCellByLabel(label) {
+    var l = String(label || '').trim().toLowerCase();
+    for (var i = 0; i < HD_CELLS.length; i++) if (HD_CELLS[i].label.toLowerCase() === l) return HD_CELLS[i];
+    return null;
+  }
+  function hdCellsForValue(v) {
+    var t = Math.round(Number(v) * 10);
+    return HD_CELLS.filter(function (c) { return Math.round(c.value * 10) === t; });
+  }
+  /* The tagged cell for one skill (zone names are stored in the skill's fault list), or null */
+  function hdCellFromTags(tags) {
+    for (var i = 0; tags && i < tags.length; i++) { var c = hdCellByLabel(tags[i]); if (c) return c; }
+    return null;
+  }
 
   /* DMT / TUM: stepping completely out of the landing area means a worse zone was crossed,
      unless the gymnast started in the worst zone already. */
@@ -156,10 +191,10 @@
   var api = {
     VERSION: '1.0.0', COP: COP, DISCIPLINES: DISCIPLINES, SKILL_COUNTS: SKILL_COUNTS,
     SKILL_SCALE: SKILL_SCALE, LANDING_SCALE: LANDING_SCALE, SWIPE_LABELS: SWIPE_LABELS,
-    round1: round1, maxSkills: maxSkills, fullName: fullName, isLandingActive: isLandingActive, hasLanding: hasLanding, hasFaultPills: hasFaultPills, skillScale: skillScale, HD_SKILL_SCALE: HD_SKILL_SCALE,
+    round1: round1, maxSkills: maxSkills, fullName: fullName, isLandingActive: isLandingActive, hasLanding: hasLanding, hasFaultPills: hasFaultPills, hasZoneMap: hasZoneMap, skillScale: skillScale, HD_SKILL_SCALE: HD_SKILL_SCALE,
     baseScore: baseScore, computeRoutine: computeRoutine, severity: severity,
     POSITION_LIMIT: POSITION_LIMIT, classifyPosition: classifyPosition,
-    trpLanding: trpLanding, HD_SCALE: HD_SCALE, hdZone: hdZone, hdDeduction: hdDeduction,
+    trpLanding: trpLanding, HD_SCALE: HD_SCALE, hdZone: hdZone, hdDeduction: hdDeduction, HD_CELLS: HD_CELLS, HD_MAP_COLS: HD_MAP_COLS, HD_MAP_ROWS: HD_MAP_ROWS, hdCellByLabel: hdCellByLabel, hdCellsForValue: hdCellsForValue, hdCellFromTags: hdCellFromTags,
     ZONE_CHANGE_PENALTY: ZONE_CHANGE_PENALTY, TUM_TRACK_PENALTY: TUM_TRACK_PENALTY, exitZoneChange: exitZoneChange,
     digitValue: digitValue, swipeValue: swipeValue, multitouchValue: multitouchValue, keyboardValue: keyboardValue,
     formatDeduction: function (v) { return '-' + Number(v).toFixed(1); },

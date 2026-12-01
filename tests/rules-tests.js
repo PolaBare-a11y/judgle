@@ -104,10 +104,27 @@ function runRulesTests(R) {
   eq('deep tuck', R.classifyPosition(60, 60), 'tuck');
   eq('position limit', R.POSITION_LIMIT, 135);
 
+  // HD bed map
+  eq('HD map has 15 cells', R.HD_CELLS.length, 15);
+  eq('HD map: 1 centre, 2 inner, 8 edge, 4 corner cells', ['centre', 'inner', 'edge', 'corner'].map(function (z) { return R.HD_CELLS.filter(function (c) { return c.zone === z; }).length; }), [1, 2, 8, 4]);
+  eq('HD map: only the middle cell is 0.0', R.hdCellsForValue(0).map(function (c) { return c.label; }), ['Centre']);
+  eq('HD map: 0.1 is either side of the centre', R.hdCellsForValue(0.1).map(function (c) { return c.label; }), ['Inner Left', 'Inner Right']);
+  eq('HD map: 0.3 has 8 cells (ends and edges)', R.hdCellsForValue(0.3).length, 8);
+  eq('HD map: 0.5 is the four corners', R.hdCellsForValue(0.5).map(function (c) { return c.label; }), ['Top Left Corner', 'Top Right Corner', 'Bottom Left Corner', 'Bottom Right Corner']);
+  eq('HD map widths and heights cover the bed', [R.HD_MAP_COLS, R.HD_MAP_ROWS].map(function (a) { return Math.round(a.reduce(function (x, y) { return x + y; }, 0) * 100) / 100; }), [1, 1]);
+  eq('HD map: every cell agrees with the zone geometry', R.HD_CELLS.every(function (c) {
+    var uMid = [-0.75, -0.39, 0, 0.39, 0.75][c.col], vMid = [0.75, 0, 0.75][c.row];
+    return R.hdDeduction(uMid * 214, vMid * 107, 214, 107) === c.value && R.hdDeduction(-uMid * 214, -vMid * 107, 214, 107) === c.value; }), true);
+  eq('HD map: label lookup ignores case and spaces', R.hdCellByLabel('  inner left ').id, 'r1c1');
+  eq('HD map: unknown label is null', R.hdCellByLabel('Shape'), null);
+  eq('HD map: tag list finds the zone', R.hdCellFromTags(['Shape', 'Top Right Corner']).value, 0.5);
+  eq('HD map: no zone tag gives null', R.hdCellFromTags([]), null);
+
   // HD discipline: 10 skills, no landing, no fault tags
   eq('HD has 10 skills', R.maxSkills('HD'), 10);
   eq('HD has no landing', R.hasLanding('HD'), false);
   eq('HD has no fault pills', R.hasFaultPills('HD'), false);
+  eq('only HD has the zone map', ['TRP', 'HD', 'DMT', 'TUM'].map(R.hasZoneMap), [false, true, false, false]);
   eq('TRP still has landing and fault pills', [R.hasLanding('TRP'), R.hasFaultPills('TRP')], [true, true]);
   eq('DMT and TUM still have landings', [R.hasLanding('DMT'), R.hasLanding('TUM')], [true, true]);
   eq('HD landing never active', R.isLandingActive('HD', 10), false);

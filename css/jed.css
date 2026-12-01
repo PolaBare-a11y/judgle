@@ -1686,3 +1686,22 @@ canvas#bsWaveCanvas {
       color: var(--fig-green);
       font-family: monospace;
     }
+
+/* ---- HD zone picker (review screen) ---- */
+.zone-picker-strip { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.zone-picker { display: grid; grid-template-rows: 20px 26px 20px; gap: 2px; width: 230px; max-width: 60%; flex: none; }
+.zone-cell { --zc: var(--fig-blue); padding: 0; cursor: pointer; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border-col); }
+.zone-cell.candidate { background: color-mix(in srgb, var(--zc) 28%, transparent); border-color: var(--zc); }
+.zone-cell.selected { background: var(--zc); border-color: var(--text-main); box-shadow: 0 0 0 1px var(--text-main); }
+.zone-cell:disabled { pointer-events: none; opacity: .45; }
+.zone-cell:focus-visible { outline: 2px solid var(--fig-blue); outline-offset: 1px; }
+.zone-picker-name { font-size: .72rem; font-weight: 700; color: var(--text-sub); }
+.zone-picker-name.set { color: var(--text-main); }
+
+/* ---- HD zone map (playback overlay, bottom right) ---- */
+.overlay-zone-map { position: absolute; right: 16px; bottom: 70px; z-index: 25; padding: 7px; background: rgba(10, 10, 15, 0.78); border: 1.5px solid #2c2940; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.overlay-zone-map.visible { opacity: 1; }
+.ozm-grid { display: grid; width: 176px; height: 88px; gap: 2px; }
+.ozm-cell { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 3px; transition: background-color .12s, box-shadow .12s; }
+.ozm-cell.lit { background: var(--zc); border: 2px solid #fff; box-shadow: 0 0 10px var(--zc); }
+.overlay-right-list-panel.zone-map-on { bottom: 186px; }

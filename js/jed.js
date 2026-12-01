@@ -331,6 +331,27 @@
   function hasLanding(disc = currentDiscipline) { return JudgleRules.hasLanding(disc); }
   function hasFaultPills(disc = currentDiscipline) { return JudgleRules.hasFaultPills(disc); }
   function landingActive(disc, performed) { return JudgleRules.isLandingActive(disc, performed); }
+  function hasZoneMap(disc = currentDiscipline) { return JudgleRules.hasZoneMap(disc); }
+
+  /* HD zone colours: 0.0 green, 0.1 yellow, 0.3 orange, 0.5 red (greys in the monochrome scheme) */
+  function getHdZoneColor(val) {
+    const t = Math.round(Number(val) * 10);
+    const set = currentColorScheme === 'mono'
+      ? { 0: '#f2f2f7', 1: '#c9c9d4', 3: '#9494a3', 5: '#6a6a78' }
+      : { 0: '#35d07f', 1: '#ffd23f', 3: '#ff9f1c', 5: '#f44336' };
+    return set[t] || set[0];
+  }
+  /* Cells to light for one HD skill: the tagged cell, or every cell of that value when the skill is untagged */
+  function hdCellsToLight(faults, val) {
+    const tagged = JudgleRules.hdCellFromTags(faults);
+    return tagged ? [tagged] : JudgleRules.hdCellsForValue(val);
+  }
+  /* The zone map shows from just before the first skill until the closing card */
+  function hdMapShouldShow(disc, timestamps, performed, currentTime, isEnded) {
+    if (!hasZoneMap(disc) || isEnded) return false;
+    const stamps = (timestamps || []).slice(0, performed).filter(t => t > 0);
+    return stamps.length > 0 && currentTime >= Math.min(...stamps) - 0.3;
+  }
   function routineSuffix(disc, performed) {
     if (landingActive(disc, performed)) return ' + Landing';
     return performed === getMaxSkills(disc) ? '' : ' (Incomplete Routine)';
@@ -916,6 +937,35 @@
     triggerFeedback('tap');
   }
 
+  /* HD: tap the cell where the skill landed. One tap sets the zone tag and the deduction together. */
+  function zonePickerHtml(i, isPerformed) {
+    const sel = JudgleRules.hdCellFromTags(skillFaults[i]);
+    const val = skillDeductions[i];
+    const cols = JudgleRules.HD_MAP_COLS.map(f => `${f}fr`).join(' ');
+    const cells = JudgleRules.HD_CELLS.map(c => {
+      const isSel = sel && sel.id === c.id;
+      const isCandidate = !sel && Math.round(c.value * 10) === Math.round(val * 10);
+      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="setSkillZone(${i}, '${c.id}')"></button>`;
+    }).join('');
+    const name = sel ? `${sel.label} (-${sel.value.toFixed(1)})` : 'Tap where it landed';
+    return `<div class="zone-picker-strip"><div class="zone-picker" style="grid-template-columns:${cols}">${cells}</div><span class="zone-picker-name${sel ? ' set' : ''}">${name}</span></div>`;
+  }
+
+  function setSkillZone(i, cellId) {
+    if (i < 0 || i >= skillsPerformed) return;
+    const cell = JudgleRules.HD_CELLS.find(c => c.id === cellId);
+    if (!cell) return;
+    const cur = JudgleRules.hdCellFromTags(skillFaults[i]);
+    if (cur && cur.id === cell.id) {
+      skillFaults[i] = [];                    // tap the same cell again to clear the tag
+    } else {
+      skillFaults[i] = [cell.label];
+      skillDeductions[i] = cell.value;        // the zone decides the deduction
+    }
+    renderReviewSummary();
+    triggerFeedback('tap');
+  }
+
   function renderReviewSummary() {
     const maxSkills = getMaxSkills();
     document.getElementById('skillsCountDisplay').textContent = skillsPerformed;
@@ -969,6 +1019,7 @@
           </div>
         </div>
         ${hasFaultPills() ? `<div class="fault-pills-strip">${pillsHtml}</div>` : ''}
+        ${hasZoneMap() ? zonePickerHtml(i, isPerformed) : ''}
       `;
       listContainer.appendChild(row);
     });
@@ -1017,6 +1068,10 @@
     skillDeductions[index] = direction > 0
       ? (higher.length ? higher[0] : scale[scale.length - 1])
       : (lower.length ? lower[lower.length - 1] : scale[0]);
+    if (hasZoneMap()) {                       // a zone tag that no longer matches the value is dropped
+      const tagged = JudgleRules.hdCellFromTags(skillFaults[index]);
+      if (tagged && Math.round(tagged.value * 10) !== Math.round(skillDeductions[index] * 10)) skillFaults[index] = [];
+    }
     renderReviewSummary();
   }
 
@@ -2098,6 +2153,61 @@
     ctx.restore();
   }
 
+  /* HD zone map, bottom right: the bed from above with the skill's zone lit in its colour */
+  function hdZoneMapMetrics(scale, pad, w, h) {
+    const gridW = 176 * scale, gridH = 88 * scale, inset = 7 * scale;
+    const panelW = gridW + inset * 2, panelH = gridH + inset * 2;
+    return { gridW, gridH, inset, panelW, panelH, panelX: w - pad - panelW, panelY: h - pad - panelH };
+  }
+  function drawHdZoneMap(ctx, w, h, scale, pad, activeEvent) {
+    const m = hdZoneMapMetrics(scale, pad, w, h);
+    const themeCols = getThemeCanvasColors();
+    const gap = 2 * scale;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 10, 15, 0.78)';
+    drawRoundedRect(ctx, m.panelX, m.panelY, m.panelW, m.panelH, 10 * scale);
+    ctx.fill();
+    ctx.lineWidth = 1.5 * scale;
+    ctx.strokeStyle = themeCols.border;
+    ctx.stroke();
+
+    const lit = new Set();
+    let litColor = null;
+    let litAlpha = 1;
+    if (activeEvent && /^skill_/.test(activeEvent.key)) {
+      hdCellsToLight(activeEvent.faults, activeEvent.val).forEach(c => lit.add(c.id));
+      litColor = getHdZoneColor(activeEvent.val);
+      litAlpha = Math.max(0, Math.min(1, activeEvent.alpha));
+    }
+
+    const colX = [], rowY = [];
+    let accX = m.panelX + m.inset, accY = m.panelY + m.inset;
+    JudgleRules.HD_MAP_COLS.forEach(f => { colX.push(accX); accX += f * m.gridW; });
+    JudgleRules.HD_MAP_ROWS.forEach(f => { rowY.push(accY); accY += f * m.gridH; });
+
+    JudgleRules.HD_CELLS.forEach(c => {
+      const x = colX[c.col] + gap / 2, y = rowY[c.row] + gap / 2;
+      const cw = JudgleRules.HD_MAP_COLS[c.col] * m.gridW - gap, ch = JudgleRules.HD_MAP_ROWS[c.row] * m.gridH - gap;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      drawRoundedRect(ctx, x, y, cw, ch, 3 * scale);
+      ctx.fill();
+      ctx.lineWidth = 1 * scale;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.stroke();
+      if (lit.has(c.id)) {
+        ctx.globalAlpha = litAlpha;
+        ctx.fillStyle = litColor;
+        drawRoundedRect(ctx, x, y, cw, ch, 3 * scale);
+        ctx.fill();
+        ctx.lineWidth = 2 * scale;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
   function drawBurnedOverlays(ctx, w, h, currentTime, isEnded, routineData) {
     const themeCols = getThemeCanvasColors();
     const scale = Math.max(0.5, h / 720);
@@ -2179,6 +2289,9 @@
       ctx.restore();
     }
 
+    const showZoneMap = hdMapShouldShow(routineData.discipline, routineData.skillTimestamps, routineData.skillsPerformed, currentTime, isEnded);
+    if (showZoneMap) drawHdZoneMap(ctx, w, h, scale, pad, activeEvent);
+
     if (shouldShowRunningList(currentTime, isEnded, routineData)) {
       const listTop = pad + 152 * scale;
       const itemW = 235 * scale;
@@ -2208,7 +2321,7 @@
         });
       }
 
-      const reservedBottom = isEnded ? (145 * scale) : (24 * scale);
+      const reservedBottom = isEnded ? (145 * scale) : (showZoneMap ? hdZoneMapMetrics(scale, pad, w, h).panelH + pad + 12 * scale : 24 * scale);
       const maxAvailableH = Math.max(itemH, h - listTop - reservedBottom);
       const maxVisibleCount = Math.max(1, Math.floor((maxAvailableH + itemGap) / (itemH + itemGap)));
       const itemsToDraw = visibleItems.slice(-maxVisibleCount);
@@ -3184,6 +3297,47 @@
     }
   });
 
+  /* HD zone map in the live preview (same look as the burned-in version) */
+  let zoneMapBuilt = false;
+  let lastZoneMapKey = '';
+  function buildOverlayZoneMap() {
+    const el = document.getElementById('overlayZoneMap');
+    if (!el || zoneMapBuilt) return;
+    const grid = document.createElement('div');
+    grid.className = 'ozm-grid';
+    grid.style.gridTemplateColumns = JudgleRules.HD_MAP_COLS.map(f => `${f}fr`).join(' ');
+    grid.style.gridTemplateRows = JudgleRules.HD_MAP_ROWS.map(f => `${f}fr`).join(' ');
+    JudgleRules.HD_CELLS.forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'ozm-cell';
+      d.dataset.id = c.id;
+      grid.appendChild(d);
+    });
+    el.appendChild(grid);
+    zoneMapBuilt = true;
+  }
+  function updateOverlayZoneMap(activeEvent, cur, isEnded) {
+    const el = document.getElementById('overlayZoneMap');
+    if (!el) return;
+    const show = !isIntroSlatePlaying && hdMapShouldShow(currentDiscipline, skillTimestamps, skillsPerformed, cur, isEnded);
+    el.classList.toggle('visible', show);
+    const list = document.getElementById('overlayRightListPanel');
+    if (list) list.classList.toggle('zone-map-on', show);
+    if (!show) { lastZoneMapKey = ''; return; }
+    buildOverlayZoneMap();
+    const isSkill = activeEvent && /^skill_/.test(activeEvent.key);
+    const key = isSkill ? `${activeEvent.key}|${activeEvent.val}|${(activeEvent.faults || []).join(',')}|${currentColorScheme}` : `none|${currentColorScheme}`;
+    if (key === lastZoneMapKey) return;
+    lastZoneMapKey = key;
+    const lit = new Set(isSkill ? hdCellsToLight(activeEvent.faults, activeEvent.val).map(c => c.id) : []);
+    const color = isSkill ? getHdZoneColor(activeEvent.val) : '';
+    el.querySelectorAll('.ozm-cell').forEach(cellEl => {
+      const on = lit.has(cellEl.dataset.id);
+      cellEl.classList.toggle('lit', on);
+      if (on) cellEl.style.setProperty('--zc', color); else cellEl.style.removeProperty('--zc');
+    });
+  }
+
   function renderRunningListItems() {
     const listPanel = document.getElementById('overlayRightListPanel');
     listPanel.innerHTML = '';
@@ -3296,6 +3450,8 @@
         badgeDD.classList.remove('visible');
         stackEl.classList.remove('skill-pop-anim');
       }
+
+      updateOverlayZoneMap(activeEvent, cur, isEnded);
 
       const showEndSlateNow = !isIntroSlatePlaying && isEnded && isEndSlateActive();
       if (showEndSlateNow) {

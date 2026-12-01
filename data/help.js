@@ -86,6 +86,7 @@ window.JUDGLE_HELP = {
         ['Number Recognizer', 'Write 0 to 5, or 10 for landing 1.0'],
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
         ['HD (horizontal displacement)', 'Ten skills, no landing, no fault tags. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. Other values are ignored.'],
+        ['HD zone map', 'On Review, tap the cell where each skill landed. It sets the deduction too (centre 0.0, either side 0.1, ends and edges 0.3, corners 0.5). Tap the cell again to clear it. In the overlay, a bed map bottom right lights the zone green, yellow, orange or red.'],
         ['Pause / Restart', 'Buttons at the bottom of the video'],
         ['Finish Early', 'Stops after the skills so far']
       ] },
@@ -98,7 +99,8 @@ window.JUDGLE_HELP = {
       'Title cards, the closing breakdown card and the watermark are set in section 5 and appear in exports.',
       'Training video: a clean pass to judge first, a short fade to black, then the pass again with overlays.',
       'MP4 export needs a recent Chrome, Edge or Safari (16.4 or later). Keep the tab open while it renders.',
-      'Each export also downloads a .json and .csv copy of the routine so you can reload it later.'
+      'Each export also downloads a .json and .csv copy of the routine so you can reload it later.',
+      'HD zones are saved with each skill (for example "Top Right Corner"), so they reload from the .json and .csv files. A skill with no zone lights every cell of its deduction instead.'
     ]
   },
 
