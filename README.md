@@ -1,6 +1,6 @@
 # Judgle Suite - folder map
 
-index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html   (pages)
+index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, position.html   (pages)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here

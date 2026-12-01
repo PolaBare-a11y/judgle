@@ -14,7 +14,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Tools are grouped by purpose: Learn, Practice, Live judging and Create. Every tool has its own ? help in the top-right corner.',
       'Learn: Resources, with Code of Points sheets and the deduction video library.',
-      'Practice: the Judgle video quiz, the Landing Deductions Trainer and the Qira HD Simulator.',
+      'Practice: the Judgle video quiz, the Landing Deductions Trainer, the Position Analyser and the Qira HD Simulator.',
       'Live judging: the Electronic Judging Interface, to record execution deductions in real time.',
       'Create: the Judge Education Designer, to turn your own judging into overlay and training videos.'
     ],
@@ -129,6 +129,60 @@ window.JUDGLE_HELP = {
       'If a foot touches a worse zone line, the worse zone counts.',
       'On TRP only the greater fault counts: a hand touch (0.5) or a fall (1.0) replaces the outbounce and movement deductions.',
       'Explanations follow the trainer\'s current rule set. Check them against the latest Code of Points.'
+    ]
+  },
+
+  position: {
+    title: 'Position Analyser',
+    purpose: 'Check whether a body shape is Straight, Pike or Tuck using the hip and knee angle limits in the Code of Points (TRA 13.2). Measure a photo or video frame, play with the sample figure, or take the quiz.',
+    quick: [
+      'Tap Select Photo / Video, or Try Sample Silhouette to start without a file.',
+      'For a video, step to the frame you want with the arrow keys or -1f / +1f, then tap Analyze This Frame.',
+      'Four joint markers appear: shoulder, hip, knee and ankle. Drag any marker to correct its position.',
+      'The panel on the right shows the hip angle, the knee angle and the shape, with the matching rule highlighted.',
+      'Tap Quiz to test yourself on random figures. Choose Straight, Pike or Tuck, then tap Next Silhouette.'
+    ],
+    controls: [
+      { heading: 'Photo and video', items: [
+        ['Upload', 'Choose a side-on photo or a short video clip'],
+        ['Play, -1f, +1f, 0.25x / 0.5x / 1x', 'Move through a video frame by frame, or slow it down'],
+        ['Left and right arrow keys', 'Step one frame back or forward (video)'],
+        ['Analyze This Frame', 'Place the joint markers on the current frame'],
+        ['Frames', 'Return to the video after analysing a frame'],
+        ['Re-snap Pose', 'Put the markers back where the detector placed them'],
+        ['Export PNG', 'Save the annotated frame to your device']
+      ] },
+      { heading: 'Adjusting the view', items: [
+        ['Drag a joint marker', 'Fine-tune the angle'],
+        ['Pinch or scroll', 'Zoom in and out'],
+        ['Drag the canvas', 'Pan the image'],
+        ['Rotate 15 degrees, Fit', 'Turn the image, or reset zoom and pan']
+      ] },
+      { heading: 'Detection options', items: [
+        ['Focus: Top 65%, Top 80%, Full, Draw Box', 'Limit detection to the athlete when coaches or spotters are in frame'],
+        ['Side: Auto, Left, Right', 'Which side of the body to measure'],
+        ['0/180 Flip', 'Also tries an upside-down pass and keeps the more confident one'],
+        ['3-Frame Avg', 'Steadies the joints by averaging neighbouring video frames']
+      ] },
+      { heading: 'Overlays', items: [
+        ['Silhouette', 'Draws a figure that bends with the markers'],
+        ['136 Guides', 'Shows the first whole-degree angle that counts as straight or pike'],
+        ['Clock Lines', 'Shows the 12 and 1 o\'clock evaluation lines at the hip; the swap button flips the rotation direction']
+      ] },
+      { heading: 'Quiz', items: [
+        ['Flash: Off, 1.0s, 0.5s', 'Show the figure briefly, as in a real routine'],
+        ['Replay', 'Flash the figure again'],
+        ['Borderline', 'Figures within 130 to 140 degrees of the limit'],
+        ['Straight, Pike, Tuck', 'Your answer. The score shows at the top of the quiz bar.']
+      ] }
+    ],
+    tips: [
+      'Straight: hip angle greater than 135. Pike: hip 135 or less and knee greater than 135. Tuck: hip 135 or less and knee 135 or less.',
+      'The angles are measured between the central points of the shoulder, hip, knee and ankle.',
+      'Use a side-on photo or frame. A figure that is turned toward the camera gives misleading angles.',
+      'Bent knees do not change a straight or pike shape. They are an execution deduction instead (TRA 20.2.1.2).',
+      'Difficulty judges use the least difficult shape in the middle phase of the element: tuck is the least difficult, straight the most (TRA 13.2.4).',
+      'Photos and videos are processed on your device and are not uploaded. Automatic joint detection needs an internet connection; without one, place the markers by hand.'
     ]
   },
 

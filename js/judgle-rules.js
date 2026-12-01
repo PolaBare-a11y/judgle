@@ -20,6 +20,7 @@
       hd:           'TRA 22 and Newsletter 32 (0.1 / 0.3 / 0.5 from 1 Nov 2026)',
       zoneChange:   'TUM 18.8.2, DMT 18.8.3 (+0.2 stepping into a worse zone)',
       tumTrack:     'TUM 15.3 (0.4 CJP penalty when the last element is not landed in the landing area)',
+      position:     'TRA 13.2 (Straight / Pike / Tuck use a 135 degree limit at the hip and knee)',
       stability:    'Newsletter 32 Q&A 1 (turning before totally stable: 0.2 TRA, 0.3 TUM/DMT)'
     }
   };
@@ -88,6 +89,15 @@
   var TUM_TRACK_PENALTY = 0.4;
   function exitZoneChange(initialZoneRank, worstZoneRank) { return initialZoneRank < worstZoneRank ? ZONE_CHANGE_PENALTY : 0.0; }
 
+  /* Body positions, TRA 13.2 (angles at the joints, using the central point of each joint):
+       hip  = angle between upper body and thighs;  knee = angle between thighs and lower legs
+       Straight: hip > 135 | Pike: hip <= 135 and knee > 135 | Tuck: hip <= 135 and knee <= 135 */
+  var POSITION_LIMIT = 135;
+  function classifyPosition(hipAngle, kneeAngle) {
+    if (hipAngle > POSITION_LIMIT) return 'straight';
+    return kneeAngle > POSITION_LIMIT ? 'pike' : 'tuck';
+  }
+
   /* Colour band for a deduction: 0.0-0.1 green, 0.2-0.3 orange, above red */
   function severity(v) {
     var t = Math.round(v * 10);
@@ -134,6 +144,7 @@
     SKILL_SCALE: SKILL_SCALE, LANDING_SCALE: LANDING_SCALE, SWIPE_LABELS: SWIPE_LABELS,
     round1: round1, maxSkills: maxSkills, fullName: fullName, isLandingActive: isLandingActive,
     baseScore: baseScore, computeRoutine: computeRoutine, severity: severity,
+    POSITION_LIMIT: POSITION_LIMIT, classifyPosition: classifyPosition,
     trpLanding: trpLanding, HD_SCALE: HD_SCALE, hdZone: hdZone, hdDeduction: hdDeduction,
     ZONE_CHANGE_PENALTY: ZONE_CHANGE_PENALTY, TUM_TRACK_PENALTY: TUM_TRACK_PENALTY, exitZoneChange: exitZoneChange,
     digitValue: digitValue, swipeValue: swipeValue, multitouchValue: multitouchValue, keyboardValue: keyboardValue,

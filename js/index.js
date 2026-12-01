@@ -31,9 +31,21 @@
                 visible: true
             },
             {
-                id: "qira",
+                id: "position",
                 group: "practice",
                 order: 3,
+                title: "Position Analyser",
+                description: "Straight, pike or tuck? Measure hip and knee angles on a photo or video frame, then quiz yourself",
+                url: "position.html",
+                icon: "fas fa-person-running",
+                badge: "Analyser",
+                theme: "teal",
+                visible: true
+            },
+            {
+                id: "qira",
+                group: "practice",
+                order: 4,
                 title: "Qira HD Simulator",
                 description: "Learn the Eurotramp HD software: start, review and recovery",
                 url: "qira.html",

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Position Analyser</title>
+  <meta name="jg-footer" content="Shapes follow TRA 13.2 of the 2025-2028 Code of Points. Photos and videos are analysed on your device and are not uploaded.">
+  <meta name="jg-help" content="position">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/position.css">
+  <!-- MediaPipe Pose (client-side). Needs an internet connection; without it the page uses manual joint markers. -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Navigation / Privacy & Model Status Bar -->
+  <header class="pos-header border-b border-slate-800/80 bg-slate-950/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Position Analyser</h1>
+          <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">TRP 13.2</span>
+        </div>
+        <p class="text-xs text-slate-400">Measure the hip and knee angles to classify straight, pike or tuck, or take the quiz.</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Zero-Storage Privacy Pill -->
+        <div class="hidden sm:flex items-center gap-1.5 text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-800/60 px-3 py-1.5 rounded-full">
+          <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>100% Local Processing • Zero Image Storage</span>
+        </div>
+
+        <!-- MediaPipe Model Status -->
+        <div id="modelStatus" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          Loading Pose Model...
+        </div>
+
+        <button type="button" data-theme-toggle class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left / Center: Interactive Image & Wireframe Canvas (8 cols on desktop) -->
+    <section class="lg:col-span-8 flex flex-col gap-3.5">
+
+      <!-- Compact Top Mode Switcher (Appears once a file, demo, or quiz is active) -->
+      <div id="toolbarActionsGroup" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-between gap-1.5 shadow-lg overflow-x-auto">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label for="imageUpload" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-semibold transition shadow-md shadow-indigo-600/20 whitespace-nowrap">
+            <span>📷🎬 Upload</span>
+          </label>
+          <button type="button" id="toolbarDemoBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition whitespace-nowrap">
+            Silhouette
+          </button>
+          <button type="button" id="toolbarQuizBtn" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold border border-amber-500/30 transition whitespace-nowrap">
+            Quiz
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-xs shrink-0">
+          <button type="button" id="backToVideoBtn" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-medium border border-indigo-500/30 transition whitespace-nowrap">
+            Frames
+          </button>
+          <button type="button" id="clearImageBtn" disabled class="px-2.5 py-1.5 rounded-xl bg-slate-800/70 hover:bg-rose-950/60 hover:text-rose-300 disabled:opacity-40 disabled:pointer-events-none text-slate-300 font-medium border border-slate-700 transition whitespace-nowrap">
+            Clear
+          </button>
+        </div>
+      </div>
+      <input id="imageUpload" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" class="hidden" />
+
+      <!-- Canvas Dropzone / Viewport -->
+      <div id="dropZone" class="relative rounded-2xl border-2 border-dashed border-slate-700/80 canvas-checkerboard overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[520px] transition-colors">
+
+        <!-- Empty State Prompt -->
+        <div id="emptyState" class="text-center px-6 py-12 max-w-md">
+          <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center text-indigo-400">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <h2 class="text-base sm:text-lg font-semibold text-white mb-1">Drop a photo or video clip here</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mb-5 leading-relaxed">
+            Upload a side-on photo or pause a routine video clip to snap the <span class="text-slate-200 font-medium">Shoulder, Hip, Knee, and Ankle</span> centers, then drag any joint to refine angles.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" onclick="document.getElementById('imageUpload').click()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition">
+              Select Photo / Video
+            </button>
+            <button type="button" id="emptyDemoBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition">
+              Try Sample Silhouette
+            </button>
+            <button type="button" id="emptyQuizBtn" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs sm:text-sm font-semibold border border-amber-500/40 transition">
+              Start Judging Quiz
+            </button>
+          </div>
+        </div>
+
+        <!-- Video Frame Scrubber Stage (shown when a video file is loaded) -->
+        <div id="videoStage" class="hidden w-full flex flex-col items-center justify-center p-4 gap-3">
+          <div class="relative w-full flex items-center justify-center bg-slate-950/60 rounded-xl overflow-hidden border border-slate-800">
+            <video id="sourceVideo" playsinline muted class="max-h-[54vh] w-auto object-contain"></video>
+          </div>
+          <div class="w-full max-w-2xl bg-slate-900/95 border border-slate-700/80 rounded-xl p-3 flex flex-col gap-2.5 shadow-lg">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="videoPlayPauseBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition">
+                Play
+              </button>
+              <button type="button" id="stepBackBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono border border-slate-700 transition" title="Step back 1 frame (Left Arrow)">
+                -1f
+              </button>
+              <button type="button" id="stepForwardBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono border border-slate-700 transition" title="Step forward 1 frame (Right Arrow)">
+                +1f
+              </button>
+              <!-- Playback Speed Selector -->
+              <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700" title="Video playback speed">
+                <button type="button" data-speed="0.25" class="speed-btn px-1.5 py-1 rounded-md text-[11px] font-mono font-medium text-slate-300 hover:text-white transition">0.25x</button>
+                <button type="button" data-speed="0.5" class="speed-btn px-1.5 py-1 rounded-md text-[11px] font-mono font-medium text-slate-300 hover:text-white transition">0.5x</button>
+                <button type="button" data-speed="1" class="speed-btn px-1.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-indigo-600 text-white transition">1x</button>
+              </div>
+              <input type="range" id="videoScrubber" min="0" max="100" step="0.001" value="0" class="flex-1 min-w-[110px] accent-indigo-500 cursor-pointer" />
+              <span id="videoTimeLabel" class="text-[11px] font-mono text-slate-300 tabular-nums">0.00s</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800">
+              <span class="text-[11px] text-slate-400">Use <kbd class="px-1 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">←</kbd> / <kbd class="px-1 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">→</kbd> keys to step frames, then snap joints:</span>
+              <button type="button" id="analyzeFrameBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition shrink-0">
+                Analyze This Frame
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Pose Canvas -->
+        <canvas id="poseCanvas" class="hidden w-auto h-auto max-w-full max-h-[68vh] rounded-xl shadow-2xl cursor-crosshair"></canvas>
+
+        <!-- Processing Spinner Overlay -->
+        <div id="processingOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex-col items-center justify-center gap-3 z-20 flex">
+          <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
+          <p class="text-sm font-medium text-slate-200">Detecting anatomical joint centers...</p>
+        </div>
+
+        <!-- Export Snapshot Preview Modal (Fallback for sandboxed iframes & mobile save) -->
+        <div id="exportModal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex-col items-center justify-center p-4 gap-3 z-30">
+          <div class="max-w-lg w-full bg-slate-900 border border-slate-700 rounded-2xl p-4 flex flex-col gap-3 shadow-2xl">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Annotated Snapshot Ready</span>
+              <button type="button" id="closeExportModalBtn" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Close</button>
+            </div>
+            <img id="exportPreviewImg" alt="Annotated Judgle Snapshot" class="w-full max-h-[46vh] object-contain rounded-xl border border-slate-800 bg-slate-950" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Right-click or long-press image to save if download is blocked.</span>
+              <a id="exportDownloadLink" download="judgle-trp-analysis.png" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">
+                Download PNG
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Judging Quiz Docked Control Bar (Below canvas so silhouette uses 100% of the viewport) -->
+      <div id="quizOverlayBar" class="hidden bg-slate-900/95 border border-amber-500/40 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold uppercase tracking-wider">
+            Quiz Mode
+          </span>
+          <span id="quizPromptText" class="text-xs sm:text-sm font-medium text-slate-200">
+            Judge this silhouette position:
+          </span>
+          <span id="quizScoreBadge" class="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+            Score: 0/0
+          </span>
+
+          <!-- Flash Duration Selector (Real-Time Judging Simulation) -->
+          <div class="inline-flex items-center rounded-lg bg-slate-950 p-0.5 border border-slate-700/80" title="Flash silhouette briefly like real-time aerial judging">
+            <span class="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Flash:</span>
+            <button type="button" data-flash="0" class="flash-btn px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-500 text-slate-950 transition">Off</button>
+            <button type="button" data-flash="1000" class="flash-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-300 hover:text-white transition">1.0s</button>
+            <button type="button" data-flash="500" class="flash-btn px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-300 hover:text-white transition">0.5s</button>
+          </div>
+
+          <!-- Borderline (130°-140°) Stress-Test Mode Toggle -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 border border-slate-700/80 px-2 py-0.5 rounded-lg hover:bg-slate-800 transition" title="Restrict generated silhouettes to knife-edge 130°–140° hip/knee angles around the 135° threshold">
+            <input type="checkbox" id="quizBorderlineToggle" class="accent-rose-400 rounded cursor-pointer" />
+            <span class="text-[11px] font-semibold text-rose-300">Borderline (130°–140°)</span>
+          </label>
+
+          <button type="button" id="replayFlashBtn" class="hidden px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition" title="Flash the silhouette again">
+            ↺ Replay
+          </button>
+        </div>
+
+        <!-- Answer Choices (Before Reveal) -->
+        <div id="quizChoicesGroup" class="flex items-center gap-2">
+          <button type="button" data-guess="13.2.1" class="quiz-guess-btn px-3.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition">
+            Straight
+          </button>
+          <button type="button" data-guess="13.2.2" class="quiz-guess-btn px-3.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/40 text-xs font-bold transition">
+            Pike
+          </button>
+          <button type="button" data-guess="13.2.3" class="quiz-guess-btn px-3.5 py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition">
+            Tuck
+          </button>
+        </div>
+
+        <!-- Next Question Controls (After Reveal) -->
+        <div id="quizNextGroup" class="hidden flex items-center gap-2">
+          <span id="quizFeedbackPill" class="text-xs font-bold px-2.5 py-1 rounded-lg"></span>
+          <button type="button" id="nextQuizBtn" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+            Next Silhouette →
+          </button>
+          <button type="button" id="exitQuizBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
+            Exit
+          </button>
+        </div>
+      </div>
+
+      <!-- Under-Canvas Control Dock (Thumb-friendly ergonomic layout, hidden until media/mode is loaded) -->
+      <div id="underCanvasDock" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5 shadow-xl">
+        <!-- Row 1: Viewport Controls & Quick Frame Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Rotate Silhouette Controls -->
+            <div class="inline-flex items-center rounded-lg bg-slate-800 p-0.5 border border-slate-700" title="Rotate silhouette around hip">
+              <button type="button" id="rotateLeftBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 transition" title="Rotate Left 15°">↺ 15°</button>
+              <button type="button" id="rotateRightBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 transition" title="Rotate Right 15°">↻ 15°</button>
+            </div>
+
+            <!-- Zoom & Pan Controls -->
+            <div class="inline-flex items-center rounded-lg bg-slate-800 p-0.5 border border-slate-700" title="Zoom & Pan Canvas">
+              <button type="button" id="zoomOutBtn" disabled class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition" title="Zoom Out">−</button>
+              <span id="zoomLevelLabel" class="px-1.5 text-[11px] font-mono text-slate-300 select-none">100%</span>
+              <button type="button" id="zoomInBtn" disabled class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition" title="Zoom In">+</button>
+              <button type="button" id="resetViewBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 border-l border-slate-700 ml-0.5 transition" title="Reset Pan & Zoom">Fit</button>
+            </div>
+
+            <span class="hidden xl:inline text-[11px] text-slate-500">Drag joints • Pinch/Scroll to zoom • Drag canvas to pan</span>
+          </div>
+
+          <div id="photoFrameActions" class="flex items-center gap-2">
+            <button type="button" id="resetJointsBtn" disabled class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-medium border border-slate-700 transition">
+              Re-snap Pose
+            </button>
+            <button type="button" id="exportSnapshotBtn" disabled title="Download annotated frame as PNG locally" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-40 disabled:pointer-events-none text-emerald-300 font-semibold border border-emerald-500/30 transition">
+              Export PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Pose Detection & Visual Overlay Toggles -->
+        <div id="aiOptionsRow" class="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs">
+          <!-- Pose Focus Zone -->
+          <div class="flex items-center gap-1.5" title="Restrict pose detection to the upper portion of the frame or draw a custom box around the gymnast">
+            <span class="text-slate-400 font-medium">Focus:</span>
+            <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+              <button type="button" data-crop="0.65" class="crop-btn px-2 py-1 rounded-md font-semibold bg-emerald-600 text-white transition">Top 65%</button>
+              <button type="button" data-crop="0.80" class="crop-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">Top 80%</button>
+              <button type="button" data-crop="1.0" class="crop-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">Full</button>
+              <button type="button" id="drawBoxBtn" title="Drag a tight box around the athlete to isolate them from coaches and background clutter" class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">Draw Box</button>
+            </div>
+          </div>
+
+          <!-- Side Selector -->
+          <div class="flex items-center gap-1.5" title="Athlete's anatomical Left or Right body side">
+            <span class="text-slate-400 font-medium">Side:</span>
+            <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+              <button type="button" data-side="auto" class="side-btn px-2 py-1 rounded-md font-semibold bg-indigo-600 text-white transition">Auto</button>
+              <button type="button" data-side="left" class="side-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">Left</button>
+              <button type="button" data-side="right" class="side-btn px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">Right</button>
+            </div>
+          </div>
+
+          <!-- 0°/180° Orientation Normalization -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-800 transition" title="Test both upright (0°) and upside-down (180°) passes and use whichever gives higher landmark confidence">
+            <input type="checkbox" id="invertCheckToggle" checked class="accent-indigo-500 rounded cursor-pointer" />
+            <span class="text-slate-200 font-medium">0°/180° Flip</span>
+          </label>
+
+          <!-- 3-Frame Temporal Smoothing (shown when analyzing video frames) -->
+          <label id="temporalToggleLabel" class="hidden inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-800 transition" title="Average landmark positions across 3 adjacent video frames (-1f, 0f, +1f) to reduce motion jitter">
+            <input type="checkbox" id="temporalSmoothToggle" checked class="accent-cyan-500 rounded cursor-pointer" />
+            <span class="text-slate-200 font-medium">3-Frame Avg</span>
+          </label>
+
+          <!-- Dynamic Silhouette Overlay Toggle -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-800 transition" title="Show articulated gymnast silhouette that bends and stretches with joint handles">
+            <input type="checkbox" id="silhouetteToggle" class="accent-indigo-500 rounded cursor-pointer" />
+            <span class="text-slate-200 font-medium">Silhouette</span>
+          </label>
+
+          <!-- 136° Threshold Guides Toggle -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-800 transition" title="Pin hip & knee and project 136° threshold vectors for Straight (shoulder) and Pike (ankle)">
+            <input type="checkbox" id="thresholdGuidesToggle" checked class="accent-cyan-500 rounded cursor-pointer" />
+            <span class="text-slate-200 font-medium">136° Guides</span>
+          </label>
+
+          <!-- Code of Points Clock / Kick-Out Overlay Toggle -->
+          <div class="inline-flex items-center gap-1 bg-slate-800/80 border border-slate-700 px-2 py-1 rounded-lg">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Overlay Code of Points evaluation clock lines centered on the hip (12 o'clock, 1 o'clock single, 90° backward double, 135° forward double)">
+              <input type="checkbox" id="clockOverlayToggle" class="accent-amber-400 rounded cursor-pointer" />
+              <span class="text-slate-200 font-medium">Clock Lines</span>
+            </label>
+            <button type="button" id="flipClockDirBtn" class="hidden ml-1 px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold text-amber-300 transition" title="Flip somersault rotation direction (Left-to-Right vs Right-to-Left)">
+              ⇄ L/R
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Live Position Angle Readout & Joint Legend (4 cols on desktop) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- Primary Shape Classification Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Position Classification</span>
+          <span id="confidenceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+            No Image
+          </span>
+        </div>
+
+        <div id="shapeResult" class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 mb-4">
+          <div class="text-xs text-slate-400 mb-0.5">Detected Position</div>
+          <div id="shapeTitle" class="text-2xl font-extrabold tracking-tight text-slate-300">Awaiting Image</div>
+          <p id="shapeSubtitle" class="text-xs text-slate-400 mt-1">
+            Upload an image or load the sample silhouette to calculate hip and knee angles.
+          </p>
+        </div>
+
+        <!-- Live Angle Gauges -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Upper Body to Thigh Angle (Hip Vertex) -->
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Hip Angle</span>
+              <span class="text-[10px] text-slate-500">135° rule</span>
+            </div>
+            <div id="hipAngleValue" class="text-2xl font-bold text-white tabular-nums">--°</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Upper body ↔ Thighs</div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+              <div id="hipAngleBar" class="h-full bg-amber-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Thigh to Lower Leg Angle (Knee Vertex) -->
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">Knee Angle</span>
+              <span class="text-[10px] text-slate-500">135° rule</span>
+            </div>
+            <div id="kneeAngleValue" class="text-2xl font-bold text-white tabular-nums">--°</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Thighs ↔ Lower legs</div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+              <div id="kneeAngleBar" class="h-full bg-cyan-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Joint Legend -->
+        <div class="mt-4 pt-4 border-t border-slate-800/80">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Interactive Joint Handles</div>
+          <div class="grid grid-cols-2 gap-2 text-xs text-slate-300">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-violet-400 ring-2 ring-violet-400/30"></span>
+              <span>Shoulder Center</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-400 ring-2 ring-amber-400/30"></span>
+              <span>Hip Center (Vertex)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-cyan-400 ring-2 ring-cyan-400/30"></span>
+              <span>Knee Center (Vertex)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30"></span>
+              <span>Ankle Center</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Bottom: Expandable Position Rules Reference Box -->
+    <section class="lg:col-span-12">
+      <details class="group bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+        <summary class="cursor-pointer list-none px-5 py-4 flex items-center justify-between select-none hover:bg-slate-800/40 transition">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Code of Points — Position Rules
+            </span>
+            <span class="text-[11px] text-slate-500 hidden sm:inline">
+              (Straight, Pike &amp; Tuck angle thresholds)
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-400">
+            <span class="group-open:hidden">Show Rules</span>
+            <span class="hidden group-open:inline">Hide Rules</span>
+            <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </summary>
+
+        <div class="px-5 pb-5 pt-2 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <!-- Straight Position -->
+          <div id="ruleStraightCard" class="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-200">Straight Position</span>
+              <span id="ruleStraightTag" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Active</span>
+            </div>
+            <p class="text-slate-400 leading-relaxed">
+              The angle between the upper body and thighs must be <strong class="text-slate-200">greater than 135°</strong>.
+            </p>
+          </div>
+
+          <!-- Pike Position -->
+          <div id="rulePikeCard" class="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-200">Pike Position</span>
+              <span id="rulePikeTag" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">Active</span>
+            </div>
+            <p class="text-slate-400 leading-relaxed">
+              Upper body to thighs <strong class="text-slate-200">≤ 135°</strong> AND thighs to lower legs <strong class="text-slate-200">&gt; 135°</strong>.
+            </p>
+          </div>
+
+          <!-- Tuck Position -->
+          <div id="ruleTuckCard" class="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-200">Tuck Position</span>
+              <span id="ruleTuckTag" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Active</span>
+            </div>
+            <p class="text-slate-400 leading-relaxed">
+              Upper body to thighs <strong class="text-slate-200">≤ 135°</strong> AND thighs to lower legs <strong class="text-slate-200">≤ 135°</strong>.
+            </p>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  
+
+<script src="js/judgle-rules.js"></script>
+<script src="js/judgle-storage.js"></script>
+<script src="data/help.js"></script>
+<script src="js/judgle-help.js"></script>
+<script src="js/position.js"></script>
+</body>
+</html>

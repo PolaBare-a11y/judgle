@@ -66,6 +66,44 @@ function runRulesTests(R) {
   eq('key 6 skill blocked', R.keyboardValue('6', false), null);
   eq('key 4 skill', R.keyboardValue('4', false), 0.4);
 
+
+  // TRA landing: single deduction for the greater fault only (Newsletter 31 / TRA 20.2.2)
+  eq('TRP outbounce 0.1 + movements 0.2 = 0.3', R.trpLanding(0.1, 0.2).total, 0.3);
+  eq('TRP outbounce 0.1 + hand touch 0.5 = 0.5 (not 0.6)', R.trpLanding(0.1, 0.5).total, 0.5);
+  eq('TRP outbounce 0.1 + fall 1.0 = 1.0', R.trpLanding(0.1, 1.0).total, 1.0);
+  eq('TRP outbounce absorbed by greater fault', R.trpLanding(0.1, 0.5).outbounce, 0);
+  eq('TRP stick + clean outbounce = 0', R.trpLanding(0, 0).total, 0);
+  eq('TRP outbounce + movements never above 0.3', R.trpLanding(0.1, 0.3).total, 0.3);
+
+  // Horizontal displacement: scale in force from 1 Nov 2026
+  eq('HD scale', R.HD_SCALE, { centre: 0, inner: 0.1, edge: 0.3, corner: 0.5 });
+  eq('HD centre', R.hdDeduction(0, 0), 0);
+  eq('HD inner side box', R.hdDeduction(80, 10), 0.1);
+  eq('HD side edge', R.hdDeduction(180, 20), 0.3);
+  eq('HD top middle', R.hdDeduction(30, 90), 0.3);
+  eq('HD corner', R.hdDeduction(190, 95), 0.5);
+  eq('HD negative coords', R.hdDeduction(-190, -95), 0.5);
+  eq('HD best/worst 10 skills range 5.0 to 10.0', [10 - 10 * R.HD_SCALE.corner, 10 - 10 * R.HD_SCALE.centre], [5, 10]);
+
+  // DMT / TUM zones
+  eq('exit from zone A (rank 1) crosses a worse zone', R.exitZoneChange(1, 3), 0.2);
+  eq('exit from zone B (rank 2) crosses a worse zone', R.exitZoneChange(2, 3), 0.2);
+  eq('exit from worst zone adds nothing', R.exitZoneChange(3, 3), 0);
+  eq('TUM track penalty', R.TUM_TRACK_PENALTY, 0.4);
+  eq('CoP status', R.COP.status, 'verified');
+
+
+  // Body positions (TRA 13.2)
+  eq('open hip is straight', R.classifyPosition(150, 180), 'straight');
+  eq('straight even with bent knees (hip rule only)', R.classifyPosition(150, 90), 'straight');
+  eq('hip exactly 135 is not straight', R.classifyPosition(135, 180), 'pike');
+  eq('hip 136 is straight', R.classifyPosition(136, 100), 'straight');
+  eq('folded hip, extended knee = pike', R.classifyPosition(90, 136), 'pike');
+  eq('folded hip, knee exactly 135 = tuck', R.classifyPosition(90, 135), 'tuck');
+  eq('hip and knee 135 = tuck', R.classifyPosition(135, 135), 'tuck');
+  eq('deep tuck', R.classifyPosition(60, 60), 'tuck');
+  eq('position limit', R.POSITION_LIMIT, 135);
+
   return results;
 }
 if (typeof module !== 'undefined') module.exports = runRulesTests;
