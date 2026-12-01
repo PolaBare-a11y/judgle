@@ -44,7 +44,7 @@
 
     /**
      * ============================================================================
-     * FIG LANDING & OUTBOUNCE TRAINER — STATE & DISCIPLINE CONFIGURATION
+     * WGYM LANDING & OUTBOUNCE TRAINER — STATE & DISCIPLINE CONFIGURATION
      * ============================================================================
      */
     const state = {
@@ -62,7 +62,7 @@
       scenario: null,
       // Deliberate Training Package Builder & Runner State
       pkgBuilder: {
-        title: 'FIG Judging Calibration Drill',
+        title: 'WGYM Judging Calibration Drill',
         delivery: 'GUIDED',       // 'GUIDED' | 'EXAM'
         items: []                 // Array of deterministic blueprint objects { id, label, note, bp }
       },
@@ -308,12 +308,12 @@
       let summaryText = '';
       if (includeRulingSummary && state.submitted) {
         if (sc.discipline === 'TRP') {
-          summaryText = `FIG Judge Query (${sc.discipline}) • Outbounce ${sc.officialOutbounce.toFixed(1)} + Stability ${sc.officialStability.toFixed(1)} = ${sc.officialTotal.toFixed(1)} — Review link: ${shareUrl}`;
+          summaryText = `WGYM Judge Query (${sc.discipline}) • Outbounce ${sc.officialOutbounce.toFixed(1)} + Stability ${sc.officialStability.toFixed(1)} = ${sc.officialTotal.toFixed(1)} — Review link: ${shareUrl}`;
         } else {
-          summaryText = `FIG Judge Query (${sc.discipline}) • ${sc.zoneEval.initZone.shortLabel} (${sc.officialInitialZone.toFixed(1)}) +${sc.officialZoneChange.toFixed(1)} + Stab ${sc.officialStability.toFixed(1)} = ${sc.officialTotal.toFixed(1)} — Review link: ${shareUrl}`;
+          summaryText = `WGYM Judge Query (${sc.discipline}) • ${sc.zoneEval.initZone.shortLabel} (${sc.officialInitialZone.toFixed(1)}) +${sc.officialZoneChange.toFixed(1)} + Stab ${sc.officialStability.toFixed(1)} = ${sc.officialTotal.toFixed(1)} — Review link: ${shareUrl}`;
         }
       } else {
-        summaryText = `FIG Judging Challenge (${sc.discipline} Pass) — Try scoring this landing: ${shareUrl}`;
+        summaryText = `WGYM Judging Challenge (${sc.discipline} Pass) — Try scoring this landing: ${shareUrl}`;
       }
 
       copyTextToClipboard(summaryText);
@@ -321,7 +321,7 @@
 
       if (navigator.share) {
         navigator.share({
-          title: `FIG Landing Trainer • ${sc.discipline} Pass`,
+          title: `WGYM Landing Trainer • ${sc.discipline} Pass`,
           text: summaryText,
           url: shareUrl
         }).catch(() => {});
@@ -392,7 +392,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.items)) {
             state.pkgBuilder = {
-              title: parsed.title || 'FIG Judging Calibration Drill',
+              title: parsed.title || 'WGYM Judging Calibration Drill',
               delivery: parsed.delivery === 'EXAM' ? 'EXAM' : 'GUIDED',
               items: parsed.items
             };
@@ -431,7 +431,7 @@
     }
 
     function updatePackageMeta() {
-      state.pkgBuilder.title = document.getElementById('pkg-title-input').value.trim() || 'FIG Judging Calibration Drill';
+      state.pkgBuilder.title = document.getElementById('pkg-title-input').value.trim() || 'WGYM Judging Calibration Drill';
       savePackageToStorage();
     }
 
@@ -1450,7 +1450,7 @@
     }
 
     // ============================================================================
-    // EXACT FIG ZONE EVALUATION (WORST-ZONE COUNTS; OFF-MAT IS STABILITY, NOT ZONE)
+    // EXACT WGYM ZONE EVALUATION (WORST-ZONE COUNTS; OFF-MAT IS STABILITY, NOT ZONE)
     // ============================================================================
     function evaluateFootprintZone(xCenter, yCenter, cfg) {
       const halfFootL = 0.13;
@@ -1962,7 +1962,7 @@
         banner.className = 'rounded-xl p-3 border bg-emerald-950/60 border-emerald-700/80 text-emerald-100 flex items-center justify-between';
         icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-white text-sm bg-[#009a44]';
         icon.textContent = '✓';
-        title.textContent = 'Exact FIG Ruling!';
+        title.textContent = 'Exact panel ruling!';
         sub.textContent = isTRP ? 'Outbounce and Bed Stability both match.' : 'Initial Zone, Zone Change & Stability all match.';
       } else if (isTotalMatch) {
         banner.className = 'rounded-xl p-3 border bg-amber-950/60 border-amber-700/80 text-amber-100 flex items-center justify-between';

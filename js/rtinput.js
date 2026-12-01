@@ -3,7 +3,7 @@
   const dollarRecognizer = JudgleRecognizer.shared;
   const ROUTINE_LOGS_STORAGE_KEY = JudgleStorage.KEYS.routineLogs;
 
-  // Presets & FIG Landing Scale
+  // Presets & WGYM Landing Scale
   const PRESETS = {
     fig:     [0.0, 0.1, 0.2, 0.3, 0.4, 0.5],
     coarse:  [0.0, 0.1, 0.2, 0.3, 0.5, 0.5],

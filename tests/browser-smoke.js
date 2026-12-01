@@ -27,6 +27,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const p = await ctx.newPage(); watch(p);
     await p.goto(base + pg + '.html'); await p.waitForTimeout(500);
     const foot = await p.textContent('.jg-footer').catch(() => '');
+    if (pg !== 'about') { const txt = await p.evaluate(() => document.body.innerText); check(pg + ': uses WGYM, not the old FIG name', !/\bFIG\b/.test(txt), (txt.match(/.{0,25}\bFIG\b.{0,25}/) || [''])[0]); }
     check(pg + ': footer has rules line and About link', /Rules: .*Code of Points/.test(foot) && await p.$('.jg-footer a[href="about.html"]') !== null, foot.slice(0, 80));
     if (HELP_TITLES[pg]) {
       const t = await p.textContent('#jg-sheet-title').catch(() => '');

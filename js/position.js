@@ -611,7 +611,7 @@ function calculateAngleDegrees(A, B, C) {
   return (Math.acos(cosTheta) * 180) / Math.PI;
 }
 
-// Evaluate FIG TRP 13.2 Position Rules. The 135 degree limits live in js/judgle-rules.js (JudgleRules.classifyPosition).
+// Evaluate WGYM TRP 13.2 Position Rules. The 135 degree limits live in js/judgle-rules.js (JudgleRules.classifyPosition).
 function evaluateTRP13_2(hipAngle, kneeAngle) {
   const shape = JudgleRules.classifyPosition(hipAngle, kneeAngle);
   if (shape === 'straight') {

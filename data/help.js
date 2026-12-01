@@ -109,7 +109,7 @@ window.JUDGLE_HELP = {
       'Watch the pass. Use Replay (1x) or Slow-Mo (0.5x) as often as you like.',
       'Select the landing zone (or the outbounce deduction on TRP). Switch on Worse Zone +0.2 if the athlete moved into a worse zone.',
       'Select the stability deduction, then Submit.',
-      'Compare with the FIG Official panel and read the explanation. Tap Next Pass to continue.'
+      'Compare with the panel ruling and read the explanation. Tap Next Pass to continue.'
     ],
     controls: [
       { heading: 'Keys', items: [

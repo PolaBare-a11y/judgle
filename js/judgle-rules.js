@@ -2,14 +2,14 @@
    JUDGLE RULES - single source of truth for scoring rules used across the suite.
    Edit values here; every tool picks them up. Run tests/rules-test.html after changes.
 
-   STATUS: verified against the FIG Trampoline Gymnastics Code of Points 2025-2028 and
+   STATUS: verified against the World Gymnastics (WGYM, formerly FIG) Trampoline Code of Points 2025-2028 and
    Newsletters 31, 32 and 33 (newsletters take precedence over the CoP text).
    ========================================================================== */
 (function (root) {
   'use strict';
 
   var COP = {
-    edition: 'FIG Trampoline Gymnastics Code of Points 2025-2028, with Newsletters 31, 32 and 33',
+    edition: 'World Gymnastics Trampoline Code of Points 2025-2028, with Newsletters 31, 32 and 33',
     status: 'verified',
     note: 'Newsletters take precedence over the Code of Points text. HD uses the scale in force from 1 Nov 2026.',
     references: {
