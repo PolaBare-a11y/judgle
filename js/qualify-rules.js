@@ -101,11 +101,12 @@
 
   // Can a competition of this source give this division?
   // International: only from international stream events; Senior only from Senior events.
-  // National: international stream events, or Levels events at or above the division's level.
+  // National: Levels events at or above the division's level. (An athlete who has competed in the international
+  // stream in a discipline can't qualify national stream in it at all - see analyse.)
   function canQualify(div, source) {
     if (!source) return false;
     if (div.stream === 'intl') return source.kind === 'intl' && (div.id !== 'SEN' || source.div === 'SEN');
-    return source.kind === 'intl' || (source.kind === 'level' && source.level >= div.level);
+    return source.kind === 'level' && source.level >= div.level;
   }
 
   // One athlete in one competition: the qualification routines that can be used.
@@ -267,7 +268,7 @@
       ['TRP', 'DMT', 'TUM'].forEach(function (disc) {
         var recs = p.records.filter(function (r) { return r.disc === disc; });
         if (!recs.length) return;
-        var met = [];
+        var met = [], intl = recs.some(function (r) { return r.source && r.source.kind === 'intl'; }), natBlocked = false;
         DIVISIONS.forEach(function (div) {
           var best = null;
           recs.forEach(function (r) {
@@ -277,7 +278,9 @@
               if (m.met && (!best || c.score > best.cand.score)) best = { record: r, cand: c, note: m.note };
             });
           });
-          if (best) met.push({ div: div, elig: eligibility(range, div), record: best.record, cand: best.cand, note: best.note });
+          if (!best) return;
+          if (intl && div.stream === 'nat') { natBlocked = true; return; }
+          met.push({ div: div, elig: eligibility(range, div), record: best.record, cand: best.cand, note: best.note });
         });
         var entry = met.filter(function (m) { return m.elig === 'yes'; })[0] || null;
         var flags = p.flags.slice();
@@ -287,6 +290,7 @@
         met.forEach(function (m) {
           if (m.elig === 'maybe' && (!entry || m.div.order < entry.div.order)) flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' });
         });
+        if (natBlocked) flags.push({ code: 'intl-only', text: 'A Levels result meets a national stream standard, but the athlete has competed in the international stream, so national stream doesn\'t apply.' });
         if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known).' });
         rows.push({
           person: p, disc: disc, entry: entry, met: met, records: recs, flags: flags,

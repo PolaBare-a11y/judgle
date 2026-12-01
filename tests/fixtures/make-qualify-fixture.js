@@ -61,10 +61,14 @@ ncc.comp('Level 6 TRP Girls', 0, [['Mia', 'Final', 'Sky Club', 2016, [[30000, 0]
 // DNS on routine 2: nothing to use
 ncc.comp('Level 5 TRP Boys', 0, [['Ned', 'Dns', 'Sky Club', 2015, [[35000, 0], 'DNS']]]);
 
+// Competed Youth U13 DMT (below standard) and Level 7 DMT (meets National 7): international stream, so no national stream
+ncc.comp('Youth U13 Girls DMT', 2, [['Ola', 'Both', 'Sky Club', 2016, [[19000, 15], [19000, 15]]]]);
+
 // ---- State Championships 2027 ----
 const st = event('bbbbbbbb-0000-4000-8000-000000002027', 'State Championships 2027', '2027-03-14T08:00:00+10:00');
 st.comp('Level 7 Boys TRP', 0, [['Ben', 'Level', 'Bounce Club', 2010, [[30000, 0], [32000, 80]]]]);
 // Finn moves up: 40.200 / 4.9 -> National 7 (open age), above his National 6 from Clubs
+st.comp('Level 7 DMT Girls', 2, [['Ola', 'Both', 'Sky Club', 2016, [[22000, 31], [22000, 31]]]]);
 st.comp('Level 7 TUM Boys', 3, [['Finn', 'Tum', 'Roll Club', 2016, [[20000, 24], [20200, 25]]]]);
 
 for (const M of [ncc, st]) delete M.comp;

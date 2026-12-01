@@ -52,10 +52,11 @@ Loads several Sporttech events (pick them, or open `qualify.html?events=<id>,<id
 them and lists who has met the Australian Gymnastics Championships qualifying standards
 (GA TRP Technical Regulations 2026 V1, Appendix 1 and sections 9.11-9.13). Uses the same proxy as Results Integrity.
 
-- Qualification rounds only. TRP: 2nd voluntary less ToF (Senior: better routine). DMT / TUM: both passes added.
+- Qualification rounds only, ToF excluded. TRP: 2nd voluntary less ToF (Senior: better routine). DMT / TUM: both passes added.
 - International stream only from international stream events (Senior only from Senior), against the division for the
-  athlete's age in the AGC year. National stream from Levels events at or above the level, or international events.
-- Age from year of birth (any event), else estimated from international divisions entered, else flagged.
+  athlete's age in the AGC year. National stream only from Levels events at or above the level, and not for athletes who
+  have competed in the international stream in that discipline.
+- Age from the date of birth on the athlete record (any event), else estimated from international divisions entered, else flagged.
 - Same athlete: name + year of birth, or name + club without one.
 - Standards, divisions and `TOF_IN_LEVEL_MARK` are at the top of `js/qualify-rules.js`.
   Test events are built by `tests/fixtures/make-qualify-fixture.js`.

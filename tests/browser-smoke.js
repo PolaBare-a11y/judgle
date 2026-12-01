@@ -130,7 +130,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(base + 'qualify.html?events=aaaaaaaa-0000-4000-8000-000000002026,bbbbbbbb-0000-4000-8000-000000002027&year=2027');
     await p.waitForSelector('.qa-row', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
-    check('qualify: fixture gives 7 qualified, 3 to check, 3 not, 13 athletes', counts === '7,3,3,13', counts);
+    check('qualify: fixture gives 7 qualified, 3 to check, 4 not, 14 athletes', counts === '7,3,4,14', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
     const shown = await p.$$eval('.qa-row', e => e.length);
     check('qualify: qualified + check listed by default (10)', shown === 10, shown);
@@ -141,13 +141,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: DMT filter', dmt === 'Cara Cross|Ivy Twin', dmt);
     await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
     const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
-    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Hana Guess', n7);
+    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed', n7);
     await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
     const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
-    check('qualify: CSV download has a header and 13 rows', csv.trim().split(/\r\n/).length === 14 && /AGC division/.test(csv), csv.slice(0, 80));
+    check('qualify: CSV download has a header and 14 rows', csv.trim().split(/\r\n/).length === 15 && /AGC division/.test(csv), csv.slice(0, 80));
     const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.qa-row', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: results fit a 390px phone', over <= 1, over + 'px over');
