@@ -86,8 +86,13 @@
       if (!LEVEL_LIMITS[disc]) out.note = 'No DD limits for ' + disc;
       else if (!lim) out.note = 'No DD limits for level ' + p.level;
       else if (Array.isArray(lim)) out.limits = lim;
-      else if (!p.gender) out.note = 'Gender not found in the name (limits differ for women and men)';
-      else out.limits = lim[p.gender];
+      else if (p.gender) out.limits = lim[p.gender];
+      else {
+        // Combined / mixed (or no gender in the name): widest range of the two.
+        out.combined = true;
+        out.limits = [Math.min(lim.F[0], lim.M[0]), Math.max(lim.F[1], lim.M[1])];
+        if (lim.F[2] != null) out.limits.push(Math.max(lim.F[2], lim.M[2]));
+      }
       return out;
     }
     if (p.senior) { out.kind = 'senior'; out.age = null; out.note = 'Senior: no DD checks'; return out; }
@@ -124,16 +129,30 @@
     if (disc === 'DMT') return ne >= 2;
     if (disc === 'TUM') {
       if (ne >= 8) return true;
-      if (ne === 5) return !(skills && !skills[0] && !skills[1] && !skills[2]);
+      if (ne === 5) return leadIns(f, skills) !== true;
       return false;
     }
     return true;
   }
-  // TUM: a real 8 skill pass has DD on its first three skills (needs per-skill DD to tell).
+  // TUM 5 skill passes are entered as 8 elements with three zero lead-ins. Are the first three skills lead-ins?
+  // Per-skill DD first (all three 0), else E deductions (the E judges gave 0 on all three - a real 8 skill pass
+  // almost never gets that). Returns true / false, or null when neither is available.
+  var E_JUDGES = ['0', '1', '2', '3', '4', '7'];
+  function leadIns(f, skills) {
+    if (skills) return !skills[0] && !skills[1] && !skills[2];
+    var vals = [], jd = f.JudgeDeducts || {};
+    E_JUDGES.forEach(function (j) {
+      var row = jd[j]; if (!row) return;
+      for (var i = 0; i < 3; i++) { var v = row[i] != null ? row[i] : row[String(i)]; if (typeof v === 'number') vals.push(v); }
+    });
+    if (!vals.length) return null;
+    // Allow the odd stray entry (one judge typing 0.1 on a lead-in): lead-ins when at least 75% of entries are 0.
+    return vals.filter(function (v) { return v === 0; }).length >= 0.75 * vals.length;
+  }
   function tumPassType(f, skills) {
     if (n(f.NElements) < 8) return 'short';
-    if (!skills) return 'unknown';
-    return (skills[0] || skills[1] || skills[2]) ? 'eight' : 'five';
+    var li = leadIns(f, skills);
+    return li === null ? 'unknown' : li ? 'five' : 'eight';
   }
 
   // Expected DD penalty for a DD total against [min, max], or null when no rule applies.
@@ -161,7 +180,7 @@
     Object.keys(comps).forEach(function (cid) {
       var comp = comps[cid], rule = competitionRule(comp), disc = rule.disc;
       var cov = { id: comp.ID, title: comp.Title, disc: disc, level: rule.level, gender: rule.gender, age: rule.age,
-        kind: rule.kind, limits: rule.limits, skillMax: rule.skillMax, note: rule.note, routines: 0 };
+        kind: rule.kind, combined: !!rule.combined, limits: rule.limits, skillMax: rule.skillMax, note: rule.note, routines: 0 };
       coverage.push(cov);
       var compStages = (comp.Stages || []).map(function (sid) { return stages[sid]; }).filter(Boolean);
       var hasF2 = compStages.some(function (s) { return s.Kind === F2; });

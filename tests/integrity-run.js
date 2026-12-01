@@ -30,7 +30,10 @@ eq('TRP L4 any gender', rule('Level 4 TRP Male', 0).limits, [31, 44]);
 eq('TRP L6 men', rule('National 6 Men', 0).limits, [60, 78]);
 eq('TRP L6 women', rule('National 6 Women', 0).limits, [60, 71]);
 eq('TRP L7 men', rule('Level 7 M', 0).limits, [79, 102]);
-eq('TRP L6 no gender -> none', rule('Level 6', 0).limits, null);
+eq('TRP L6 combined -> widest range', rule('Level 6 Combined', 0).limits, [60, 78]);
+eq('TRP L7 no gender -> widest range', rule('Level 7 TRP', 0).limits, [72, 102]);
+eq('DMT L6 mixed -> widest incl. single pass', rule('Level 6 DMT Mixed', 2).limits, [40, 66, 33]);
+eq('TRP L6 men still own range', rule('Level 6 Men', 0).limits, [60, 78]);
 eq('DMT L5', rule('Level 5 DMT Female', 2).limits, [29, 39, 20]);
 eq('DMT L7 men', rule('National 7 DMT Men', 2).limits, [67, 91, 46]);
 eq('TUM L6 any gender', rule('Level 6 TUM', 3).limits, [36, 47, 24]);
@@ -56,18 +59,19 @@ eq('TUM complete', [R.isComplete('TUM', { NElements: 8 }), R.isComplete('TUM', {
 const res = R.checkEvent(M);
 const got = res.issues.map(i => i.athlete + ' R' + i.routine + ' ' + i.code).sort();
 eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
-  "Dmt Odd R2 cjp-odd", "Dmt Under R2 dd-missing", "Extra Pen R2 dd-extra", "Final High R1 dd-missing", "Final Miss R1 dd-missing",
+  "Comb Over R1 dd-missing", "Dmt Odd R2 cjp-odd", "Etum Eight R2 tum-bonus-missing", "Etum Five R2 tum-bonus-extra", "F1 Only R1 dd-missing", "No Gender R2 dd-missing", "Dmt Under R2 dd-missing", "Extra Pen R2 dd-extra", "Final High R1 dd-missing", "Final Miss R1 dd-missing",
   "Fine Skills R1 trp-r1-pen", "Men Final R1 dd-missing", "Miss Over R2 dd-missing", "Miss Under R2 dd-missing", "Odd Req R1 trp-r1-pen",
   "Short Pen R2 dd-short", "Tum Eightfirst R1 tum-8-first", "Tum Final R1 dd-missing", "Tum Fivebonus R2 tum-bonus-extra",
   "Tum Nobonus R2 tum-bonus-missing", "Tum Stopped R2 dd-incomplete", "Tum Under R2 dd-missing", "Wrong Box R2 cjp-odd",
   "Wrong Box R2 dd-missing"].sort());
-eq('fixture: counts', res.counts, { high: 14, medium: 5, info: 3 });
-eq('fixture: in-progress and DNS routines skipped', res.checked, 64);
+eq('fixture: counts', res.counts, { high: 18, medium: 6, info: 3 });
+eq('fixture: in-progress and DNS routines skipped', res.checked, 74);
 eq('fixture: wrong-box hint', /CJP box/.test(res.issues.find(i => i.code === 'dd-missing' && i.athlete === 'Wrong Box').detail), true);
 eq('fixture: expected penalty reported', res.issues.find(i => i.athlete === 'Miss Under').expectedDdPenalty, 5);
 eq('fixture: DMT F1 + F2 total in message', /2\.5 \+ 2\.0 = 4\.5/.test(res.issues.find(i => i.athlete === 'Final Miss').detail), true);
 eq('fixture: high flags listed first', res.issues[0].severity, 'high');
-eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 6);
+eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 10);
+eq('fixture: F1-only final uses single pass max', /single pass maximum 1\.4/.test(res.issues.find(i => i.athlete === 'F1 Only').detail), true);
 eq('fixture: seniors get no DD flags', res.issues.filter(i => /Senior/.test(i.competition)).length, 0);
 
 // Event id from links

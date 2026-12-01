@@ -271,7 +271,7 @@
     $('coverage').innerHTML = '<tr><th>Competition</th><th>Read as</th><th>DD rule</th><th>Routines</th></tr>' +
       cov.map(function (c) {
         var read = [c.disc, c.level !== null ? 'Level ' + c.level : '', c.kind === 'senior' ? 'Senior' : c.age || '',
-          c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : ''].filter(Boolean).join(' \u00b7 ');
+          c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : c.combined ? 'Combined W + M' : ''].filter(Boolean).join(' \u00b7 ');
         var rule = c.limits ? limitText(c.limits) : c.skillMax ? 'Max ' + R.tenths(c.skillMax) + ' per skill'
           : '<span class="ig-muted">' + esc(c.note) + '</span>';
         return '<tr class="' + (c.limits || c.skillMax ? '' : 'ig-dim') + '"><td>' + esc(c.title) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + c.routines + '</td></tr>';

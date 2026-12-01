@@ -22,6 +22,11 @@ function comp(id, title, disc, stages) {
       const p = pid++; M.Performances[p] = { ID: p, GroupID: g, Athletes: [a], Frames: [] }; M.Groups[g].Performances.push(p);
       for (const fr of frames) {
         const f = fid++, o = Object.assign({}, fr);
+        if (o.e) {  // E deductions on the first three skills, same for all six E judges (no per-skill DD)
+          o.JudgeDeducts = {}; for (const j of [0, 1, 2, 3, 4, 7]) { const row = {}; for (let i = 0; i < 12; i++) row[i] = i < 3 ? o.e[i] : (i < 8 ? 2 : null); o.JudgeDeducts[j] = row; }
+          if (o.stray) { o.JudgeDeducts[0][1] = 1; delete o.stray; }  // one judge types 0.1 on a lead-in
+          delete o.e;
+        }
         if (o.skills) {
           const row = {}; for (let i = 0; i < 12; i++) row[i] = i < o.skills.length ? o.skills[i] : null;
           o.JudgeDeducts = { 5: row };
@@ -60,7 +65,8 @@ comp(1, 'Level 4 TRP Female', 0, [[0, [
 ]]]);
 comp(2, "Nat 6 Men's Trampoline", 0, [[3, [['Men Final', [{ DifficultyT_G: 80 }]]]]]);       // dd-missing 0.2 (7.8 max)
 comp(3, 'National 6 W', 0, [[3, [['Women Final', [{ DifficultyT_G: 75, DPenaltyT: 4 }]]]]]);  // correct 0.4 (7.1 max)
-comp(4, 'Level 6 TRP', 0, [[0, [['No Gender', [{ DifficultyT_G: 30 }, { DifficultyT_G: 90 }]]]]]); // no rule: gender unknown
+comp(4, 'Level 6 TRP', 0, [[0, [['No Gender', [{ DifficultyT_G: 30 }, { DifficultyT_G: 90 }]]]]]); // combined 6.0-7.8: dd-missing 1.2
+comp(10, 'Level 6 Combined TRP', 0, [[3, [['Comb Ok', [{ DifficultyT_G: 75 }]], ['Comb Over', [{ DifficultyT_G: 80 }]]]]]); // 7.5 fine, 8.0 dd-missing 0.2
 
 // ---- Trampoline age groups (U15: 2.1 per skill) and senior ----
 comp(5, 'Youth 13/14 Girls TRP', 0, [[0, [
@@ -94,6 +100,13 @@ comp(8, 'Level 4 TUM Male', 3, [[0, [
 ], PS], [3, [
   ['Tum Final', [{ skills: [1, 1, 1, 1, 1, 1, 2, 6], BonusT: 20 }]]           // 1.4 > 1.2 single pass: dd-missing 0.2
 ], PS]]);
+// ---- Tumbling without per-skill DD: lead-ins told apart by E deductions; final with no F2 ----
+comp(11, 'National 5 TUM Women', 3, [[0, [
+  ['Etum Five', [{ e: [0, 0, 0], DifficultyT_G: 12 }, { e: [0, 0, 0], DifficultyT_G: 14, BonusT: 20 }]],   // tum-bonus-extra
+  ['Etum Eight', [{ e: [0, 0, 0], DifficultyT_G: 12 }, { e: [1, 2, 1], DifficultyT_G: 14 }]],              // tum-bonus-missing
+  ['Etum Stray', [{ e: [0, 0, 0], DifficultyT_G: 12 }, { e: [0, 0, 0], stray: true, DifficultyT_G: 14 }]]               // one stray 0.1: still a 5 skill pass, fine
+]]]);
+comp(12, 'Level 4 DMT Men', 2, [[8, [['F1 Only', [{ DifficultyT_G: 16 }]], ['F1 Fine', [{ DifficultyT_G: 14 }]]]]]); // no F2: single pass 1.4, dd-missing 0.2
 comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));
