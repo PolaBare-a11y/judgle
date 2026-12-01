@@ -377,7 +377,65 @@
           });
         });
       });
+      tieChecks(comp, rule, compStages, hasF2);
     });
+
+    // Genuine ties (same rank and identical tie-break keys) at a medal position in the deciding final, or across
+    // the cut-off for finals in qualification. Checked once the whole round has finished.
+    function tieChecks(comp, rule, compStages, hasF2) {
+      compStages.forEach(function (st) {
+        var isQ1 = st.Kind === Q1;
+        var medalStage = hasF2 ? st.Kind === F2 : (st.Kind === 3 || st.Kind === 8);
+        if (!isQ1 && !medalStage) return;
+        var ps = [], done = true;
+        eachPerf(st, function (p) {
+          var fs = (p.Frames || []).map(function (fid) { return frames[fid]; });
+          var allDns = fs.length > 0 && fs.every(function (f) { return f && f.SubState === 1; });
+          if (fs.some(function (f) { return !f || (!usable(f) && SKIP_SUBSTATES.indexOf(f.SubState) < 0); })) done = false;
+          ps.push({ p: p, allDns: allDns });
+        });
+        if (!done || !ps.length) return;
+        var competitors = ps.filter(function (x) { return !x.allDns && x.p.Ranked !== false; }).length;
+        var cut = null, cutWhy = '';
+        if (isQ1) {
+          if (rule.kind === 'level') {
+            cut = competitors >= 50 ? 16 : competitors >= 30 ? 12 : 8;
+            cutWhy = 'national stream: ' + competitors + ' competitors, not counting double DNS';
+          } else { cut = 8; cutWhy = 'international stream'; }
+        }
+        var groupsByRank = {};
+        ps.forEach(function (x) {
+          var p = x.p;
+          if (x.allDns || p.Ranked === false || !n(p.MarkTTT_G) || !(p.Rank_G > 0)) return;
+          (groupsByRank[p.Rank_G] = groupsByRank[p.Rank_G] || []).push(p);
+        });
+        Object.keys(groupsByRank).forEach(function (r) {
+          var all = groupsByRank[r]; r = +r;
+          // only athletes whose tie-break keys are identical are genuinely tied
+          var bucket = {};
+          all.forEach(function (p) { var k = JSON.stringify(p.RankingKeys_G || [p.MarkTTT_G]); (bucket[k] = bucket[k] || []).push(p); });
+          Object.keys(bucket).forEach(function (k) {
+            var tied = bucket[k]; if (tied.length < 2) return;
+            var last = r + tied.length - 1, title, detail, code;
+            if (isQ1 && r <= cut && last > cut) {
+              code = 'tie-cut'; title = 'Tie at the finals cut-off';
+              detail = tied.length + ' athletes are tied on ' + (n(tied[0].MarkTTT_G) / 1000).toFixed(3) + ' for place ' + r +
+                ', across the cut-off of ' + cut + ' for the final (' + cutWhy + '). Tie-breaks cannot separate them, so check who goes through.';
+            } else if (medalStage && r <= 3) {
+              code = 'tie-medal'; title = 'Tie for a medal';
+              detail = tied.length + ' athletes are tied on ' + (n(tied[0].MarkTTT_G) / 1000).toFixed(3) + ' for ' + ['', 'gold', 'silver', 'bronze'][r] +
+                '. Tie-breaks cannot separate them. Check medals and the ceremony.';
+            } else return;
+            var names = tied.map(function (p) { return (p.Athletes || []).map(function (aid) { var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid; }).join(' / '); });
+            issues.push({ code: code, severity: 'medium', title: title, detail: detail, kind: 'tie',
+              competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1,
+              routine: null, athlete: names.join(' & '), club: '', rank: r, cut: cut, competitors: competitors,
+              mark: n(tied[0].MarkTTT_G), state: 'Round finished', subState: '', time: st.LastEdit_G || '',
+              key: 'tie:' + st.ID + ':' + r + ':' + tied.map(function (p) { return p.ID; }).sort().join(',') + ':' + k });
+          });
+        });
+      });
+    }
 
     function eachPerf(st, fn) {
       (st.Groups || []).forEach(function (gid) {

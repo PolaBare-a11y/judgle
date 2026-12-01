@@ -15,11 +15,11 @@ function comp(id, title, disc, stages) {
     const s = sid++; M.Stages[s] = { ID: s, CompetitionID: id, Kind: kind, Groups: [], CalcOptions: (opts && opts.calc) || [] };
     M.Competitions[id].Stages.push(s);
     const g = gid++; M.Groups[g] = { ID: g, StageID: s, Performances: [] }; M.Stages[s].Groups.push(g);
-    for (const [name, frames] of perfs) {
+    for (const [name, frames, px] of perfs) {
       const key = id + ':' + name, a = athleteIds[key] || (athleteIds[key] = aid++);
       const [gn, sn] = name.split(' ');
       M.Athletes[a] = { ID: a, GivenName: gn, Surname: sn, Representing: 'Test Club' };
-      const p = pid++; M.Performances[p] = { ID: p, GroupID: g, Athletes: [a], Frames: [] }; M.Groups[g].Performances.push(p);
+      const p = pid++; M.Performances[p] = Object.assign({ ID: p, GroupID: g, Athletes: [a], Frames: [], Ranked: true }, px || {}); M.Groups[g].Performances.push(p);
       for (const fr of frames) {
         const f = fid++, o = Object.assign({}, fr);
         if (o.e) {  // E deductions on the first three skills, same for all six E judges (no per-skill DD)
@@ -121,6 +121,28 @@ comp(13, 'Youth U13 Boys TRP', 0, [[3, [
   ['Hd Big', [TH(13200, 1000, 9)]],                       // hd-high (10.00 for 9 skills)
   ['Balked', [TH(0, 0, 0)]]                               // no skills: not checked
 ]]]);
+// ---- Ties: rank / score / tie-break keys set on the performance ----
+// rank list: [name, rank, mark, keyExtra] -> qualification entries with in-range DD so no other flags
+function ranked(list, frames) {
+  return list.map(([nm, rank, mark, kx]) => [nm, frames(nm), { Rank_G: rank, MarkTTT_G: mark, RankingKeys_G: [1, 0, mark, kx || 0] }]);
+}
+const dmtQ = () => [{ DifficultyT_G: 10 }, { DifficultyT_G: 12 }];
+// National stream, 11 entries but one double DNS -> 10 competitors -> cut 8. Tie for 8th across the cut.
+comp(14, 'Level 4 DMT Girls', 2, [[0, ranked([
+  ['Cut A', 1, 40000], ['Cut B', 2, 39000], ['Cut C', 3, 38000], ['Cut D', 4, 37000], ['Cut E', 5, 36000], ['Cut F', 6, 35000],
+  ['Cut G', 7, 34000], ['Cut Tie1', 8, 33000], ['Cut Tie2', 8, 33000], ['Cut J', 10, 32000]
+], dmtQ).concat([['Cut Dns', [{ DifficultyT_G: 0, SubState: 1 }, { DifficultyT_G: 0, SubState: 1 }], { Rank_G: 11, MarkTTT_G: 0 }]])],
+// F1 only (no F2) decides medals: genuine tie for bronze, plus a tie on score that tie-breaks separate (different keys)
+[8, ranked([['Med A', 1, 20000], ['Med Tie1', 3, 19000], ['Med Tie2', 3, 19000], ['Med Split1', 2, 19500, 5], ['Med Split2', 2, 19500, 6], ['Med E', 5, 18000]],
+  () => [{ DifficultyT_G: 12 }])]]);
+// National stream, 30 competitors -> cut 12: tie for 12th flagged, tie for 8th not.
+const thirty = []; for (let i = 1; i <= 30; i++) thirty.push(['Big' + i + ' X', i === 9 ? 8 : i === 13 ? 12 : i, 50000 - (i === 9 ? 8 : i === 13 ? 12 : i) * 100]);
+comp(15, 'Level 5 TRP Boys', 0, [[0, ranked(thirty, () => [{ DifficultyT_G: 30 }, { DifficultyT_G: 50 }])]]);
+// International stream -> cut 8. Tie for 8th, but one routine still to go: not flagged yet.
+comp(16, 'Junior 17+ DMT Men', 2, [[0, ranked([
+  ['Int A', 1, 40000], ['Int B', 2, 39000], ['Int C', 3, 38000], ['Int D', 4, 37000], ['Int E', 5, 36000], ['Int F', 6, 35000],
+  ['Int G', 7, 34000], ['Int Tie1', 8, 33000], ['Int Tie2', 8, 33000]
+], nm => nm === 'Int A' ? [{ DifficultyT_G: 10 }, { DifficultyT_G: 12, State: 0 }] : dmtQ())]]);
 comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));

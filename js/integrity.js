@@ -225,16 +225,17 @@
     var acked = !!S.ack[i.key], seen = S.firstSeen[i.key];
     var fresh = seen && Date.now() - seen < 5 * 60 * 1000 && !acked && !opts.resolved;
     var nums = ['DD ' + R.tenths(i.dd), 'DD pen ' + R.tenths(i.ddPenalty), 'CJP pen ' + R.tenths(i.cjpPenalty)];
-    if (i.expectedDdPenalty != null) nums.splice(2, 0, 'expected DD pen ' + R.tenths(i.expectedDdPenalty));
-    if (i.disc === 'TRP') nums.push('ToF ' + (i.tof ? (i.tof / 1000).toFixed(3) : '-'), 'HD ' + (i.hd ? (i.hd / 100).toFixed(2) : '-'), i.elements + ' skills');
-    if (i.mark) nums.push('Score ' + (i.mark / 1000).toFixed(3));
+    if (i.kind === 'tie') nums = ['Score ' + (i.mark / 1000).toFixed(3), 'Place ' + i.rank].concat(i.cut ? ['Cut-off ' + i.cut, i.competitors + ' competitors'] : []);
+    if (i.kind !== 'tie' && i.expectedDdPenalty != null) nums.splice(2, 0, 'expected DD pen ' + R.tenths(i.expectedDdPenalty));
+    if (i.disc === 'TRP' && i.kind !== 'tie') nums.push('ToF ' + (i.tof ? (i.tof / 1000).toFixed(3) : '-'), 'HD ' + (i.hd ? (i.hd / 100).toFixed(2) : '-'), i.elements + ' skills');
+    if (i.mark && i.kind !== 'tie') nums.push('Score ' + (i.mark / 1000).toFixed(3));
     var status = i.state + (i.subState ? ' · ' + i.subState : '');
     return '<div class="ig-issue sev-' + i.severity + (fresh ? ' fresh' : '') + (acked ? ' acked' : '') + '">' +
       '<div class="ig-issue-main">' +
         '<div class="ig-issue-top"><span class="ig-pill">' + esc(i.title) + '</span>' +
           (fresh ? '<span class="ig-new">New</span>' : '') +
           '<strong>' + esc(i.athlete) + '</strong>' + (i.club ? ' <span class="ig-muted">' + esc(i.club) + '</span>' : '') + '</div>' +
-        '<div class="ig-issue-meta">' + esc(i.competition) + ' · ' + esc(i.stage) + ' · Routine ' + i.routine +
+        '<div class="ig-issue-meta">' + esc(i.competition) + ' · ' + esc(i.stage) + (i.routine ? ' · Routine ' + i.routine : '') +
           ' · ' + esc(status) + (i.time ? ' ' + esc(venueTime(i.time)) : '') + '</div>' +
         '<div class="ig-issue-detail">' + esc(i.detail) + '</div>' +
         '<div class="ig-issue-nums">' + nums.map(esc).join(' · ') + '</div>' +
