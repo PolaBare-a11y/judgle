@@ -1,0 +1,3 @@
+{"schemaVersion":"judgle-routine-v1","discipline":"HD","maxSkills":10,"skillsPerformed":10,"sourceVideoName":"t",
+ "skills":[{"skillNumber":1,"timestampSec":1,"deduction":0.1,"faults":[]},{"skillNumber":2,"timestampSec":2,"deduction":0.3,"faults":["Left End"]},{"skillNumber":3,"timestampSec":3,"deduction":0,"faults":[]},{"skillNumber":4,"timestampSec":4,"deduction":0.5,"faults":[]},{"skillNumber":5,"timestampSec":5,"deduction":0,"faults":[]},{"skillNumber":6,"timestampSec":6,"deduction":0.1,"faults":[]},{"skillNumber":7,"timestampSec":7,"deduction":0.1,"faults":[]},{"skillNumber":8,"timestampSec":8,"deduction":0.3,"faults":[]},{"skillNumber":9,"timestampSec":9,"deduction":0,"faults":[]},{"skillNumber":10,"timestampSec":10,"deduction":0.5,"faults":[]}],
+ "landing":null}

@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
 const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about'];
 const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
-const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag/.test(m);
+const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
 (async () => {
   await new Promise(r => server.listen(0, r)); const base = 'http://localhost:' + server.address().port + '/';
@@ -129,6 +129,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('jed HD overlay: 0.1 is yellow and 0.0 is green', near(z.yellow, [255, 210, 63]) && near(z.green, [53, 208, 127]), JSON.stringify([z.yellow, z.green]));
     check('jed HD overlay: map hidden before the first skill and on the closing card', z.hiddenBefore.every(v => v < 60) && z.hiddenEnded.every(v => v < 60), JSON.stringify([z.hiddenBefore, z.hiddenEnded]));
     check('jed HD live preview: map lights the tagged cell, all edges when untagged, hides at the end and for TRP', z.domVisible && z.domLit === 'r0c4' && z.domEdges === 8 && z.domHiddenEnd && z.domHiddenTrp, JSON.stringify([z.domVisible, z.domLit, z.domEdges, z.domHiddenEnd, z.domHiddenTrp]));
+    // Loading a saved routine file from the setup screen goes straight to Review
+    { const lp = await hdCtx.newPage(); watch(lp); lp.on('dialog', d => d.dismiss());
+      await lp.goto(base + 'jed.html'); await lp.waitForTimeout(400);
+      await lp.setInputFiles('#routineJsonInput', path.join(__dirname, 'fixtures', 'hd-routine.json')); await lp.waitForTimeout(500);
+      const s = await lp.evaluate(() => ({ phase, disc: currentDiscipline, rows: document.querySelectorAll('#reviewList .review-row').length, landing: document.querySelectorAll('#reviewList .landing-row').length, zone: document.querySelector('#reviewList .zone-picker-name.set') ? document.querySelector('#reviewList .zone-picker-name.set').textContent : '' }));
+      check('jed: loading a saved HD routine shows the Review screen, not Setup', await lp.isVisible('#reviewScreen') && !(await lp.isVisible('#setupScreen')) && s.phase === 'review', JSON.stringify(s));
+      check('jed: loaded HD routine has 10 rows, no landing, and keeps its saved zone', s.disc === 'HD' && s.rows === 10 && s.landing === 0 && /Left End/.test(s.zone), JSON.stringify(s));
+      await lp.close(); }
     await hdCtx.close(); }
 
   // 4. Position Analyser

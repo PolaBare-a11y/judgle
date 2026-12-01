@@ -895,6 +895,7 @@
   function enterReviewPhase() {
     clearPendingRecognizerState();
     phase = 'review';
+    if (setupScreen) setupScreen.classList.add('hidden');   // loading a saved routine from setup goes straight to review
     judgingStage.classList.add('hidden');
     playbackOverlayStage.classList.add('hidden');
     reviewScreen.classList.remove('hidden');
