@@ -1,4 +1,6 @@
-/* Builds tests/fixtures/qualify-events.json: two small synthetic Sporttech events (Clubs 2026, a state event 2027)
+/* Athlete and frame fields follow a real event (AUS National Clubs 2026): DateOfBirth as an ISO date (often 1 Jan),
+   Sex 'female' / 'male' / '', two placeholder frames after the routines, MarkTTT_G including TimeTMS_G.
+   Builds tests/fixtures/qualify-events.json: two small synthetic Sporttech events (Clubs 2026, a state event 2027)
    with one athlete per AGC qualification case. Run after changing cases: node tests/fixtures/make-qualify-fixture.js
    tests/qualify-run.js holds what each case should give. */
 const fs = require('fs'), path = require('path');
@@ -15,7 +17,7 @@ function event(uuid, title, start) {
       const g = gid++; M.Groups[g] = { ID: g, StageID: s, Performances: [] }; M.Stages[s].Groups.push(g);
       for (const [given, surname, club, yob, frames, pairs] of list) {
         const ids = [aid++];
-        M.Athletes[ids[0]] = Object.assign({ ID: ids[0], GivenName: given, Surname: surname, Representing: club }, yob ? { YearOfBirth: yob } : {});
+        M.Athletes[ids[0]] = Object.assign({ ID: ids[0], GivenName: given, Surname: surname, Representing: club }, yob ? { DateOfBirth: yob + '-01-01T00:00:00Z' } : {}, { Sex: '' });
         for (const name of pairs || []) { const x = aid++; M.Athletes[x] = { ID: x, GivenName: name, Surname: 'Pair', Representing: club }; ids.push(x); }
         const p = pid++; M.Performances[p] = { ID: p, GroupID: g, Athletes: ids, Frames: [] }; M.Groups[g].Performances.push(p);
         for (const fr of frames) {
@@ -24,6 +26,8 @@ function event(uuid, title, start) {
             : { ID: f, PerformanceID: p, State: 3, SubState: 0, NElements: { 0: 10, 1: 10, 2: 2, 3: 8 }[disc], DifficultyT_G: fr[1], MarkTTT_G: fr[0], TimeTMS_G: fr[2] || 0 };
           M.Performances[p].Frames.push(f);
         }
+        // Sporttech adds empty placeholder frames (State 0) after the routines
+        for (let i = 0; i < 2; i++) { const f = fid++; M.Frames[f] = { ID: f, PerformanceID: p, State: 0, SubState: 0, NElements: 0, DifficultyT_G: 0, MarkTTT_G: 0, TimeTMS_G: 0 }; M.Performances[p].Frames.push(f); }
       }
     };
     stage(0, athletes);

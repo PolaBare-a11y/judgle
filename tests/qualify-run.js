@@ -16,6 +16,9 @@ eq('yob: DateOfBirth ISO', Q.readYob({ DateOfBirth: '2012-01-30T00:00:00' }), 20
 eq('yob: Born text', Q.readYob({ Born: 'b. 2009' }), 2009);
 eq('yob: none', Q.readYob({ GivenName: 'A', Representing: 'Club 2000' }), null);
 eq('gender: Female', Q.readGender({ Gender: 'Female' }), 'F');
+eq('gender: Sporttech Sex female', Q.readGender({ Sex: 'female' }), 'F');
+eq('gender: Sporttech Sex empty', Q.readGender({ Sex: '' }), null);
+eq('yob: Sporttech DateOfBirth', Q.readYob({ DateOfBirth: '2008-01-01T00:00:00Z', Level: 7 }), 2008);
 eq('gender: number ignored', Q.readGender({ Gender: 1 }), null);
 
 // Which competitions can give which divisions
