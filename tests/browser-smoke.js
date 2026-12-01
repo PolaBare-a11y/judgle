@@ -53,6 +53,38 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
     await m.close(); }
 
+  // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)
+  { const hdCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    await hdCtx.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
+    const p = await hdCtx.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(500);
+    const cards = await p.$$eval('#disciplineGroup .preset-card h4', e => e.map(x => x.textContent));
+    check('jed: disciplines are TRP, HD, DMT, TUM', cards.join(',') === 'TRP,HD,DMT,TUM', cards.join(','));
+    await p.click('#discHdCard');
+    check('jed: choosing HD shows its input note', await p.$eval('#hdInputNote', e => getComputedStyle(e).display !== 'none'));
+    const r = await p.evaluate(async () => {
+      const o = {}; const key = k => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: 'Digit' + k, bubbles: true, cancelable: true }));
+      const setup = d => { currentDiscipline = d; const mx = getMaxSkills(); skillDeductions = new Array(mx).fill(0); skillTimestamps = new Array(mx).fill(0); skillThumbnails = new Array(mx).fill(null); skillMatchScores = new Array(mx).fill(null); skillDDs = new Array(mx).fill(''); skillFaults = Array.from({ length: mx }, () => []); landingDeduction = 0; landingTimestamp = 0; landingFaults = []; currentSkillIndex = 0; skillsPerformed = mx; phase = 'routine'; currentInterface = 'keyboard'; };
+      setup('HD'); ['2', '4', '9', '1', '3', '5', '0', '1', '3', '5', '0', '1', '3'].forEach(key);
+      o.phase = phase; o.vals = skillDeductions.slice(); o.rows = document.querySelectorAll('#reviewList .review-row').length;
+      o.landingRows = document.querySelectorAll('#reviewList .landing-row').length; o.pills = document.querySelectorAll('#reviewList .fault-pill-btn').length;
+      o.net = document.getElementById('netScoreDisplay').textContent;
+      stepSkillValue(0, 1); o.step = skillDeductions[0]; skillDeductions[1] = 0.2; stepSkillValue(1, 1); o.stepOdd = skillDeductions[1];
+      const rd = { discipline: 'HD', skillsPerformed: 10, skillDeductions: [0.1, 0, 0.3, 0.5, 0, 0, 0.1, 0.3, 0, 0.5], skillTimestamps: Array.from({ length: 10 }, (_, i) => i + 1), skillDDs: new Array(10).fill(''), skillFaults: Array.from({ length: 10 }, () => []), landingDeduction: 0.5, landingTimestamp: 12, landingFaults: ['Step'], rawVideoBaseName: 'x', outputBaseName: 'x' };
+      const csv = await buildRoutineFlatCsvPayload(rd).blob.text(); const imp = parseRoutineCsvToStructuredObject(csv);
+      o.csvLanding = /landing/i.test(csv.split('\n').slice(1).join('\n')); o.imp = { d: imp.discipline, n: imp.skills.length, l: imp.landing };
+      const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; try { drawBurnedOverlays(cv.getContext('2d'), 1280, 720, 10.5, true, rd); drawEndSlateFrame(cv.getContext('2d'), 1280, 720, rd, null, 1); o.draw = 'ok'; } catch (e) { o.draw = 'ERR ' + e.message; }
+      setup('TRP'); for (let i = 0; i < 10; i++) recordLiveDeduction(0.1, 't', null, null, i + 1); o.trpA = phase; recordLiveDeduction(0.3, 't', null, null, 11);
+      o.trpB = phase; o.trpLanding = document.querySelectorAll('#reviewList .landing-row').length; o.trpPills = document.querySelectorAll('#reviewList .fault-pill-btn').length;
+      return o; });
+    check('jed HD: keys 0, 1, 3, 5 only; ten skills go straight to review', r.phase === 'review' && JSON.stringify(r.vals) === JSON.stringify([0.1, 0.3, 0.5, 0, 0.1, 0.3, 0.5, 0, 0.1, 0.3]), JSON.stringify([r.phase, r.vals]));
+    check('jed HD: no landing row and no fault tags on review', r.rows === 10 && r.landingRows === 0 && r.pills === 0, JSON.stringify([r.rows, r.landingRows, r.pills]));
+    check('jed HD: net score is 10.0 minus the 2.2 recorded', r.net === '7.8', r.net);
+    check('jed HD: +/- steps follow 0.0, 0.1, 0.3, 0.5', r.step === 0.3 && r.stepOdd === 0.3, JSON.stringify([r.step, r.stepOdd]));
+    check('jed HD: CSV has no landing and re-imports as HD', r.csvLanding === false && r.imp.d === 'HD' && r.imp.n === 10 && r.imp.l === null, JSON.stringify([r.csvLanding, r.imp]));
+    check('jed HD: overlay and closing card draw', r.draw === 'ok', r.draw);
+    check('jed: TRP still has a landing step, landing row and fault tags', r.trpA === 'landing' && r.trpB === 'review' && r.trpLanding === 1 && r.trpPills > 0, JSON.stringify([r.trpA, r.trpB, r.trpLanding, r.trpPills]));
+    await hdCtx.close(); }
+
   // 4. Position Analyser
   const hush = () => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ position: 1 })); } catch (e) {} };
   const ctx2 = await browser.newContext({ viewport: { width: 1100, height: 850 } }); await ctx2.addInitScript(hush);

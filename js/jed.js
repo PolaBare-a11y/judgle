@@ -327,6 +327,14 @@
   function triggerFeedback(type = 'tap') { JudgleFeedback.trigger(type); }
 
   function getMaxSkills(disc = currentDiscipline) { return DISCIPLINE_SKILLS[disc] || 10; }
+  /* Per-discipline switches live in JudgleRules (HD has no landing and no fault tags). */
+  function hasLanding(disc = currentDiscipline) { return JudgleRules.hasLanding(disc); }
+  function hasFaultPills(disc = currentDiscipline) { return JudgleRules.hasFaultPills(disc); }
+  function landingActive(disc, performed) { return JudgleRules.isLandingActive(disc, performed); }
+  function routineSuffix(disc, performed) {
+    if (landingActive(disc, performed)) return ' + Landing';
+    return performed === getMaxSkills(disc) ? '' : ' (Incomplete Routine)';
+  }
 
   function formatTime(seconds) {
     if (isNaN(seconds) || seconds < 0) return "00:00.0";
@@ -375,10 +383,10 @@
 
   function selectDiscipline(discKey, el) {
     currentDiscipline = discKey;
-    document.getElementById('discTrpCard').classList.remove('selected');
-    document.getElementById('discDmtCard').classList.remove('selected');
-    document.getElementById('discTumCard').classList.remove('selected');
+    document.querySelectorAll('#disciplineGroup .preset-card').forEach(c => c.classList.remove('selected'));
     el.classList.add('selected');
+    const hdNote = document.getElementById('hdInputNote');
+    if (hdNote) hdNote.classList.toggle('hidden', discKey !== 'HD');
   }
 
   /* ==========================================================================
@@ -578,7 +586,7 @@
     judgingVideo.play().catch(() => {});
     document.getElementById('playPauseIcon').textContent = '⏸️';
 
-    updateLiveHud(0.0, mode === 'keyboard' ? "Type 0–5 (Landing: 0–3, 5, 9)" : "Ready for input");
+    updateLiveHud(0.0, mode === 'keyboard' ? (currentDiscipline === 'HD' ? "Type 0, 1, 3 or 5" : "Type 0–5 (Landing: 0–3, 5, 9)") : "Ready for input");
   }
 
   function initCanvasOverlaySize() {
@@ -622,6 +630,15 @@
     }
   }
 
+  let hudHintTimer = null;
+  function flashHudHint(text) {
+    const el = document.getElementById('hudSkillLabel');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(hudHintTimer);
+    hudHintTimer = setTimeout(() => updateLiveHud(0.0), 1600);
+  }
+
   function updateLiveHud(val, actionName = '') {
     const maxSkills = getMaxSkills();
     const lbl = (phase === 'landing') ? 'Landing' : `Skill ${currentSkillIndex + 1} / ${maxSkills}`;
@@ -642,6 +659,14 @@
       if (matchScore !== null) skillMatchScores[currentSkillIndex] = matchScore;
 
       currentSkillIndex++;
+
+      if (currentSkillIndex >= maxSkills && !hasLanding()) {
+        // No landing for this discipline: the routine is complete after the last skill
+        updateLiveHud(val, actionLabel);
+        judgingVideo.pause();
+        enterReviewPhase();
+        return;
+      }
 
       if (currentSkillIndex >= maxSkills) {
         phase = 'landing';
@@ -813,9 +838,10 @@
     if (digit === null) return;
 
     const isLanding = (phase === 'landing');
-    const val = JudgleRules.keyboardValue(digit, isLanding);
+    const val = JudgleRules.keyboardValue(digit, isLanding, currentDiscipline);
     if (val === null) {
       if (isLanding && digit === '4') event.preventDefault();
+      if (currentDiscipline === 'HD') { event.preventDefault(); flashHudHint('HD: use 0, 1, 3 or 5'); }
       return;
     }
     event.preventDefault();
@@ -827,7 +853,8 @@
   function processSwipePoints(points, thumbData, exactTime) {
     const dir = JudgleGestures.classifySwipe(points);
     if (!dir) return;
-    const val = JudgleRules.swipeValue(dir, phase === 'landing');
+    const val = JudgleRules.swipeValue(dir, phase === 'landing', currentDiscipline);
+    if (val === null) { flashHudHint('HD: tap, up, down or circle'); return; }
     recordLiveDeduction(val, `${JudgleRules.SWIPE_LABELS[dir]} (${val.toFixed(1)})`, thumbData, null, exactTime);
   }
 
@@ -836,7 +863,8 @@
     const result = dollarRecognizer.Recognize(points);
     const digit = result ? result.Name : "0";
     const matchScore = result ? Math.round(result.Score * 100) : null;
-    const val = JudgleRules.digitValue(digit, phase === 'landing');
+    const val = JudgleRules.digitValue(digit, phase === 'landing', currentDiscipline);
+    if (val === null && currentDiscipline === 'HD') { flashHudHint('HD: write 0, 1, 3 or 5'); return; }
     recordLiveDeduction(val === null ? 0.0 : val, `Digit "${digit}"`, thumbData, matchScore, exactTime);
   }
 
@@ -892,7 +920,7 @@
     const maxSkills = getMaxSkills();
     document.getElementById('skillsCountDisplay').textContent = skillsPerformed;
 
-    const isLandingActive = (skillsPerformed === maxSkills);
+    const isLandingActive = landingActive(currentDiscipline, skillsPerformed);
     const { totalDeduct, netScore } = computeRoutineScores(
       currentDiscipline,
       skillsPerformed,
@@ -940,7 +968,7 @@
             ${isPerformed ? `<button class="btn-step" onclick="stepSkillValue(${i}, 1)">+</button>` : ''}
           </div>
         </div>
-        <div class="fault-pills-strip">${pillsHtml}</div>
+        ${hasFaultPills() ? `<div class="fault-pills-strip">${pillsHtml}</div>` : ''}
       `;
       listContainer.appendChild(row);
     });
@@ -971,7 +999,7 @@
       </div>
       <div class="fault-pills-strip">${landingPillsHtml}</div>
     `;
-    listContainer.appendChild(landingRow);
+    if (hasLanding()) listContainer.appendChild(landingRow);
   }
 
   function adjustSkillsCount(delta) {
@@ -981,9 +1009,14 @@
   }
 
   function stepSkillValue(index, direction) {
-    let currentVal = skillDeductions[index];
-    let updated = Math.round((currentVal + (direction * 0.1)) * 10) / 10;
-    skillDeductions[index] = Math.min(0.5, Math.max(0.0, updated));
+    const scale = JudgleRules.skillScale(currentDiscipline);
+    const currentVal = skillDeductions[index];
+    // Move to the next valid value above or below (an off-scale value, e.g. 0.2 on the HD scale, goes to its neighbour)
+    const higher = scale.filter(v => v > currentVal + 0.001);
+    const lower = scale.filter(v => v < currentVal - 0.001);
+    skillDeductions[index] = direction > 0
+      ? (higher.length ? higher[0] : scale[scale.length - 1])
+      : (lower.length ? lower[lower.length - 1] : scale[0]);
     renderReviewSummary();
   }
 
@@ -1054,7 +1087,7 @@
       }
     }
 
-    if (data.skillsPerformed === getMaxSkills(data.discipline) && data.landingTimestamp > 0) {
+    if (landingActive(data.discipline, data.skillsPerformed) && data.landingTimestamp > 0) {
       events.push({
         key: 'landing',
         label: 'LANDING',
@@ -1120,7 +1153,7 @@
     const performed = routineData ? routineData.skillsPerformed : skillsPerformed;
     const landTs = routineData ? routineData.landingTimestamp : landingTimestamp;
 
-    const isLandingActive = (performed === getMaxSkills(disc));
+    const isLandingActive = landingActive(disc, performed);
     if (isLandingActive && landTs > 0) {
       return currentTime >= (landTs + 0.15);
     }
@@ -1275,7 +1308,7 @@
   function buildRoutineFlatJsonPayload(routineData, mode = 'standard', exportedVideoFileName = '') {
     const maxSkills = getMaxSkills(routineData.discipline);
     const performed = Number(routineData.skillsPerformed || 0);
-    const isLandingActive = (performed === maxSkills);
+    const isLandingActive = landingActive(routineData.discipline, performed);
     const { totalDeduct, netScore } = computeRoutineScores(
       routineData.discipline,
       performed,
@@ -1584,8 +1617,8 @@
           throw new Error('Invalid routine JSON/CSV format.');
         }
 
-        const disc = ['TRP', 'DMT', 'TUM'].includes(parsed.discipline) ? parsed.discipline : 'TRP';
-        const discCardId = disc === 'DMT' ? 'discDmtCard' : (disc === 'TUM' ? 'discTumCard' : 'discTrpCard');
+        const disc = ['TRP', 'HD', 'DMT', 'TUM'].includes(parsed.discipline) ? parsed.discipline : 'TRP';
+        const discCardId = { HD: 'discHdCard', DMT: 'discDmtCard', TUM: 'discTumCard' }[disc] || 'discTrpCard';
         const discCardEl = document.getElementById(discCardId);
         if (discCardEl) selectDiscipline(disc, discCardEl);
 
@@ -1866,7 +1899,7 @@
     const monoFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
     const maxSkills = getMaxSkills(routineData.discipline);
-    const isLandingActive = (routineData.skillsPerformed === maxSkills);
+    const isLandingActive = landingActive(routineData.discipline, routineData.skillsPerformed);
     const { totalDeduct, netScore } = computeRoutineScores(
       routineData.discipline,
       routineData.skillsPerformed,
@@ -1877,7 +1910,7 @@
     const discFull = getDisciplineFullName(routineData.discipline);
     const customTitle = String(routineData.slateTitle || '').trim();
     const headerTitle = customTitle || 'Routine Execution Breakdown';
-    const subMeta = `${routineData.skillsPerformed} Skill${routineData.skillsPerformed === 1 ? '' : 's'}${isLandingActive ? ' + Landing' : ' (Incomplete Routine)'}`;
+    const subMeta = `${routineData.skillsPerformed} Skill${routineData.skillsPerformed === 1 ? '' : 's'}${routineSuffix(routineData.discipline, routineData.skillsPerformed)}`;
 
     const rows = [];
     for (let i = 0; i < routineData.skillsPerformed; i++) {
@@ -2165,7 +2198,7 @@
         });
       }
 
-      if (routineData.skillsPerformed === getMaxSkills(routineData.discipline)) {
+      if (landingActive(routineData.discipline, routineData.skillsPerformed)) {
         const lFaults = routineData.landingFaults || [];
         visibleItems.push({
           label: 'Landing',
@@ -2447,7 +2480,7 @@
           validTimestamps.push(routineData.skillTimestamps[i]);
         }
       }
-      if (routineData.skillsPerformed === getMaxSkills(routineData.discipline) && routineData.landingTimestamp > 0) {
+      if (landingActive(routineData.discipline, routineData.skillsPerformed) && routineData.landingTimestamp > 0) {
         validTimestamps.push(routineData.landingTimestamp);
       }
 
@@ -2975,7 +3008,7 @@
     renderRunningListItems();
 
     const maxSkills = getMaxSkills();
-    const isLandingActive = (skillsPerformed === maxSkills);
+    const isLandingActive = landingActive(currentDiscipline, skillsPerformed);
     const { totalDeduct, netScore } = computeRoutineScores(
       currentDiscipline,
       skillsPerformed,
@@ -3018,7 +3051,7 @@
     const customTitle = (brandingState.slateTitle || '').trim();
     document.getElementById('endSlateKicker').textContent = `${discFull} • ROUTINE SUMMARY`;
     document.getElementById('endSlateTitle').textContent = customTitle || 'Routine Execution Breakdown';
-    document.getElementById('endSlateSubMeta').textContent = `${skillsPerformed} Skill${skillsPerformed === 1 ? '' : 's'}${isLandingActive ? ' + Landing' : ' (Incomplete Routine)'}`;
+    document.getElementById('endSlateSubMeta').textContent = `${skillsPerformed} Skill${skillsPerformed === 1 ? '' : 's'}${routineSuffix(currentDiscipline, skillsPerformed)}`;
     document.getElementById('endSlateNetScore').textContent = netScore.toFixed(1);
     document.getElementById('endSlateTotalDeduct').textContent = `Deductions: -${totalDeduct.toFixed(1)}`;
 
@@ -3135,7 +3168,7 @@
     }
 
     const maxSkills = getMaxSkills();
-    if (skillsPerformed === maxSkills && landingTimestamp > 0 && landingTimestamp <= dur) {
+    if (landingActive(currentDiscipline, skillsPerformed) && landingTimestamp > 0 && landingTimestamp <= dur) {
       const pct = Math.min(100, Math.max(0, (landingTimestamp / dur) * 100));
       const dot = document.createElement('div');
       dot.className = 'scrubber-skill-dot';
@@ -3178,7 +3211,7 @@
     }
 
     const maxSkills = getMaxSkills();
-    if (skillsPerformed === maxSkills) {
+    if (landingActive(currentDiscipline, skillsPerformed)) {
       const lFaultsText = (landingFaults || []).join(' • ');
       const lItem = document.createElement('div');
       lItem.className = 'running-list-item';
@@ -3463,7 +3496,7 @@
       if (!videoFileName) continue;
 
       const discRaw = colDisc !== -1 ? (row[colDisc] || '').trim().toUpperCase() : 'TRP';
-      const discipline = ['TRP', 'DMT', 'TUM'].includes(discRaw) ? discRaw : 'TRP';
+      const discipline = ['TRP', 'HD', 'DMT', 'TUM'].includes(discRaw) ? discRaw : 'TRP';
       const maxSk = getMaxSkills(discipline);
 
       const skills = [];
@@ -3832,7 +3865,7 @@
       prevTime = nextTime;
     }
 
-    r.landingTimestamp = Math.min(duration - 0.1, prevTime + 3.0);
+    r.landingTimestamp = hasLanding(r.discipline) ? Math.min(duration - 0.1, prevTime + 3.0) : null;
 
     bsUpdateAnchorBanner();
     bsRenderSkillsStrip();
@@ -3851,10 +3884,14 @@
     if (!r || !bsAnchorBanner || !bsAnchorPrompt) return;
     if (r.skills[0]?.timestampSec == null) {
       bsAnchorBanner.className = 'bs-anchor-banner pending';
-      bsAnchorPrompt.innerHTML = `Press <strong>SPACEBAR</strong> on Skill 1 anytime — S1 snaps uniformly to its closest purple dot, S2–S10 snap to subsequent dots, Landing = +3.0s.`;
+      bsAnchorPrompt.innerHTML = hasLanding(r.discipline)
+        ? `Press <strong>SPACEBAR</strong> on Skill 1 anytime — S1 snaps uniformly to its closest purple dot, S2–S10 snap to subsequent dots, Landing = +3.0s.`
+        : `Press <strong>SPACEBAR</strong> on Skill 1 anytime — S1 snaps uniformly to its closest purple dot, S2–S10 snap to subsequent dots (no landing).`;
     } else {
       bsAnchorBanner.className = 'bs-anchor-banner done';
-      bsAnchorPrompt.innerHTML = `✓ Skill 1 anchored at <strong>${r.skills[0].timestampSec.toFixed(2)}s</strong> • Landing at <strong>${(r.landingTimestamp || 0).toFixed(2)}s</strong> (+3.0s) — Press SPACEBAR again to re-snap or drag markers below.`;
+      bsAnchorPrompt.innerHTML = hasLanding(r.discipline)
+        ? `✓ Skill 1 anchored at <strong>${r.skills[0].timestampSec.toFixed(2)}s</strong> • Landing at <strong>${(r.landingTimestamp || 0).toFixed(2)}s</strong> (+3.0s) — Press SPACEBAR again to re-snap or drag markers below.`
+        : `✓ Skill 1 anchored at <strong>${r.skills[0].timestampSec.toFixed(2)}s</strong> — Press SPACEBAR again to re-snap or drag markers below.`;
     }
   }
 
@@ -3876,7 +3913,7 @@
       bsSkillsStrip.appendChild(chip);
     });
 
-    if (r.skills.length === getMaxSkills(r.discipline)) {
+    if (landingActive(r.discipline, r.skills.length)) {
       const lChip = document.createElement('div');
       const colCls = r.landingDeduction <= 0.1 ? 'bs-c-green' : (r.landingDeduction <= 0.3 ? 'bs-c-orange' : 'bs-c-red');
       lChip.className = `bs-skill-chip ${colCls}`;
@@ -4043,7 +4080,7 @@
       skillDDs: r.skills.map(s => s.dd || ''),
       skillFaults: r.skills.map(s => s.faults || []),
       landingDeduction: r.landingDeduction,
-      landingTimestamp: r.skills.length === maxSk ? (r.landingTimestamp || 0) : 0,
+      landingTimestamp: landingActive(r.discipline, r.skills.length) ? (r.landingTimestamp || 0) : 0,
       landingFaults: r.landingFaults || []
     };
 
@@ -4097,7 +4134,7 @@
       const skillTsArr = r.skills.slice(0, performed).map(s => s.timestampSec || 0);
       const skillDdArr = r.skills.slice(0, performed).map(s => s.dd || '');
       const skillFaultsArr = r.skills.slice(0, performed).map(s => [...(s.faults || [])]);
-      const landTs = (performed === maxSk) ? (r.landingTimestamp || 0) : 0;
+      const landTs = landingActive(r.discipline, performed) ? (r.landingTimestamp || 0) : 0;
 
       const { totalDeduct, netScore } = computeRoutineScores(
         r.discipline,

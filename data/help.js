@@ -75,9 +75,9 @@ window.JUDGLE_HELP = {
     purpose: 'Record deductions against a routine video, then burn them into an overlay video or a two-pass training video.',
     quick: [
       '1. Load your routine video, or load a saved routine .json or .csv file.',
-      '2. Choose the discipline and (optionally) train your handwriting digits.',
-      '3. Pick Directional Swipe, Number Recognizer or Keyboard / Numpad and judge as the video plays: one deduction per skill, then the landing.',
-      '4. On Review, add the DD, tick fault tags and adjust any value.',
+      '2. Choose the discipline (TRP, HD, DMT or TUM) and, if you like, train your handwriting digits.',
+      '3. Pick Directional Swipe, Number Recognizer or Keyboard / Numpad and judge as the video plays: one deduction per skill, then the landing (HD has no landing).',
+      '4. On Review, add the DD, tick fault tags (not used for HD) and adjust any value.',
       '5. Apply Overlay & Play to preview, or Export MP4 / Create Training Video. Use Add to Queue to export several routines in one go.'
     ],
     controls: [
@@ -85,6 +85,7 @@ window.JUDGLE_HELP = {
         ['Swipe', 'Tap 0.0, up 0.1, right 0.2, down 0.3, left 0.4, circle 0.5 (landing: left 0.5, circle 1.0)'],
         ['Number Recognizer', 'Write 0 to 5, or 10 for landing 1.0'],
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
+        ['HD (horizontal displacement)', 'Ten skills, no landing, no fault tags. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. Other values are ignored.'],
         ['Pause / Restart', 'Buttons at the bottom of the video'],
         ['Finish Early', 'Stops after the skills so far']
       ] },

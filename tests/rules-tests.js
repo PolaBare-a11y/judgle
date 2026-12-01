@@ -8,7 +8,7 @@ function runRulesTests(R) {
   var none = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
   // Disciplines
-  eq('skill counts', R.SKILL_COUNTS, { TRP: 10, DMT: 2, TUM: 8 });
+  eq('skill counts', R.SKILL_COUNTS, { TRP: 10, DMT: 2, TUM: 8, HD: 10 });
   eq('landing scale', R.LANDING_SCALE, [0, 0.1, 0.2, 0.3, 0.5, 1.0]);
   eq('skill scale', R.SKILL_SCALE, [0, 0.1, 0.2, 0.3, 0.4, 0.5]);
 
@@ -103,6 +103,29 @@ function runRulesTests(R) {
   eq('hip and knee 135 = tuck', R.classifyPosition(135, 135), 'tuck');
   eq('deep tuck', R.classifyPosition(60, 60), 'tuck');
   eq('position limit', R.POSITION_LIMIT, 135);
+
+  // HD discipline: 10 skills, no landing, no fault tags
+  eq('HD has 10 skills', R.maxSkills('HD'), 10);
+  eq('HD has no landing', R.hasLanding('HD'), false);
+  eq('HD has no fault pills', R.hasFaultPills('HD'), false);
+  eq('TRP still has landing and fault pills', [R.hasLanding('TRP'), R.hasFaultPills('TRP')], [true, true]);
+  eq('DMT and TUM still have landings', [R.hasLanding('DMT'), R.hasLanding('TUM')], [true, true]);
+  eq('HD landing never active', R.isLandingActive('HD', 10), false);
+  eq('TRP landing active on a full routine', R.isLandingActive('TRP', 10), true);
+  eq('HD scale', R.HD_SKILL_SCALE, [0.0, 0.1, 0.3, 0.5]);
+  eq('HD skill scale lookup', R.skillScale('HD'), [0.0, 0.1, 0.3, 0.5]);
+  eq('TRP skill scale unchanged', R.skillScale('TRP'), R.SKILL_SCALE);
+  eq('HD clean routine scores 10.0', R.computeRoutine('HD', 10, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0).netScore, 10.0);
+  eq('HD ignores any landing value', R.computeRoutine('HD', 10, [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0.5], 1.0).netScore, 9.4);
+  eq('HD landing not counted in deductions', R.computeRoutine('HD', 10, [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0.5], 1.0).totalDeduct, 0.6);
+  eq('TRP landing still counts', R.computeRoutine('TRP', 10, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0.5).netScore, 9.5);
+  eq('HD digits 0, 1, 3, 5', ['0', '1', '3', '5'].map(function (d) { return R.digitValue(d, false, 'HD'); }), [0.0, 0.1, 0.3, 0.5]);
+  eq('HD rejects digits 2 and 4', [R.digitValue('2', false, 'HD'), R.digitValue('4', false, 'HD')], [null, null]);
+  eq('HD keyboard 0, 1, 3, 5 only', ['0', '1', '2', '3', '4', '5', '9'].map(function (k) { return R.keyboardValue(k, false, 'HD'); }), [0.0, 0.1, null, 0.3, null, 0.5, null]);
+  eq('HD swipes', ['tap', 'up', 'down', 'circle'].map(function (d) { return R.swipeValue(d, false, 'HD'); }), [0.0, 0.1, 0.3, 0.5]);
+  eq('HD ignores sideways swipes', [R.swipeValue('left', false, 'HD'), R.swipeValue('right', false, 'HD')], [null, null]);
+  eq('HD multi-touch', [1, 2, 3, 5].map(function (n) { return R.multitouchValue(n, false, false, 'HD'); }), [0.1, 0.3, 0.5, 0.5]);
+  eq('other disciplines keep the normal scale', [R.digitValue('2', false, 'TRP'), R.keyboardValue('4', false, 'DMT'), R.swipeValue('right', false, 'TUM')], [0.2, 0.4, 0.2]);
 
   return results;
 }

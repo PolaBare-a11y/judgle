@@ -114,10 +114,14 @@
           </svg>
           2. Discipline & Routine Rules
         </div>
-        <div class="preset-group">
+        <div class="preset-group preset-group-4" id="disciplineGroup">
           <div class="preset-card selected" id="discTrpCard" onclick="selectDiscipline('TRP', this)">
             <h4>TRP</h4>
             <p>10 Skills + Landing</p>
+          </div>
+          <div class="preset-card" id="discHdCard" onclick="selectDiscipline('HD', this)">
+            <h4>HD</h4>
+            <p>10 Skills, no Landing</p>
           </div>
           <div class="preset-card" id="discDmtCard" onclick="selectDiscipline('DMT', this)">
             <h4>DMT</h4>
@@ -128,6 +132,7 @@
             <p>8 Skills + Landing</p>
           </div>
         </div>
+        <div class="section-desc hidden" id="hdInputNote" style="margin-top:10px;">Horizontal displacement scale: 0.0, 0.1, 0.3, 0.5. Swipe: tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. One deduction per skill, no landing.</div>
       </div>
 
       <!-- STEP 3: PATTERN TRAINER FOR NUMBER RECOGNISER -->

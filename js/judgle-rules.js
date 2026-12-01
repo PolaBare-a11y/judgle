@@ -28,20 +28,27 @@
   var DISCIPLINES = {
     TRP: { id: 'TRP', name: 'Trampoline',             fullName: 'TRAMPOLINE',            skills: 10 },
     DMT: { id: 'DMT', name: 'Double Mini-Trampoline', fullName: 'DOUBLE MINI TRAMPOLINE', skills: 2 },
-    TUM: { id: 'TUM', name: 'Tumbling',               fullName: 'TUMBLING',               skills: 8 }
+    TUM: { id: 'TUM', name: 'Tumbling',               fullName: 'TUMBLING',               skills: 8 },
+    // Horizontal displacement panel: one deduction per skill, no landing, no execution fault tags
+    HD:  { id: 'HD',  name: 'Horizontal Displacement', fullName: 'HORIZONTAL DISPLACEMENT', skills: 10, landing: false, faultPills: false }
   };
-  var SKILL_COUNTS = { TRP: 10, DMT: 2, TUM: 8 };
+  var SKILL_COUNTS = { TRP: 10, DMT: 2, TUM: 8, HD: 10 };
 
   /* Execution deduction scales (per skill, and landing) */
   var SKILL_SCALE   = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5];
   var LANDING_SCALE = [0.0, 0.1, 0.2, 0.3, 0.5, 1.0];
+  /* HD deductions per skill (Newsletter 32 zones): centre, inner sides, edges, corners */
+  var HD_SKILL_SCALE = [0.0, 0.1, 0.3, 0.5];
 
   var SWIPE_LABELS = { tap: 'Tap', up: 'Flick Up', down: 'Flick Down', right: 'Swipe Right', left: 'Swipe Left', circle: 'Circle' };
 
   function round1(n) { return Math.round(n * 10) / 10; }
   function maxSkills(disc) { return SKILL_COUNTS[disc] || 10; }
   function fullName(disc) { return (DISCIPLINES[disc] || DISCIPLINES.TRP).fullName; }
-  function isLandingActive(disc, performed) { return performed === maxSkills(disc); }
+  function hasLanding(disc) { var d = DISCIPLINES[disc]; return !d || d.landing !== false; }
+  function hasFaultPills(disc) { var d = DISCIPLINES[disc]; return !d || d.faultPills !== false; }
+  function skillScale(disc) { return disc === 'HD' ? HD_SKILL_SCALE : SKILL_SCALE; }
+  function isLandingActive(disc, performed) { return hasLanding(disc) && performed === maxSkills(disc); }
 
   /* Starting score for the skills actually performed */
   function baseScore(disc, performed) {
@@ -105,15 +112,20 @@
   }
 
   /* --- Input mappings (every input method resolves to a deduction value here) --- */
-  function digitValue(digit, isLanding) {
+  function digitValue(digit, isLanding, disc) {
     var d = String(digit);
+    if (disc === 'HD' && !isLanding) return /^[0135]$/.test(d) ? round1(parseInt(d, 10) / 10) : null;   // HD: 0, 1, 3, 5 only
     if (d === '10') return isLanding ? 1.0 : 0.5;
     if (!/^[0-5]$/.test(d)) return null;
     var n = parseInt(d, 10);
     if (isLanding && n === 4) return 0.5;     // 4 is not on the landing scale; read as 5
     return round1(n / 10);
   }
-  function swipeValue(dir, isLanding) {
+  function swipeValue(dir, isLanding, disc) {
+    if (disc === 'HD' && !isLanding) {   // HD: tap 0.0, flick up 0.1, flick down 0.3, circle 0.5
+      var hd = { tap: 0.0, up: 0.1, down: 0.3, circle: 0.5 };
+      return Object.prototype.hasOwnProperty.call(hd, dir) ? hd[dir] : null;
+    }
     switch (dir) {
       case 'tap':    return 0.0;
       case 'up':     return 0.1;
@@ -124,14 +136,16 @@
     }
     return null;
   }
-  function multitouchValue(fingers, swiped, isLanding) {
+  function multitouchValue(fingers, swiped, isLanding, disc) {
     if (swiped) return 0.0;
+    if (disc === 'HD' && !isLanding) return [0.1, 0.1, 0.3, 0.5, 0.5, 0.5][Math.min(5, Math.max(1, fingers | 0))];   // 1 finger 0.1, 2 fingers 0.3, 3 or more 0.5
     var n = Math.min(5, Math.max(1, fingers | 0));
     return isLanding ? [0.0, 0.1, 0.2, 0.3, 0.5, 1.0][n] : round1(n / 10);
   }
-  function keyboardValue(key, isLanding) {
+  function keyboardValue(key, isLanding, disc) {
     var k = String(key);
     if (!/^[0-9]$/.test(k)) return null;
+    if (disc === 'HD' && !isLanding) return ['0', '1', '3', '5'].indexOf(k) >= 0 ? round1(parseInt(k, 10) / 10) : null;
     if (isLanding) {
       if (k === '9') return 1.0;
       return ['0', '1', '2', '3', '5'].indexOf(k) >= 0 ? round1(parseInt(k, 10) / 10) : null;
@@ -142,7 +156,7 @@
   var api = {
     VERSION: '1.0.0', COP: COP, DISCIPLINES: DISCIPLINES, SKILL_COUNTS: SKILL_COUNTS,
     SKILL_SCALE: SKILL_SCALE, LANDING_SCALE: LANDING_SCALE, SWIPE_LABELS: SWIPE_LABELS,
-    round1: round1, maxSkills: maxSkills, fullName: fullName, isLandingActive: isLandingActive,
+    round1: round1, maxSkills: maxSkills, fullName: fullName, isLandingActive: isLandingActive, hasLanding: hasLanding, hasFaultPills: hasFaultPills, skillScale: skillScale, HD_SKILL_SCALE: HD_SKILL_SCALE,
     baseScore: baseScore, computeRoutine: computeRoutine, severity: severity,
     POSITION_LIMIT: POSITION_LIMIT, classifyPosition: classifyPosition,
     trpLanding: trpLanding, HD_SCALE: HD_SCALE, hdZone: hdZone, hdDeduction: hdDeduction,
