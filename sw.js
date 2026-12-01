@@ -1,0 +1,91 @@
+/* JUDGLE SERVICE WORKER - lets the suite open and work with no signal.
+   When you change any file, bump VERSION so phones pick up the new copies.
+   - Site pages, CSS, JS and data: network first (always fresh when online), cached copy when offline.
+   - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
+     the Position Analyser uses them.
+   - Other websites (e.g. video links) are never touched. */
+var VERSION = 'judgle-2026-12-01-1';
+var NETWORK_TIMEOUT_MS = 4000;
+
+var PRECACHE = [
+  './', 'index.html', 'jed.html', 'rtinput.html', 'judgle.html', 'landings.html', 'qira.html', 'position.html',
+  'site.webmanifest', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png',
+  'android-chrome-192x192.png', 'android-chrome-512x512.png',
+  'css/theme.css', 'css/components.css', 'css/index.css', 'css/jed.css', 'css/rtinput.css', 'css/judgle.css',
+  'css/landings.css', 'css/qira.css', 'css/position.css',
+  'js/theme.js', 'js/register-sw.js', 'js/judgle-rules.js', 'js/judgle-storage.js', 'js/judgle-utils.js',
+  'js/judgle-recognizer.js', 'js/judgle-trainer.js', 'js/judgle-help.js',
+  'js/index.js', 'js/jed.js', 'js/rtinput.js', 'js/judgle.js', 'js/landings.js', 'js/qira.js', 'js/position.js',
+  'data/help.js', 'data/videos.js', 'data/resources.js',
+  'vendor/fontawesome/css/all.min.css',
+  'vendor/fontawesome/webfonts/fa-solid-900.woff2', 'vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  'vendor/fontawesome/webfonts/fa-brands-400.woff2', 'vendor/fontawesome/webfonts/fa-v4compatibility.woff2',
+  'vendor/mp4-muxer/mp4-muxer.min.js',
+  'vendor/mediapipe/pose/pose.js', 'vendor/mediapipe/pose/pose_solution_packed_assets_loader.js',
+  'vendor/mediapipe/pose/pose_solution_simd_wasm_bin.js', 'vendor/mediapipe/pose/pose_web.binarypb'
+];
+
+function abs(p) { return new URL(p, self.registration.scope).href; }
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(VERSION).then(function (cache) {
+      // One at a time so a single missing file cannot block the rest.
+      return PRECACHE.reduce(function (chain, p) {
+        return chain.then(function () { return cache.add(abs(p)).catch(function () {}); });
+      }, Promise.resolve());
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k.indexOf('judgle-') === 0 && k !== VERSION; })
+        .map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+function networkFirst(request) {
+  var cacheFallback = function () {
+    return caches.match(request, { ignoreSearch: true }).then(function (hit) {
+      return hit || (request.mode === 'navigate' ? caches.match(abs('index.html')) : undefined);
+    });
+  };
+  return new Promise(function (resolve) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      cacheFallback().then(function (hit) { if (hit && !settled) { settled = true; resolve(hit); } });
+    }, NETWORK_TIMEOUT_MS);
+    fetch(request).then(function (resp) {
+      clearTimeout(timer);
+      if (resp && resp.ok) { var copy = resp.clone(); caches.open(VERSION).then(function (c) { c.put(request, copy); }); }
+      if (!settled) { settled = true; resolve(resp); }
+    }).catch(function () {
+      clearTimeout(timer);
+      cacheFallback().then(function (hit) {
+        if (!settled) { settled = true; resolve(hit || Response.error()); }
+      });
+    });
+  });
+}
+
+function cacheFirst(request) {
+  return caches.match(request).then(function (hit) {
+    if (hit) return hit;
+    return fetch(request).then(function (resp) {
+      if (resp && resp.ok) { var copy = resp.clone(); caches.open(VERSION).then(function (c) { c.put(request, copy); }); }
+      return resp;
+    });
+  });
+}
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf('/vendor/') !== -1) { event.respondWith(cacheFirst(req)); return; }
+  event.respondWith(networkFirst(req));
+});

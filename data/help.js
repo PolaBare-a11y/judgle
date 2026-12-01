@@ -166,7 +166,7 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'Overlays', items: [
         ['Silhouette', 'Draws a figure that bends with the markers'],
-        ['136 Guides', 'Shows the first whole-degree angle that counts as straight or pike'],
+        ['135 Guides', 'Pins the hip and knee and draws the 135 degree limit as dashed lines. Straight and pike must be greater than 135, so a limb exactly on the line is not yet straight or pike'],
         ['Clock Lines', 'Shows the 12 and 1 o\'clock evaluation lines at the hip; the swap button flips the rotation direction']
       ] },
       { heading: 'Quiz', items: [
@@ -182,7 +182,7 @@ window.JUDGLE_HELP = {
       'Use a side-on photo or frame. A figure that is turned toward the camera gives misleading angles.',
       'Bent knees do not change a straight or pike shape. They are an execution deduction instead (TRA 20.2.1.2).',
       'Difficulty judges use the least difficult shape in the middle phase of the element: tuck is the least difficult, straight the most (TRA 13.2.4).',
-      'Photos and videos are processed on your device and are not uploaded. Automatic joint detection needs an internet connection; without one, place the markers by hand.'
+      'Photos and videos are processed on your device and are not uploaded. Automatic joint detection downloads its model the first time you use it (about 30 MB), then works with no signal. If it cannot load, place the markers by hand.'
     ]
   },
 

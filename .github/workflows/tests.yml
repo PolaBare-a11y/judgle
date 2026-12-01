@@ -11,3 +11,4 @@ jobs:
         with:
           node-version: 20
       - run: node tests/run.js
+      - run: node tests/precache-check.js

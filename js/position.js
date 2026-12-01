@@ -196,7 +196,7 @@ function initPoseModel() {
       throw new Error('MediaPipe Pose library not loaded');
     }
     pose = new Pose({
-      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`
+      locateFile: (file) => `vendor/mediapipe/pose/${file}`
     });
     pose.setOptions({
       modelComplexity: 2,
@@ -1027,12 +1027,12 @@ function drawAngleArc(ctx, vertex, p1, p2, color) {
   ctx.restore();
 }
 
-// Project 136° threshold vectors with Hip and Knee pinned in place
+// Project the 135° limit (JudgleRules.POSITION_LIMIT) with Hip and Knee pinned in place
 function drawThresholdGuides(ctx, pts) {
   const { shoulder, hip, knee, ankle } = pts;
-  const targetRad = (136 * Math.PI) / 180;
+  const targetRad = (JudgleRules.POSITION_LIMIT * Math.PI) / 180;
 
-  // 1. Straight (136°): Pin Hip & Knee, project Shoulder ray at 136° from Thigh (Hip -> Knee)
+  // 1. Straight (135° limit): Pin Hip & Knee, project Shoulder ray at the limit from Thigh (Hip -> Knee)
   const thighVx = knee.x - hip.x;
   const thighVy = knee.y - hip.y;
   const torsoLen = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
@@ -1049,7 +1049,7 @@ function drawThresholdGuides(ctx, pts) {
     y: hip.y + Math.sin(targetShoulderAngle) * torsoLen
   };
 
-  // 2. Pike (136°): Pin Hip & Knee, project Ankle ray at 136° from Thigh (Knee -> Hip)
+  // 2. Pike (135° limit): Pin Hip & Knee, project Ankle ray at the limit from Thigh (Knee -> Hip)
   const revThighVx = hip.x - knee.x;
   const revThighVy = hip.y - knee.y;
   const calfLen = Math.hypot(ankle.x - knee.x, ankle.y - knee.y);
@@ -1576,7 +1576,7 @@ function renderScene() {
     });
     ctx.restore();
 
-    // Draw optional 136° Straight & Pike threshold guide vectors
+    // Draw optional 135° Straight & Pike threshold guide vectors
     if (thresholdGuidesToggle.checked) {
       drawThresholdGuides(ctx, pts);
     }

@@ -19,3 +19,15 @@ tests/ rules-test.html (open in a browser after editing rules; all lines should 
 Footer line per page: <meta name="jg-footer" content="...">
 Help per page:        <meta name="jg-help" content="rtinput">  (id must exist in data/help.js)
 Scripts are classic (non-module) so the site also works when opened straight from disk.
+
+## Offline use
+
+`sw.js` is a service worker that caches the whole suite on a phone's first visit, so it opens with no signal.
+`js/register-sw.js` registers it on every page. Libraries are self-hosted in `vendor/` (see `vendor/README.md`).
+
+- Pages, CSS, JS and data are fetched fresh when online and fall back to the cached copy offline.
+- The Position Analyser's pose model (about 30 MB) is cached the first time that page is used online.
+- Video links in the library still need internet.
+- **When you add or rename a file**, add it to `PRECACHE` in `sw.js` (the test `node tests/precache-check.js` tells you), and bump `VERSION` in `sw.js` so phones refresh.
+- Install on a phone: open the site, then use the browser's "Add to Home screen".
+

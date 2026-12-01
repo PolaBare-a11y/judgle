@@ -10,7 +10,10 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/position.css">
   <!-- MediaPipe Pose (client-side). Needs an internet connection; without it the page uses manual joint markers. -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+  <script src="vendor/mediapipe/pose/pose.js"></script>
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
@@ -295,10 +298,10 @@
             <span class="text-slate-200 font-medium">Silhouette</span>
           </label>
 
-          <!-- 136° Threshold Guides Toggle -->
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-800 transition" title="Pin hip & knee and project 136° threshold vectors for Straight (shoulder) and Pike (ankle)">
+          <!-- 135° Threshold Guides Toggle -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-800 transition" title="Pin hip & knee and project the 135° limit for Straight (shoulder) and Pike (ankle). Straight needs more than 135°, so a limb on the line is not yet straight">
             <input type="checkbox" id="thresholdGuidesToggle" checked class="accent-cyan-500 rounded cursor-pointer" />
-            <span class="text-slate-200 font-medium">136° Guides</span>
+            <span class="text-slate-200 font-medium">135° Guides</span>
           </label>
 
           <!-- Code of Points Clock / Kick-Out Overlay Toggle -->
@@ -456,5 +459,6 @@
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="js/position.js"></script>
+<script src="js/register-sw.js"></script>
 </body>
 </html>
