@@ -107,6 +107,18 @@ comp(11, 'National 5 TUM Women', 3, [[0, [
   ['Etum Stray', [{ e: [0, 0, 0], DifficultyT_G: 12 }, { e: [0, 0, 0], stray: true, DifficultyT_G: 14 }]]               // one stray 0.1: still a 5 skill pass, fine
 ]]]);
 comp(12, 'Level 4 DMT Men', 2, [[8, [['F1 Only', [{ DifficultyT_G: 16 }]], ['F1 Fine', [{ DifficultyT_G: 14 }]]]]]); // no F2: single pass 1.4, dd-missing 0.2
+// ---- Trampoline ToF / HD (ToF and HD in use in this competition) ----
+const TH = (tof, hd, ne) => ({ DifficultyT_G: 40, TimeTMS_G: tof, Displacement_G: hd, NElements: ne == null ? 10 : ne });
+comp(13, 'Youth U13 Boys TRP', 0, [[3, [
+  ['Tof Fine1', [TH(13500, 920)]], ['Tof Fine2', [TH(12800, 950)]], ['Tof Fine3', [TH(14100, 900)]],
+  ['Short Fine', [TH(6900, 470, 5)]],                    // 5 skills: fine
+  ['Both Gone', [TH(0, 0)]],                              // tofhd-missing
+  ['Tof Gone', [TH(0, 930)]],                             // tof-missing
+  ['Tof Typo', [TH(1385, 930)]],                          // tof-low (1.385 s for 10 skills)
+  ['Hd Typo', [TH(13200, 500)]],                          // hd-low (5.00 for 10 skills)
+  ['Hd Big', [TH(13200, 1000, 9)]],                       // hd-high (10.00 for 9 skills)
+  ['Balked', [TH(0, 0, 0)]]                               // no skills: not checked
+]]]);
 comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));

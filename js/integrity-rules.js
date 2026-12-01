@@ -185,6 +185,18 @@
       var compStages = (comp.Stages || []).map(function (sid) { return stages[sid]; }).filter(Boolean);
       var hasF2 = compStages.some(function (s) { return s.Kind === F2; });
 
+      // Trampoline: is ToF / HD in use in this competition? (most routines with skills have it)
+      var tofUsed = false, hdUsed = false;
+      if (disc === 'TRP') {
+        var withSkills = 0, tofOn = 0, hdOn = 0;
+        compStages.forEach(function (st) { eachPerf(st, function (p) { (p.Frames || []).forEach(function (fid) {
+          var f = frames[fid]; if (!usable(f) || !n(f.NElements)) return;
+          withSkills++; if (n(f.TimeTMS_G)) tofOn++; if (n(f.Displacement_G)) hdOn++;
+        }); }); });
+        tofUsed = tofOn >= 2 && tofOn * 2 >= withSkills;
+        hdUsed = hdOn >= 2 && hdOn * 2 >= withSkills;
+      }
+
       // DMT/TUM finals with F2: index each athlete's first final (F1) routine.
       var f1ByAthlete = {};
       if (hasF2) compStages.forEach(function (st) {
@@ -211,7 +223,7 @@
               frameId: f.ID, performanceId: p.ID, competition: comp.Title, disc: disc,
               stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1, routine: idx + 1,
               athlete: names.join(' / '), club: club, dd: dd, ddPenalty: dpen, cjpPenalty: pen, bonus: bonus,
-              elements: n(f.NElements), mark: n(f.MarkTTT_G), skills: skills,
+              elements: n(f.NElements), mark: n(f.MarkTTT_G), skills: skills, tof: n(f.TimeTMS_G), hd: n(f.Displacement_G),
               state: STATE_NAMES[f.State] || String(f.State), subState: SUBSTATE_NAMES[f.SubState] || '',
               time: f.LastPublishTime_G || f.LastFinishTime_G || f.LastEdit_G || ''
             };
@@ -220,7 +232,7 @@
               o.code = code; o.severity = severity; o.title = title; o.detail = detail;
               if (extra) for (var e in extra) o[e] = extra[e];
               // key changes when the values change, so a corrected score raises a fresh issue if still wrong
-              o.key = f.ID + ':' + code + ':' + dd + ':' + dpen + ':' + pen + ':' + bonus + (extra && extra.keyExtra ? ':' + extra.keyExtra : '');
+              o.key = f.ID + ':' + code + ':' + dd + ':' + dpen + ':' + pen + ':' + bonus + ':' + n(f.TimeTMS_G) + ':' + n(f.Displacement_G) + (extra && extra.keyExtra ? ':' + extra.keyExtra : '');
               issues.push(o);
             }
             // Compare a recorded DD penalty with the expected one and raise the right flag.
@@ -243,6 +255,27 @@
             if (pen % 2 !== 0) {
               add('cjp-odd', 'high', 'Odd CJP penalty',
                 'CJP penalty ' + tenths(pen) + ' is not a valid amount (every CJP penalty is an even number of tenths).');
+            }
+
+            // 1b. Trampoline ToF and HD: missing (not brought across) or impossible for the number of skills
+            if (disc === 'TRP' && n(f.NElements) > 0) tofHdCheck();
+            function tofHdCheck() {
+              var ne = n(f.NElements), tof = n(f.TimeTMS_G), hd = n(f.Displacement_G);   // ToF in ms, HD in hundredths
+              var skillsTxt = ne + (ne === 1 ? ' skill' : ' skills');
+              var noTof = tofUsed && !tof, noHd = hdUsed && !hd;
+              if (noTof && noHd) add('tofhd-missing', 'high', 'Missing ToF and HD',
+                'No time of flight or HD for a routine with ' + skillsTxt + ', while the rest of the competition has them. The scores may not have been brought across from the HD/ToF machine.');
+              else if (noTof) add('tof-missing', 'high', 'Missing ToF', 'No time of flight for a routine with ' + skillsTxt + ', while the rest of the competition has it.');
+              else if (noHd) add('hd-missing', 'high', 'Missing HD', 'No HD for a routine with ' + skillsTxt + ', while the rest of the competition has it.');
+              if (tof && tof < 500 * ne) add('tof-low', 'high', 'ToF looks wrong',
+                'Time of flight ' + (tof / 1000).toFixed(3) + ' s is under 0.5 s per skill for ' + skillsTxt + '. A digit may be missing.', { tof: tof });
+              else if (tof > 2500 * ne) add('tof-high', 'medium', 'ToF looks too high',
+                'Time of flight ' + (tof / 1000).toFixed(3) + ' s is over 2.5 s per skill for ' + skillsTxt + '.', { tof: tof });
+              if (hd && hd < 70 * ne) add('hd-low', 'high', 'Impossible HD',
+                'HD ' + (hd / 100).toFixed(2) + ' is below ' + (0.7 * ne).toFixed(2) + ', the lowest possible for ' + skillsTxt +
+                ' (at most 0.3 off per skill). Check the manual entry.', { hd: hd });
+              else if (hd > 100 * ne) add('hd-high', 'high', 'Impossible HD',
+                'HD ' + (hd / 100).toFixed(2) + ' is more than ' + skillsTxt + ' allows (' + (ne).toFixed(2) + ' max). Check the manual entry.', { hd: hd });
             }
 
             // 2. Youth / junior: no single skill over the per-skill maximum (only when DD is entered per skill)

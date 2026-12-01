@@ -226,6 +226,7 @@
     var fresh = seen && Date.now() - seen < 5 * 60 * 1000 && !acked && !opts.resolved;
     var nums = ['DD ' + R.tenths(i.dd), 'DD pen ' + R.tenths(i.ddPenalty), 'CJP pen ' + R.tenths(i.cjpPenalty)];
     if (i.expectedDdPenalty != null) nums.splice(2, 0, 'expected DD pen ' + R.tenths(i.expectedDdPenalty));
+    if (i.disc === 'TRP') nums.push('ToF ' + (i.tof ? (i.tof / 1000).toFixed(3) : '-'), 'HD ' + (i.hd ? (i.hd / 100).toFixed(2) : '-'), i.elements + ' skills');
     if (i.mark) nums.push('Score ' + (i.mark / 1000).toFixed(3));
     var status = i.state + (i.subState ? ' · ' + i.subState : '');
     return '<div class="ig-issue sev-' + i.severity + (fresh ? ' fresh' : '') + (acked ? ' acked' : '') + '">' +

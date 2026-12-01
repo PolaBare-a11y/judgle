@@ -244,7 +244,7 @@ window.JUDGLE_HELP = {
 
   integrity: {
     title: 'Results Integrity',
-    purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus or an impossible CJP penalty.',
+    purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus, a missing or mistyped ToF/HD, or an impossible CJP penalty.',
     quick: [
       'Pick the event from the list, search for it, or paste its Sporttech link.',
       'The page checks Sporttech every 20 seconds and downloads the results only when something has changed.',
