@@ -98,37 +98,44 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       setSkillZone(3, 'r1c0'); o.end = { v: skillDeductions[3], f: skillFaults[3].join() };
       const sample = (rd, t, fn) => { const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720); drawBurnedOverlays(ctx, 1280, 720, t, false, rd); return fn(ctx); };
       const mk = (vals, faults) => ({ discipline: 'HD', skillsPerformed: 10, skillDeductions: vals, skillTimestamps: Array.from({ length: 10 }, (_, i) => i + 1), skillDDs: new Array(10).fill(''), skillFaults: faults, landingDeduction: 0, landingTimestamp: 0, landingFaults: [] });
-      const m = hdZoneMapMetrics(1, 20, 1280, 720); const cellPx = (cellId) => { const c = JudgleRules.HD_CELLS.find(k => k.id === cellId); let x = m.panelX + m.inset, y = m.panelY + m.inset; for (let i = 0; i < c.col; i++) x += JudgleRules.HD_MAP_COLS[i] * m.gridW; for (let j = 0; j < c.row; j++) y += JudgleRules.HD_MAP_ROWS[j] * m.gridH; return [Math.round(x + JudgleRules.HD_MAP_COLS[c.col] * m.gridW / 2), Math.round(y + JudgleRules.HD_MAP_ROWS[c.row] * m.gridH / 2)]; };
-      const px = (ctx, id) => Array.from(ctx.getImageData(...cellPx(id), 1, 1).data.slice(0, 3));
+      // a point 30% in from the top-left of a cell (clear of the red lines and the centre cross)
+      const cellPoint = (m, id) => { const c = JudgleRules.HD_CELLS.find(k => k.id === id); let x = 0, w = 0, y = 0; for (let i = 0; i < c.col; i++) x += JudgleRules.HD_MAP_COLS[i]; for (let i = c.col; i < c.col + c.colSpan; i++) w += JudgleRules.HD_MAP_COLS[i]; for (let j = 0; j < c.row; j++) y += JudgleRules.HD_MAP_ROWS[j];
+        return [Math.round(m.panelX + m.padT + (x + w * 0.3) * m.gridW), Math.round(m.panelY + m.padT + (y + JudgleRules.HD_MAP_ROWS[c.row] * 0.3) * m.gridH)]; };
+      const m = hdZoneMapMetrics(1, 20, 1280, 720);
+      const px = (ctx, id) => Array.from(ctx.getImageData(...cellPoint(m, id), 1, 1).data.slice(0, 3));
       const faults = Array.from({ length: 10 }, () => []); faults[3] = ['Top Right Corner'];
       const vals = [0, 0.1, 0.3, 0.5, 0, 0, 0, 0, 0, 0];
       o.red = sample(mk(vals, faults), 4.5, ctx => px(ctx, 'r0c4'));            // tagged 0.5 corner is red
-      o.otherCorner = sample(mk(vals, faults), 4.5, ctx => px(ctx, 'r2c0'));    // other corners stay dark
-      o.orangeEdge = sample(mk(vals, faults), 3.5, ctx => px(ctx, 'r1c4'));     // untagged 0.3 lights all edge cells
-      o.orangeTop = sample(mk(vals, faults), 3.5, ctx => px(ctx, 'r0c2'));
-      o.orangeCentre = sample(mk(vals, faults), 3.5, ctx => px(ctx, 'r1c2'));   // centre stays dark
-      o.yellow = sample(mk(vals, faults), 2.5, ctx => px(ctx, 'r1c1'));         // 0.1 yellow
+      o.otherCorner = sample(mk(vals, faults), 4.5, ctx => px(ctx, 'r2c0'));    // other corners stay white
+      o.pads = sample(mk(vals, faults), 4.5, ctx => Array.from(ctx.getImageData(m.panelX + 2, m.panelY + Math.round(m.panelH / 2), 1, 1).data.slice(0, 3)));   // blue pads round the bed
+      o.orange = ['r1c4', 'r0c1', 'r2c1', 'r1c0'].map(id => sample(mk(vals, faults), 3.5, ctx => px(ctx, id)));   // untagged 0.3: top, bottom and both ends
+      o.notOrange = ['r1c2', 'r1c1', 'r0c0'].map(id => sample(mk(vals, faults), 3.5, ctx => px(ctx, id)));
+      o.yellow = ['r1c1', 'r1c3'].map(id => sample(mk(vals, faults), 2.5, ctx => px(ctx, id)));   // 0.1 yellow, both inner boxes
       o.green = sample(mk([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], faults), 1.5, ctx => px(ctx, 'r1c2'));   // 0.0 green, centre only
       o.hiddenBefore = sample(mk(vals, faults), 0.2, ctx => px(ctx, 'r0c4'));   // map not drawn before the first skill
-      o.hiddenEnded = (() => { const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720); drawBurnedOverlays(ctx, 1280, 720, 11, true, mk(vals, faults)); return Array.from(ctx.getImageData(...cellPx('r1c1'), 1, 1).data.slice(0, 3)); })();
-      // live preview
+      o.hiddenEnded = (() => { const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720); drawBurnedOverlays(ctx, 1280, 720, 11, true, mk(vals, faults)); return px(ctx, 'r1c1'); })();
+      o.lineRed = sample(mk(vals, faults), 4.5, ctx => { const d = ctx.getImageData(Math.round(m.panelX + m.padT + m.gridW * 0.25) - 4, Math.round(m.panelY + m.padT + m.gridH * 0.5) - 8, 9, 3).data; let best = [255, 255, 255]; for (let i = 0; i < d.length; i += 4) if (d[i + 1] < best[1]) best = [d[i], d[i + 1], d[i + 2]]; return best; });   // the red line at 0.25 across the bed
+      // live preview (same drawing on a canvas)
       skillFaults = faults.map(a => [...a]); skillDeductions = vals.slice(); skillTimestamps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; skillsPerformed = 10; currentDiscipline = 'HD';
+      const el = document.getElementById('overlayZoneMap'); const dm = () => hdZoneMapMetrics(Math.min(window.devicePixelRatio || 1, 2), 0, el.width, el.height);
+      const dpx = id => Array.from(el.getContext('2d').getImageData(...cellPoint(dm(), id), 1, 1).data.slice(0, 3));
       updateOverlayZoneMap({ key: 'skill_3', val: 0.5, faults: ['Top Right Corner'], alpha: 1 }, 4.5, false);
-      const el = document.getElementById('overlayZoneMap'); o.domVisible = el.classList.contains('visible');
-      o.domLit = Array.from(el.querySelectorAll('.ozm-cell.lit')).map(c => c.dataset.id).join();
-      updateOverlayZoneMap({ key: 'skill_2', val: 0.3, faults: [], alpha: 1 }, 3.5, false); o.domEdges = el.querySelectorAll('.ozm-cell.lit').length;
+      o.domVisible = el.classList.contains('visible'); o.domRed = dpx('r0c4'); o.domOtherCorner = dpx('r2c0');
+      updateOverlayZoneMap({ key: 'skill_2', val: 0.3, faults: [], alpha: 1 }, 3.5, false); o.domEdges = ['r0c1', 'r2c1', 'r1c0', 'r1c4'].map(dpx); o.domCentre = dpx('r1c2');
       updateOverlayZoneMap(null, 5.5, true); o.domHiddenEnd = !el.classList.contains('visible');
       currentDiscipline = 'TRP'; updateOverlayZoneMap(null, 4.5, false); o.domHiddenTrp = !el.classList.contains('visible');
       return o; });
     const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 14);
-    check('jed HD zones: a picker per skill, 15 cells each, 8 candidate cells for an untagged 0.3', z.pickers === 10 && z.cellsPerPicker === 15 && z.candidates === 8, JSON.stringify([z.pickers, z.cellsPerPicker, z.candidates]));
+    const white = a => a.every(v => v > 235);
+    check('jed HD zones: a picker per skill, 11 cells each, 4 candidate cells for an untagged 0.3', z.pickers === 10 && z.cellsPerPicker === 11 && z.candidates === 4, JSON.stringify([z.pickers, z.cellsPerPicker, z.candidates]));
     check('jed HD zones: tapping a corner sets 0.5 and tags it; again clears the tag', z.afterCorner.v === 0.5 && z.afterCorner.f === 'Top Right Corner' && z.afterClear.f === 0 && z.afterClear.v === 0.5, JSON.stringify([z.afterCorner, z.afterClear]));
     check('jed HD zones: centre sets 0.0; changing the value drops a mismatched tag; end sets 0.3', z.centre.v === 0 && z.centre.f === 'Centre' && z.stepDropsTag === 0 && z.end.v === 0.3 && z.end.f === 'Left End', JSON.stringify([z.centre, z.stepDropsTag, z.end]));
-    check('jed HD overlay: tagged corner lights red, other corners stay dark', near(z.red, [244, 67, 54]) && z.otherCorner.every(v => v < 60), JSON.stringify([z.red, z.otherCorner]));
-    check('jed HD overlay: untagged 0.3 lights every edge cell in orange, not the centre', near(z.orangeEdge, [255, 159, 28]) && near(z.orangeTop, [255, 159, 28]) && z.orangeCentre.every(v => v < 60), JSON.stringify([z.orangeEdge, z.orangeTop, z.orangeCentre]));
-    check('jed HD overlay: 0.1 is yellow and 0.0 is green', near(z.yellow, [255, 210, 63]) && near(z.green, [53, 208, 127]), JSON.stringify([z.yellow, z.green]));
+    check('jed HD overlay: bed is white with blue pads and red lines', white(z.otherCorner) && near(z.pads, [31, 86, 179]) && (z.lineRed[0] > 190 && z.lineRed[1] < 130 && z.lineRed[2] < 130), JSON.stringify([z.otherCorner, z.pads, z.lineRed]));
+    check('jed HD overlay: tagged corner lights red, other corners stay white', near(z.red, [244, 67, 54]) && white(z.otherCorner), JSON.stringify([z.red, z.otherCorner]));
+    check('jed HD overlay: untagged 0.3 lights the top and bottom edges and both ends in orange, not the centre, inner boxes or corners', z.orange.every(c => near(c, [255, 159, 28])) && z.notOrange.every(white), JSON.stringify([z.orange, z.notOrange]));
+    check('jed HD overlay: 0.1 lights both inner boxes yellow and 0.0 lights the centre green', z.yellow.every(c => near(c, [255, 210, 63])) && near(z.green, [53, 208, 127]), JSON.stringify([z.yellow, z.green]));
     check('jed HD overlay: map hidden before the first skill and on the closing card', z.hiddenBefore.every(v => v < 60) && z.hiddenEnded.every(v => v < 60), JSON.stringify([z.hiddenBefore, z.hiddenEnded]));
-    check('jed HD live preview: map lights the tagged cell, all edges when untagged, hides at the end and for TRP', z.domVisible && z.domLit === 'r0c4' && z.domEdges === 8 && z.domHiddenEnd && z.domHiddenTrp, JSON.stringify([z.domVisible, z.domLit, z.domEdges, z.domHiddenEnd, z.domHiddenTrp]));
+    check('jed HD live preview: same bed, tagged corner red, untagged edges orange, hides at the end and for TRP', z.domVisible && near(z.domRed, [244, 67, 54]) && white(z.domOtherCorner) && z.domEdges.every(c => near(c, [255, 159, 28])) && white(z.domCentre) && z.domHiddenEnd && z.domHiddenTrp, JSON.stringify([z.domVisible, z.domRed, z.domOtherCorner, z.domEdges, z.domCentre, z.domHiddenEnd, z.domHiddenTrp]));
     // Loading a saved routine file from the setup screen goes straight to Review
     { const lp = await hdCtx.newPage(); watch(lp); lp.on('dialog', d => d.dismiss());
       await lp.goto(base + 'jed.html'); await lp.waitForTimeout(400);

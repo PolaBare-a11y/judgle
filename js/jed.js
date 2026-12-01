@@ -946,7 +946,7 @@
     const cells = JudgleRules.HD_CELLS.map(c => {
       const isSel = sel && sel.id === c.id;
       const isCandidate = !sel && Math.round(c.value * 10) === Math.round(val * 10);
-      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="setSkillZone(${i}, '${c.id}')"></button>`;
+      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)};grid-column:${c.col + 1} / span ${c.colSpan};grid-row:${c.row + 1}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="setSkillZone(${i}, '${c.id}')"></button>`;
     }).join('');
     const name = sel ? `${sel.label} (-${sel.value.toFixed(1)})` : 'Tap where it landed';
     return `<div class="zone-picker-strip"><div class="zone-picker" style="grid-template-columns:${cols}">${cells}</div><span class="zone-picker-name${sel ? ' set' : ''}">${name}</span></div>`;
@@ -2154,58 +2154,81 @@
     ctx.restore();
   }
 
-  /* HD zone map, bottom right: the bed from above with the skill's zone lit in its colour */
+  /* HD zone map, bottom right: the bed from above (white, red lines, blue pads) with the skill's zone lit.
+     The lines match the Qira bed: 0.25 / 0.75 across and down, inner boxes at 0.36 / 0.64, centre cross. */
   function hdZoneMapMetrics(scale, pad, w, h) {
-    const gridW = 176 * scale, gridH = 88 * scale, inset = 7 * scale;
-    const panelW = gridW + inset * 2, panelH = gridH + inset * 2;
-    return { gridW, gridH, inset, panelW, panelH, panelX: w - pad - panelW, panelY: h - pad - panelH };
+    const gridW = 176 * scale, gridH = 88 * scale, padT = 8 * scale;
+    const panelW = gridW + padT * 2, panelH = gridH + padT * 2;
+    return { gridW, gridH, padT, panelW, panelH, panelX: w - pad - panelW, panelY: h - pad - panelH };
   }
   function drawHdZoneMap(ctx, w, h, scale, pad, activeEvent) {
     const m = hdZoneMapMetrics(scale, pad, w, h);
-    const themeCols = getThemeCanvasColors();
-    const gap = 2 * scale;
+    const mono = currentColorScheme === 'mono';
+    const padCol = mono ? '#3b3b44' : '#1f56b3';
+    const padEdge = mono ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.35)';
+    const bedCol = mono ? '#f2f2f4' : '#ffffff';
+    const lineCol = mono ? '#55555f' : '#d32f2f';
+    const bx = m.panelX + m.padT, by = m.panelY + m.padT, bw = m.gridW, bh = m.gridH;
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 10, 15, 0.78)';
-    drawRoundedRect(ctx, m.panelX, m.panelY, m.panelW, m.panelH, 10 * scale);
+
+    // blue pads all round
+    ctx.fillStyle = padCol;
+    drawRoundedRect(ctx, m.panelX, m.panelY, m.panelW, m.panelH, 9 * scale);
     ctx.fill();
-    ctx.lineWidth = 1.5 * scale;
-    ctx.strokeStyle = themeCols.border;
+    ctx.lineWidth = 1.2 * scale;
+    ctx.strokeStyle = padEdge;
+    drawRoundedRect(ctx, m.panelX + 1.5 * scale, m.panelY + 1.5 * scale, m.panelW - 3 * scale, m.panelH - 3 * scale, 7.5 * scale);
     ctx.stroke();
 
-    const lit = new Set();
+    // white bed
+    ctx.fillStyle = bedCol;
+    ctx.fillRect(bx, by, bw, bh);
+
+    // the lit zone(s)
+    const lit = [];
     let litColor = null;
     let litAlpha = 1;
     if (activeEvent && /^skill_/.test(activeEvent.key)) {
-      hdCellsToLight(activeEvent.faults, activeEvent.val).forEach(c => lit.add(c.id));
+      lit.push(...hdCellsToLight(activeEvent.faults, activeEvent.val));
       litColor = getHdZoneColor(activeEvent.val);
       litAlpha = Math.max(0, Math.min(1, activeEvent.alpha));
     }
+    const cellRect = (c) => {
+      let x = 0, wC = 0, y = 0;
+      for (let i = 0; i < c.col; i++) x += JudgleRules.HD_MAP_COLS[i];
+      for (let i = c.col; i < c.col + c.colSpan; i++) wC += JudgleRules.HD_MAP_COLS[i];
+      for (let j = 0; j < c.row; j++) y += JudgleRules.HD_MAP_ROWS[j];
+      return { x: bx + x * bw, y: by + y * bh, w: wC * bw, h: JudgleRules.HD_MAP_ROWS[c.row] * bh };
+    };
+    ctx.globalAlpha = litAlpha;
+    ctx.fillStyle = litColor || '#fff';
+    lit.forEach(c => { const r = cellRect(c); ctx.fillRect(r.x, r.y, r.w, r.h); });
+    ctx.globalAlpha = 1;
 
-    const colX = [], rowY = [];
-    let accX = m.panelX + m.inset, accY = m.panelY + m.inset;
-    JudgleRules.HD_MAP_COLS.forEach(f => { colX.push(accX); accX += f * m.gridW; });
-    JudgleRules.HD_MAP_ROWS.forEach(f => { rowY.push(accY); accY += f * m.gridH; });
+    // red markings
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 2 * scale;
+    const x1 = bx + bw * 0.25, x2 = bx + bw * 0.75, y1 = by + bh * 0.25, y2 = by + bh * 0.75;
+    ctx.beginPath();
+    ctx.moveTo(x1, by); ctx.lineTo(x1, by + bh);
+    ctx.moveTo(x2, by); ctx.lineTo(x2, by + bh);
+    ctx.moveTo(bx, y1); ctx.lineTo(bx + bw, y1);
+    ctx.moveTo(bx, y2); ctx.lineTo(bx + bw, y2);
+    ctx.moveTo(bx + bw * 0.36, y1); ctx.lineTo(bx + bw * 0.36, y2);
+    ctx.moveTo(bx + bw * 0.64, y1); ctx.lineTo(bx + bw * 0.64, y2);
+    const cx = bx + bw / 2, cy = by + bh / 2, cross = 7 * scale;
+    ctx.moveTo(cx - cross, cy); ctx.lineTo(cx + cross, cy);
+    ctx.moveTo(cx, cy - cross); ctx.lineTo(cx, cy + cross);
+    ctx.stroke();
 
-    JudgleRules.HD_CELLS.forEach(c => {
-      const x = colX[c.col] + gap / 2, y = rowY[c.row] + gap / 2;
-      const cw = JudgleRules.HD_MAP_COLS[c.col] * m.gridW - gap, ch = JudgleRules.HD_MAP_ROWS[c.row] * m.gridH - gap;
+    // outline round the lit zone(s) so they stand out on the white bed
+    if (lit.length) {
+      ctx.globalAlpha = litAlpha;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.lineWidth = 2 * scale;
+      lit.forEach(c => { const r = cellRect(c); ctx.strokeRect(r.x + scale, r.y + scale, r.w - 2 * scale, r.h - 2 * scale); });
       ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-      drawRoundedRect(ctx, x, y, cw, ch, 3 * scale);
-      ctx.fill();
-      ctx.lineWidth = 1 * scale;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-      ctx.stroke();
-      if (lit.has(c.id)) {
-        ctx.globalAlpha = litAlpha;
-        ctx.fillStyle = litColor;
-        drawRoundedRect(ctx, x, y, cw, ch, 3 * scale);
-        ctx.fill();
-        ctx.lineWidth = 2 * scale;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-      }
-    });
+    }
     ctx.restore();
   }
 
@@ -3298,25 +3321,8 @@
     }
   });
 
-  /* HD zone map in the live preview (same look as the burned-in version) */
-  let zoneMapBuilt = false;
+  /* HD zone map in the live preview: the same drawing as the burned-in video, on a small canvas */
   let lastZoneMapKey = '';
-  function buildOverlayZoneMap() {
-    const el = document.getElementById('overlayZoneMap');
-    if (!el || zoneMapBuilt) return;
-    const grid = document.createElement('div');
-    grid.className = 'ozm-grid';
-    grid.style.gridTemplateColumns = JudgleRules.HD_MAP_COLS.map(f => `${f}fr`).join(' ');
-    grid.style.gridTemplateRows = JudgleRules.HD_MAP_ROWS.map(f => `${f}fr`).join(' ');
-    JudgleRules.HD_CELLS.forEach(c => {
-      const d = document.createElement('div');
-      d.className = 'ozm-cell';
-      d.dataset.id = c.id;
-      grid.appendChild(d);
-    });
-    el.appendChild(grid);
-    zoneMapBuilt = true;
-  }
   function updateOverlayZoneMap(activeEvent, cur, isEnded) {
     const el = document.getElementById('overlayZoneMap');
     if (!el) return;
@@ -3325,18 +3331,17 @@
     const list = document.getElementById('overlayRightListPanel');
     if (list) list.classList.toggle('zone-map-on', show);
     if (!show) { lastZoneMapKey = ''; return; }
-    buildOverlayZoneMap();
     const isSkill = activeEvent && /^skill_/.test(activeEvent.key);
-    const key = isSkill ? `${activeEvent.key}|${activeEvent.val}|${(activeEvent.faults || []).join(',')}|${currentColorScheme}` : `none|${currentColorScheme}`;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const key = (isSkill ? `${activeEvent.key}|${activeEvent.val}|${(activeEvent.faults || []).join(',')}|${activeEvent.alpha.toFixed(2)}` : 'none') + `|${currentColorScheme}|${dpr}`;
     if (key === lastZoneMapKey) return;
     lastZoneMapKey = key;
-    const lit = new Set(isSkill ? hdCellsToLight(activeEvent.faults, activeEvent.val).map(c => c.id) : []);
-    const color = isSkill ? getHdZoneColor(activeEvent.val) : '';
-    el.querySelectorAll('.ozm-cell').forEach(cellEl => {
-      const on = lit.has(cellEl.dataset.id);
-      cellEl.classList.toggle('lit', on);
-      if (on) cellEl.style.setProperty('--zc', color); else cellEl.style.removeProperty('--zc');
-    });
+    const m = hdZoneMapMetrics(dpr, 0, 0, 0);
+    const cw = Math.round(m.panelW), ch = Math.round(m.panelH);
+    if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
+    const ctx = el.getContext('2d');
+    ctx.clearRect(0, 0, cw, ch);
+    drawHdZoneMap(ctx, cw, ch, dpr, 0, isSkill ? activeEvent : null);
   }
 
   function renderRunningListItems() {

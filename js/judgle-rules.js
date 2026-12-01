@@ -91,27 +91,33 @@
   }
   function hdDeduction(xCm, yCm, halfLengthCm, halfWidthCm) { return HD_SCALE[hdZone(xCm, yCm, halfLengthCm, halfWidthCm)]; }
 
-  /* HD bed map: 5 columns x 3 rows, seen from above. Column widths are the zone boundaries as a fraction of the
-     bed length (corner/end 0.25, inner 0.11, centre 0.28); rows are 0.25 / 0.50 / 0.25 of the bed width.
-       0.5 corners | 0.3 ends and top/bottom edges | 0.1 either side of the centre | 0.0 centre only */
+  /* HD bed map, seen from above (same lines as the Qira bed). Cells in a 5 x 3 grid; the top and bottom edge zones
+     run straight across the middle three columns and are not split by the inner boxes.
+       0.5 corners | 0.3 top, bottom and the two ends | 0.1 either side of the centre | 0.0 centre only
+     Column widths are the zone boundaries as a fraction of the bed length; rows are 0.25 / 0.50 / 0.25 of its width. */
   var HD_MAP_COLS = [0.25, 0.11, 0.28, 0.11, 0.25];
   var HD_MAP_ROWS = [0.25, 0.50, 0.25];
   var HD_CELLS = (function () {
-    var labels = [
-      ['Top Left Corner', 'Top Left', 'Top Centre', 'Top Right', 'Top Right Corner'],
-      ['Left End', 'Inner Left', 'Centre', 'Inner Right', 'Right End'],
-      ['Bottom Left Corner', 'Bottom Left', 'Bottom Centre', 'Bottom Right', 'Bottom Right Corner']
+    var defs = [
+      ['r0c0', 0, 0, 1, 'Top Left Corner'], ['r0c1', 0, 1, 3, 'Top Edge'], ['r0c4', 0, 4, 1, 'Top Right Corner'],
+      ['r1c0', 1, 0, 1, 'Left End'], ['r1c1', 1, 1, 1, 'Inner Left'], ['r1c2', 1, 2, 1, 'Centre'], ['r1c3', 1, 3, 1, 'Inner Right'], ['r1c4', 1, 4, 1, 'Right End'],
+      ['r2c0', 2, 0, 1, 'Bottom Left Corner'], ['r2c1', 2, 1, 3, 'Bottom Edge'], ['r2c4', 2, 4, 1, 'Bottom Right Corner']
     ];
-    var uMid = [-0.75, -0.39, 0, 0.39, 0.75], vMid = [0.75, 0, 0.75];   // a point inside each cell (fractions of half-length / half-width)
-    var cells = [];
-    for (var r = 0; r < 3; r++) for (var c = 0; c < 5; c++) {
-      var zone = hdZone(uMid[c] * 214, vMid[r] * 107, 214, 107);
-      cells.push({ id: 'r' + r + 'c' + c, row: r, col: c, label: labels[r][c], zone: zone, value: HD_SCALE[zone] });
-    }
-    return cells;
+    return defs.map(function (d) {
+      var u0 = 0, w = 0, i, v0 = 0;
+      for (i = 0; i < d[2]; i++) u0 += HD_MAP_COLS[i];
+      for (i = d[2]; i < d[2] + d[3]; i++) w += HD_MAP_COLS[i];
+      for (i = 0; i < d[1]; i++) v0 += HD_MAP_ROWS[i];
+      var u = (u0 + w / 2) * 2 - 1, v = 1 - (v0 + HD_MAP_ROWS[d[1]] / 2) * 2;   // a point in the middle of the cell
+      var zone = hdZone(u * 214, v * 107, 214, 107);
+      return { id: d[0], row: d[1], col: d[2], colSpan: d[3], label: d[4], zone: zone, value: HD_SCALE[zone] };
+    });
   })();
+  /* Names saved before the edge zones were merged still load */
+  var HD_LABEL_ALIASES = { 'top left': 'Top Edge', 'top centre': 'Top Edge', 'top right': 'Top Edge', 'bottom left': 'Bottom Edge', 'bottom centre': 'Bottom Edge', 'bottom right': 'Bottom Edge' };
   function hdCellByLabel(label) {
     var l = String(label || '').trim().toLowerCase();
+    if (HD_LABEL_ALIASES[l]) l = HD_LABEL_ALIASES[l].toLowerCase();
     for (var i = 0; i < HD_CELLS.length; i++) if (HD_CELLS[i].label.toLowerCase() === l) return HD_CELLS[i];
     return null;
   }

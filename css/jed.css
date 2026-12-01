@@ -1698,10 +1698,7 @@ canvas#bsWaveCanvas {
 .zone-picker-name { font-size: .72rem; font-weight: 700; color: var(--text-sub); }
 .zone-picker-name.set { color: var(--text-main); }
 
-/* ---- HD zone map (playback overlay, bottom right) ---- */
-.overlay-zone-map { position: absolute; right: 16px; bottom: 70px; z-index: 25; padding: 7px; background: rgba(10, 10, 15, 0.78); border: 1.5px solid #2c2940; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+/* ---- HD zone map (playback overlay, bottom right): drawn on a canvas ---- */
+.overlay-zone-map { position: absolute; right: 16px; bottom: 70px; z-index: 25; width: 192px; height: 104px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .overlay-zone-map.visible { opacity: 1; }
-.ozm-grid { display: grid; width: 176px; height: 88px; gap: 2px; }
-.ozm-cell { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 3px; transition: background-color .12s, box-shadow .12s; }
-.ozm-cell.lit { background: var(--zc); border: 2px solid #fff; box-shadow: 0 0 10px var(--zc); }
 .overlay-right-list-panel.zone-map-on { bottom: 186px; }

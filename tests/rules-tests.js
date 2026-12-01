@@ -105,17 +105,25 @@ function runRulesTests(R) {
   eq('position limit', R.POSITION_LIMIT, 135);
 
   // HD bed map
-  eq('HD map has 15 cells', R.HD_CELLS.length, 15);
-  eq('HD map: 1 centre, 2 inner, 8 edge, 4 corner cells', ['centre', 'inner', 'edge', 'corner'].map(function (z) { return R.HD_CELLS.filter(function (c) { return c.zone === z; }).length; }), [1, 2, 8, 4]);
+  eq('HD map has 11 cells', R.HD_CELLS.length, 11);
+  eq('HD map: 1 centre, 2 inner, 4 edge, 4 corner cells', ['centre', 'inner', 'edge', 'corner'].map(function (z) { return R.HD_CELLS.filter(function (c) { return c.zone === z; }).length; }), [1, 2, 4, 4]);
   eq('HD map: only the middle cell is 0.0', R.hdCellsForValue(0).map(function (c) { return c.label; }), ['Centre']);
   eq('HD map: 0.1 is either side of the centre', R.hdCellsForValue(0.1).map(function (c) { return c.label; }), ['Inner Left', 'Inner Right']);
-  eq('HD map: 0.3 has 8 cells (ends and edges)', R.hdCellsForValue(0.3).length, 8);
+  eq('HD map: 0.3 is the top and bottom edges and the two ends', R.hdCellsForValue(0.3).map(function (c) { return c.label; }), ['Top Edge', 'Left End', 'Right End', 'Bottom Edge']);
+  eq('HD map: the top edge is one cell across the middle three columns', R.hdCellByLabel('Top Edge').colSpan, 3);
   eq('HD map: 0.5 is the four corners', R.hdCellsForValue(0.5).map(function (c) { return c.label; }), ['Top Left Corner', 'Top Right Corner', 'Bottom Left Corner', 'Bottom Right Corner']);
   eq('HD map widths and heights cover the bed', [R.HD_MAP_COLS, R.HD_MAP_ROWS].map(function (a) { return Math.round(a.reduce(function (x, y) { return x + y; }, 0) * 100) / 100; }), [1, 1]);
-  eq('HD map: every cell agrees with the zone geometry', R.HD_CELLS.every(function (c) {
-    var uMid = [-0.75, -0.39, 0, 0.39, 0.75][c.col], vMid = [0.75, 0, 0.75][c.row];
-    return R.hdDeduction(uMid * 214, vMid * 107, 214, 107) === c.value && R.hdDeduction(-uMid * 214, -vMid * 107, 214, 107) === c.value; }), true);
+  eq('HD map: every cell agrees with the zone geometry across its whole area', R.HD_CELLS.every(function (c) {
+    var u0 = 0, w = 0, v0 = 0, i;
+    for (i = 0; i < c.col; i++) u0 += R.HD_MAP_COLS[i];
+    for (i = c.col; i < c.col + c.colSpan; i++) w += R.HD_MAP_COLS[i];
+    for (i = 0; i < c.row; i++) v0 += R.HD_MAP_ROWS[i];
+    var h = R.HD_MAP_ROWS[c.row];
+    return [0.06, 0.5, 0.94].every(function (fx) { return [0.06, 0.5, 0.94].every(function (fy) {
+      var u = (u0 + w * fx) * 2 - 1, v = 1 - (v0 + h * fy) * 2;
+      return R.hdDeduction(u * 214, v * 107, 214, 107) === c.value; }); }); }), true);
   eq('HD map: label lookup ignores case and spaces', R.hdCellByLabel('  inner left ').id, 'r1c1');
+  eq('HD map: older saved names for the split top and bottom edge still load', ['Top Left', 'Top Centre', 'Top Right', 'Bottom Right'].map(function (l) { return R.hdCellByLabel(l).label; }), ['Top Edge', 'Top Edge', 'Top Edge', 'Bottom Edge']);
   eq('HD map: unknown label is null', R.hdCellByLabel('Shape'), null);
   eq('HD map: tag list finds the zone', R.hdCellFromTags(['Shape', 'Top Right Corner']).value, 0.5);
   eq('HD map: no zone tag gives null', R.hdCellFromTags([]), null);
