@@ -58,6 +58,8 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
   athlete's age in the AGC year. National stream only from Levels events at or above the level, and not for athletes who
   have competed in the international stream in that discipline.
 - Age from the date of birth on the athlete record (any event), else estimated from international divisions entered, else flagged.
+- Details-only events (e.g. last year's AGC): year of birth and gender for athletes in the qualifying events, matched by
+  unique name; a Gymnastics Australia event's year of birth wins over a state event's.
 - Same athlete: name (words in any order, so a surname typed as the given name still matches) + year of birth,
   or name + club without one. Near matches (one letter out, Matt/Matthew, spacing) are flagged for a manual merge.
 - Standards, divisions, `TOF_IN_LEVEL_MARK` and `CLUB_NAMES` (clubs entered more than one way: the name to show, then

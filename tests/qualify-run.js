@@ -54,6 +54,29 @@ eq('TRP N7 women 32.0/7.2', m('TRP', 'N7', 32000, 72, 'F'), true);
 eq('DMT SEN women 45.0/8.0', m('DMT', 'SEN', 45000, 80, 'F'), true);
 eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
 
+// Details-only event (last year's AGC): year of birth and gender, matched by unique name
+{ const D = require('./fixtures/qualify-details.json');
+  const dr = Q.analyse(models.concat(D), { agcYear: 2027, meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'Australia', details: true }] });
+  const dp = n => dr.rows.filter(x => x.person.name === n).map(x => [x.status, x.entry && x.entry.div.id, x.person.yob, x.person.gender, x.flags.map(f => f.code).join(',')]);
+  eq('details: Hana gets her year of birth -> Youth U15', dp('Hana Guess'), [['qualified', 'Y15', 2013, 'F', 'details']]);
+  eq('details: Gus gets his gender -> men\'s standard', dp('Gus Mixed'), [['none', null, 2005, 'M', 'details']]);
+  eq('details: Alice year differs, GA event wins, noted', dp('Alice Ace'), [['qualified', 'Y15', 2013, 'F', 'yob-conflict']]);
+  eq('details: two Ivy Twins here -> not used', dp('Ivy Twin').map(x => x[2]), [null, null]);
+  eq('details: two Ola Boths there -> not used', dp('Ola Both')[0][2], 2016);
+  eq('details: gender differs -> not used, noted', dp('Zoe Smith')[0][4], 'swapped,details-gender');
+  const plain = Q.analyse(models, { agcYear: 2027 });
+  eq('details: no scores counted', dr.rows.length, plain.rows.length);
+  eq('details: no competitions in the coverage', dr.coverage.length, plain.coverage.length);
+  eq('details: event listed as details only', dr.events.map(e => e.details), [false, false, true]);
+  // A state event as the details event, against a GA qualifying event: the GA year stays
+  const st = Q.analyse(models.concat(D), { agcYear: 2027, meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'TAS', details: true }] });
+  const al = st.people.find(p => p.name === 'Alice Ace');
+  eq('details: state details event vs GA qualifying event -> GA year kept', [al.yob, /Using 2014 \(Gymnastics Australia event\)/.test(al.flags.map(f => f.text).join())], [2014, true]);
+  // The age range from international divisions must fit
+  const D2 = JSON.parse(JSON.stringify(D)); Object.values(D2[0].Athletes).filter(a => a.Surname === 'Guess').forEach(a => { a.DateOfBirth = '2009-01-01T00:00:00Z'; });
+  const hg = Q.analyse(models.concat(D2), { agcYear: 2027, meta: [{}, {}, { details: true }] }).people.find(p => p.name === 'Hana Guess');
+  eq('details: year that does not fit the divisions entered -> not used', [hg.yob, hg.flags.some(f => f.code === 'details-age')], [null, true]); }
+
 // Club names entered different ways
 eq('club: KG', Q.clubName('KG'), 'Kingborough Gymsports');
 eq('club: kingborough gymsports (case)', Q.clubName('kingborough  GYMSPORTS'), 'Kingborough Gymsports');

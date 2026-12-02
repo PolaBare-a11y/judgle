@@ -62,7 +62,8 @@ const qualifyKV = {};
 const qualifyWorker = (() => {
   const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, fetch: async (u) => {
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
-    let m = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === id);
+    let m = ['qualify-events.json', 'qualify-details.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
+      .reduce((a, b) => a.concat(b), []).find(e => e.Event.UUID === id);
     if (!m) return new Response('nope', { status: 404 });
     sporttechHits.qualify = (sporttechHits.qualify || 0) + 1;
     if (/2026$/.test(id)) m.Event.EndDate = '2020-01-01T00:00:00Z';
@@ -306,6 +307,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
     check('qualify: CSV download has a header and 19 rows, with hosts', csv.trim().split(/\r\n/).length === 20 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
+    // Last year's AGC as details only: Hana gets her year of birth (Youth U15)
+    { const d = await qc.newPage();
+      await d.goto(qurl.replace('&year', ',cccccccc-0000-4000-8000-000000002026&details=cccccccc-0000-4000-8000-000000002026&year'));
+      await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
+      const hana = await d.$eval('.qa-person:has-text("Hana Guess")', e => e.textContent);
+      check('qualify: details-only event fills year of birth (Hana: Youth U15, born 2013)', /TRP Youth U15/.test(hana) && /born 2013/.test(hana) && /from AUS Australian Championships 2026/.test(hana), hana.slice(0, 200));
+      check('qualify: details-only event adds no athletes (19: the shared Ivy merge applies)', await d.textContent('#countPeople') === '19', await d.textContent('#countPeople'));
+      check('qualify: details-only event labelled in the events list', /AUS Australian Championships 2026[\s\S]*Details only/.test(await d.textContent('#coverageEvents')), await d.textContent('#coverageEvents'));
+      await d.click('#btnEvents'); await d.click('[data-details="cccccccc-0000-4000-8000-000000002026"]');
+      check('qualify: Scores / Details only switch, kept in the link', !/details=/.test(d.url()) && await d.$eval('[data-details="cccccccc-0000-4000-8000-000000002026"]', e => e.textContent) === 'Scores', d.url());
+      await d.close(); }
     const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(qurl); await m.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: results fit a 390px phone', over <= 1, over + 'px over');

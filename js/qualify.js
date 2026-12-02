@@ -75,13 +75,14 @@
       // Default: Australian events from National Clubs the year before the AGC, up to today.
       var all = $('showAll').checked, today = new Date().toISOString().slice(0, 10);
       var from = Q.qualifyingFrom(evs, +$('agcYear').value || 2027);
-      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e) && e.begin >= from.date && e.begin <= today; });
+      // Searching also finds earlier Australian events (e.g. last year's AGC, to use for athlete details).
+      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e) && (q || e.begin >= from.date) && e.begin <= today; });
       if (q) {
         var words = q.toLowerCase().split(/\s+/);
         pool = pool.filter(function (e) { var nm = e.name.toLowerCase(); return words.every(function (w) { return nm.indexOf(w) > -1; }); });
       }
       items = pool.sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, all ? 60 : 200);
-      var scope = all ? 'All trampoline events' : 'Australian events from ' + (from.name || '1 July ' + from.date.slice(0, 4)) + ' (' + from.date + ') to today';
+      var scope = all ? 'All trampoline events' : q ? 'Australian events (searching includes earlier ones, added as details only)' : 'Australian events from ' + (from.name || '1 July ' + from.date.slice(0, 4)) + ' (' + from.date + ') to today';
       note = items.length ? scope + '. Tap to add or remove:' : (q ? 'No events match.' : 'No events found.') + ' ' + scope + '.';
     }
     if (S.events || pasted) $('eventListNote').textContent = note;
@@ -98,7 +99,10 @@
     setTimeout(renderDefault, 0);
     $('selected').innerHTML = S.picked.length ? S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
       var st = S.models[e.id] ? ' qa-loaded' : '';
-      return '<span class="qa-chip' + st + '">' + esc(e.name) + (e.begin ? ' <small>' + esc(e.begin.slice(0, 4)) + '</small>' : '') +
+      return '<span class="qa-chip' + st + (e.details ? ' qa-details' : '') + '">' + esc(e.name) + (e.begin ? ' <small>' + esc(e.begin.slice(0, 4)) + '</small>' : '') +
+        '<button type="button" class="qa-mode" data-details="' + esc(e.id) + '" aria-pressed="' + !!e.details + '" title="' +
+          (e.details ? 'Details only: year of birth and gender, no scores. Tap to count its scores.' : 'Scores count. Tap to use for year of birth and gender only.') + '">' +
+          (e.details ? 'Details only' : 'Scores') + '</button>' +
         '<button type="button" data-remove="' + esc(e.id) + '" aria-label="Remove ' + esc(e.name) + '">&times;</button></span>';
     }).join('') : '<span class="ig-muted">No events chosen yet. Start with National Clubs Carnival, then add the state qualifying events.</span>';
     $('btnRun').disabled = !S.picked.length || S.busy;
@@ -106,14 +110,24 @@
     var url = new URL(location.href);
     if (S.picked.length) url.searchParams.set('events', S.picked.map(function (e) { return e.id; }).join(','));
     else url.searchParams.delete('events');
+    var det = S.picked.filter(function (e) { return e.details; }).map(function (e) { return e.id; });
+    if (det.length) url.searchParams.set('details', det.join(',')); else url.searchParams.delete('details');
     url.searchParams.set('year', $('agcYear').value);
     history.replaceState(null, '', url);
   }
 
   function togglePick(id, name, begin) {
     if (isPicked(id)) S.picked = S.picked.filter(function (e) { return e.id !== id; });
-    else S.picked.push({ id: id, name: name, begin: begin });
+    else {
+      // Events before the qualifying period (e.g. last year's AGC) start as details only.
+      var from = Q.qualifyingFrom(S.events || [], +$('agcYear').value || 2027);
+      S.picked.push({ id: id, name: name, begin: begin, details: !!(begin && begin < from.date) });
+    }
     renderPicked(); renderEvents();
+  }
+  function toggleDetails(id) {
+    S.picked.forEach(function (e) { if (e.id === id) e.details = !e.details; });
+    renderPicked();
   }
 
   /* ---------- loading ---------- */
@@ -164,7 +178,7 @@
       var models = ok.map(function (e) { return S.models[e.id]; });
       var year = +$('agcYear').value || 2027;
       lsSet(LS.year, year);
-      S.last = { models: models, meta: ok.map(function (e) { return { id: e.id, host: hostOf(e.id) }; }), year: year };
+      S.last = { models: models, meta: ok.map(function (e) { return { id: e.id, host: hostOf(e.id), details: !!e.details }; }), year: year };
       analyse();
       S.busy = false; renderPicked();
       status(models.length + ' event' + (models.length === 1 ? '' : 's') + ' loaded' + (failed.length ? ' · ' + failed.length + ' failed' : ''), failed.length ? 'err' : 'ok');
@@ -277,7 +291,7 @@
     return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
   }
   // Notes that are information, not something to check (no warning mark, don't make an athlete "To check").
-  var INFO = { swapped: 1, 'gender-confirm': 1 };
+  var INFO = { swapped: 1, 'gender-confirm': 1, details: 1 };
   var GENDER_MARK = '<span class="qa-gmark" title="Gender not known: confirm it" aria-label="Confirm gender">&#9893;</span>';
   function confirmGender(rows) { return rows.some(function (r) { return r.discFlags.some(function (f) { return f.code === 'gender-confirm'; }); }); }
   // p: the athlete the flags belong to (adds "Not the same person" to same / similar name flags).
@@ -391,7 +405,8 @@
     var srcText = { saved: 'Saved copy (finished event)', live: 'Live from Sporttech', full: 'Whole event from Sporttech' };
     $('coverageEvents').innerHTML = res.events.map(function (ev) {
       var src = S.sources[ev.id];
-      return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' + esc([ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
+      return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' +
+        esc([ev.details ? 'Details only (year of birth, gender)' : '', ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
         (S.shared && src === 'saved' ? '<button type="button" class="ig-btn" data-refresh="' + esc(ev.id) + '" title="Fetch the results again (e.g. after a late correction)">Refresh copy</button>' : '') + '</div>';
     }).join('');
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +
@@ -464,7 +479,8 @@
   function setDecisions(d) { S.merges = d.merges || []; S.notSame = d.notSame || []; S.log = d.log || []; S.defaults = d.defaults || null; renderDefault(); }
   // Default events (shared): what everyone sees when they open the page without a link of their own.
   function sameEvents(a, b) {
-    var x = a.map(function (e) { return e.id; }).sort().join(), y = b.map(function (e) { return e.id; }).sort().join();
+    function k(e) { return e.id + (e.details ? '*' : ''); }
+    var x = a.map(k).sort().join(), y = b.map(k).sort().join();
     return x === y;
   }
   function renderDefault() {
@@ -479,7 +495,7 @@
   }
   function useDefault() {
     var d = S.defaults; if (!d) return;
-    S.picked = d.events.map(function (e) { return { id: e.id, name: e.name || 'Event ' + e.id, begin: e.begin || '' }; });
+    S.picked = d.events.map(function (e) { return { id: e.id, name: e.name || 'Event ' + e.id, begin: e.begin || '', details: !!e.details }; });
     $('agcYear').value = d.agcYear;
     renderPicked(); renderEvents();
   }
@@ -609,11 +625,12 @@
     var year = +params.get('year') || lsGet(LS.year, 0) || 2027;
     $('agcYear').value = year;
     var ids = (params.get('events') || '').split(',').map(Q.parseEventId).filter(Boolean);
+    var detIds = (params.get('details') || '').split(',').map(Q.parseEventId).filter(Boolean);
     var saved = lsGet(LS.picked, []);
     var known = (lsGet(LS.events, { list: [] }).list || []);
     S.picked = ids.length ? ids.map(function (id) {
       var k = saved.concat(known).filter(function (e) { return e.id === id; })[0];
-      return k ? { id: id, name: k.name, begin: k.begin } : { id: id, name: 'Event ' + id, begin: '' };
+      return { id: id, name: k ? k.name : 'Event ' + id, begin: k ? k.begin : '', details: detIds.indexOf(id) > -1 };
     }) : saved;
 
     $('eventSearch').addEventListener('input', renderEvents);
@@ -622,6 +639,7 @@
       var b = e.target.closest('[data-id]'); if (b) togglePick(b.getAttribute('data-id'), b.getAttribute('data-name'), b.getAttribute('data-begin'));
     });
     $('selected').addEventListener('click', function (e) {
+      var d = e.target.closest('[data-details]'); if (d) return toggleDetails(d.getAttribute('data-details'));
       var b = e.target.closest('[data-remove]'); if (b) togglePick(b.getAttribute('data-remove'));
     });
     $('agcYear').addEventListener('change', function () { renderPicked(); renderEvents(); });
@@ -714,7 +732,7 @@
     $('btnUseDefault').addEventListener('click', function () { useDefault(); run(); });
     $('btnSaveDefault').addEventListener('click', function () {
       if (!S.picked.length) return;
-      change({ op: 'defaults', agcYear: +$('agcYear').value || 2027, events: S.picked.map(function (e) { return { id: e.id, name: e.name, begin: e.begin }; }) }, function () {});
+      change({ op: 'defaults', agcYear: +$('agcYear').value || 2027, events: S.picked.map(function (e) { return { id: e.id, name: e.name, begin: e.begin, details: !!e.details }; }) }, function () {});
     });
 
     renderPicked();

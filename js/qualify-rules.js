@@ -389,17 +389,72 @@
     return ncc ? { date: ncc.begin, name: ncc.name } : { date: y + '-07-01', name: null };
   }
 
+  // Details-only events (e.g. last year's AGC): year of birth and gender for athletes in the qualifying events.
+  // Matched by name only (clubs are ignored), so only when the name belongs to exactly one person on both sides and
+  // nothing known contradicts it. Years of birth that disagree: a Gymnastics Australia event wins over a state event;
+  // between two GA events (or two state events) the details event wins. Always noted.
+  var GA_HOST = 'Australia';
+  function applyDetails(people, detailRecords, agcYear) {
+    if (!detailRecords.length) return;
+    // Details people: one per name, only when every record with that name agrees on the year of birth.
+    var det = {};
+    detailRecords.forEach(function (r) {
+      var k = nameKey(r.athlete.name), d = det[k] || (det[k] = { yobs: {}, genders: {}, event: r.event, ga: false, name: r.athlete.name });
+      if (r.athlete.yob) d.yobs[r.athlete.yob] = 1;
+      var g = r.athlete.gender || r.compGender; if (g) d.genders[g] = 1;
+      if (r.event.host === GA_HOST) d.ga = true;
+    });
+    var count = {};
+    people.forEach(function (p) { var k = nameKey(p.name); count[k] = (count[k] || 0) + 1; });
+    people.forEach(function (p) {
+      var k = nameKey(p.name), d = det[k];
+      if (!d || count[k] !== 1) return;
+      var yobs = Object.keys(d.yobs).map(Number), gs = Object.keys(d.genders);
+      if (yobs.length > 1 || gs.length > 1) return;                    // two people with that name in the details event
+      var yob = yobs[0] || null, g = gs[0] || null, mine = personGender(p);
+      if (g && mine.gender && g !== mine.gender) {
+        p.flags.push({ code: 'details-gender', text: d.event.title + ' has ' + d.name + ' in ' + (g === 'F' ? "women's" : "men's") + ' competition: not used, as the gender differs here.' });
+        return;
+      }
+      if (yob && !p.yob) {                                              // must fit the age range from international divisions
+        var r = ageRange(p, agcYear), age = agcYear - yob;
+        if (r && r.lo != null && (age < r.lo || age > r.hi)) {
+          p.flags.push({ code: 'details-age', text: d.event.title + ' has ' + d.name + ' born ' + yob + ': not used, as it doesn\'t fit the divisions entered.' });
+          return;
+        }
+      }
+      var src = d.event.title + ' (matched by name)';
+      if (yob && !p.yob) { p.yob = yob; p.flags.push({ code: 'details', text: 'Year of birth ' + yob + ' from ' + src + '.' }); }
+      else if (yob && p.yob !== yob) {
+        var mineGA = p.records.some(function (r) { return r.athlete.yob === p.yob && r.event.host === GA_HOST; });
+        var useDetails = d.ga || !mineGA;
+        var was = p.yob;
+        if (useDetails) p.yob = yob;
+        var why = (useDetails ? d.ga : mineGA) ? ' (Gymnastics Australia event)' : '';
+        p.flags.push({ code: 'yob-conflict', text: 'Year of birth differs: ' + was + ' in the qualifying events, ' + yob + ' at ' + src + '. Using ' + p.yob + why + '.' });
+      }
+      if (g && !mine.gender && !p.genderFrom) {
+        p.genderFrom = g;
+        p.flags.push({ code: 'details', text: (g === 'F' ? 'Women' : 'Men') + "'s, from " + src + '.' });
+      }
+    });
+  }
+
   // Everything together. models: Sporttech event models. opts.agcYear (default 2027).
   function analyse(models, opts) {
     opts = opts || {};
     var agcYear = opts.agcYear || 2027, records = [], coverage = [], events = [];
+    var detailRecords = [];
     models.forEach(function (M, i) {
       var meta = (opts.meta || [])[i];
       var e = readEvent(M, opts.fallbackYear, meta);
-      records = records.concat(e.records); coverage = coverage.concat(e.coverage);
-      events.push({ id: meta && meta.id, title: e.title, year: e.year, host: meta && meta.host || null, records: e.records.length });
+      // Details-only events give year of birth and gender, never scores.
+      if (meta && meta.details) detailRecords = detailRecords.concat(e.records);
+      else { records = records.concat(e.records); coverage = coverage.concat(e.coverage); }
+      events.push({ id: meta && meta.id, title: e.title, year: e.year, host: meta && meta.host || null, records: e.records.length, details: !!(meta && meta.details) });
     });
     var people = applyMerges(matchAthletes(records), opts.merges), rows = [];
+    applyDetails(people, detailRecords, agcYear);
     var notSame = {};
     (opts.notSame || []).forEach(function (pr) { notSame[pairKey(pr[0], pr[1])] = 1; });
     flagSameNames(people, notSame);

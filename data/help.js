@@ -290,6 +290,7 @@ window.JUDGLE_HELP = {
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
         ['By athlete / By club / By division', 'How the list is grouped'], ['Club list', 'Athletes who have represented that club'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],
+        ['Scores / Details only', 'On a chosen event: Details only uses it just for year of birth and gender (e.g. last year\'s AGC). Searching finds earlier events; they start as Details only'],
         ['Make these the default for everyone', 'Editors: the chosen events load and are checked for anyone opening the page without a link'],
         ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password once'],
         ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo under Merges and not-the-same'],
