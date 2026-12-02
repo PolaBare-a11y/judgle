@@ -315,8 +315,8 @@
     var lines = [];
     function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
     r.records.forEach(function (rec) {
-      var evCell = link(rec.event.title, Q.sporttechUrl(rec.event.id)) + (rec.event.date ? '<br><span class="ig-muted">' + esc(rec.event.date) + (rec.event.host ? ' · ' + esc(rec.event.host) : '') + '</span>' : '');
-      var compCell = link(rec.comp.title, Q.sporttechUrl(rec.event.id, rec.comp.stageId)) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '');
+      var evCell = link(rec.event.title, Q.sporttechUrl(rec.event.id, null, r.disc)) + (rec.event.date ? '<br><span class="ig-muted">' + esc(rec.event.date) + (rec.event.host ? ' · ' + esc(rec.event.host) : '') + '</span>' : '');
+      var compCell = link(rec.comp.title, Q.sporttechUrl(rec.event.id, rec.comp.stageId, r.disc)) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '');
       if (!rec.candidates.length) {
         // Why nothing can be used: the routine the rules look at wasn't scored (did not start, DSQ, or missing).
         var why = r.disc !== 'TRP' ? 'No scored passes' : rec.source.kind === 'intl' && rec.source.div === 'SEN' ? 'No scored routine' : 'No scored 2nd routine';

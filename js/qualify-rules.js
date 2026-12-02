@@ -468,14 +468,16 @@
   }
   var DISC_ORDER = ['TRP', 'DMT', 'TUM'];
 
-  // Links to Sporttech's own results pages. STAGE_URL: fill in once the address of a round's page is known
-  // ({event} and {stage} are replaced); until then competitions link to the event.
-  var EVENT_URL = 'https://sporttech.io/events/{event}/ovs/';
-  var STAGE_URL = '';
-  function sporttechUrl(eventId, stageId) {
+  // Links to Sporttech's own results pages: a competition's qualification round, or the event's page for the
+  // discipline ({disc}: TRA, DMT, TUM) when the round isn't known.
+  var EVENT_URL = 'https://sporttech.io/events/{event}/ovs/event/{disc}';
+  var EVENT_HOME_URL = 'https://sporttech.io/events/{event}/ovs/';
+  var STAGE_URL = 'https://sporttech.io/events/{event}/ovs/stages/{stage}';
+  var SPORTTECH_DISC = { TRP: 'TRA', DMT: 'DMT', TUM: 'TUM' };
+  function sporttechUrl(eventId, stageId, disc) {
     if (!eventId) return '';
-    var t = STAGE_URL && stageId != null ? STAGE_URL : EVENT_URL;
-    return t.replace('{event}', encodeURIComponent(eventId)).replace('{stage}', encodeURIComponent(stageId));
+    var t = stageId != null ? STAGE_URL : SPORTTECH_DISC[disc] ? EVENT_URL : EVENT_HOME_URL;
+    return t.replace('{event}', encodeURIComponent(eventId)).replace('{stage}', encodeURIComponent(stageId)).replace('{disc}', SPORTTECH_DISC[disc] || '');
   }
 
   var API = {
