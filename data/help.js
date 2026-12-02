@@ -278,7 +278,7 @@ window.JUDGLE_HELP = {
       'Check the AGC year, then tap Check qualification.',
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
-      'Each athlete is one line with a badge per discipline (⚠ means something to check). Tap the line for details, then tap a discipline for its routines and scores. Expand all opens every card.',
+      'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. Expand all opens every card.',
       'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division sorts by the AGC division reached.',
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
       'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',

@@ -93,6 +93,12 @@ eq('Dan: Senior uses the better routine', row('Dan Senior', 'TRP').entry.cand.la
 eq('Eve: Junior 17+ event cannot give Senior', sum(row('Eve Jun', 'TRP')), ['qualified', 'J17', 'J17:yes JU17:no Y15:no Y13:no', '']);
 eq('Finn: highest age-eligible national stream across events', sum(row('Finn Tum', 'TUM')), ['qualified', 'N7', 'N7:yes N6:yes N5:yes', '']);
 eq('Gus: no gender, women\'s standard only', sum(row('Gus Mixed', 'TRP')), ['check', 'N7', 'N7:yes N6:no N5:no', 'gender']);
+// Gender not known but both standards met: qualified, with a confirm-gender note
+const both = JSON.parse(JSON.stringify(models));
+const gusFrame = Object.values(both[0].Frames).find(f => f.MarkTTT_G === 32200 && f.DifficultyT_G === 75);
+gusFrame.MarkTTT_G = 33000; gusFrame.DifficultyT_G = 80;
+const gus2 = Q.analyse(both, { agcYear: 2027 }).rows.find(x => x.person.name === 'Gus Mixed');
+eq('Gus: gender unknown, both standards met -> qualified, confirm gender', sum(gus2), ['qualified', 'N7', 'N7:yes N6:no N5:no', 'gender-confirm']);
 eq('Hana: no YOB, age 14-15 guessed from Youth U15', sum(row('Hana Guess', 'TRP')), ['check', null, 'JU17:maybe Y15:maybe Y13:no', 'age,maybe,maybe']);
 eq('Ivy (North): same name flagged, age unknown', sum(row('Ivy Twin', 'DMT', 'North Club')), ['check', null, 'N5:maybe', 'same-name,age,maybe']);
 eq('Ivy (South): kept separate', sum(row('Ivy Twin', 'DMT', 'South Club')), ['none', null, '', 'same-name,age']);

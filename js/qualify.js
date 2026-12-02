@@ -276,11 +276,15 @@
     var e = r.entry;
     return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
   }
+  // Notes that are information, not something to check (no warning mark, don't make an athlete "To check").
+  var INFO = { swapped: 1, 'gender-confirm': 1 };
+  var GENDER_MARK = '<span class="qa-gmark" title="Gender not known: confirm it" aria-label="Confirm gender">&#9893;</span>';
+  function confirmGender(rows) { return rows.some(function (r) { return r.discFlags.some(function (f) { return f.code === 'gender-confirm'; }); }); }
   // p: the athlete the flags belong to (adds "Not the same person" to same / similar name flags).
   function flagsHtml(fs, p) {
     return fs.map(function (f) {
       var btn = p && f.other ? ' <button type="button" class="qa-notsame" data-notsame="' + esc(p.key) + '" data-other="' + esc(f.other) + '">Not the same person</button>' : '';
-      return '<div class="qa-flag' + (f.code === 'swapped' ? ' qa-info' : '') + '">' + esc(f.text) + btn + '</div>';
+      return '<div class="qa-flag' + (INFO[f.code] ? ' qa-info' : '') + (f.code === 'gender-confirm' ? ' qa-gender' : '') + '">' + esc(f.text) + btn + '</div>';
     }).join('');
   }
 
@@ -290,7 +294,7 @@
     var merged = p.mergedFrom ? '<div class="qa-merged">Merged with ' + esc(p.mergedFrom.map(function (m) { return m.name + (m.yob ? ' (born ' + m.yob + ')' : '') + (m.clubs.length ? ', ' + m.clubs.join(' / ') : ''); }).join('; ')) + '</div>' : '';
     // Condensed line (name, club, age, a badge per discipline); tap for the card; tap a discipline for its routines.
     var open = S.merging || S.expandAll || S.open[p.key];
-    var warn = p.flags.some(function (f) { return f.code !== 'swapped'; }) || rows.some(function (r) { return r.discFlags.length; });  // information notes don't count
+    var warn = p.flags.some(function (f) { return !INFO[f.code]; }) || rows.some(function (r) { return r.discFlags.some(function (f) { return !INFO[f.code]; }); });  // information notes don't count
     var badges = rows.map(function (r) {
       var e = r.entry, cls = e ? 'qa-' + e.div.stream : r.status === 'check' ? 'qa-check' : '';
       return '<span class="qa-badge ' + cls + '"><b>' + r.disc + '</b> ' + esc(e ? e.div.name : r.status === 'check' ? 'To check' : '-') + '</span>';
@@ -298,7 +302,7 @@
     return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
       (S.merging ? '<input type="checkbox" class="qa-pick" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
       '<details class="qa-card" data-open="' + esc(p.key) + '"' + (open ? ' open' : '') + '>' +
-        '<summary class="qa-sum"><span class="qa-sum-name"><strong>' + esc(p.name) + '</strong>' + (warn ? ' <span class="qa-warn" title="Something to check">&#9888;</span>' : '') +
+        '<summary class="qa-sum"><span class="qa-sum-name"><strong>' + esc(p.name) + '</strong>' + (warn ? ' <span class="qa-warn" title="Something to check">&#9888;</span>' : '') + (confirmGender(rows) ? ' ' + GENDER_MARK : '') +
           '<span class="qa-sum-meta">' + esc([p.clubs[0], 'Age ' + p.ageText].filter(Boolean).join(' · ')) + '</span></span>' +
           '<span class="qa-badges">' + badges + '</span></summary>' +
         '<div class="qa-card-body">' +
@@ -315,7 +319,7 @@
     var p = r.person;
     return '<details class="ig-issue qa-row sev-' + sev(r) + '">' +
       '<summary class="ig-issue-main">' +
-        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + '</div>' +
+        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + (confirmGender([r]) ? GENDER_MARK : '') + '</div>' +
         '<div class="ig-issue-meta">' + esc(personMeta(p) + (p.hosts.length ? ' · ' + p.hosts.join('/') : '')) + '</div>' +
         chipsHtml(r) + fromHtml(r) + flagsHtml(r.flags, p) +
       '</summary>' + detailHtml(r) + '</details>';

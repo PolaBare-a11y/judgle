@@ -421,7 +421,9 @@
           if (m.elig === 'maybe' && (!entry || m.div.order < entry.div.order)) flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' });
         });
         if (natBlocked) flags.push({ code: 'intl-only', text: 'A Levels result meets a national stream standard, but the athlete has competed in the international stream, so national stream doesn\'t apply.' });
-        if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known).' });
+        // Gender not known: one standard only -> to check; both -> qualified either way, but confirm the gender.
+        if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known), so check the gender.' });
+        else if (entry && !p.gender) flags.push({ code: 'gender-confirm', text: 'Gender not known: meets both the men\'s and women\'s standard, so qualifies either way. Confirm the gender.' });
         recs.sort(function (a, b) { return (a.event.date || '').localeCompare(b.event.date || '') || a.event.title.localeCompare(b.event.title) || a.comp.title.localeCompare(b.comp.title); });
         var all = p.flags.concat(flags);
         rows.push({
