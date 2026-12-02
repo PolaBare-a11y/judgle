@@ -148,10 +148,11 @@
       var cov = { event: ev.Title || '', title: comp.Title, disc: cs.disc, source: cs.source, gender: cs.gender, note: cs.note, athletes: 0 };
       coverage.push(cov);
       if (!cs.source) return;
-      var byAthlete = {}, order = [];
-      (comp.Stages || []).map(function (sid) { return stages[sid]; }).filter(function (s) { return s && Q_STAGES.indexOf(s.Kind) > -1; })
+      var byAthlete = {}, order = [], qStages = [];
+      (comp.Stages || []).map(function (sid) { var st = stages[sid]; if (st && st.ID == null) st = Object.assign({ ID: +sid }, st); return st; }).filter(function (s) { return s && Q_STAGES.indexOf(s.Kind) > -1; })
         .sort(function (a, b) { return Q_STAGES.indexOf(a.Kind) - Q_STAGES.indexOf(b.Kind); })
         .forEach(function (st) {
+          qStages.push(st.ID);
           (st.Groups || []).forEach(function (gid) {
             var g = groups[gid]; if (!g) return;
             (g.Performances || []).forEach(function (pid) {
@@ -172,7 +173,7 @@
         cov.athletes++;
         records.push({
           event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: String(ev.StartDate || '').slice(0, 10), host: meta.host || null },
-          comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
+          comp: { id: comp.ID, title: comp.Title, stageId: qStages[0] == null ? null : qStages[0] }, disc: cs.disc, source: cs.source, compGender: cs.gender,
           athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
             club: a.Representing || '', yob: readYob(a), gender: readGender(a) },
           candidates: candidates(cs.disc, cs.source, fr, single)
@@ -459,7 +460,18 @@
   }
   var DISC_ORDER = ['TRP', 'DMT', 'TUM'];
 
+  // Links to Sporttech's own results pages. STAGE_URL: fill in once the address of a round's page is known
+  // ({event} and {stage} are replaced); until then competitions link to the event.
+  var EVENT_URL = 'https://sporttech.io/events/{event}/ovs/';
+  var STAGE_URL = '';
+  function sporttechUrl(eventId, stageId) {
+    if (!eventId) return '';
+    var t = STAGE_URL && stageId != null ? STAGE_URL : EVENT_URL;
+    return t.replace('{event}', encodeURIComponent(eventId)).replace('{stage}', encodeURIComponent(stageId));
+  }
+
   var API = {
+    sporttechUrl: sporttechUrl,
     byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
