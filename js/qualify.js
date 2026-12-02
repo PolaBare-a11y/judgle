@@ -94,6 +94,7 @@
   }
 
   function renderPicked() {
+    setTimeout(renderDefault, 0);
     $('selected').innerHTML = S.picked.length ? S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
       var st = S.models[e.id] ? ' qa-loaded' : '';
       return '<span class="qa-chip' + st + '">' + esc(e.name) + (e.begin ? ' <small>' + esc(e.begin.slice(0, 4)) + '</small>' : '') +
@@ -178,6 +179,7 @@
     return e ? Q.australianHost(e) || 'Other' : null;
   }
   function analyse() {
+    if (!S.last) return;   // nothing checked yet (e.g. default events saved from the picker)
     S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges,
       notSame: S.notSame.map(function (n) { return [n.a, n.b]; }) });
     var hosts = {};
@@ -427,7 +429,28 @@
   /* ---------- shared storage (proxy) or this device ---------- */
   function localId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function withIds(list) { return (list || []).map(function (x) { return x.id ? x : Object.assign({ id: localId() }, x); }); }
-  function setDecisions(d) { S.merges = d.merges || []; S.notSame = d.notSame || []; S.log = d.log || []; }
+  function setDecisions(d) { S.merges = d.merges || []; S.notSame = d.notSame || []; S.log = d.log || []; S.defaults = d.defaults || null; renderDefault(); }
+  // Default events (shared): what everyone sees when they open the page without a link of their own.
+  function sameEvents(a, b) {
+    var x = a.map(function (e) { return e.id; }).sort().join(), y = b.map(function (e) { return e.id; }).sort().join();
+    return x === y;
+  }
+  function renderDefault() {
+    var box = $('defaultBox'); if (!box) return;
+    box.classList.toggle('hidden', !S.shared);
+    if (!S.shared) return;
+    var d = S.defaults, isDefault = d && sameEvents(S.picked, d.events) && +$('agcYear').value === d.agcYear;
+    $('defaultText').textContent = d ? (isDefault ? 'These are the default events for everyone' : 'Default for everyone: ' + d.events.length + ' event' + (d.events.length === 1 ? '' : 's') + ', AGC ' + d.agcYear) +
+      ' (set' + (d.by ? ' by ' + d.by : '') + (d.at ? ', ' + when(d.at) : '') + ').' : 'No default events yet: people opening the page choose their own.';
+    $('btnUseDefault').classList.toggle('hidden', !d || isDefault);
+    $('btnSaveDefault').classList.toggle('hidden', !S.picked.length || !!isDefault);
+  }
+  function useDefault() {
+    var d = S.defaults; if (!d) return;
+    S.picked = d.events.map(function (e) { return { id: e.id, name: e.name || 'Event ' + e.id, begin: e.begin || '' }; });
+    $('agcYear').value = d.agcYear;
+    renderPicked(); renderEvents();
+  }
   // Reads the shared list; falls back to this device's list when the proxy has no storage.
   function loadDecisions() {
     return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) {
@@ -646,9 +669,19 @@
       lsSet(LS.proxy, v); location.reload();
     });
 
+    $('btnUseDefault').addEventListener('click', function () { useDefault(); run(); });
+    $('btnSaveDefault').addEventListener('click', function () {
+      if (!S.picked.length) return;
+      change({ op: 'defaults', agcYear: +$('agcYear').value || 2027, events: S.picked.map(function (e) { return { id: e.id, name: e.name, begin: e.begin }; }) }, function () {});
+    });
+
     renderPicked();
     if (!base) { $('proxySetup').classList.remove('hidden'); $('picker').classList.add('hidden'); $('btnEvents').classList.add('hidden'); return; }
     loadEvents();
-    if (ids.length) run();
+    // A link with events wins; otherwise the shared default events load and are checked straight away.
+    loadDecisions().then(function () {
+      if (ids.length) return run();
+      if (S.shared && S.defaults && S.defaults.events.length) { useDefault(); run(); }
+    });
   });
 })();

@@ -235,6 +235,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: change log', /Tester[\s\S]*Not the same person[\s\S]*Tester[\s\S]*Added 1 merge/.test(await p.textContent('#logList')), await p.textContent('#logList'));
     check('qualify: stored on the proxy', JSON.parse(qualifyKV.decisions).notSame.length === 1 && JSON.parse(qualifyKV.decisions).merges.length === 1, qualifyKV.decisions);
     await p.click('#mergesCard summary'); await p.click('[data-samenot]'); await p.waitForTimeout(300); await p.click('#mergesCard summary');
+    // Default events for everyone: save the two fixture events, then a page opened without a link checks them
+    await p.click('#btnMerge'); await p.click('#btnEvents');
+    await p.click('#btnSaveDefault'); await p.waitForTimeout(300);
+    check('qualify: default events saved for everyone', /These are the default events/.test(await p.textContent('#defaultText')) && JSON.parse(qualifyKV.decisions).defaults.events.length === 2, await p.textContent('#defaultText'));
+    { const d = await qc.newPage(); await d.goto(base + 'qualify.html'); await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
+      check('qualify: opening the page without a link checks the default events', (await d.$$eval('.qa-chip', e => e.length)) === 2 && (await d.$$eval('.qa-person', e => e.length)) > 0, await d.$$eval('.qa-chip', e => e.length));
+      await d.close(); }
+    await p.click('#btnEvents'); await p.click('#btnMerge');
     check('qualify: undo brings the warning back', /Sophie Brown/.test(await names()), await names());
     await p.check('#mergeAll');
     check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 19, await p.$$eval('.qa-person', e => e.length));

@@ -16,7 +16,7 @@ The page remembers it on that device.
 
 ## AGC Qualification shared storage (optional, about 5 minutes)
 
-Lets everyone using qualify.html see the same merges and "not the same" pairs, with a change log, and keeps a
+Lets everyone using qualify.html see the same merges, "not the same" pairs and default events, with a change log, and keeps a
 cut-down copy of each finished event so it isn't downloaded from Sporttech again. Without it the page still works,
 keeping merges on each device.
 

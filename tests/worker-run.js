@@ -63,6 +63,11 @@ function eq(name, got, want) {
   eq('log newest first', d.log.map(l => l.action), ['import', 'unmerge', 'notsame', 'merge']);
   eq('log text', d.log[3].text, 'Merged A (born 2) into A (born 1)');
   eq('unknown change', W.applyOp(d, { op: 'drop' }, t), 'Unknown change.');
+  eq('defaults', W.applyOp(d, { op: 'defaults', by: 'Jed', agcYear: 2027, events: [{ id: 'aaaaaaaa-0000-4000-8000-000000002026', name: 'AUS National Clubs 2026', begin: '2026-09-17' }, { id: 'not-an-id', name: 'x' }] }, t), '');
+  eq('defaults: stored (bad ids dropped)', [d.defaults.events.map(e => e.name), d.defaults.agcYear, d.defaults.by], [['AUS National Clubs 2026'], 2027, 'Jed']);
+  eq('defaults: logged', d.log[0].text, 'Default events for everyone (AGC 2027): AUS National Clubs 2026');
+  eq('defaults: need an event', W.applyOp(d, { op: 'defaults', agcYear: 2027, events: [] }, t), 'Choose at least one event.');
+  eq('defaults: need a sensible year', W.applyOp(d, { op: 'defaults', agcYear: 27, events: [{ id: 'aaaaaaaa-0000-4000-8000-000000002026' }] }, t), 'AGC year looks wrong.');
   eq('long names cut short', (W.applyOp(d, { op: 'merge', by: 'x'.repeat(99), item: { key: 'k'.repeat(500), others: ['o'] } }, t), [d.merges[d.merges.length - 1].by.length, d.merges[d.merges.length - 1].key.length]), [40, 120]);
 
   // Through the worker, with a pretend KV
