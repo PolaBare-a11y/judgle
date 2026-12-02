@@ -60,7 +60,8 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
 - Age from the date of birth on the athlete record (any event), else estimated from international divisions entered, else flagged.
 - Same athlete: name (words in any order, so a surname typed as the given name still matches) + year of birth,
   or name + club without one. Near matches (one letter out, Matt/Matthew, spacing) are flagged for a manual merge.
-- Standards, divisions and `TOF_IN_LEVEL_MARK` are at the top of `js/qualify-rules.js`.
+- Standards, divisions, `TOF_IN_LEVEL_MARK` and `CLUB_NAMES` (clubs entered more than one way: the name to show, then
+  the other spellings) are at the top of `js/qualify-rules.js`.
   Test events are built by `tests/fixtures/make-qualify-fixture.js`.
 
 ## Tests (run automatically on every push)

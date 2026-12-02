@@ -13,6 +13,7 @@
      STANDARDS          Appendix 1 minimum score and DD per division
      DIVISIONS          AGC divisions, ages in the AGC year, minimum level for national stream
      TOF_IN_LEVEL_MARK  set true if Levels trampoline marks on Sporttech include time of flight
+     CLUB_NAMES         club names entered more than one way: the name to show, then the other ways it's entered
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -65,6 +66,20 @@
       .replace(/[^a-z\s-]/g, '').replace(/[\s-]+/g, ' ').trim();
   }
   function normClub(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  // Club names entered more than one way on Sporttech. Name to use: [other ways it's entered].
+  // Matching ignores capitals, spaces and punctuation, so only genuinely different spellings need listing.
+  var CLUB_NAMES = {
+    'Kingborough Gymsports': ['KG'],
+    'YMCA Gymnastics State Sport Club': ['YMCA State Sport Club'],
+    'United Queenstown Gymsports': ['Queenstown Gymnastics Club']
+  };
+  var CLUB_LOOKUP = {};
+  Object.keys(CLUB_NAMES).forEach(function (name) {
+    CLUB_LOOKUP[normClub(name)] = name;
+    CLUB_NAMES[name].forEach(function (v) { CLUB_LOOKUP[normClub(v)] = name; });
+  });
+  function clubName(s) { var raw = String(s || '').trim(); return CLUB_LOOKUP[normClub(raw)] || raw; }
 
   // Sporttech athlete records: find a year of birth / gender whatever the field is called.
   function readYob(a) {
@@ -175,7 +190,7 @@
           event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: String(ev.StartDate || '').slice(0, 10), host: meta.host || null },
           comp: { id: comp.ID, title: comp.Title, stageId: qStages[0] == null ? null : qStages[0] }, disc: cs.disc, source: cs.source, compGender: cs.gender,
           athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
-            club: a.Representing || '', yob: readYob(a), gender: readGender(a) },
+            club: clubName(a.Representing), clubEntered: a.Representing || '', yob: readYob(a), gender: readGender(a) },
           candidates: candidates(cs.disc, cs.source, fr, single)
         });
       });
@@ -453,7 +468,7 @@
 
   var API = {
     sporttechUrl: sporttechUrl,
-    normClub: normClub, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
+    normClub: normClub, clubName: clubName, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,

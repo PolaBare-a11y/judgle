@@ -54,6 +54,19 @@ eq('TRP N7 women 32.0/7.2', m('TRP', 'N7', 32000, 72, 'F'), true);
 eq('DMT SEN women 45.0/8.0', m('DMT', 'SEN', 45000, 80, 'F'), true);
 eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
 
+// Club names entered different ways
+eq('club: KG', Q.clubName('KG'), 'Kingborough Gymsports');
+eq('club: kingborough gymsports (case)', Q.clubName('kingborough  GYMSPORTS'), 'Kingborough Gymsports');
+eq('club: YMCA', Q.clubName('YMCA State Sport Club'), 'YMCA Gymnastics State Sport Club');
+eq('club: Queenstown', Q.clubName('Queenstown Gymnastics Club'), 'United Queenstown Gymsports');
+eq('club: others unchanged', Q.clubName(' Sky Club '), 'Sky Club');
+{ const m2 = JSON.parse(JSON.stringify(models));
+  // Ben has no year of birth at Clubs and is matched to the state record by club: enter it as KG there and Kingborough Gymsports at the state event
+  Object.values(m2[0].Athletes).filter(a => a.Surname === 'Level').forEach(a => { a.Representing = 'KG'; });
+  Object.values(m2[1].Athletes).filter(a => a.Surname === 'Level').forEach(a => { a.Representing = 'Kingborough Gymsports'; });
+  const ben = Q.analyse(m2, { agcYear: 2027 }).people.filter(p => p.name === 'Ben Level');
+  eq('club: variants still match the same athlete, one club shown', ben.map(p => [p.records.length, p.clubs]), [[2, ['Kingborough Gymsports']]]); }
+
 // Near names
 const nn = (g1, s1, g2, s2) => Q.nearNames({ given: g1, surname: s1 }, { given: g2, surname: s2 });
 eq('near: one letter in given name', nn('Matthew', 'French', 'Mathew', 'French'), true);
