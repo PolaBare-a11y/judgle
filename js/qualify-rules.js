@@ -240,15 +240,22 @@
   }
 
   // People who still share a name after matching and merges.
-  function flagSameNames(people) {
+  // "Not the same person" pairs: { 'keyA||keyB': 1 } with the keys sorted.
+  function pairKey(a, b) { return a < b ? a + '||' + b : b + '||' + a; }
+  function otherText(q) { return q.name + ' (' + [q.yob ? 'born ' + q.yob : 'no year of birth', q.clubs.join(' / ')].filter(Boolean).join(', ') + ')'; }
+
+  // People who still share a name after matching and merges: one flag per other athlete.
+  function flagSameNames(people, notSame) {
     var byName = {};
     people.forEach(function (p) { var k = nameKey(p.name); (byName[k] = byName[k] || []).push(p); });
     Object.keys(byName).forEach(function (k) {
       var ps = byName[k]; if (ps.length < 2) return;
       ps.forEach(function (p) {
-        var diffYob = p.yob && ps.some(function (x) { return x !== p && x.yob && x.yob !== p.yob; });
-        p.flags.unshift({ code: 'same-name', text: 'Another athlete has the same name (different ' + (diffYob ? 'year of birth' : 'club') +
-          '). Check whether they are the same person, and merge them if so.' });
+        ps.slice().reverse().forEach(function (q) {
+          if (q === p || notSame[pairKey(p.key, q.key)]) return;
+          p.flags.unshift({ code: 'same-name', other: q.key, text: 'Same name as ' + otherText(q) +
+            '. Check whether they are the same person, and merge them if so.' });
+        });
       });
     });
   }
@@ -274,7 +281,7 @@
     return (sa === gb && given(ga, sb)) || (ga === sb && given(sa, gb));      // swapped with a typo
   }
   // Flags athletes whose names are close to another athlete's (not the same name: that is same-name).
-  function flagNearNames(people) {
+  function flagNearNames(people, notSame) {
     var idx = {};
     people.forEach(function (p) {
       [normName(p.surname), normName(p.given)].forEach(function (t) { if (t) (idx[t] = idx[t] || []).push(p); });
@@ -283,7 +290,7 @@
       var seen = [], k = nameKey(p.name);
       [normName(p.surname), normName(p.given)].forEach(function (t) {
         (idx[t] || []).forEach(function (q) {
-          if (q === p || seen.indexOf(q) > -1 || nameKey(q.name) === k || !nearNames(p, q)) return;
+          if (q === p || seen.indexOf(q) > -1 || nameKey(q.name) === k || notSame[pairKey(p.key, q.key)] || !nearNames(p, q)) return;
           if (p.yob && q.yob && Math.abs(p.yob - q.yob) > 1) return;          // clearly different people
           seen.push(q);
         });
@@ -291,8 +298,7 @@
       // Surname typos: compare against people sharing the given name with a similar surname length (handled above via idx by given).
       seen.forEach(function (q) {
         var same = p.clubs.some(function (c) { return q.clubs.indexOf(c) > -1; });
-        p.flags.push({ code: 'near-name', other: q.key, text: 'Similar name: ' + q.name + ' (' + [q.yob ? 'born ' + q.yob : '', q.clubs.join(' / ')].filter(Boolean).join(', ') + ')' +
-          (same ? ', same club' : '') + '. Check whether they are the same person, and merge them if so.' });
+        p.flags.push({ code: 'near-name', other: q.key, text: 'Similar name: ' + otherText(q) + (same ? ', same club' : '') + '. Check whether they are the same person, and merge them if so.' });
       });
     });
   }
@@ -384,8 +390,10 @@
       events.push({ id: meta && meta.id, title: e.title, year: e.year, host: meta && meta.host || null, records: e.records.length });
     });
     var people = applyMerges(matchAthletes(records), opts.merges), rows = [];
-    flagSameNames(people);
-    flagNearNames(people);
+    var notSame = {};
+    (opts.notSame || []).forEach(function (pr) { notSame[pairKey(pr[0], pr[1])] = 1; });
+    flagSameNames(people, notSame);
+    flagNearNames(people, notSame);
     people.forEach(function (p) {
       var g = personGender(p), range = ageRange(p, agcYear);
       p.gender = p.genderFrom || g.gender; p.age = range; p.ageText = ageText(range);

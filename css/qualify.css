@@ -35,6 +35,9 @@
 .qa-flag { font-size: .78rem; color: var(--fig-orange); margin-top: 4px; }
 .qa-flag::before { content: '\26A0  '; }
 .qa-flag.qa-info { color: var(--text-sub); }
+.qa-notsame { margin-left: 6px; background: none; border: 1px solid currentColor; color: inherit; border-radius: 999px; font: inherit; font-size: .72rem; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
+.qa-notsame:hover, .qa-notsame:focus-visible { background: var(--fig-orange-bg); }
+.qa-sub { font-size: .85rem; margin: 14px 0 4px; }
 .qa-flag.qa-info::before { content: '\2139  '; }
 .qa-detail { margin-top: 10px; }
 

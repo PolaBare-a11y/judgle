@@ -153,6 +153,11 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // Merge the two Matthew French records, keeping the 2012 one
     await p.click('#btnMerge');
     check('qualify: merge lists records with the same or a similar name', await names() === 'Sophia Brown|Sophie Brown|Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
+    await p.click('.qa-person:has-text("Sophie Brown") [data-notsame]');
+    check('qualify: Not the same person clears the pair', await names() === 'Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
+    check('qualify: pair listed for undo', /Sophie Brown/.test(await p.textContent('#notSameList')), await p.textContent('#notSameList'));
+    await p.click('#mergesCard summary'); await p.click('[data-samenot="0"]'); await p.click('#mergesCard summary');
+    check('qualify: undo brings the warning back', /Sophie Brown/.test(await names()), await names());
     await p.check('#mergeAll');
     check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 19, await p.$$eval('.qa-person', e => e.length));
     await p.uncheck('#mergeAll'); await p.fill('#nameFilter', 'Ben');

@@ -286,7 +286,8 @@ window.JUDGLE_HELP = {
         ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
         ['By athlete / By division', 'How the list is grouped'], ['Host list', 'Athletes who competed at events run by that body'],
-        ['Merge', 'Join records that belong to the same athlete. Undo under Manual merges'],
+        ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],
+        ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo under Merges and not-the-same'],
         ['CSV', 'Download what is listed']
       ] }
     ],

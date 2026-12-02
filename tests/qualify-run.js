@@ -108,6 +108,10 @@ eq('swapped name joined by club, YOB from the state event', [zoe && zoe.records.
 eq('swapped: Clubs routine counts (29.5 / 5.0 -> National 5)', zoe && zoe.entry && zoe.entry.div.id + ' ' + zoe.entry.record.event.year, 'N5 2026');
 const sophie = r.people.find(x => x.name === 'Sophie Brown');
 eq('near match flagged, not joined', sophie.flags.map(f => f.code + ':' + (f.other || '')), ['near-name:sophia brown|2014']);
+const ns = Q.analyse(models, { agcYear: 2027, notSame: [['sophia brown|2014', 'sophie brown|2014'], ['ivy twin|south club', 'ivy twin|north club']] });
+eq('not the same: near flags gone', ns.people.find(x => x.name === 'Sophie Brown').flags.length, 0);
+eq('not the same: same-name flags gone, people still separate', ns.people.filter(x => x.name === 'Ivy Twin').map(x => x.flags.map(f => f.code).join(',')), ['age', 'age']);
+eq('not the same: other pairs untouched', ns.people.filter(x => x.name === 'Matthew French').map(x => x.flags[0].code), ['same-name', 'same-name']);
 eq('near match mentions same club', /same club/.test(sophie.flags[0].text), true);
 eq('Matthew 2012: same-name flag', sum(r.rows.find(x => x.person.key === 'matthew french|2012')), ['qualified', 'N6', 'N6:yes N5:no', 'same-name']);
 

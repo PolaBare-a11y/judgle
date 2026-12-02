@@ -11,7 +11,7 @@
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy address is shared with Results Integrity; this page keeps its own event list (it needs the hosts).
-  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year', merges: 'judgle_qualify_merges' };
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year', merges: 'judgle_qualify_merges', notSame: 'judgle_qualify_notsame' };
 
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -36,7 +36,8 @@
     models: {},              // event id -> Sporttech model (this visit only)
     result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
     view: 'athlete', host: 'all', last: null,  // last: { models, meta } of the last check
-    merging: false, sel: [], merges: []      // merges: [{ key, others: [keys], label, otherLabels }]
+    merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
+    notSame: []                              // [{ a, b, labelA, labelB }] pairs marked as different athletes
   };
 
   /* ---------- event picker ---------- */
@@ -170,7 +171,8 @@
     return e ? Q.australianHost(e) || 'Other' : null;
   }
   function analyse() {
-    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges });
+    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges,
+      notSame: S.notSame.map(function (n) { return [n.a, n.b]; }) });
     var hosts = {};
     S.result.people.forEach(function (p) { p.hosts.forEach(function (h) { hosts[h] = 1; }); });
     var list = Object.keys(hosts).sort(function (a, b) { return (a === 'Other') - (b === 'Other') || (a === 'Australia') - (b === 'Australia') || a.localeCompare(b); });
@@ -243,7 +245,13 @@
     var e = r.entry;
     return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
   }
-  function flagsHtml(fs) { return fs.map(function (f) { return '<div class="qa-flag' + (f.code === 'swapped' ? ' qa-info' : '') + '">' + esc(f.text) + '</div>'; }).join(''); }
+  // p: the athlete the flags belong to (adds "Not the same person" to same / similar name flags).
+  function flagsHtml(fs, p) {
+    return fs.map(function (f) {
+      var btn = p && f.other ? ' <button type="button" class="qa-notsame" data-notsame="' + esc(p.key) + '" data-other="' + esc(f.other) + '">Not the same person</button>' : '';
+      return '<div class="qa-flag' + (f.code === 'swapped' ? ' qa-info' : '') + '">' + esc(f.text) + btn + '</div>';
+    }).join('');
+  }
 
   // One athlete with a line per discipline.
   function personHtml(p, rows) {
@@ -252,7 +260,7 @@
     return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
       '<div class="qa-person-head">' + (S.merging ? '<input type="checkbox" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
         '<div><div class="ig-issue-top"><strong>' + esc(p.name) + '</strong>' + (p.hosts.length ? '<span class="qa-hosts">' + esc(p.hosts.join(' · ')) + '</span>' : '') + '</div>' +
-        '<div class="ig-issue-meta">' + esc(personMeta(p)) + '</div>' + merged + flagsHtml(p.flags) + '</div></div>' +
+        '<div class="ig-issue-meta">' + esc(personMeta(p)) + '</div>' + merged + flagsHtml(p.flags, p) + '</div></div>' +
       rows.map(function (r) {
         return '<details class="qa-disc sev-' + sev(r) + '"><summary><div class="qa-disc-top"><span class="ig-pill">' + r.disc + '</span>' + pillHtml(r) + '</div>' +
           chipsHtml(r) + fromHtml(r) + flagsHtml(r.discFlags) + '</summary>' + detailHtml(r) + '</details>';
@@ -265,7 +273,7 @@
       '<summary class="ig-issue-main">' +
         '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + '</div>' +
         '<div class="ig-issue-meta">' + esc(personMeta(p) + (p.hosts.length ? ' · ' + p.hosts.join('/') : '')) + '</div>' +
-        chipsHtml(r) + fromHtml(r) + flagsHtml(r.flags) +
+        chipsHtml(r) + fromHtml(r) + flagsHtml(r.flags, p) +
       '</summary>' + detailHtml(r) + '</details>';
   }
 
@@ -365,8 +373,15 @@
     lsSet(LS.merges, S.merges);
     analyse(); setMerging(false);
   }
+  function markNotSame(a, b) {
+    var byKey = {}; S.result.people.forEach(function (p) { byKey[p.key] = p; });
+    if (!byKey[a] || !byKey[b]) return;
+    S.notSame.push({ a: a, b: b, labelA: personLabel(byKey[a]), labelB: personLabel(byKey[b]) });
+    lsSet(LS.notSame, S.notSame);
+    analyse(); render();
+  }
   function renderMerges() {
-    $('mergeCountTotal').textContent = S.merges.length;
+    $('mergeCountTotal').textContent = S.merges.length + S.notSame.length;
     var applied = {};
     S.result.people.forEach(function (p) { (p.mergedFrom || []).forEach(function (m) { applied[p.key + '>' + m.key] = 1; }); });
     $('mergeList').innerHTML = S.merges.length ? S.merges.map(function (m, i) {
@@ -374,6 +389,10 @@
       return '<div class="qa-merge-item"><div><strong>' + esc(m.label) + '</strong><br><span class="ig-muted">with ' + esc(m.otherLabels.join('; ')) +
         (used ? '' : ' · not in these events') + '</span></div><button type="button" class="ig-btn" data-unmerge="' + i + '">Undo</button></div>';
     }).join('') : '<p class="ig-muted">None yet. Tap Merge above the list to join records that belong to the same athlete.</p>';
+    $('notSameList').innerHTML = S.notSame.length ? '<h3 class="qa-sub">Not the same person</h3>' + S.notSame.map(function (n, i) {
+      return '<div class="qa-merge-item"><div><strong>' + esc(n.labelA) + '</strong><br><span class="ig-muted">and ' + esc(n.labelB) + '</span></div>' +
+        '<button type="button" class="ig-btn" data-samenot="' + i + '">Undo</button></div>';
+    }).join('') : '';
   }
 
   function standardsTable() {
@@ -461,6 +480,18 @@
       if (e.target.checked && i < 0) S.sel.push(k); else if (!e.target.checked && i > -1) S.sel.splice(i, 1);
       e.target.closest('.qa-person').classList.toggle('qa-sel', e.target.checked);
       renderMergeBar();
+    });
+    $('rows').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-notsame]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      markNotSame(b.getAttribute('data-notsame'), b.getAttribute('data-other'));
+    });
+    S.notSame = lsGet(LS.notSame, []);
+    $('notSameList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-samenot]'); if (!b) return;
+      S.notSame.splice(+b.getAttribute('data-samenot'), 1);
+      lsSet(LS.notSame, S.notSame);
+      analyse(); render();
     });
     $('mergeList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-unmerge]'); if (!b) return;
