@@ -103,3 +103,7 @@ main { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 16px 28px; b
 .ig-st-link:hover, .ig-st-link:focus-visible { color: var(--fig-blue); border-bottom-color: var(--fig-blue); }
 .ig-others { margin-top: 10px; font-size: .8rem; }
 .ig-select:disabled { opacity: .5; }
+.ig-place { font-size: .76rem; color: var(--text-sub); margin-top: 5px; }
+.ig-impact { font-size: .8rem; margin-top: 3px; color: var(--text-sub); }
+.ig-impact.hot { color: var(--fig-orange); font-weight: 600; }
+.ig-hot { font-size: .64rem; font-weight: 800; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--fig-red); color: var(--on-accent); }

@@ -172,7 +172,7 @@
 
   // Runs every check on a Sporttech event model and returns { issues, coverage, counts, checked }.
   function checkEvent(M) {
-    var issues = [], coverage = [], checked = 0;
+    var issues = [], coverage = [], checked = 0, stageCtx = {};
     var comps = M.Competitions || {}, stages = M.Stages || {}, groups = M.Groups || {},
       perfs = M.Performances || {}, frames = M.Frames || {}, athletes = M.Athletes || {};
 
@@ -244,9 +244,11 @@
               if (recorded < e.expected) {
                 var misfiled = pen > 0 && recorded + pen === e.expected
                   ? ' The CJP penalty (' + tenths(pen) + ') makes up the difference, so it may have been entered in the CJP box instead of the DD penalty box.' : '';
+                extra.scoreDelta = misfiled ? 0 : -(e.expected - recorded) * 100; extra.misfiled = !!misfiled;
                 add(recorded === 0 ? 'dd-missing' : 'dd-short', 'high', recorded === 0 ? 'Missing DD penalty' : 'DD penalty too small',
                   why + ': expected penalty ' + exp + ', recorded ' + rec + '. (' + rangeText + ')' + misfiled, extra);
               } else if (recorded > e.expected) {
+                extra.scoreDelta = (recorded - e.expected) * 100;
                 add('dd-extra', 'medium', e.expected ? 'DD penalty too large' : 'Unexpected DD penalty',
                   (e.expected ? why + ': expected penalty ' + exp : why + ', so no DD penalty expected') +
                   ', recorded ' + rec + '. (' + rangeText + ') Check whether it is a different penalty.', extra);
@@ -370,11 +372,13 @@
               }
               if (eligible && type === 'eight' && bonus !== TUM_BONUS) {
                 add('tum-bonus-missing', 'high', bonus ? 'Wrong 8 skill bonus' : 'Missing 8 skill bonus',
-                  'Complete 8 skill pass in the ' + (isQ1 ? '2nd exercise' : 'final') + ': expected bonus ' + tenths(TUM_BONUS) + ', recorded ' + tenths(bonus) + '.');
+                  'Complete 8 skill pass in the ' + (isQ1 ? '2nd exercise' : 'final') + ': expected bonus ' + tenths(TUM_BONUS) + ', recorded ' + tenths(bonus) + '.',
+                  { scoreDelta: (TUM_BONUS - bonus) * 100 });
               } else if (bonus && (!eligible || type === 'five' || type === 'short')) {
                 add('tum-bonus-extra', 'medium', 'Unexpected bonus',
                   'Bonus ' + tenths(bonus) + ' recorded, but ' + (!eligible ? 'the bonus is only for the 2nd and final exercises'
-                    : type === 'five' ? 'this is a 5 skill pass (no DD on its first three skills)' : 'the pass has only ' + n(f.NElements) + ' elements') + '.');
+                    : type === 'five' ? 'this is a 5 skill pass (no DD on its first three skills)' : 'the pass has only ' + n(f.NElements) + ' elements') + '.',
+                  { scoreDelta: -bonus * 100 });
               }
             }
 
@@ -389,32 +393,100 @@
           });
         });
       });
+      compStages.forEach(function (st) { stageCtx[st.ID] = { comp: comp, rule: rule, hasF2: hasF2, st: st }; });
       tieChecks(comp, rule, compStages, hasF2);
     });
 
     // Genuine ties (same rank and identical tie-break keys) at a medal position in the deciding final, or across
     // the cut-off for finals in qualification. Checked once the whole round has finished.
+    // A round's standing: who is ranked, finals cut-off (qualification) or medal round, finished or not.
+    function stageInfo(rule, st, hasF2) {
+      var isQ1 = st.Kind === Q1;
+      var medalStage = hasF2 ? st.Kind === F2 : (st.Kind === 3 || st.Kind === 8);
+      var ps = [], done = true;
+      // Sporttech keeps spare routine slots: only the round's own routines (PerfomanceFramesLimit) count.
+      var used = st.PerfomanceFramesLimit > 0 ? st.PerfomanceFramesLimit : Infinity;
+      eachPerf(st, function (p) {
+        var fs = (p.Frames || []).slice(0, used).map(function (fid) { return frames[fid]; });
+        var allDns = fs.length > 0 && fs.every(function (f) { return f && f.SubState === 1; });
+        if (fs.some(function (f) { return !f || (!usable(f) && SKIP_SUBSTATES.indexOf(f.SubState) < 0); })) done = false;
+        ps.push({ p: p, allDns: allDns });
+      });
+      var competitors = ps.filter(function (x) { return !x.allDns && x.p.Ranked !== false; }).length;
+      var cut = null, cutWhy = '';
+      if (isQ1) {
+        if (rule.kind === 'level') {
+          cut = competitors >= 50 ? 16 : competitors >= 30 ? 12 : 8;
+          cutWhy = 'national stream: ' + competitors + ' competitors, not counting double DNS';
+        } else { cut = 8; cutWhy = 'international stream'; }
+      }
+      var ranked = ps.filter(function (x) { return !x.allDns && x.p.Ranked !== false && n(x.p.MarkTTT_G) > 0 && x.p.Rank_G > 0; })
+        .map(function (x) { return x.p; }).sort(function (a, b) { return a.Rank_G - b.Rank_G; });
+      return { isQ1: isQ1, medalStage: medalStage, ps: ps, done: done, competitors: competitors, cut: cut, cutWhy: cutWhy, ranked: ranked,
+        oneRoutineCounts: (st.CalcOptions || []).some(function (o) { return o === 5 || o === 6; }) };
+    }
+    function perfName(p) {
+      return (p.Athletes || []).map(function (aid) { var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid; }).join(' / ');
+    }
+    function ord(k) { var s = ['th', 'st', 'nd', 'rd'], v = k % 100; return k + (s[(v - 20) % 10] || s[v] || s[0]); }
+    var MEDALS = ['gold', 'silver', 'bronze'];
+
+    // Place on every flag, and for flags with a known score change, where the athlete would finish once fixed.
+    function placings() {
+      var cache = {};
+      issues.forEach(function (i) {
+        var sc = stageCtx[i.stageId], p = perfs[i.performanceId];
+        if (!sc || !p) return;
+        var info = cache[i.stageId] || (cache[i.stageId] = stageInfo(sc.rule, sc.st, sc.hasF2));
+        i.provisional = !info.done; i.field = info.ranked.length; i.cut = info.cut; i.medalStage = info.medalStage;
+        var place = p.Ranked !== false && n(p.MarkTTT_G) > 0 && p.Rank_G > 0 ? p.Rank_G : null;
+        i.place = place;
+        if (typeof i.scoreDelta !== 'number' || !place) return;
+        var prefix = info.done ? '' : 'So far (round not finished): ';
+        if (i.scoreDelta === 0) { i.impact = { text: 'Score unchanged once the penalty is moved to the DD penalty box.' }; return; }
+        if (info.oneRoutineCounts) { i.impact = { text: 'Score change depends on which routine counts in this round.' }; return; }
+        var newMark = n(p.MarkTTT_G) + i.scoreDelta;
+        var others = info.ranked.filter(function (o) { return o.ID !== p.ID; });
+        var newPlace = 1 + others.filter(function (o) { return n(o.MarkTTT_G) > newMark; }).length;
+        var tied = others.filter(function (o) { return n(o.MarkTTT_G) === newMark; });
+        var sign = i.scoreDelta < 0 ? '-' : '+';
+        var text = prefix + 'If fixed (' + sign + tenths(Math.abs(i.scoreDelta) / 100) + '): ' + (newMark / 1000).toFixed(3) + ', ' +
+          (newPlace === place ? 'still ' + ord(place) : ord(newPlace) + ' (now ' + ord(place) + ')') +
+          (tied.length ? ', level on score with ' + tied.map(perfName).join(', ') + ' (tie-breaks decide)' : '') + '.';
+        var crosses = null;
+        var at = function (k) { return info.ranked.filter(function (o) { return o.Rank_G === k && o.ID !== p.ID; }); };
+        if (info.cut) {
+          var c = info.cut, inNow = place <= c, inNew = newPlace <= c;
+          if (inNow && !inNew) {
+            crosses = 'final'; var mover = at(c + 1);
+            text += ' Would drop out of the final (top ' + c + ')' + (mover.length ? '; ' + mover.map(perfName).join(', ') + ' (' + ord(c + 1) + ') would move in' : '') + '.';
+          } else if (!inNow && inNew) {
+            crosses = 'final'; var bumped = at(c);
+            text += ' Would move into the final (top ' + c + ')' + (bumped.length ? '; ' + bumped.map(perfName).join(', ') + ' (' + ord(c) + ') would drop out' : '') + '.';
+          } else if (tied.length && newPlace <= c && newPlace + tied.length > c) {
+            crosses = 'final'; text += ' Would be level on score at the finals cut-off (top ' + c + ').';
+          }
+        }
+        if (info.medalStage) {
+          var mNow = place <= 3 ? MEDALS[place - 1] : null, mNew = newPlace <= 3 ? MEDALS[newPlace - 1] : null;
+          if (mNow !== mNew) {
+            crosses = 'medal';
+            text += mNow && mNew ? ' Would change from ' + mNow + ' to ' + mNew + '.' : mNow ? ' Would lose ' + mNow + '.' : ' Would win ' + mNew + '.';
+            // who takes the medal place this athlete leaves, or is pushed down by them
+            if (newPlace > place && mNow) { var up = at(place + 1); if (up.length) text += ' ' + up.map(perfName).join(', ') + ' (' + ord(place + 1) + ') would move up to ' + mNow + '.'; }
+            if (newPlace < place && mNew) { var down = at(newPlace); if (down.length) text += ' ' + down.map(perfName).join(', ') + ' would move down from ' + mNew + '.'; }
+          }
+        }
+        i.impact = { text: text, newMark: newMark, newPlace: newPlace, crosses: crosses };
+      });
+    }
+
     function tieChecks(comp, rule, compStages, hasF2) {
       compStages.forEach(function (st) {
-        var isQ1 = st.Kind === Q1;
-        var medalStage = hasF2 ? st.Kind === F2 : (st.Kind === 3 || st.Kind === 8);
+        var info = stageInfo(rule, st, hasF2), isQ1 = info.isQ1, medalStage = info.medalStage, ps = info.ps;
         if (!isQ1 && !medalStage) return;
-        var ps = [], done = true;
-        eachPerf(st, function (p) {
-          var fs = (p.Frames || []).map(function (fid) { return frames[fid]; });
-          var allDns = fs.length > 0 && fs.every(function (f) { return f && f.SubState === 1; });
-          if (fs.some(function (f) { return !f || (!usable(f) && SKIP_SUBSTATES.indexOf(f.SubState) < 0); })) done = false;
-          ps.push({ p: p, allDns: allDns });
-        });
-        if (!done || !ps.length) return;
-        var competitors = ps.filter(function (x) { return !x.allDns && x.p.Ranked !== false; }).length;
-        var cut = null, cutWhy = '';
-        if (isQ1) {
-          if (rule.kind === 'level') {
-            cut = competitors >= 50 ? 16 : competitors >= 30 ? 12 : 8;
-            cutWhy = 'national stream: ' + competitors + ' competitors, not counting double DNS';
-          } else { cut = 8; cutWhy = 'international stream'; }
-        }
+        if (!info.done || !ps.length) return;
+        var competitors = info.competitors, cut = info.cut, cutWhy = info.cutWhy;
         var groupsByRank = {};
         ps.forEach(function (x) {
           var p = x.p;
@@ -456,8 +528,10 @@
       });
     }
 
+    placings();
     var order = { high: 0, medium: 1, info: 2 };
-    issues.sort(function (a, b) { return (order[a.severity] - order[b.severity]) || String(b.time).localeCompare(String(a.time)); });
+    var hot = function (i) { return i.impact && i.impact.crosses ? 0 : 1; };
+    issues.sort(function (a, b) { return (order[a.severity] - order[b.severity]) || (hot(a) - hot(b)) || String(b.time).localeCompare(String(a.time)); });
     var counts = { high: 0, medium: 0, info: 0 };
     issues.forEach(function (i) { counts[i.severity]++; });
     return { issues: issues, coverage: coverage, counts: counts, checked: checked };

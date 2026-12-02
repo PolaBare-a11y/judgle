@@ -251,11 +251,14 @@
       '<div class="ig-issue-main">' +
         '<div class="ig-issue-top"><span class="ig-pill">' + esc(i.title) + '</span>' +
           (fresh ? '<span class="ig-new">New</span>' : '') +
+          (i.impact && i.impact.crosses ? '<span class="ig-hot">' + (i.impact.crosses === 'medal' ? 'Affects medals' : 'Affects the final') + '</span>' : '') +
           '<strong>' + esc(i.athlete) + '</strong>' + (i.club ? ' <span class="ig-muted">' + esc(i.club) + '</span>' : '') + '</div>' +
         '<div class="ig-issue-meta"><a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId, i.stageId)) + '" target="_blank" rel="noopener" title="Open this round in Sporttech">' +
           esc(i.competition) + ' · ' + esc(i.stage) + ' &#8599;</a>' + (i.routine ? ' · Routine ' + i.routine : '') +
           ' · ' + esc(status) + (i.time ? ' ' + esc(venueTime(i.time)) : '') + '</div>' +
         '<div class="ig-issue-detail">' + esc(i.detail) + '</div>' +
+        (i.place ? '<div class="ig-place">Place ' + i.place + ' of ' + i.field + (i.cut ? ' · finals cut-off ' + i.cut : '') + (i.provisional ? ' (round in progress)' : '') + '</div>' : '') +
+        (i.impact ? '<div class="ig-impact' + (i.impact.crosses ? ' hot' : '') + '">' + esc(i.impact.text) + '</div>' : '') +
         '<div class="ig-issue-nums">' + nums.map(esc).join(' · ') + '</div>' +
         (opts.resolved ? '<div class="ig-issue-meta">Cleared at ' + clock(opts.at) + '</div>' : '') +
       '</div>' +

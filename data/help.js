@@ -250,6 +250,7 @@ window.JUDGLE_HELP = {
       'With Auto refresh on, the page checks Sporttech every 20 seconds and downloads the results only when something has changed. It starts off for events that have finished.',
       'Red flags need checking. Orange ones are worth a look. Info is hidden unless you tick Show info.',
       'Tap a flag\'s competition and round to open that round in Sporttech and cross-check it.',
+      'Each flag shows the athlete\'s place. Where a fix changes the score, it shows the new score and place; flags tagged Affects the final or Affects medals would move someone across the cut-off or a medal place and are listed first.',
       'Tap Reviewed once you have dealt with a flag. It stays reviewed on this device.',
       'Open "Competitions and rules" to see how each competition name was read. If a level or gender was missed, its DD check is skipped.'
     ],

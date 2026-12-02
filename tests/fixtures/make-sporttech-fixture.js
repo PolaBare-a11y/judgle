@@ -150,6 +150,15 @@ comp(17, 'Level 5 DMT Boys', 2, [[3, [
   ['Fin Two', [{ DifficultyT_G: 20 }, { DifficultyT_G: 22, DPenaltyT: 3 }]],   // both passes in the round: 4.2, 0.3 on pass 2: fine
   ['Fin Twomiss', [{ DifficultyT_G: 20 }, { DifficultyT_G: 21 }]]             // 4.1: dd-missing 0.2 on pass 2
 ]]]);
+// ---- Placing impact: what a missing / extra penalty does to the standings ----
+// Qualification, 10 competitors -> cut 8. Edge Drop (8th) is missing 0.7 and would drop to 9th; Edge Next moves in.
+const tumQ = nm => nm === 'Edge Drop' ? [{ DifficultyT_G: 15 }, { DifficultyT_G: 15 }] : [{ DifficultyT_G: 10 }, { DifficultyT_G: 10 }];
+const edge = []; for (let k = 1; k <= 10; k++) edge.push([k === 8 ? 'Edge Drop' : k === 9 ? 'Edge Next' : 'Edge' + k + ' X', k, 40000 - 500 * k]);
+comp(18, 'Level 4 TUM Girls', 3, [[0, ranked(edge, tumQ)]]);
+// Final 1 only (single pass max 2.4): Gold Gone is missing 0.2 and would drop to silver; Bronze Win has a 0.4 penalty
+// with DD in range and would take bronze if it were removed.
+comp(19, 'Level 6 TUM Boys', 3, [[8, ranked([['Gold Gone', 1, 30000], ['Silver Sam', 2, 29900], ['Bronze Bob', 3, 29200], ['Bronze Win', 4, 29000], ['Fifth Fred', 5, 28000]],
+  nm => nm === 'Gold Gone' ? [{ DifficultyT_G: 26 }] : nm === 'Bronze Win' ? [{ DifficultyT_G: 20, DPenaltyT: 4 }] : [{ DifficultyT_G: 20 }])]]);
 comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));
