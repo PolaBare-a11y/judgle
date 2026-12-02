@@ -36,7 +36,8 @@
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
     result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
-    view: 'athlete', host: 'all', club: 'all', last: null,  // last: { models, meta } of the last check
+    view: 'athlete', host: 'all', club: 'all', last: null,
+    open: {}, expandAll: false,              // which athlete cards / disciplines are open (kept across filter changes)  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
     notSame: [],                             // [{ id, a, b, labelA, labelB }] pairs marked as different athletes
     shared: false, log: [], editor: null,    // shared: merges and pairs come from the proxy's storage (everyone sees them)
@@ -286,14 +287,27 @@
   function personHtml(p, rows) {
     var sel = S.sel.indexOf(p.key) > -1;
     var merged = p.mergedFrom ? '<div class="qa-merged">Merged with ' + esc(p.mergedFrom.map(function (m) { return m.name + (m.yob ? ' (born ' + m.yob + ')' : '') + (m.clubs.length ? ', ' + m.clubs.join(' / ') : ''); }).join('; ')) + '</div>' : '';
+    // Condensed line (name, club, age, a badge per discipline); tap for the card; tap a discipline for its routines.
+    var open = S.merging || S.expandAll || S.open[p.key];
+    var warn = p.flags.some(function (f) { return f.code !== 'swapped'; }) || rows.some(function (r) { return r.discFlags.length; });  // information notes don't count
+    var badges = rows.map(function (r) {
+      var e = r.entry, cls = e ? 'qa-' + e.div.stream : r.status === 'check' ? 'qa-check' : '';
+      return '<span class="qa-badge ' + cls + '"><b>' + r.disc + '</b> ' + esc(e ? e.div.name : r.status === 'check' ? 'To check' : '-') + '</span>';
+    }).join('');
     return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
-      '<div class="qa-person-head">' + (S.merging ? '<input type="checkbox" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
-        '<div><div class="ig-issue-top"><strong>' + esc(p.name) + '</strong>' + (p.hosts.length ? '<span class="qa-hosts">' + esc(p.hosts.join(' · ')) + '</span>' : '') + '</div>' +
-        '<div class="ig-issue-meta">' + esc(personMeta(p)) + '</div>' + merged + flagsHtml(p.flags, p) + '</div></div>' +
-      rows.map(function (r) {
-        return '<details class="qa-disc sev-' + sev(r) + '"><summary><div class="qa-disc-top"><span class="ig-pill">' + r.disc + '</span>' + pillHtml(r) + '</div>' +
-          chipsHtml(r) + fromHtml(r) + flagsHtml(r.discFlags) + '</summary>' + detailHtml(r) + '</details>';
-      }).join('') + '</div>';
+      (S.merging ? '<input type="checkbox" class="qa-pick" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
+      '<details class="qa-card" data-open="' + esc(p.key) + '"' + (open ? ' open' : '') + '>' +
+        '<summary class="qa-sum"><span class="qa-sum-name"><strong>' + esc(p.name) + '</strong>' + (warn ? ' <span class="qa-warn" title="Something to check">&#9888;</span>' : '') +
+          '<span class="qa-sum-meta">' + esc([p.clubs[0], 'Age ' + p.ageText].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="qa-badges">' + badges + '</span></summary>' +
+        '<div class="qa-card-body">' +
+          '<div class="ig-issue-meta">' + esc(personMeta(p)) + (p.hosts.length ? ' · Events by ' + esc(p.hosts.join(', ')) : '') + '</div>' + merged + flagsHtml(p.flags, p) +
+          rows.map(function (r) {
+            var dk = p.key + '#' + r.disc;
+            return '<details class="qa-disc sev-' + sev(r) + '" data-open="' + esc(dk) + '"' + (S.open[dk] ? ' open' : '') + '><summary><div class="qa-disc-top"><span class="ig-pill">' + r.disc + '</span>' + pillHtml(r) + '</div>' +
+              chipsHtml(r) + fromHtml(r) + flagsHtml(r.discFlags) + '</summary>' + detailHtml(r) + '</details>';
+          }).join('') +
+        '</div></details></div>';
   }
 
   function rowHtml(r) {
@@ -636,6 +650,16 @@
       });
     });
     $('hostFilter').addEventListener('change', function () { S.host = this.value; render(); });
+    // Remember what's open so filtering doesn't close everything.
+    $('rows').addEventListener('toggle', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-open'); if (!k) return;
+      if (e.target.open) S.open[k] = 1; else delete S.open[k];
+    }, true);
+    $('btnExpand').addEventListener('click', function () {
+      S.expandAll = !S.expandAll; if (!S.expandAll) S.open = {};
+      this.textContent = S.expandAll ? 'Collapse all' : 'Expand all';
+      render();
+    });
     $('clubFilter').addEventListener('change', function () { S.club = this.value; render(); });
     $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
     $('mergeAll').addEventListener('change', function () { S.mergeAll = this.checked; render(); });

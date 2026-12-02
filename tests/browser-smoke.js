@@ -195,11 +195,23 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
     check('qualify: fixture gives 11 qualified, 3 to check, 6 not, 20 athletes', counts === '11,3,6,20', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
-    const names = () => p.$$eval('.qa-person .ig-issue-top strong', e => e.map(x => x.textContent).join('|'));
+    const names = () => p.$$eval('.qa-person .qa-sum strong', e => e.map(x => x.textContent).join('|'));
     const people = await names();
     check('qualify: by athlete, alphabetical (14 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Una Single|Zoe Smith', people);
     const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
-    check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Australia · QLD/.test(ben), ben.slice(0, 160));
+    check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Events by Australia, QLD/.test(ben), ben.slice(0, 160));
+    check('qualify: condensed by default (cards closed, badge per discipline)', (await p.$$eval('.qa-card[open]', e => e.length)) === 0 &&
+      /TRP National 7/.test(await p.$eval('.qa-person:has-text("Ben Level") .qa-badges', e => e.textContent)), await p.$$eval('.qa-card[open]', e => e.length));
+    await p.click('.qa-person:has-text("Ben Level") .qa-sum');
+    check('qualify: tap opens the card', await p.$eval('.qa-person:has-text("Ben Level") .qa-card', e => e.open && e.querySelector('.qa-disc').offsetHeight > 0), 'not open');
+    await p.click('.qa-person:has-text("Ben Level") .qa-disc summary');
+    check('qualify: tap a discipline shows its routines', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open && e.querySelector('.qa-detail').offsetHeight > 0), 'not open');
+    await p.fill('#nameFilter', 'Be'); await p.fill('#nameFilter', '');
+    check('qualify: open cards stay open while filtering', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open), 'closed');
+    await p.click('#btnExpand');
+    check('qualify: expand all', (await p.$$eval('.qa-card:not([open])', e => e.length)) === 0, await p.$$eval('.qa-card:not([open])', e => e.length));
+    await p.click('#btnExpand');
+    check('qualify: collapse all', (await p.$$eval('.qa-card[open]', e => e.length)) === 0, await p.$$eval('.qa-card[open]', e => e.length));
     await p.selectOption('#hostFilter', 'QLD');
     check('qualify: host filter (QLD)', await names() === 'Ben Level|Finn Tum|Matthew French|Zoe Smith', await names());
     await p.selectOption('#hostFilter', 'all');

@@ -41,11 +41,23 @@
 .qa-flag.qa-info::before { content: '\2139  '; }
 .qa-detail { margin-top: 10px; }
 
-/* By athlete */
-.qa-person { display: block; }
-.qa-person-head { display: flex; align-items: flex-start; gap: 10px; }
-.qa-person-head > div { flex: 1; min-width: 0; }
-.qa-person-head input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--fig-blue); }
+/* By athlete: condensed line, card, routines */
+.qa-person { display: flex; align-items: flex-start; gap: 10px; padding-top: 8px; padding-bottom: 8px; }
+.qa-pick { width: 20px; height: 20px; margin-top: 4px; flex: none; accent-color: var(--fig-blue); }
+.qa-card { flex: 1; min-width: 0; }
+.qa-sum { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.qa-sum::-webkit-details-marker { display: none; }
+.qa-sum-name { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
+.qa-sum-meta { font-size: .75rem; color: var(--text-sub); }
+.qa-warn { color: var(--fig-orange); font-size: .85rem; }
+.qa-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.qa-badge { font-size: .7rem; padding: 2px 7px; border-radius: 4px; background: var(--surface-3); color: var(--text-sub); white-space: nowrap; }
+.qa-badge b { font-weight: 700; margin-right: 2px; }
+.qa-badge.qa-intl { background: var(--fig-blue); color: var(--on-accent); }
+.qa-badge.qa-nat { background: var(--fig-green); color: var(--on-accent); }
+.qa-badge.qa-check { background: var(--fig-orange-bg); color: var(--fig-orange); }
+.qa-card[open] > .qa-sum { padding-bottom: 6px; border-bottom: 1px solid var(--border-col); margin-bottom: 6px; }
+.qa-card-body .ig-issue-meta { margin-top: 2px; }
 .qa-person.qa-sel { background: var(--fig-blue-bg); }
 .qa-merged { font-size: .75rem; color: var(--text-sub); margin-top: 3px; }
 .qa-disc { display: block; margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--border-col); background: var(--surface-3); border-radius: 4px; }
