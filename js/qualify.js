@@ -190,6 +190,8 @@
     return s;
   }
 
+  // Records flagged as possibly the same athlete as another.
+  function mergeCandidate(p) { return p.flags.some(function (f) { return f.code === 'same-name'; }); }
   // Person-level filters (also used while merging).
   function personPasses(p) {
     var t = S.text.toLowerCase();
@@ -202,7 +204,7 @@
     return res.rows.filter(function (r) {
       if (S.disc !== 'all' && r.disc !== S.disc) return false;
       if (!personPasses(r.person)) return false;
-      if (S.merging) return true;
+      if (S.merging) return S.mergeAll || S.text || mergeCandidate(r.person);
       if (S.status === 'in' && r.status === 'none') return false;
       if (S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
@@ -336,7 +338,7 @@
 
   /* ---------- manual merges ---------- */
   function setMerging(on) {
-    S.merging = on; S.sel = [];
+    S.merging = on; S.sel = []; S.mergeAll = false; $('mergeAll').checked = false;
     document.body.classList.toggle('qa-merging', on);
     $('btnMerge').classList.toggle('on', on);
     $('mergeHint').classList.toggle('hidden', !on);
@@ -349,6 +351,8 @@
     S.sel = S.sel.filter(function (k) { return byKey[k]; });
     var keep = $('mergeKey').value;
     $('mergeSelCount').textContent = S.sel.length + ' selected';
+    var n = S.result.people.filter(mergeCandidate).length;
+    $('mergeHintCount').textContent = n ? n + ' records share a name with another athlete and are listed below.' : 'No records share a name. Search or tick Show all athletes to find others.';
     $('mergeKey').innerHTML = S.sel.map(function (k) { return '<option value="' + esc(k) + '"' + (k === keep ? ' selected' : '') + '>' + esc(personLabel(byKey[k])) + '</option>'; }).join('');
     $('mergeKey').disabled = S.sel.length < 2;
     $('btnDoMerge').disabled = S.sel.length < 2;
@@ -448,6 +452,7 @@
     });
     $('hostFilter').addEventListener('change', function () { S.host = this.value; render(); });
     $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
+    $('mergeAll').addEventListener('change', function () { S.mergeAll = this.checked; render(); });
     $('btnCancelMerge').addEventListener('click', function () { setMerging(false); });
     $('btnDoMerge').addEventListener('click', doMerge);
     $('rows').addEventListener('change', function (e) {

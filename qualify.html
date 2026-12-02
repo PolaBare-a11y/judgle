@@ -93,8 +93,9 @@
         <button class="ig-btn" type="button" id="btnCsv">CSV</button>
       </div>
       <div id="mergeHint" class="ig-card qa-merge-hint hidden">
-        <strong>Merge athletes.</strong> Tick the records that are the same person, choose the one with the right name, club and
-        year of birth, then tap Merge. Status and division filters are off while merging.
+        <strong>Merge athletes.</strong> <span id="mergeHintCount"></span> Tick the records that are the same person, choose the one with the
+        right name, club and year of birth, then tap Merge. Searching by name looks through everyone.
+        <label class="ig-check qa-all" for="mergeAll"><input type="checkbox" id="mergeAll"> Show all athletes</label>
       </div>
 
       <section class="ig-card ig-flush">

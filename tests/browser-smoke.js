@@ -151,7 +151,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.selectOption('#hostFilter', 'all');
 
     // Merge the two Matthew French records, keeping the 2012 one
-    await p.click('#btnMerge'); await p.fill('#nameFilter', 'french');
+    await p.click('#btnMerge');
+    check('qualify: merge lists only records that share a name', await names() === 'Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
+    await p.check('#mergeAll');
+    check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 16, await p.$$eval('.qa-person', e => e.length));
+    await p.uncheck('#mergeAll'); await p.fill('#nameFilter', 'Ben');
+    check('qualify: searching while merging looks through everyone', await names() === 'Ben Level', await names());
+    await p.fill('#nameFilter', 'french');
     await p.$$eval('.qa-person input[data-sel]', es => es.forEach(e => e.click()));
     await p.selectOption('#mergeKey', 'matthew french|2012');
     await p.click('#btnDoMerge');

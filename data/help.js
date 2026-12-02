@@ -278,7 +278,7 @@ window.JUDGLE_HELP = {
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
       'By athlete lists everyone by surname, with a line per discipline. By division sorts by the AGC division reached.',
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
-      'If one athlete shows up twice (a typo, or a club change), tap Merge, tick both, choose the record with the right details and tap Merge.',
+      'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
       'Use CSV to download the list as it is filtered.'
     ],
     controls: [
