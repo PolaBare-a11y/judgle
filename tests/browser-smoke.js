@@ -197,11 +197,11 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
     const names = () => p.$$eval('.qa-person .ig-issue-top strong', e => e.map(x => x.textContent).join('|'));
     const people = await names();
-    check('qualify: by athlete, sorted by surname (14 qualified or to check)', people.split('|').length === 14 && people.startsWith('Alice Ace|Cara Cross|Mia Final|Matthew French|Matthew French|Hana Guess'), people);
+    check('qualify: by athlete, alphabetical (14 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Una Single|Zoe Smith', people);
     const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
     check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Australia · QLD/.test(ben), ben.slice(0, 160));
     await p.selectOption('#hostFilter', 'QLD');
-    check('qualify: host filter (QLD)', await names() === 'Matthew French|Ben Level|Zoe Smith|Finn Tum', await names());
+    check('qualify: host filter (QLD)', await names() === 'Ben Level|Finn Tum|Matthew French|Zoe Smith', await names());
     await p.selectOption('#hostFilter', 'all');
 
     await p.selectOption('#clubFilter', 'bounce club');
@@ -220,7 +220,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // A merge saved on this phone before shared storage: uploaded once when the editor signs in
     await p.evaluate(() => localStorage.setItem('judgle_qualify_merges', JSON.stringify([{ key: 'ivy twin|north club', others: ['ivy twin|south club'], label: 'Ivy Twin (North Club)', otherLabels: ['Ivy Twin (South Club)'] }])));
     await p.click('#btnMerge');
-    check('qualify: merge lists records with the same or a similar name', await names() === 'Sophia Brown|Sophie Brown|Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
+    check('qualify: merge lists records with the same or a similar name', await names() === 'Ivy Twin|Ivy Twin|Matthew French|Matthew French|Sophia Brown|Sophie Brown', await names());
     await p.click('.qa-person:has-text("Sophie Brown") [data-notsame]');
     await p.waitForSelector('#editorDialog[open]', { timeout: 3000 }).catch(() => {});
     check('qualify: a change asks for the editor password', await p.$eval('#editorDialog', e => e.open), 'no dialog');

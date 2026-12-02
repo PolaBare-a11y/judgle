@@ -440,10 +440,10 @@
     return { agcYear: agcYear, rows: rows, people: people, records: records, coverage: coverage, events: events };
   }
 
-  // Surname, then given name.
+  // Alphabetical by the name as shown (given name, then surname).
   function byName(a, b) {
-    return (a.surname || a.name).localeCompare(b.surname || b.name, 'en', { sensitivity: 'base' }) ||
-      (a.given || a.name).localeCompare(b.given || b.name, 'en', { sensitivity: 'base' }) || a.key.localeCompare(b.key);
+    return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) ||
+      (a.surname || '').localeCompare(b.surname || '', 'en', { sensitivity: 'base' }) || a.key.localeCompare(b.key);
   }
   var DISC_ORDER = ['TRP', 'DMT', 'TUM'];
 

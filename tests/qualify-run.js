@@ -132,7 +132,7 @@ eq('merge: records by event date', mf.records.map(x => x.event.title), ['Nationa
 eq('merge: remembered on the person', mf.person.mergedFrom.map(x => x.key), ['matthew french|2013']);
 eq('merge: missing key is ignored', Q.analyse(models, { merges: [{ key: 'nobody|1', others: ['matthew french|2013'] }] }).people.length, 20);
 eq('hosts per athlete', mr.people.find(x => x.name === 'Ben Level').hosts, ['Australia', 'QLD']);
-eq('people sorted by surname', mr.people.slice(0, 3).map(x => x.surname), ['Ace', 'Both', 'Brown']);
+eq('people sorted by name as shown', mr.people.slice(0, 4).map(x => x.name), ['Alice Ace', 'Ben Level', 'Cara Cross', 'Dan Senior']);
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
