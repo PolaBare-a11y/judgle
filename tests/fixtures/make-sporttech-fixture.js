@@ -35,7 +35,7 @@ function comp(id, title, disc, stages) {
           delete o.skills;
         }
         M.Frames[f] = Object.assign({ ID: f, PerformanceID: p, State: 3, SubState: 0, NElements: { 0: 10, 2: 2, 3: 8 }[disc],
-          DifficultyT_G: 0, DPenaltyT: 0, PenaltyT: 0, BonusT: 0, MarkTTT_G: 40000,
+          DifficultyT_G: 0, DPenaltyT: 0, PenaltyT: 0, BonusT: 0, ETotalT_G: 0,
           LastPublishTime_G: '2026-12-05T10:' + String(10 + (f % 50)).padStart(2, '0') + ':00+10:00' }, o);
         M.Performances[p].Frames.push(f);
       }
@@ -170,6 +170,27 @@ comp(18, 'Level 4 TUM Girls', 3, [[0, ranked(edge, tumQ)]]);
 comp(19, 'Level 6 TUM Boys', 3, [[8, ranked([['Gold Gone', 1, 30000], ['Silver Sam', 2, 29900], ['Bronze Bob', 3, 29200], ['Bronze Win', 4, 29000], ['Fifth Fred', 5, 28000]],
   nm => nm === 'Gold Gone' ? [{ DifficultyT_G: 26 }] : nm === 'Bronze Win' ? [{ DifficultyT_G: 20, DPenaltyT: 4 }] : [{ DifficultyT_G: 20 }])]]);
 comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
+
+// ---- Score and round-total checks (HD in use so no missing-HD flags) ----
+const sc = (e, dd, hd, extra) => Object.assign({ ETotalT_G: e, DifficultyT_G: dd, Displacement_G: hd }, extra || {});
+comp(22, 'Level 5 TRP Men', 0, [[0, [
+  ['Calc Ok', [sc(160, 30, 900), sc(165, 50, 920)]],
+  ['Calc Off', [sc(160, 30, 900), sc(165, 50, 920, { MarkTTT_G: 32700 })]],     // parts make 30.700: score-calc
+  ['Total Off', [sc(160, 30, 900), sc(165, 50, 920)], { MarkTTT_G: 61000, keepTotal: true }] // routines 28.000 + 30.700 = 58.700: total-calc
+]]]);
+
+// Routine scores from their parts unless given; round totals = sum of published routines unless given. Where a test
+// sets a round total (ranked cases), E on the first routine is fitted so the parts still add up.
+const score = f => (f.ETotalT_G + f.DifficultyT_G - f.PenaltyT - f.DPenaltyT + f.BonusT) * 100 + (f.Displacement_G || 0) * 10 + (f.TimeTMS_G || 0);
+Object.values(M.Performances).forEach(p => {
+  const fs = p.Frames.map(id => M.Frames[id]), keep = p.keepTotal; delete p.keepTotal;
+  fs.forEach(f => { if (f.MarkTTT_G == null) f.MarkTTT_G = score(f); });
+  const sum = () => fs.filter(f => f.State === 3).reduce((a, f) => a + f.MarkTTT_G, 0);
+  if (p.MarkTTT_G == null) { p.MarkTTT_G = sum(); return; }
+  if (keep || !p.MarkTTT_G || !fs.length) return;
+  const f0 = fs[0], gap = p.MarkTTT_G - sum();
+  f0.ETotalT_G += gap / 100; f0.MarkTTT_G = score(f0);
+});
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));
 const day = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10) + 'T00:00:00Z';

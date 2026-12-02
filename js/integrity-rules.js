@@ -110,6 +110,10 @@
   }
 
   function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+  // Routine score in thousandths from its parts (E, DD, penalties, bonus in tenths; HD in hundredths; ToF in ms).
+  function routineScore(f) {
+    return (n(f.ETotalT_G) + n(f.DifficultyT_G) - n(f.PenaltyT) - n(f.DPenaltyT) + n(f.BonusT)) * 100 + n(f.Displacement_G) * 10 + n(f.TimeTMS_G);
+  }
   function tenths(v) { return (n(v) / 10).toFixed(1); }
 
   // Per-skill DD values (tenths) when the stage enters DD skill by skill, else null.
@@ -256,6 +260,23 @@
               }
             }
 
+            // 0. The routine score should add up: E + DD + HD + ToF - CJP penalty - DD penalty + bonus
+            //    (all in thousandths; matches every routine at Nationals 2026). Synchro not checked yet.
+            if (disc !== 'SYN') {
+              var calc = routineScore(f);
+              if (calc !== n(f.MarkTTT_G)) {
+                var parts = ['E ' + tenths(f.ETotalT_G), 'DD ' + tenths(dd)];
+                if (n(f.Displacement_G)) parts.push('HD ' + (n(f.Displacement_G) / 100).toFixed(2));
+                if (n(f.TimeTMS_G)) parts.push('ToF ' + (n(f.TimeTMS_G) / 1000).toFixed(3));
+                if (pen) parts.push('- CJP pen ' + tenths(pen));
+                if (dpen) parts.push('- DD pen ' + tenths(dpen));
+                if (bonus) parts.push('+ bonus ' + tenths(bonus));
+                add('score-calc', 'high', "Score doesn't add up", 'Routine score ' + (n(f.MarkTTT_G) / 1000).toFixed(3) + ', but ' + parts.join(' ') +
+                  ' = ' + (calc / 1000).toFixed(3) + ' (difference ' + ((n(f.MarkTTT_G) - calc) / 1000).toFixed(3) + '). Check for a manual override or a mistyped value.',
+                  { calc: calc, keyExtra: calc + ':' + n(f.MarkTTT_G) });
+              }
+            }
+
             // 1. CJP penalty must be an even number of tenths (every listed CJP penalty is)
             if (pen % 2 !== 0) {
               add('cjp-odd', 'high', 'Odd CJP penalty',
@@ -397,6 +418,7 @@
       compStages.forEach(function (st) { stageCtx[st.ID] = { comp: comp, rule: rule, hasF2: hasF2, st: st }; });
       tieChecks(comp, rule, compStages, hasF2);
       lineupCheck(comp, rule, compStages, hasF2);
+      totalsCheck(comp, rule, compStages);
     });
 
     // Genuine ties (same rank and identical tie-break keys) at a medal position in the deciding final, or across
@@ -520,6 +542,39 @@
               '. Tie-breaks cannot separate them. Check medals and the ceremony.', tied, r);
           });
         }
+      });
+    }
+
+    // Round totals: sum of the round's published routines, or the best one (option 5), plus the previous round's
+    // total (option 4). Rounds counting the last routine (option 6) are not checked.
+    function totalsCheck(comp, rule, compStages) {
+      if (rule.disc === 'SYN') return;
+      compStages.forEach(function (st, si) {
+        var opts = st.CalcOptions || [];
+        if (opts.indexOf(6) > -1) return;
+        var prev = opts.indexOf(4) > -1 ? compStages[si - 1] : null, prevTotals = {};
+        if (opts.indexOf(4) > -1 && !prev) return;
+        if (prev) eachPerf(prev, function (p) { prevTotals[athleteKey(p)] = n(p.MarkTTT_G); });
+        var used = st.PerfomanceFramesLimit > 0 ? st.PerfomanceFramesLimit : Infinity;
+        eachPerf(st, function (p) {
+          var fs = (p.Frames || []).slice(0, used).map(function (fid) { return frames[fid]; }).filter(Boolean);
+          if (fs.some(function (f) { return f.State === 2 || f.State === 5; })) return;   // being finished or edited
+          var marks = fs.filter(function (f) { return f.State === 3; }).map(function (f) { return n(f.MarkTTT_G); });
+          if (!marks.length) return;
+          var own = opts.indexOf(5) > -1 ? Math.max.apply(null, marks) : marks.reduce(function (a, b) { return a + b; }, 0);
+          var expect = own + (prev ? (prevTotals[athleteKey(p)] || 0) : 0);
+          if (expect === n(p.MarkTTT_G)) return;
+          var fmt = function (m) { return (m / 1000).toFixed(3); };
+          var how = (opts.indexOf(5) > -1 ? 'best routine ' + fmt(own) : (marks.length > 1 ? 'routines ' : 'routine ') + marks.map(fmt).join(' + ')) +
+            (prev ? ' + previous round ' + fmt(prevTotals[athleteKey(p)] || 0) : '');
+          issues.push({ code: 'total-calc', severity: 'high', title: "Round total doesn't add up", kind: 'total',
+            detail: 'Total ' + (n(p.MarkTTT_G) / 1000).toFixed(3) + ', but ' + how + ' = ' + (expect / 1000).toFixed(3) +
+              ' (difference ' + ((n(p.MarkTTT_G) - expect) / 1000).toFixed(3) + '). Rankings use the total, so check it before results are final.',
+            competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: st.Kind === Q1, stageId: st.ID,
+            performanceId: p.ID, routine: null, athlete: perfName(p), club: '', mark: n(p.MarkTTT_G), calc: expect,
+            state: 'Round total', subState: '', time: st.LastEdit_G || '',
+            key: 'total:' + p.ID + ':' + n(p.MarkTTT_G) + ':' + expect });
+        });
       });
     }
 
@@ -666,7 +721,7 @@
   function q(list) { return list.map(function (x) { return 'fetch_' + x + '=true'; }).join('&'); }
 
   var API = {
-    AUS_HOSTS: AUS_HOSTS, australianHost: australianHost, isAustralianEvent: isAustralianEvent, sporttechUrl: sporttechUrl, readEventList: readEventList,
+    routineScore: routineScore, AUS_HOSTS: AUS_HOSTS, australianHost: australianHost, isAustralianEvent: isAustralianEvent, sporttechUrl: sporttechUrl, readEventList: readEventList,
     DISCIPLINES: DISCIPLINES, LEVEL_LIMITS: LEVEL_LIMITS, SKILL_MAX: SKILL_MAX, STAGE_NAMES: STAGE_NAMES,
     parseCompetitionName: parseCompetitionName, competitionRule: competitionRule, isComplete: isComplete,
     expectedDdPenalty: expectedDdPenalty, expectedTrpDdPenalty: expectedTrpDdPenalty,
