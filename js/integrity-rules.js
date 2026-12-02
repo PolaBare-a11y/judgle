@@ -341,8 +341,20 @@
                 ddCheck(ef, rec, 'DD F1 + F2 ' + tenths(n(fa.DifficultyT_G)) + ' + ' + tenths(dd) + ' = ' + tenths(tot) +
                   (ef.over ? ' is over the maximum ' + tenths(lim[1]) : ' is within the maximum'), 'Max ' + tenths(lim[1]) + ' for F1 + F2',
                   { limits: lim, ddTotal: tot });
+              } else if (st.Kind === 3) {
+                // A round titled "Final" (no F2): treat as F2, so the two-pass maximum applies.
+                // If the round holds both passes, they are added together and the penalty is expected on pass 2.
+                var two = pf.length >= 2;
+                if (two && idx !== 1) return;
+                var p1 = two ? pf[0] : null;
+                if (two && !usable(p1)) return;
+                var totF = (two ? n(p1.DifficultyT_G) : 0) + dd, recF = (two ? n(p1.DPenaltyT) : 0) + dpen;
+                var eF = expectedDdPenalty(totF, null, lim[1], false);
+                ddCheck(eF, recF, (two ? 'DD ' + tenths(n(p1.DifficultyT_G)) + ' + ' + tenths(dd) + ' = ' + tenths(totF) : 'DD ' + tenths(dd)) +
+                  (eF.over ? ' is over the maximum ' + tenths(lim[1]) : ' is within the maximum'), 'Max ' + tenths(lim[1]) + ' (Final treated as F2)',
+                  { limits: lim, ddTotal: totF });
               } else if (lim[2] != null) {
-                // Finals without F2: single pass maximum.
+                // Final 1 without F2: single pass maximum.
                 var es = expectedDdPenalty(dd, null, lim[2], false);
                 ddCheck(es, dpen, 'DD ' + tenths(dd) + (es.over ? ' is over the single pass maximum ' + tenths(lim[2]) : ' is within the single pass maximum'),
                   'Single pass max ' + tenths(lim[2]) + ' (final with no F2)', { limits: lim });

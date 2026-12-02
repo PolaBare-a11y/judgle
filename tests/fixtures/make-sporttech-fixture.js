@@ -97,8 +97,8 @@ comp(8, 'Level 4 TUM Male', 3, [[0, [
   ['Tum Under', [{ skills: LEAD.concat([1, 1, 1, 1, 1]) }, { skills: LEAD.concat([1, 1, 1, 1, 6]) }]],      // 0.5 + 1.0 = 1.5: dd-missing 0.4
   ['Tum Stopped', [{ skills: LEAD.concat([1, 1]), NElements: 5 }, { skills: LEAD.concat([1, 1, 1, 1, 6]) }]], // incomplete: info
   ['Tum Eightfirst', [{ skills: [1, 1, 1, 1, 1, 1, 1, 1] }, { skills: [1, 1, 1, 1, 1, 1, 1, 6], BonusT: 20, DPenaltyT: 0 }]] // tum-8-first
-], PS], [3, [
-  ['Tum Final', [{ skills: [1, 1, 1, 1, 1, 1, 2, 6], BonusT: 20 }]]           // 1.4 > 1.2 single pass: dd-missing 0.2
+], PS], [8, [
+  ['Tum Final', [{ skills: [1, 1, 1, 1, 1, 1, 2, 6], BonusT: 20 }]]           // Final 1, no F2: 1.4 > 1.2 single pass: dd-missing 0.2
 ], PS]]);
 // ---- Tumbling without per-skill DD: lead-ins told apart by E deductions; final with no F2 ----
 comp(11, 'National 5 TUM Women', 3, [[0, [
@@ -143,6 +143,13 @@ comp(16, 'Junior 17+ DMT Men', 2, [[0, ranked([
   ['Int A', 1, 40000], ['Int B', 2, 39000], ['Int C', 3, 38000], ['Int D', 4, 37000], ['Int E', 5, 36000], ['Int F', 6, 35000],
   ['Int G', 7, 34000], ['Int Tie1', 8, 33000], ['Int Tie2', 8, 33000]
 ], nm => nm === 'Int A' ? [{ DifficultyT_G: 10 }, { DifficultyT_G: 12, State: 0 }] : dmtQ())]]);
+// ---- DMT "Final" round with no F2 (treated as F2: two-pass max, L5 3.9) ----
+comp(17, 'Level 5 DMT Boys', 2, [[3, [
+  ['Fin One', [{ DifficultyT_G: 25 }]],                                        // 2.5: over single pass 2.0 but within 3.9: fine
+  ['Fin Over', [{ DifficultyT_G: 41 }]],                                       // 4.1 > 3.9: dd-missing 0.2
+  ['Fin Two', [{ DifficultyT_G: 20 }, { DifficultyT_G: 22, DPenaltyT: 3 }]],   // both passes in the round: 4.2, 0.3 on pass 2: fine
+  ['Fin Twomiss', [{ DifficultyT_G: 20 }, { DifficultyT_G: 21 }]]             // 4.1: dd-missing 0.2 on pass 2
+]]]);
 comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { DifficultyT_G: 95 }]]]]]); // no checks
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));
