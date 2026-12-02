@@ -206,8 +206,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: tap opens the card', await p.$eval('.qa-person:has-text("Ben Level") .qa-card', e => e.open && e.querySelector('.qa-disc').offsetHeight > 0), 'not open');
     await p.click('.qa-person:has-text("Ben Level") .qa-disc summary');
     check('qualify: tap a discipline shows its routines', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open && e.querySelector('.qa-detail').offsetHeight > 0), 'not open');
-    await p.fill('#nameFilter', 'Be'); await p.fill('#nameFilter', '');
-    check('qualify: open cards stay open while filtering', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open), 'closed');
+    // Tap and filter in the same moment (before the browser's toggle event): nothing should close
+    await p.evaluate(() => {
+      document.querySelector('.qa-person[data-key^="hana"] .qa-sum').click();
+      const i = document.getElementById('nameFilter'); i.value = 'a'; i.dispatchEvent(new Event('input'));
+      i.value = ''; i.dispatchEvent(new Event('input'));
+    });
+    check('qualify: open cards stay open while filtering', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open) &&
+      await p.$eval('.qa-person[data-key^="hana"] .qa-card', e => e.open), 'closed');
     await p.click('#btnExpand');
     check('qualify: expand all', (await p.$$eval('.qa-card:not([open])', e => e.length)) === 0, await p.$$eval('.qa-card:not([open])', e => e.length));
     await p.click('#btnExpand');

@@ -341,8 +341,17 @@
       lines.join('') + '</table></div>';
   }
 
+  // What's open on screen right now (read before redrawing, so nothing closes on a filter change).
+  // Skipped when cards are forced open (merge mode, Expand all) or the open set was just reset.
+  function keepOpen() {
+    if (S.skipKeep || S.merging || S.expandAll) { S.skipKeep = false; return; }
+    Array.prototype.forEach.call($('rows').querySelectorAll('details[data-open]'), function (d) {
+      var k = d.getAttribute('data-open'); if (d.open) S.open[k] = 1; else delete S.open[k];
+    });
+  }
   function render() {
     var res = S.result; if (!res) return;
+    keepOpen();
     var inDisc = res.rows.filter(function (r) { return S.disc === 'all' || r.disc === S.disc; });
     function c(s) { return inDisc.filter(function (r) { return r.status === s; }).length; }
     $('countQualified').textContent = c('qualified');
@@ -406,6 +415,7 @@
 
   /* ---------- manual merges ---------- */
   function setMerging(on) {
+    if (on) keepOpen(); else S.skipKeep = true;   // cards are forced open while merging; afterwards go back to what was open before
     S.merging = on; S.sel = []; S.mergeAll = false; $('mergeAll').checked = false;
     document.body.classList.toggle('qa-merging', on);
     $('btnMerge').classList.toggle('on', on);
@@ -656,7 +666,7 @@
       if (e.target.open) S.open[k] = 1; else delete S.open[k];
     }, true);
     $('btnExpand').addEventListener('click', function () {
-      S.expandAll = !S.expandAll; if (!S.expandAll) S.open = {};
+      S.expandAll = !S.expandAll; if (!S.expandAll) { S.open = {}; S.skipKeep = true; }
       this.textContent = S.expandAll ? 'Collapse all' : 'Expand all';
       render();
     });
