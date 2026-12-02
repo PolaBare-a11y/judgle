@@ -57,7 +57,7 @@ eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
 // Club names entered different ways
 eq('club: KG', Q.clubName('KG'), 'Kingborough Gymsports');
 eq('club: kingborough gymsports (case)', Q.clubName('kingborough  GYMSPORTS'), 'Kingborough Gymsports');
-eq('club: YMCA', Q.clubName('YMCA State Sport Club'), 'YMCA Gymnastics State Sport Club');
+eq('club: YMCA', Q.clubName('YMCA State Sport Park'), 'YMCA Gymnastics State Sport Park');
 eq('club: Queenstown', Q.clubName('Queenstown Gymnastics Club'), 'United Queenstown Gymsports');
 eq('club: others unchanged', Q.clubName(' Sky Club '), 'Sky Club');
 { const m2 = JSON.parse(JSON.stringify(models));

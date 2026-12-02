@@ -71,7 +71,7 @@
   // Matching ignores capitals, spaces and punctuation, so only genuinely different spellings need listing.
   var CLUB_NAMES = {
     'Kingborough Gymsports': ['KG'],
-    'YMCA Gymnastics State Sport Club': ['YMCA State Sport Club'],
+    'YMCA Gymnastics State Sport Park': ['YMCA State Sport Park'],
     'United Queenstown Gymsports': ['Queenstown Gymnastics Club']
   };
   var CLUB_LOOKUP = {};
