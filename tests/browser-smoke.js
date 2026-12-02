@@ -153,6 +153,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: host filter (QLD)', await names() === 'Matthew French|Ben Level|Zoe Smith|Finn Tum', await names());
     await p.selectOption('#hostFilter', 'all');
 
+    await p.selectOption('#clubFilter', 'bounce club');
+    check('qualify: club filter', await names() === 'Ben Level|Gus Mixed|Zoe Smith', await names());
+    await p.selectOption('#clubFilter', 'all'); await p.click('[data-view="club"]');
+    const heads = await p.$$eval('.qa-club-head strong', e => e.map(x => x.textContent).join('|'));
+    check('qualify: by club groups under each club', heads === 'Bounce Club|North Club|Roll Club|Sky Club', heads);
+    const bounce = await p.$eval('.qa-club-head', e => e.textContent);
+    check('qualify: club heading counts athletes and qualified', /3 athletes · 2 qualified/.test(bounce), bounce);
+    await p.click('[data-view="athlete"]');
+
     // Merge the two Matthew French records, keeping the 2012 one
     await p.click('#btnMerge');
     check('qualify: merge lists records with the same or a similar name', await names() === 'Sophia Brown|Sophie Brown|Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());

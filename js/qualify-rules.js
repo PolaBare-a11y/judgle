@@ -184,6 +184,14 @@
   }
 
   // Groups records into people. Same name, then: same year of birth; with no year of birth, the same club.
+  // Clubs an athlete represented, most recent event first (spelling as last entered).
+  function clubsLatestFirst(records) {
+    var seen = {}, out = [];
+    records.slice().sort(function (a, b) { return (b.event.date || '').localeCompare(a.event.date || '') || (b.event.year || 0) - (a.event.year || 0); })
+      .forEach(function (r) { var c = normClub(r.athlete.club); if (c && !seen[c]) { seen[c] = 1; out.push(r.athlete.club.trim()); } });
+    return out;
+  }
+
   // Name words in any order, so "French Matthew" (surname typed as the given name) matches "Matthew French".
   function nameKey(name) { return normName(name).split(' ').sort().join(' '); }
 
@@ -220,7 +228,7 @@
         var forms = Object.keys(count);
         if (forms.length > 1) flags.push({ code: 'swapped', text: 'Name entered both ways round (' + forms.map(function (f) {
           return b.records.filter(function (r) { return normName(r.athlete.name) === f; })[0].athlete.name; }).join(' / ') + '): joined automatically.' });
-        people.push({ key: normName(best.athlete.name) + '|' + (b.yob || b.club || ''), name: best.athlete.name, given: best.athlete.given, surname: best.athlete.surname, clubs: Object.keys(b.clubs).map(function (c) { return b.clubs[c]; }),
+        people.push({ key: normName(best.athlete.name) + '|' + (b.yob || b.club || ''), name: best.athlete.name, given: best.athlete.given, surname: best.athlete.surname, clubs: clubsLatestFirst(b.records),
           yob: b.yob, records: b.records, flags: flags });
       });
     });
@@ -472,7 +480,7 @@
 
   var API = {
     sporttechUrl: sporttechUrl,
-    byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
+    normClub: normClub, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,

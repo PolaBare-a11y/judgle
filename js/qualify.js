@@ -35,7 +35,7 @@
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
     result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
-    view: 'athlete', host: 'all', last: null,  // last: { models, meta } of the last check
+    view: 'athlete', host: 'all', club: 'all', last: null,  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
     notSame: []                              // [{ a, b, labelA, labelB }] pairs marked as different athletes
   };
@@ -181,6 +181,16 @@
       return '<option value="' + esc(h) + '"' + (h === S.host ? ' selected' : '') + '>' + esc(h === 'Australia' ? 'Gymnastics Australia' : h) + '</option>';
     }).join('');
     $('hostFilter').classList.toggle('hidden', !list.length);
+    // Clubs: every club an athlete represented, latest spelling, with the number of athletes.
+    var clubs = {};
+    S.result.people.forEach(function (p) {
+      p.clubs.forEach(function (c) { var k = Q.normClub(c); if (!clubs[k]) clubs[k] = { name: c, n: 0 }; clubs[k].n++; });
+    });
+    var ck = Object.keys(clubs).sort(function (a, b) { return clubs[a].name.localeCompare(clubs[b].name, 'en', { sensitivity: 'base' }); });
+    if (S.club !== 'all' && !clubs[S.club]) S.club = 'all';
+    $('clubFilter').innerHTML = '<option value="all">All clubs</option>' + ck.map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === S.club ? ' selected' : '') + '>' + esc(clubs[k].name) + ' (' + clubs[k].n + ')</option>';
+    }).join('');
   }
   function alertNote(t) { $('eventListNote').textContent = 'Some events could not be loaded: ' + t; }
 
@@ -198,6 +208,7 @@
   function personPasses(p) {
     var t = S.text.toLowerCase();
     if (S.host !== 'all' && p.hosts.indexOf(S.host) < 0) return false;
+    if (S.club !== 'all' && !p.clubs.some(function (c) { return Q.normClub(c) === S.club; })) return false;
     if (t && (p.name + ' ' + p.clubs.join(' ')).toLowerCase().indexOf(t) < 0) return false;
     return true;
   }
@@ -217,11 +228,20 @@
     });
   }
   // Rows in display order: by athlete (surname, then discipline) or by division (status order from the rules).
+  // By club: the athlete's latest club, or the chosen club when filtering by one they have left.
+  function clubOf(p) {
+    if (S.club !== 'all') { var c = p.clubs.filter(function (x) { return Q.normClub(x) === S.club; })[0]; if (c) return c; }
+    return p.clubs[0] || 'No club';
+  }
   function ordered() {
     var rows = filtered();
-    if (S.view !== 'athlete' && !S.merging) return rows;
+    if (S.view === 'status' && !S.merging) return rows;
     var pos = {}; S.result.people.forEach(function (p, i) { pos[p.key] = i; });
-    return rows.slice().sort(function (a, b) { return pos[a.person.key] - pos[b.person.key] || Q.DISC_ORDER.indexOf(a.disc) - Q.DISC_ORDER.indexOf(b.disc); });
+    var byClub = S.view === 'club' && !S.merging;
+    return rows.slice().sort(function (a, b) {
+      return (byClub ? clubOf(a.person).localeCompare(clubOf(b.person), 'en', { sensitivity: 'base' }) : 0) ||
+        pos[a.person.key] - pos[b.person.key] || Q.DISC_ORDER.indexOf(a.disc) - Q.DISC_ORDER.indexOf(b.disc);
+    });
   }
   function personMeta(p) {
     return [p.clubs.join(' / '), 'Age ' + p.ageText + ' in ' + S.result.agcYear + (p.yob ? ' (born ' + p.yob + ')' : ''),
@@ -307,12 +327,20 @@
     $('countNone').textContent = c('none');
     $('countPeople').textContent = res.people.length;
     var rows = ordered(), html = '';
-    if (S.view === 'athlete' || S.merging) {
+    if (S.view !== 'status' || S.merging) {
+      var groups = [], cur = null;
       for (var i = 0; i < rows.length;) {
         var p = rows[i].person, mine = [];
         while (i < rows.length && rows[i].person === p) mine.push(rows[i++]);
-        html += personHtml(p, mine);
+        var club = S.view === 'club' && !S.merging ? clubOf(p) : '';
+        if (!cur || cur.club !== club) groups.push(cur = { club: club, html: '', people: 0, qualified: 0 });
+        cur.html += personHtml(p, mine); cur.people++;
+        if (mine.some(function (r) { return r.status === 'qualified'; })) cur.qualified++;
       }
+      html = groups.map(function (g) {
+        return (g.club ? '<div class="qa-club-head"><strong>' + esc(g.club) + '</strong><span>' + g.people + ' athlete' + (g.people === 1 ? '' : 's') +
+          ' · ' + g.qualified + ' qualified</span></div>' : '') + g.html;
+      }).join('');
     } else html = rows.map(rowHtml).join('');
     $('rows').innerHTML = rows.length ? html
       : '<p class="ig-empty">' + (res.rows.length ? 'Nobody matches these filters.' : 'No trampoline, double mini or tumbling results found in these events.') + '</p>';
@@ -474,6 +502,7 @@
       });
     });
     $('hostFilter').addEventListener('change', function () { S.host = this.value; render(); });
+    $('clubFilter').addEventListener('change', function () { S.club = this.value; render(); });
     $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
     $('mergeAll').addEventListener('change', function () { S.mergeAll = this.checked; render(); });
     $('btnCancelMerge').addEventListener('click', function () { setMerging(false); });

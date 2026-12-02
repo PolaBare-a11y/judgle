@@ -56,6 +56,12 @@
 .qa-disc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .qa-hosts { font-size: .7rem; color: var(--text-sub); }
 
+/* By club */
+.qa-club-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 16px 8px;
+  background: var(--surface-3); border-bottom: 1px solid var(--border-col); }
+.qa-club-head span { font-size: .75rem; color: var(--text-sub); }
+#clubFilter { max-width: 220px; }
+
 /* Merging */
 .qa-merge-hint { border-left: 3px solid var(--fig-blue); font-size: .85rem; }
 #btnMerge.on { background: var(--fig-blue); color: var(--on-accent); border-color: var(--fig-blue); }
