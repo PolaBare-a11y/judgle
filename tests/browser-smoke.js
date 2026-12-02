@@ -194,14 +194,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(qurl);
     await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
-    check('qualify: fixture gives 11 qualified, 3 to check, 6 not, 20 athletes', counts === '11,3,6,20', counts);
+    check('qualify: fixture gives 12 qualified, 3 to check, 5 not, 20 athletes', counts === '12,3,5,20', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
     const names = () => p.$$eval('.qa-person .qa-sum strong', e => e.map(x => x.textContent).join('|'));
     check('qualify: Everyone is the default (20 athletes listed)', (await p.$$eval('.qa-person', e => e.length)) === 20 &&
       await p.$eval('[data-status="all"]', e => e.classList.contains('on')), await p.$$eval('.qa-person', e => e.length));
     await p.click('[data-status="in"]');
     const people = await names();
-    check('qualify: by athlete, alphabetical (14 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Una Single|Zoe Smith', people);
+    check('qualify: by athlete, alphabetical (15 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Ola Both|Una Single|Zoe Smith', people);
     const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
     check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Events by Australia, QLD/.test(ben), ben.slice(0, 160));
     check('qualify: condensed by default (cards closed, badge per discipline)', (await p.$$eval('.qa-card[open]', e => e.length)) === 0 &&
@@ -223,7 +223,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#btnExpand');
     check('qualify: collapse all', (await p.$$eval('.qa-card[open]', e => e.length)) === 0, await p.$$eval('.qa-card[open]', e => e.length));
     await p.selectOption('#hostFilter', 'QLD');
-    check('qualify: host filter (QLD)', await names() === 'Ben Level|Finn Tum|Matthew French|Zoe Smith', await names());
+    check('qualify: host filter (QLD)', await names() === 'Ben Level|Finn Tum|Matthew French|Ola Both|Zoe Smith', await names());
     await p.selectOption('#hostFilter', 'all');
 
     await p.selectOption('#clubFilter', 'bounce club');
@@ -288,13 +288,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
     // By division
     await p.click('[data-status="in"]'); await p.click('[data-view="status"]');
-    check('qualify: by division lists one line per discipline (14)', (await p.$$eval('.qa-row', e => e.length)) === 14, await p.$$eval('.qa-row', e => e.length));
+    check('qualify: by division lists one line per discipline (15)', (await p.$$eval('.qa-row', e => e.length)) === 15, await p.$$eval('.qa-row', e => e.length));
     await p.click('[data-disc="DMT"]');
     const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));
-    check('qualify: DMT filter', dmt === 'Cara Cross|Ivy Twin', dmt);
+    check('qualify: DMT filter', dmt === 'Cara Cross|Ola Both|Ivy Twin', dmt);
     await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
     const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
-    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Matthew French|Una Single', n7);
+    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Hana Guess|Matthew French|Ola Both|Una Single', n7);
     await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
     const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);

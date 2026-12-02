@@ -116,12 +116,12 @@
 
   // Can a competition of this source give this division?
   // International: only from international stream events; Senior only from Senior events.
-  // National: Levels events at or above the division's level. (An athlete who has competed in the international
-  // stream in a discipline can't qualify national stream in it at all - see analyse.)
+  // National: Levels events at or above the division's level, or any international stream event (e.g. a Junior U17
+  // athlete turning 17 can qualify for Junior 17+ or National 7). International comes first; national is the fallback.
   function canQualify(div, source) {
     if (!source) return false;
     if (div.stream === 'intl') return source.kind === 'intl' && (div.id !== 'SEN' || source.div === 'SEN');
-    return source.kind === 'level' && source.level >= div.level;
+    return source.kind === 'intl' || (source.kind === 'level' && source.level >= div.level);
   }
 
   // One athlete in one competition: the qualification routines that can be used.
@@ -471,7 +471,7 @@
       ['TRP', 'DMT', 'TUM'].forEach(function (disc) {
         var recs = p.records.filter(function (r) { return r.disc === disc; });
         if (!recs.length) return;
-        var met = [], intl = recs.some(function (r) { return r.source && r.source.kind === 'intl'; }), natBlocked = false;
+        var met = [];
         DIVISIONS.forEach(function (div) {
           var best = null;
           recs.forEach(function (r) {
@@ -482,15 +482,15 @@
             });
           });
           if (!best) return;
-          if (intl && div.stream === 'nat') { natBlocked = true; return; }
           met.push({ div: div, elig: eligibility(range, div), record: best.record, cand: best.cand, note: best.note });
         });
+        // Senior met: the athlete must compete Senior, so Junior 17+ isn't offered as well.
+        if (met.some(function (m) { return m.div.id === 'SEN' && m.elig === 'yes'; })) met = met.filter(function (m) { return m.div.id !== 'J17'; });
         var entry = met.filter(function (m) { return m.elig === 'yes'; })[0] || null;
         var flags = [];
         met.forEach(function (m) {
           if (m.elig === 'maybe' && (!entry || m.div.order < entry.div.order)) flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' });
         });
-        if (natBlocked) flags.push({ code: 'intl-only', text: 'A Levels result meets a national stream standard, but the athlete has competed in the international stream, so national stream doesn\'t apply.' });
         // Gender not known: one standard only -> to check; both -> qualified either way, but confirm the gender.
         if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known), so check the gender.' });
         else if (entry && !p.gender) flags.push({ code: 'gender-confirm', text: 'Gender not known: meets both the men\'s and women\'s standard, so qualifies either way. Confirm the gender.' });
