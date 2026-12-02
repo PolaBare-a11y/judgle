@@ -244,7 +244,7 @@ window.JUDGLE_HELP = {
 
   integrity: {
     title: 'Results Integrity',
-    purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus, a missing or mistyped ToF/HD, or an impossible CJP penalty. It also highlights unbreakable ties for medals or at the finals cut-off.',
+    purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus, a missing or mistyped ToF/HD, or an impossible CJP penalty. It also highlights unbreakable ties for medals or at the finals cut-off, and checks the finals start list against who qualified (including guests).',
     quick: [
       'Pick the event from the list, search for it, or paste its Sporttech link. The list shows events hosted by Gymnastics Australia or a state body; tick Show events from other countries for anything else.',
       'With Auto refresh on, the page checks Sporttech every 20 seconds and downloads the results only when something has changed. It starts off for events that have finished.',

@@ -29,6 +29,7 @@
   };
   var HD_MIN_PER_SKILL = 50;  // HD in hundredths: worst deduction is 0.5 per skill, so HD can't go below 0.5 per skill
   var TOF_MIN_PER_SKILL = 500, TOF_MAX_PER_SKILL = 2500;  // ToF in ms per skill (5 s / 25 s for 10 skills)
+  var MEDALS = ['gold', 'silver', 'bronze'];
   var TUM_BONUS = 20;          // national stream: 2.0 for an 8 skill 2nd / final exercise
   var TRP_REQUIREMENT_PEN = 20; // 2.0 per missing requirement or repeated element in routine 1
 
@@ -395,6 +396,7 @@
       });
       compStages.forEach(function (st) { stageCtx[st.ID] = { comp: comp, rule: rule, hasF2: hasF2, st: st }; });
       tieChecks(comp, rule, compStages, hasF2);
+      lineupCheck(comp, rule, compStages, hasF2);
     });
 
     // Genuine ties (same rank and identical tie-break keys) at a medal position in the deciding final, or across
@@ -429,7 +431,6 @@
       return (p.Athletes || []).map(function (aid) { var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid; }).join(' / ');
     }
     function ord(k) { var s = ['th', 'st', 'nd', 'rd'], v = k % 100; return k + (s[(v - 20) % 10] || s[v] || s[0]); }
-    var MEDALS = ['gold', 'silver', 'bronze'];
 
     // Place on every flag, and for flags with a known score change, where the athlete would finish once fixed.
     function placings() {
@@ -487,37 +488,108 @@
         if (!isQ1 && !medalStage) return;
         if (!info.done || !ps.length) return;
         var competitors = info.competitors, cut = info.cut, cutWhy = info.cutWhy;
-        var groupsByRank = {};
-        ps.forEach(function (x) {
-          var p = x.p;
-          if (x.allDns || p.Ranked === false || !n(p.MarkTTT_G) || !(p.Rank_G > 0)) return;
-          (groupsByRank[p.Rank_G] = groupsByRank[p.Rank_G] || []).push(p);
-        });
-        Object.keys(groupsByRank).forEach(function (r) {
-          var all = groupsByRank[r]; r = +r;
-          // only athletes whose tie-break keys are identical are genuinely tied
-          var bucket = {};
-          all.forEach(function (p) { var k = JSON.stringify(p.RankingKeys_G || [p.MarkTTT_G]); (bucket[k] = bucket[k] || []).push(p); });
-          Object.keys(bucket).forEach(function (k) {
-            var tied = bucket[k]; if (tied.length < 2) return;
-            var last = r + tied.length - 1, title, detail, code;
-            if (isQ1 && r <= cut && last > cut) {
-              code = 'tie-cut'; title = 'Tie at the finals cut-off';
-              detail = tied.length + ' athletes are tied on ' + (n(tied[0].MarkTTT_G) / 1000).toFixed(3) + ' for place ' + r +
-                ', across the cut-off of ' + cut + ' for the final (' + cutWhy + '). Tie-breaks cannot separate them, so check who goes through.';
-            } else if (medalStage && r <= 3) {
-              code = 'tie-medal'; title = 'Tie for a medal';
-              detail = tied.length + ' athletes are tied on ' + (n(tied[0].MarkTTT_G) / 1000).toFixed(3) + ' for ' + ['', 'gold', 'silver', 'bronze'][r] +
-                '. Tie-breaks cannot separate them. Check medals and the ceremony.';
-            } else return;
-            var names = tied.map(function (p) { return (p.Athletes || []).map(function (aid) { var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid; }).join(' / '); });
-            issues.push({ code: code, severity: 'medium', title: title, detail: detail, kind: 'tie',
-              competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1, stageId: st.ID,
-              routine: null, athlete: names.join(' & '), club: '', rank: r, cut: cut, competitors: competitors,
-              mark: n(tied[0].MarkTTT_G), state: 'Round finished', subState: '', time: st.LastEdit_G || '',
-              key: 'tie:' + st.ID + ':' + r + ':' + tied.map(function (p) { return p.ID; }).sort().join(',') + ':' + k });
+        var flagged = {};
+        function push(code, title, detail, tied, r) {
+          var k = tk(tied[0]);
+          if (flagged[k]) return; flagged[k] = 1;
+          issues.push({ code: code, severity: 'medium', title: title, detail: detail, kind: 'tie',
+            competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1, stageId: st.ID,
+            routine: null, athlete: tied.map(perfName).join(' & '), club: '', rank: r, cut: cut, competitors: competitors,
+            mark: n(tied[0].MarkTTT_G), state: 'Round finished', subState: '', time: st.LastEdit_G || '',
+            key: 'tie:' + st.ID + ':' + r + ':' + tied.map(function (p) { return p.ID; }).sort().join(',') + ':' + k });
+        }
+        // Genuine tie = same score and identical tie-break keys (Sporttech may still give them different places).
+        if (isQ1) {
+          var qf = qualifiers(info);
+          if (qf.boundary) {
+            var tied = qf.boundary, r = Math.min.apply(null, tied.map(function (p) { return p.Rank_G; }));
+            push('tie-cut', 'Tie at the finals cut-off', tied.length + ' athletes are tied on ' + (n(tied[0].MarkTTT_G) / 1000).toFixed(3) +
+              ' (places ' + r + '-' + (r + tied.length - 1) + ') across the cut-off of ' + qf.size + ' for the final (' + cutWhy +
+              (qf.guestsIn.length ? '; ' + qf.guestsIn.length + ' guest' + (qf.guestsIn.length > 1 ? 's' : '') + ' in the top ' + cut + ' add ' + (qf.guestsIn.length > 1 ? 'places' : 'a place') : '') +
+              '). Tie-breaks cannot separate them, so check who goes through.', tied, r);
+          }
+        }
+        if (medalStage) {
+          var byKey = {};
+          info.ranked.forEach(function (p) { (byKey[tk(p)] = byKey[tk(p)] || []).push(p); });
+          Object.keys(byKey).forEach(function (k) {
+            var tied = byKey[k]; if (tied.length < 2) return;
+            var r = Math.min.apply(null, tied.map(function (p) { return p.Rank_G; }));
+            if (r > 3) return;
+            push('tie-medal', 'Tie for a medal', tied.length + ' athletes are tied on ' + (n(tied[0].MarkTTT_G) / 1000).toFixed(3) + ' for ' + MEDALS[r - 1] +
+              '. Tie-breaks cannot separate them. Check medals and the ceremony.', tied, r);
           });
-        });
+        }
+      });
+    }
+
+    function tk(p) { return JSON.stringify(p.RankingKeys_G || [n(p.MarkTTT_G)]); }
+
+    // Who goes to the final from a finished qualification: the top `cut` non-guests, plus any guest placed in the
+    // top `cut` (each such guest adds a place). boundary: a genuine tie straddling the last place.
+    function qualifiers(info) {
+      var cut = info.cut, non = info.ranked;
+      var guests = info.ps.filter(function (x) { return !x.allDns && x.p.Ranked === false && n(x.p.MarkTTT_G) > 0 && x.p.Rank_G > 0; }).map(function (x) { return x.p; });
+      var guestsIn = guests.filter(function (p) { return p.Rank_G <= cut; });
+      var inList = non.slice(0, cut).concat(guestsIn);
+      var last = non[cut - 1], next = non[cut], boundary = null;
+      if (last && next && tk(last) === tk(next)) boundary = non.filter(function (p) { return tk(p) === tk(last); });
+      var q = {}; inList.forEach(function (p) { q[athleteKey(p)] = p; });
+      return { cut: cut, size: cut + guestsIn.length, guestsIn: guestsIn, guests: guests, qualified: q, list: inList, boundary: boundary, non: non };
+    }
+
+    // Finals line-up: once qualification has finished and the final has a start list, everyone who qualified should
+    // be in it and nobody else (a reserve can replace a qualifier who is missing or did not start the final).
+    function lineupCheck(comp, rule, compStages, hasF2) {
+      var qSt = compStages.filter(function (s) { return s.Kind === Q1; })[0];
+      var fSt = compStages.filter(function (s) { return s.Kind === 8 || s.Kind === 3; })[0];
+      if (!qSt || !fSt) return;
+      var info = stageInfo(rule, qSt, hasF2);
+      if (!info.done || !info.ranked.length) return;
+      var finalists = {}; eachPerf(fSt, function (p) { finalists[athleteKey(p)] = p; });
+      if (!Object.keys(finalists).length) return;
+      var qf = qualifiers(info), byKey = {};
+      info.ps.forEach(function (x) { byKey[athleteKey(x.p)] = x; });
+      var borderline = {}; (qf.boundary || []).forEach(function (p) { borderline[athleteKey(p)] = 1; });
+      var fUsed = fSt.PerfomanceFramesLimit > 0 ? fSt.PerfomanceFramesLimit : Infinity;
+      function finalDns(p) { var fs = (p.Frames || []).slice(0, fUsed).map(function (fid) { return frames[fid]; }); return fs.length && fs.every(function (f) { return f && f.SubState === 1; }); }
+      function qDns(p) { return (p.Frames || []).slice(0, qSt.PerfomanceFramesLimit || Infinity).some(function (fid) { return frames[fid] && frames[fid].SubState === 1; }); }
+
+      var missing = [], extras = [];
+      Object.keys(qf.qualified).forEach(function (k) { if (!finalists[k] && !borderline[k]) missing.push(qf.qualified[k]); });
+      Object.keys(finalists).forEach(function (k) { if (!qf.qualified[k] && !borderline[k]) extras.push(finalists[k]); });
+      // Reserves: next-best non-qualifiers, up to the number of qualifiers missing or not starting the final.
+      var gaps = missing.length + Object.keys(qf.qualified).filter(function (k) { return finalists[k] && finalDns(finalists[k]); }).length;
+      var reserveOrder = qf.non.slice(qf.cut).map(athleteKey).filter(function (k) { return !borderline[k]; }).slice(0, gaps);
+      var why = 'final places (top ' + qf.cut + (qf.guestsIn.length ? ' + ' + qf.guestsIn.length + ' guest' + (qf.guestsIn.length > 1 ? 's' : '') + ' in the top ' + qf.cut + ' = ' + qf.size : '') +
+        '; ' + (rule.kind === 'level' ? 'national stream, ' + info.competitors + ' competitors' : 'international stream') + ')';
+      function push(p, code, severity, title, detail, place) {
+        issues.push({ code: code, severity: severity, title: title, detail: detail, kind: 'lineup',
+          competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[fSt.Kind] || 'Final', isQual: false, stageId: fSt.ID,
+          routine: null, athlete: perfName(p), club: '', rank: place, cut: qf.cut, finalSize: qf.size, competitors: info.competitors,
+          mark: 0, state: 'Start list', subState: '', time: fSt.LastEdit_G || qSt.LastEdit_G || '',
+          key: 'lineup:' + fSt.ID + ':' + code + ':' + athleteKey(p) });
+      }
+      missing.forEach(function (qp) {
+        var x = byKey[athleteKey(qp)], dnsQ = x && qDns(x.p);
+        push(qp, 'final-missing', dnsQ ? 'medium' : 'high', 'Qualified but not in the final',
+          ord(qp.Rank_G) + ' in qualification' + (qp.Ranked === false ? ' (guest in the top ' + qf.cut + ')' : '') + ', inside the ' + why +
+          ', but not in the ' + (STAGE_NAMES[fSt.Kind] || 'final') + ' start list.' + (dnsQ ? ' They did not start a qualification routine, so they may have withdrawn.' : ''), qp.Rank_G);
+      });
+      extras.forEach(function (fp) {
+        var k = athleteKey(fp), x = byKey[k], qp = x && x.p;
+        if (!qp) {
+          push(fp, 'final-extra', 'high', 'In the final without qualifying', 'In the ' + (STAGE_NAMES[fSt.Kind] || 'final') + ' start list but not in qualification.', null);
+          return;
+        }
+        var place = qp.Rank_G, guest = qp.Ranked === false;
+        if (!guest && reserveOrder.indexOf(k) > -1) {
+          push(fp, 'final-reserve', 'medium', 'Reserve in the final', ord(place) + ' in qualification, outside the ' + why +
+            ', in the final as a reserve for a qualifier who is missing or did not start. Check it was the next in line.', place);
+        } else {
+          push(fp, 'final-extra', 'high', 'In the final without qualifying', ord(place) + ' in qualification' +
+            (guest ? ' (guest, only included if in the top ' + qf.cut + ')' : '') + ', outside the ' + why + ', but in the final start list.', place);
+        }
       });
     }
 

@@ -58,19 +58,19 @@ eq('TUM complete', [R.isComplete('TUM', { NElements: 8 }), R.isComplete('TUM', {
 // Whole-event check on the fixture (cases are described in tests/fixtures/make-sporttech-fixture.js)
 const res = R.checkEvent(M);
 const got = res.issues.map(i => i.athlete + ' R' + i.routine + ' ' + i.code).sort();
-eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Bronze Win R1 dd-extra", "Edge Drop R2 dd-missing", "Gold Gone R1 dd-missing", "Big12 X & Big13 X Rnull tie-cut", "Cut Tie1 & Cut Tie2 Rnull tie-cut", "Med Tie1 & Med Tie2 Rnull tie-medal", "Both Gone R1 tofhd-missing", "Hd Big R1 hd-high", "Hd Typo R1 hd-low", "Hd Short R1 hd-low", "Tof Gone R1 tof-missing", "Tof Typo R1 tof-low", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
+eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Guest Three Rnull final-extra", "Lh Ten Rnull final-missing", "Li Twelve Rnull final-reserve", "Bronze Win R1 dd-extra", "Edge Drop R2 dd-missing", "Gold Gone R1 dd-missing", "Big12 X & Big13 X Rnull tie-cut", "Cut Tie1 & Cut Tie2 Rnull tie-cut", "Med Tie1 & Med Tie2 Rnull tie-medal", "Both Gone R1 tofhd-missing", "Hd Big R1 hd-high", "Hd Typo R1 hd-low", "Hd Short R1 hd-low", "Tof Gone R1 tof-missing", "Tof Typo R1 tof-low", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
   "Comb Over R1 dd-missing", "Dmt Odd R2 cjp-odd", "Etum Eight R2 tum-bonus-missing", "Etum Five R2 tum-bonus-extra", "F1 Only R1 dd-missing", "No Gender R2 dd-missing", "Dmt Under R2 dd-missing", "Extra Pen R2 dd-extra", "Fin Over R1 dd-missing", "Fin Twomiss R2 dd-missing", "Final High R1 dd-missing", "Final Miss R1 dd-missing",
   "Fine Skills R1 trp-r1-pen", "Men Final R1 dd-missing", "Miss Over R2 dd-missing", "Miss Under R2 dd-missing", "Odd Req R1 trp-r1-pen",
   "Short Pen R2 dd-short", "Tum Eightfirst R1 tum-8-first", "Tum Final R1 dd-missing", "Tum Fivebonus R2 tum-bonus-extra",
   "Tum Nobonus R2 tum-bonus-missing", "Tum Stopped R2 dd-incomplete", "Tum Under R2 dd-missing", "Wrong Box R2 cjp-odd",
   "Wrong Box R2 dd-missing"].sort());
-eq('fixture: counts', res.counts, { high: 28, medium: 10, info: 3 });
-eq('fixture: in-progress and DNS routines skipped', res.checked, 220);
+eq('fixture: counts', res.counts, { high: 30, medium: 11, info: 3 });
+eq('fixture: in-progress and DNS routines skipped', res.checked, 255);
 eq('fixture: wrong-box hint', /CJP box/.test(res.issues.find(i => i.code === 'dd-missing' && i.athlete === 'Wrong Box').detail), true);
 eq('fixture: expected penalty reported', res.issues.find(i => i.athlete === 'Miss Under').expectedDdPenalty, 5);
 eq('fixture: DMT F1 + F2 total in message', /2\.5 \+ 2\.0 = 4\.5/.test(res.issues.find(i => i.athlete === 'Final Miss').detail), true);
 eq('fixture: high flags listed first', res.issues[0].severity, 'high');
-eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 17);
+eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 19);
 eq('ties: cut-off sizes', res.issues.filter(i => i.code === 'tie-cut').map(i => i.cut + '/' + i.competitors).sort(), ['12/30', '8/10']);
 eq('ties: none on Nationals-style bottom zeros or unfinished rounds', res.issues.filter(i => /Int /.test(i.athlete)).length, 0);
 eq('fixture: levels without ToF are not flagged for missing ToF', res.issues.filter(i => i.code === 'tof-missing' && /Level/.test(i.competition)).length, 0);
@@ -87,6 +87,13 @@ eq('lose gold, who takes it', /from gold to silver\. Silver Sam \(2nd\) would mo
 eq('win bronze, who loses it', /Would win bronze\. Bronze Bob would move down from bronze/.test(iss('Bronze Win').impact.text), true);
 eq('crossing flags sorted first', res.issues.slice(0, 2).map(i => i.athlete).sort(), ['Edge Drop', 'Gold Gone']);
 eq('no change in place said plainly', /still \d+(st|nd|rd|th)/.test(iss('Tum Final').impact ? iss('Tum Final').impact.text : 'still 1st'), true);
+
+// Finals line-up with guests
+eq('line-up: guests in the top 8 add places', /top 8 \+ 2 guests in the top 8 = 10/.test(iss('Lh Ten').detail), true);
+eq('line-up: guest outside the top 8 should not be in', iss('Guest Three').severity + ' ' + iss('Guest Three').code, 'high final-extra');
+eq('line-up: next in line is a reserve', iss('Li Twelve').severity + ' ' + iss('Li Twelve').code, 'medium final-reserve');
+eq('line-up: qualifiers in the final are not flagged', res.issues.filter(i => i.kind === 'lineup' && /^(La|Lb|Guest One|Guest Two)/.test(i.athlete)).length, 0);
+eq('line-up: no check without a qualification round', res.issues.filter(i => i.kind === 'lineup' && /Level 4 DMT Women/.test(i.competition)).length, 0);
 
 // Event id from links
 eq('id from link', R.parseEventId('https://sporttech.io/events/5F9F64AA-7d99-4f17-5452-64d3eca10ef6/ovs/#/results'), '5f9f64aa-7d99-4f17-5452-64d3eca10ef6');

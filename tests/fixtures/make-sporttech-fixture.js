@@ -124,7 +124,7 @@ comp(13, 'Youth U13 Boys TRP', 0, [[3, [
 // ---- Ties: rank / score / tie-break keys set on the performance ----
 // rank list: [name, rank, mark, keyExtra] -> qualification entries with in-range DD so no other flags
 function ranked(list, frames) {
-  return list.map(([nm, rank, mark, kx]) => [nm, frames(nm), { Rank_G: rank, MarkTTT_G: mark, RankingKeys_G: [1, 0, mark, kx || 0] }]);
+  return list.map(([nm, rank, mark, kx, guest]) => [nm, frames(nm), { Rank_G: rank, MarkTTT_G: mark, RankingKeys_G: [1, 0, mark, kx || 0], Ranked: !guest }]);
 }
 const dmtQ = () => [{ DifficultyT_G: 10 }, { DifficultyT_G: 12 }];
 // National stream, 11 entries but one double DNS -> 10 competitors -> cut 8. Tie for 8th across the cut.
@@ -132,9 +132,19 @@ comp(14, 'Level 4 DMT Girls', 2, [[0, ranked([
   ['Cut A', 1, 40000], ['Cut B', 2, 39000], ['Cut C', 3, 38000], ['Cut D', 4, 37000], ['Cut E', 5, 36000], ['Cut F', 6, 35000],
   ['Cut G', 7, 34000], ['Cut Tie1', 8, 33000], ['Cut Tie2', 8, 33000], ['Cut J', 10, 32000]
 ], dmtQ).concat([['Cut Dns', [{ DifficultyT_G: 0, SubState: 1 }, { DifficultyT_G: 0, SubState: 1 }], { Rank_G: 11, MarkTTT_G: 0 }]])],
-// F1 only (no F2) decides medals: genuine tie for bronze, plus a tie on score that tie-breaks separate (different keys)
-[8, ranked([['Med A', 1, 20000], ['Med Tie1', 3, 19000], ['Med Tie2', 3, 19000], ['Med Split1', 2, 19500, 5], ['Med Split2', 2, 19500, 6], ['Med E', 5, 18000]],
+]);
+// A final with no qualification round (F1 only decides medals): genuine tie for bronze, plus a tie on score that
+// tie-breaks separate (different keys)
+comp(20, 'Level 4 DMT Women', 2, [[8, ranked([['Med A', 1, 20000], ['Med Tie1', 3, 19000], ['Med Tie2', 3, 19000], ['Med Split1', 2, 19500, 5], ['Med Split2', 2, 19500, 6], ['Med E', 5, 18000]],
   () => [{ DifficultyT_G: 12 }])]]);
+// Finals line-up with guests: cut 8 (national, 9 non-guest competitors). Guests placed 2nd and 5th are in the top 8,
+// so 10 go through; the guest placed 11th does not. Lh Ten (10th, the 8th non-guest) is missing from the final,
+// Li Twelve (12th, next in line) is in as a reserve, and Guest Three (11th, guest outside the top 8) should not be there.
+const lineQ = [['La One', 1, 60000], ['Guest One', 2, 59000, 0, true], ['Lb Three', 3, 58000], ['Lc Four', 4, 57000], ['Guest Two', 5, 56000, 0, true],
+  ['Ld Six', 6, 55000], ['Le Seven', 7, 54000], ['Lf Eight', 8, 53000], ['Lg Nine', 9, 52000], ['Lh Ten', 10, 51000], ['Guest Three', 11, 50000, 0, true], ['Li Twelve', 12, 49000]];
+const inFinal = ['La One', 'Guest One', 'Lb Three', 'Lc Four', 'Guest Two', 'Ld Six', 'Le Seven', 'Lf Eight', 'Lg Nine', 'Guest Three', 'Li Twelve'];
+comp(21, 'Level 7 TRP Girls', 0, [[0, ranked(lineQ, () => [{ DifficultyT_G: 30 }, { DifficultyT_G: 80 }])],
+  [3, ranked(inFinal.map((nm, i) => [nm, i + 1, 30000 - i * 100, 0, /^Guest/.test(nm)]), () => [{ DifficultyT_G: 80 }])]]);
 // National stream, 30 competitors -> cut 12: tie for 12th flagged, tie for 8th not.
 const thirty = []; for (let i = 1; i <= 30; i++) thirty.push(['Big' + i + ' X', i === 9 ? 8 : i === 13 ? 12 : i, 50000 - (i === 9 ? 8 : i === 13 ? 12 : i) * 100]);
 comp(15, 'Level 5 TRP Boys', 0, [[0, ranked(thirty, () => [{ DifficultyT_G: 30 }, { DifficultyT_G: 50 }])]]);

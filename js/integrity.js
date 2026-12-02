@@ -243,9 +243,10 @@
     var fresh = seen && Date.now() - seen < 5 * 60 * 1000 && !acked && !opts.resolved;
     var nums = ['DD ' + R.tenths(i.dd), 'DD pen ' + R.tenths(i.ddPenalty), 'CJP pen ' + R.tenths(i.cjpPenalty)];
     if (i.kind === 'tie') nums = ['Score ' + (i.mark / 1000).toFixed(3), 'Place ' + i.rank].concat(i.cut ? ['Cut-off ' + i.cut, i.competitors + ' competitors'] : []);
-    if (i.kind !== 'tie' && i.expectedDdPenalty != null) nums.splice(2, 0, 'expected DD pen ' + R.tenths(i.expectedDdPenalty));
-    if (i.disc === 'TRP' && i.kind !== 'tie') nums.push('ToF ' + (i.tof ? (i.tof / 1000).toFixed(3) : '-'), 'HD ' + (i.hd ? (i.hd / 100).toFixed(2) : '-'), i.elements + ' skills');
-    if (i.mark && i.kind !== 'tie') nums.push('Score ' + (i.mark / 1000).toFixed(3));
+    if (i.kind === 'lineup') nums = (i.rank ? ['Qualification place ' + i.rank] : []).concat(['Cut-off ' + i.cut, i.finalSize + ' to the final', i.competitors + ' competitors']);
+    if (!i.kind && i.expectedDdPenalty != null) nums.splice(2, 0, 'expected DD pen ' + R.tenths(i.expectedDdPenalty));
+    if (i.disc === 'TRP' && !i.kind) nums.push('ToF ' + (i.tof ? (i.tof / 1000).toFixed(3) : '-'), 'HD ' + (i.hd ? (i.hd / 100).toFixed(2) : '-'), i.elements + ' skills');
+    if (i.mark && !i.kind) nums.push('Score ' + (i.mark / 1000).toFixed(3));
     var status = i.state + (i.subState ? ' · ' + i.subState : '');
     return '<div class="ig-issue sev-' + i.severity + (fresh ? ' fresh' : '') + (acked ? ' acked' : '') + '">' +
       '<div class="ig-issue-main">' +
