@@ -65,15 +65,18 @@
     if (pasted) {
       items = [evs.filter(function (e) { return e.id === pasted; })[0] || { id: pasted, name: 'Event ' + pasted, begin: '', end: '' }];
       note = 'Event from your link:';
-    } else if (q) {
-      var words = q.toLowerCase().split(/\s+/);
-      items = evs.filter(function (e) { var nm = e.name.toLowerCase(); return words.every(function (w) { return nm.indexOf(w) > -1; }); })
-        .sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, 60);
-      note = items.length ? 'Tap events to add or remove them:' : 'No trampoline events match.';
     } else {
-      var today = new Date().toISOString().slice(0, 10);
-      items = evs.filter(function (e) { return e.begin <= today; }).sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, 12);
-      note = items.length ? 'Recent trampoline events (search for others):' : 'Search for an event.';
+      // Default: Australian events from National Clubs the year before the AGC, up to today.
+      var all = $('showAll').checked, today = new Date().toISOString().slice(0, 10);
+      var from = Q.qualifyingFrom(evs, +$('agcYear').value || 2027);
+      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e.name) && e.begin >= from.date && e.begin <= today; });
+      if (q) {
+        var words = q.toLowerCase().split(/\s+/);
+        pool = pool.filter(function (e) { var nm = e.name.toLowerCase(); return words.every(function (w) { return nm.indexOf(w) > -1; }); });
+      }
+      items = pool.sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, all ? 60 : 200);
+      var scope = all ? 'All trampoline events' : 'Australian events from ' + (from.name || '1 July ' + from.date.slice(0, 4)) + ' (' + from.date + ') to today';
+      note = items.length ? scope + '. Tap to add or remove:' : (q ? 'No events match.' : 'No events found.') + ' ' + scope + '.';
     }
     if (S.events || pasted) $('eventListNote').textContent = note;
     $('eventList').innerHTML = items.map(function (e) {
@@ -290,13 +293,14 @@
     }) : saved;
 
     $('eventSearch').addEventListener('input', renderEvents);
+    $('showAll').addEventListener('change', renderEvents);
     $('eventList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-id]'); if (b) togglePick(b.getAttribute('data-id'), b.getAttribute('data-name'), b.getAttribute('data-begin'));
     });
     $('selected').addEventListener('click', function (e) {
       var b = e.target.closest('[data-remove]'); if (b) togglePick(b.getAttribute('data-remove'));
     });
-    $('agcYear').addEventListener('change', renderPicked);
+    $('agcYear').addEventListener('change', function () { renderPicked(); renderEvents(); });
     $('btnRun').addEventListener('click', run);
     $('btnEvents').addEventListener('click', function () {
       var show = $('picker').classList.contains('hidden');

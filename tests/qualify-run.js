@@ -54,6 +54,16 @@ eq('TRP N7 women 32.0/7.2', m('TRP', 'N7', 32000, 72, 'F'), true);
 eq('DMT SEN women 45.0/8.0', m('DMT', 'SEN', 45000, 80, 'F'), true);
 eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
 
+// Event list filter
+eq('AUS event', Q.isAustralianEvent('AUS National Clubs 2026'), true);
+eq('state event', Q.isAustralianEvent('QLD SEQ Qualifier 1 2027'), true);
+eq('SA event', Q.isAustralianEvent('SA State Championships 2027'), true);
+eq('not Australian', Q.isAustralianEvent('GBR British Championships 2027'), false);
+eq('word starting SA is not SA', Q.isAustralianEvent('Saarland Cup 2027'), false);
+const list = [{ name: 'AUS National Clubs 2025', begin: '2025-09-18' }, { name: 'AUS National Clubs 2026', begin: '2026-09-17' }, { name: 'NZL National Clubs 2026', begin: '2026-08-01' }];
+eq('period starts at Clubs the year before', Q.qualifyingFrom(list, 2027), { date: '2026-09-17', name: 'AUS National Clubs 2026' });
+eq('no Clubs found: 1 July the year before', Q.qualifyingFrom(list, 2029), { date: '2028-07-01', name: null });
+
 // The fixture events
 const r = Q.analyse(models, { agcYear: 2027 });
 const row = (name, disc, club) => r.rows.find(x => x.person.name === name && x.disc === disc && (!club || x.person.clubs[0] === club));

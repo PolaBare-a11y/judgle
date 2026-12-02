@@ -251,6 +251,18 @@
     return { met: m || f, note: m === f ? '' : (f ? "Meets the women's standard only" : "Meets the men's standard only") };
   }
 
+  // Event list filters. Sporttech's list has no country, so Australian events are known by their name
+  // (they start with AUS, QLD, NSW, VIC, SA, WA, TAS, ACT or NT).
+  var AUS_EVENT = /^(AUS|QLD|NSW|VIC|SA|WA|TAS|ACT|NT)\b|australia/i;
+  function isAustralianEvent(name) { return AUS_EVENT.test(String(name || '')); }
+  // Qualifying period starts at AUS National Clubs in the year before the AGC (events: [{ name, begin: 'YYYY-MM-DD' }]).
+  function qualifyingFrom(events, agcYear) {
+    var y = String(agcYear - 1);
+    var ncc = (events || []).filter(function (e) { return isAustralianEvent(e.name) && /national clubs/i.test(e.name) && (e.begin || '').slice(0, 4) === y; })
+      .sort(function (a, b) { return a.begin.localeCompare(b.begin); })[0];
+    return ncc ? { date: ncc.begin, name: ncc.name } : { date: y + '-07-01', name: null };
+  }
+
   // Everything together. models: Sporttech event models. opts.agcYear (default 2027).
   function analyse(models, opts) {
     opts = opts || {};
@@ -311,7 +323,7 @@
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,
-    meets: meets, analyse: analyse, score: score, tenths: tenths, ageText: ageText,
+    meets: meets, analyse: analyse, isAustralianEvent: isAustralianEvent, qualifyingFrom: qualifyingFrom, score: score, tenths: tenths, ageText: ageText,
     parseEventId: IR.parseEventId,
     // Whole event without per-skill judge entries (not needed here, and the largest part of the download).
     QUERY: ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']

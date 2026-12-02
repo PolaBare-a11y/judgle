@@ -272,7 +272,7 @@ window.JUDGLE_HELP = {
     title: 'AGC Qualification',
     purpose: 'Reads several Sporttech events and lists which athletes have met the Australian Gymnastics Championships qualifying standards (GA TRP Technical Regulations 2026, Appendix 1) in trampoline, double mini and tumbling, and the division each one would enter.',
     quick: [
-      'Search for each qualifying event and tap it to add it. Start with National Clubs Carnival, then add the state events.',
+      'The list shows Australian events from National Clubs (the year before the AGC) to today. Tap each one to add it, or search to narrow the list. Tick Show all events for anything else.',
       'Check the AGC year, then tap Check qualification.',
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',

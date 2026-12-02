@@ -5,6 +5,7 @@
 .qa-chip.qa-loaded { border-color: var(--fig-green); }
 .qa-chip button { background: none; border: 0; color: var(--text-sub); font-size: 1rem; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 50%; }
 .qa-chip button:hover, .qa-chip button:focus-visible { color: var(--fig-red); }
+.qa-all { display: inline-flex; margin: 8px 0 4px; font-size: .8rem; }
 .qa-event-list { max-height: 340px; overflow-y: auto; }
 .ig-event.qa-on { border-color: var(--fig-green); background: var(--fig-green-bg); }
 .qa-tick { display: inline-block; width: 1.1em; color: var(--fig-green); font-weight: 700; }
