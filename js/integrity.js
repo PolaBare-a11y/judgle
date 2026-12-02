@@ -14,7 +14,7 @@
   var R = window.IntegrityRules;
 
   // Set this to the Cloudflare Worker address once it is deployed (tools/sporttech-proxy/README.md).
-  var DEFAULT_PROXY = '';
+  var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var FULL_REFRESH_MS = 10 * 60 * 1000;
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   var LS = { proxy: 'judgle_integrity_proxy', ack: 'judgle_integrity_ack_', events: 'judgle_integrity_events_v1',
@@ -38,8 +38,9 @@
     if (q) lsSet(LS.proxy, q.replace(/\/+$/, ''));
     var saved = lsGet(LS.proxy, '');
     if (saved) return saved;
-    if (DEFAULT_PROXY) return DEFAULT_PROXY.replace(/\/+$/, '');
+    // On a laptop (tools/dev-server.js) the local proxy comes first.
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return location.origin + '/sporttech';
+    if (DEFAULT_PROXY) return DEFAULT_PROXY.replace(/\/+$/, '');
     return '';
   }
   var base = proxyBase();

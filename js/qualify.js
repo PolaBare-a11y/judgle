@@ -8,7 +8,7 @@
   'use strict';
   var Q = window.QualifyRules;
 
-  var DEFAULT_PROXY = '';
+  var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy address and event list are shared with Results Integrity.
   var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_integrity_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year' };
@@ -23,8 +23,9 @@
     if (q) lsSet(LS.proxy, q.replace(/\/+$/, ''));
     var saved = lsGet(LS.proxy, '');
     if (saved) return saved;
-    if (DEFAULT_PROXY) return DEFAULT_PROXY.replace(/\/+$/, '');
+    // On a laptop (tools/dev-server.js) the local proxy comes first.
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return location.origin + '/sporttech';
+    if (DEFAULT_PROXY) return DEFAULT_PROXY.replace(/\/+$/, '');
     return '';
   }
   var base = proxyBase();
