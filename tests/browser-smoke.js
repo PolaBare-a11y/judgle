@@ -167,6 +167,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.selectOption('#mergeKey', 'matthew french|2012');
     await p.click('#btnDoMerge');
     const mf = await p.$$eval('.qa-person', e => e.map(x => x.textContent));
+    check('qualify: stays in merge mode after merging', !(await p.$eval('#mergeBar', e => e.classList.contains('hidden'))) && await p.textContent('#mergeSelCount') === '0 selected', await p.textContent('#mergeSelCount'));
     check('qualify: merge leaves one Matthew French, born 2012, National 7 from the state event', mf.length === 1 && /born 2012/.test(mf[0]) && /Merged with/.test(mf[0]) && /National 7/.test(mf[0]), mf.join(' / ').slice(0, 200));
     await p.reload(); await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     await p.fill('#nameFilter', 'french');

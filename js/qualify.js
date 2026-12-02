@@ -371,7 +371,8 @@
     var key = $('mergeKey').value || S.sel[0], others = S.sel.filter(function (k) { return k !== key; });
     S.merges.push({ key: key, others: others, label: personLabel(byKey[key]), otherLabels: others.map(function (k) { return personLabel(byKey[k]); }) });
     lsSet(LS.merges, S.merges);
-    analyse(); setMerging(false);
+    // Stay in merge mode for the next pair.
+    S.sel = []; analyse(); render();
   }
   function markNotSame(a, b) {
     var byKey = {}; S.result.people.forEach(function (p) { byKey[p.key] = p; });
