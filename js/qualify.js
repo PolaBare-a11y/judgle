@@ -322,7 +322,7 @@
     $('coverageSummary').textContent = res.events.length + ' events, ' + readable + ' of ' + res.coverage.length + ' competitions used';
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +
       res.coverage.slice().sort(function (a, b) { return (!a.source - !b.source) || a.event.localeCompare(b.event) || a.title.localeCompare(b.title); }).map(function (c) {
-        var read = c.source ? [c.disc, c.source.label, c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : 'No gender'].join(' · ')
+        var read = c.source ? [c.disc, c.source.label, c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : 'No gender', c.note].filter(Boolean).join(' · ')
           : '<span class="ig-muted">' + esc(c.note) + '</span>';
         return '<tr class="' + (c.source ? '' : 'ig-dim') + '"><td>' + esc(c.event) + '</td><td>' + esc(c.title) + '</td><td>' + (c.source ? esc(read) : read) + '</td><td>' + c.athletes + '</td></tr>';
       }).join('');

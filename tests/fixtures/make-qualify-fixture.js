@@ -76,6 +76,9 @@ ncc.comp('Level 5 TRP Girls', 0, [['Smith', 'Zoe', 'Bounce Club', null, [[25000,
 // One letter different, same club and year: flagged as a near match, not joined
 ncc.comp('Level 6 DMT Girls', 2, [['Sophie', 'Brown', 'Roll Club', 2014, [[19000, 15], [19000, 15]]]]);
 
+// Organiser set one routine per athlete and entered the voluntary there: routine 1 used, 32.500 / 7.5 -> National 7
+ncc.comp('Level 7 TRP Girls', 0, [['Una', 'Single', 'Sky Club', 2010, [[32500, 75]]]]);
+
 // ---- State Championships 2027 ----
 const st = event('bbbbbbbb-0000-4000-8000-000000002027', 'State Championships 2027', '2027-03-14T08:00:00+10:00');
 st.comp('Level 7 Boys TRP', 0, [['Ben', 'Level', 'Bounce Club', 2010, [[30000, 0], [32000, 80]]]]);

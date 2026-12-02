@@ -111,15 +111,17 @@
 
   // One athlete in one competition: the qualification routines that can be used.
   // TRP: routine 2 (time of flight taken off), or either routine in Senior. DMT / TUM: both passes added.
-  function candidates(disc, source, frames) {
+  // single: the organiser set the competition up with one routine per athlete and put the voluntary in it,
+  // so routine 1 is used (a real 1st routine has no DD, so it can't pass a DD check by mistake).
+  function candidates(disc, source, frames, single) {
     var fs = frames.filter(usable), out = [];
     if (disc === 'TRP') {
       var tofIn = source.kind === 'intl' || TOF_IN_LEVEL_MARK;
-      var use = source.kind === 'intl' && source.div === 'SEN' ? [0, 1] : [1];
+      var use = source.kind === 'intl' && source.div === 'SEN' ? [0, 1] : single ? [0] : [1];
       use.forEach(function (i) {
         var f = frames[i]; if (!usable(f)) return;
         var tof = tofIn ? n(f.TimeTMS_G) : 0;
-        out.push({ label: 'Routine ' + (i + 1), score: n(f.MarkTTT_G) - tof, mark: n(f.MarkTTT_G), tof: tof, dd: n(f.DifficultyT_G), elements: n(f.NElements) });
+        out.push({ label: 'Routine ' + (i + 1) + (single && i === 0 && use.length === 1 ? ' (only routine)' : ''), score: n(f.MarkTTT_G) - tof, mark: n(f.MarkTTT_G), tof: tof, dd: n(f.DifficultyT_G), elements: n(f.NElements) });
       });
     } else if (fs.length) {
       var pair = frames.slice(0, 2).filter(usable);
@@ -160,6 +162,11 @@
             });
           });
         });
+      // One routine per athlete: nobody in the competition has anything in a 2nd routine slot (State 0 = empty).
+      var single = cs.disc === 'TRP' && order.length > 0 && order.every(function (aid) {
+        return byAthlete[aid].slice(1).every(function (f) { return !f || !f.State; });
+      });
+      if (single) cov.note = 'One routine per athlete: routine 1 used';
       order.forEach(function (aid) {
         var a = athletes[aid] || {}, fr = byAthlete[aid];
         cov.athletes++;
@@ -168,7 +175,7 @@
           comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
           athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
             club: a.Representing || '', yob: readYob(a), gender: readGender(a) },
-          candidates: candidates(cs.disc, cs.source, fr)
+          candidates: candidates(cs.disc, cs.source, fr, single)
         });
       });
     });
