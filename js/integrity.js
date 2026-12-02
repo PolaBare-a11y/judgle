@@ -17,7 +17,7 @@
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var FULL_REFRESH_MS = 10 * 60 * 1000;
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
-  var LS = { proxy: 'judgle_integrity_proxy', ack: 'judgle_integrity_ack_', events: 'judgle_integrity_events_v1',
+  var LS = { proxy: 'judgle_integrity_proxy', ack: 'judgle_integrity_ack_', events: 'judgle_integrity_events_v2',
     poll: 'judgle_integrity_poll', info: 'judgle_integrity_showinfo' };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -51,7 +51,7 @@
     eventId: null, model: null, etag: null, lastFull: 0, lastCheck: null, lastChange: null,
     result: null, prevKeys: null, firstSeen: {}, resolved: [], ack: {}, filter: 'open',
     showInfo: !!lsGet(LS.info, false), pollSec: +lsGet(LS.poll, 20) || 20,
-    timer: null, nextAt: 0, busy: false, error: null, events: null
+    timer: null, nextAt: 0, busy: false, error: null, events: null, auto: true, autoSetByUser: false
   };
 
   /* ---------- event picker ---------- */
@@ -66,14 +66,11 @@
     var cached = lsGet(LS.events, null);
     if (cached && Date.now() - cached.at < EVENTS_CACHE_MS) { S.events = cached.list; return renderEvents(); }
     $('eventListNote').textContent = 'Loading events from Sporttech...';
-    fetch(base + '/api/events/').then(function (r) {
+    fetch(base + '/api/events/?fetch_organizations=true').then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
-      var all = (j && j.event) || {};
-      S.events = Object.keys(all).map(function (k) { return all[k]; })
-        .filter(function (e) { return e.sport === 'Trampoline'; })
-        .map(function (e) { return { id: e.event_id, name: e.en_name || '(no name)', begin: (e.begin_date || '').slice(0, 10), end: (e.end_date || '').slice(0, 10) }; });
+      S.events = R.readEventList(j);
       lsSet(LS.events, { at: Date.now(), list: S.events });
       renderEvents();
     }).catch(function (e) {
@@ -87,8 +84,11 @@
     var today = new Date().toISOString().slice(0, 10);
     var soon = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
     var recent = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
-    var evs = S.events || [];
+    // Australian events only (by Sporttech host organisation), unless "other countries" is ticked.
+    var others = $('showAll').checked, where = others ? 'Trampoline' : 'Australian';
+    var evs = (S.events || []).filter(function (e) { return others || R.isAustralianEvent(e); });
     if (pasted) {
+      evs = S.events || [];
       var hit = evs.filter(function (e) { return e.id === pasted; })[0];
       items = [hit || { id: pasted, name: 'Event ' + pasted, begin: '', end: '' }];
       note = 'Event from your link:';
@@ -96,11 +96,11 @@
       var words = q.toLowerCase().split(/\s+/);
       items = evs.filter(function (e) { var n = e.name.toLowerCase(); return words.every(function (w) { return n.indexOf(w) > -1; }); })
         .sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, 60);
-      note = items.length ? items.length + (items.length === 60 ? '+' : '') + ' matching events, newest first:' : 'No trampoline events match.';
+      note = items.length ? items.length + (items.length === 60 ? '+' : '') + ' matching events, newest first:' : 'No ' + where.toLowerCase() + ' events match.';
     } else {
       items = evs.filter(function (e) { return e.end >= recent && e.begin <= soon; })
         .sort(function (a, b) { return a.begin.localeCompare(b.begin); });
-      note = items.length ? 'Trampoline events on now, coming up, or just finished:' : 'No current events. Search to find older ones.';
+      note = items.length ? where + ' events on now, coming up, or just finished:' : 'No current ' + where.toLowerCase() + ' events. Search to find older ones.';
     }
     if (S.events || pasted) $('eventListNote').textContent = note;
     list.innerHTML = items.map(function (e) {
@@ -108,7 +108,7 @@
       var dates = e.begin ? (e.begin === e.end ? e.begin : e.begin + ' to ' + e.end) : '';
       return '<li><button type="button" class="ig-event" data-id="' + esc(e.id) + '">' +
         '<span class="ig-event-name">' + esc(e.name) + '</span>' +
-        '<span class="ig-event-meta">' + esc(dates) + (tag ? ' <span class="ig-tag ig-tag-' + tag.replace(' ', '').toLowerCase() + '">' + tag + '</span>' : '') + '</span>' +
+        '<span class="ig-event-meta">' + esc([R.australianHost(e) === 'Australia' ? 'GA' : R.australianHost(e), dates].filter(Boolean).join(' · ')) + (tag ? ' <span class="ig-tag ig-tag-' + tag.replace(' ', '').toLowerCase() + '">' + tag + '</span>' : '') + '</span>' +
         '</button></li>';
     }).join('');
   }
@@ -126,6 +126,7 @@
     S.eventId = id; S.model = null; S.etag = null; S.lastFull = 0; S.result = null; S.prevKeys = null;
     S.firstSeen = {}; S.resolved = []; S.lastUpdate = ''; S.ack = lsGet(LS.ack + id, {}); S.error = null; S.lastChange = null;
     var known = (S.events || lsGet(LS.events, { list: [] }).list || []).filter(function (e) { return e.id === id; })[0];
+    S.autoSetByUser = false; setAuto(!(known && known.end && known.end < localToday()));
     $('eventTitle').textContent = known ? known.name : 'Loading event...';
     $('eventSub').textContent = '';
     $('picker').classList.add('hidden');
@@ -134,8 +135,22 @@
     tick(true);
   }
 
+  function localToday() {
+    var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function eventFinished() {
+    var end = S.model && S.model.Event && String(S.model.Event.EndDate || '').slice(0, 10);
+    return !!end && end < localToday();
+  }
+  // Auto refresh: on for live events, off for finished ones (until the user changes it).
+  function setAuto(on) {
+    S.auto = on; $('autoRefresh').checked = on; $('pollSelect').disabled = !on;
+    if (on) { if (S.eventId && !S.busy && S.model) schedule(); } else { clearTimeout(S.timer); S.nextAt = 0; }
+  }
+
   function schedule() {
     clearTimeout(S.timer);
+    if (!S.auto) { S.nextAt = 0; return; }
     S.nextAt = Date.now() + S.pollSec * 1000;
     S.timer = setTimeout(function () { tick(false); }, S.pollSec * 1000);
   }
@@ -189,6 +204,7 @@
         S.lastUpdate = got.changed.length + (got.changed.length === 1 ? ' round' : ' rounds');
       }
       S.etag = newEtag;
+      if (got.full && !S.autoSetByUser) setAuto(!eventFinished());
       analyse();
     }).catch(function (e) {
       if (id !== S.eventId) return;
@@ -215,7 +231,7 @@
     }
     S.prevKeys = keys; S.result = res;
     var ev = S.model.Event || {};
-    if (ev.Title) $('eventTitle').textContent = ev.Title;
+    if (ev.Title) $('eventTitle').innerHTML = '<a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId)) + '" target="_blank" rel="noopener" title="Open the event in Sporttech">' + esc(ev.Title) + ' &#8599;</a>';
     $('eventSub').textContent = [ev.Subtitle, (ev.StartDate || '').slice(0, 10)].filter(Boolean).join(' · ');
     document.title = (ev.Title ? ev.Title + ' - ' : '') + 'Results Integrity';
     render();
@@ -236,7 +252,8 @@
         '<div class="ig-issue-top"><span class="ig-pill">' + esc(i.title) + '</span>' +
           (fresh ? '<span class="ig-new">New</span>' : '') +
           '<strong>' + esc(i.athlete) + '</strong>' + (i.club ? ' <span class="ig-muted">' + esc(i.club) + '</span>' : '') + '</div>' +
-        '<div class="ig-issue-meta">' + esc(i.competition) + ' · ' + esc(i.stage) + (i.routine ? ' · Routine ' + i.routine : '') +
+        '<div class="ig-issue-meta"><a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId, i.stageId)) + '" target="_blank" rel="noopener" title="Open this round in Sporttech">' +
+          esc(i.competition) + ' · ' + esc(i.stage) + ' &#8599;</a>' + (i.routine ? ' · Routine ' + i.routine : '') +
           ' · ' + esc(status) + (i.time ? ' ' + esc(venueTime(i.time)) : '') + '</div>' +
         '<div class="ig-issue-detail">' + esc(i.detail) + '</div>' +
         '<div class="ig-issue-nums">' + nums.map(esc).join(' · ') + '</div>' +
@@ -277,7 +294,7 @@
           c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : c.combined ? 'Combined W + M' : ''].filter(Boolean).join(' \u00b7 ');
         var rule = c.limits ? limitText(c.limits) : c.skillMax ? 'Max ' + R.tenths(c.skillMax) + ' per skill'
           : '<span class="ig-muted">' + esc(c.note) + '</span>';
-        return '<tr class="' + (c.limits || c.skillMax ? '' : 'ig-dim') + '"><td>' + esc(c.title) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + c.routines + '</td></tr>';
+        return '<tr class="' + (c.limits || c.skillMax ? '' : 'ig-dim') + '"><td>' + (c.firstStageId != null ? '<a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId, c.firstStageId)) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' : esc(c.title)) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + c.routines + '</td></tr>';
       }).join('');
   }
   function limitText(l) {
@@ -287,11 +304,13 @@
   function renderStatus() {
     var dot = $('liveDot'), txt = $('statusText');
     if (!S.eventId) { dot.className = 'ig-dot'; txt.textContent = 'Not connected'; return; }
-    if (S.error) { dot.className = 'ig-dot err'; txt.textContent = S.error + ' · retry in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's'; return; }
+    var next = S.auto ? ' · next in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's'
+      : ' · auto refresh off' + (eventFinished() ? ' (event finished)' : '');
+    if (S.error) { dot.className = 'ig-dot err'; txt.textContent = S.error + (S.auto ? ' · retry in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's' : ' · tap Check now to retry'); return; }
     if (!S.lastCheck) { dot.className = 'ig-dot wait'; txt.textContent = 'Connecting...'; return; }
-    dot.className = 'ig-dot ok';
+    dot.className = S.auto ? 'ig-dot ok' : 'ig-dot';
     txt.textContent = 'Checked ' + clock(S.lastCheck) + (S.lastChange ? ' · last change ' + clock(S.lastChange) + (S.lastUpdate ? ' (' + S.lastUpdate + ')' : '') : '') +
-      ' · next in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's';
+      next;
   }
 
   /* ---------- wiring ---------- */
@@ -317,6 +336,8 @@
     $('pollSelect').value = String(S.pollSec);
 
     $('eventSearch').addEventListener('input', renderEvents);
+    $('showAll').addEventListener('change', renderEvents);
+    $('autoRefresh').addEventListener('change', function () { S.autoSetByUser = true; setAuto(this.checked); if (this.checked && S.eventId && !S.busy) tick(false); renderStatus(); });
     $('eventSearch').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       var first = $('eventList').querySelector('[data-id]');

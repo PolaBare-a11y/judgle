@@ -19,8 +19,13 @@ function sporttechModel() {
   }
   return m;
 }
+const ST_OLD = '/sporttech/events/aaaaaaaa-2222-4333-8444-555555555555/ovs/api';  // a finished event (2019)
 function sporttech(req, res, u, query) {
   const send = o => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (u.startsWith(ST_OLD)) {
+    if (req.method === 'HEAD') { sporttechHits.oldHead = (sporttechHits.oldHead || 0) + 1; res.writeHead(200, { ETag: 'old' }); return res.end(); }
+    const old = fixture(); old.Event.Title = 'Old State Champs 2019'; old.Event.EndDate = '2019-05-02T00:00:00Z'; return send(old);
+  }
   const qm = u.match(/^\/sporttech\/events\/([0-9a-f-]{36})\/ovs\/api\/event$/);
   const qev = qm && JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === qm[1]);
   if (qev) { sporttechHits.qualify = (sporttechHits.qualify || 0) + 1; return send(qev); }
@@ -132,7 +137,11 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
     const p = await ic.newPage(); watch(p); await p.goto(base + 'integrity.html'); await p.waitForSelector('.ig-event', { timeout: 5000 }).catch(() => {});
     const evs = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
-    check('integrity: picker lists current trampoline events only', evs.join('|') === 'Test Clubs Invitational', evs.join('|'));
+    check('integrity: picker lists current Australian trampoline events only', evs.indexOf('Test Clubs Invitational') > -1 && evs.indexOf('GBR Open') < 0 && evs.indexOf('Some Rhythmic Cup') < 0, evs.join('|'));
+    const meta = await p.textContent('.ig-event[data-id="11111111-2222-4333-8444-555555555555"] .ig-event-meta');
+    check('integrity: picker shows the host (GA)', /^GA · /.test(meta), meta);
+    await p.check('#showAll'); const allEvs = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
+    check('integrity: "other countries" shows overseas events', allEvs.indexOf('GBR Open') > -1, allEvs.join('|')); await p.uncheck('#showAll');
     await p.fill('#eventSearch', 'state champs');
     const old = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
     check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
@@ -140,7 +149,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
     check('integrity: fixture event gives 24 red, 9 orange, 3 info, 189 routines', counts === '24,9,3,189', counts);
     check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
-    check('integrity: title from Sporttech', (await p.textContent('#eventTitle')) === 'Test Clubs Invitational', await p.textContent('#eventTitle'));
+    check('integrity: title from Sporttech', (await p.textContent('#eventTitle')).trim() === 'Test Clubs Invitational ↗', await p.textContent('#eventTitle'));
+    const links = await p.$$eval('#issues .ig-st-link', e => e.map(a => a.href + '|' + a.target));
+    check('integrity: every flag links to its round in Sporttech', links.length >= 30 && links.every(h => /^https:\/\/sporttech\.io\/events\/11111111-2222-4333-8444-555555555555\/ovs\/stages\/\d+\|_blank$/.test(h)), links[0]);
+    check('integrity: auto refresh on for a live event', await p.isChecked('#autoRefresh'), 'unchecked');
     const shown = await p.$$eval('.ig-issue', e => e.length);
     check('integrity: info hidden by default (33 flags shown)', shown === 33, shown);
     await p.click('.ig-ack'); await p.waitForTimeout(100);
@@ -157,6 +169,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const upd = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.getElementById('resolvedCount').textContent].join(','));
     check('integrity: a corrected score refetches only its round and clears the flag', sporttechHits.stage - s0 === 1 && sporttechHits.full === f0 && upd === '22,1',
       (sporttechHits.stage - s0) + ' rounds, ' + (sporttechHits.full - f0) + ' full, counts ' + upd);
+    const o = await ic.newPage(); watch(o); await o.goto(base + 'integrity.html?event=aaaaaaaa-2222-4333-8444-555555555555');
+    await o.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {}); await o.waitForTimeout(1500);
+    const ost = await o.textContent('#statusText');
+    check('integrity: finished event loads once with auto refresh off', !(await o.isChecked('#autoRefresh')) && /auto refresh off \(event finished\)/.test(ost) && sporttechHits.oldHead === 1, ost + ' / ' + sporttechHits.oldHead + ' HEAD');
+    await o.check('#autoRefresh'); await o.waitForTimeout(600);
+    check('integrity: ticking auto refresh starts polling again', /next in \d+s/.test(await o.textContent('#statusText')) && sporttechHits.oldHead >= 2, await o.textContent('#statusText'));
+    await o.close();
     const m = await ic.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('integrity: dashboard with flags fits a 390px phone', over <= 1, over + 'px over');

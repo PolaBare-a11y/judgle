@@ -147,9 +147,13 @@ comp(9, 'Senior Women TUM', 3, [[0, [['Senior Tum', [{ DifficultyT_G: 90 }, { Di
 
 fs.writeFileSync(path.join(__dirname, 'sporttech-event.json'), JSON.stringify(M));
 const day = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10) + 'T00:00:00Z';
+// Hosts: Sporttech organisation IDs (GA, QLD). Australian events are recognised by host.
+const host = org => ({ organizations: [{ organization_id: org, participation: 'host' }] });
+const GA = '105858c4-1527-43a8-72f9-d20fe14b4d33', QLD = '4ec42269-1454-4213-5b13-d3c1414e0def';
 fs.writeFileSync(path.join(__dirname, 'sporttech-events.json'), JSON.stringify({ event: {
-  [EVENT_ID]: { event_id: EVENT_ID, en_name: 'Test Clubs Invitational', sport: 'Trampoline', begin_date: day(0), end_date: day(1) },
+  [EVENT_ID]: Object.assign({ event_id: EVENT_ID, en_name: 'Test Clubs Invitational', sport: 'Trampoline', begin_date: day(0), end_date: day(1) }, host(GA)),
   '99999999-2222-4333-8444-555555555555': { event_id: '99999999-2222-4333-8444-555555555555', en_name: 'Some Rhythmic Cup', sport: 'Rhythmic gymnastics', begin_date: day(0), end_date: day(1) },
-  'aaaaaaaa-2222-4333-8444-555555555555': { event_id: 'aaaaaaaa-2222-4333-8444-555555555555', en_name: 'Old State Champs 2019', sport: 'Trampoline', begin_date: '2019-05-01T00:00:00Z', end_date: '2019-05-02T00:00:00Z' }
+  'aaaaaaaa-2222-4333-8444-555555555555': Object.assign({ event_id: 'aaaaaaaa-2222-4333-8444-555555555555', en_name: 'Old State Champs 2019', sport: 'Trampoline', begin_date: '2019-05-01T00:00:00Z', end_date: '2019-05-02T00:00:00Z' }, host(QLD)),
+  'cccccccc-2222-4333-8444-555555555555': Object.assign({ event_id: 'cccccccc-2222-4333-8444-555555555555', en_name: 'GBR Open', sport: 'Trampoline', begin_date: day(0), end_date: day(1) }, host('00000000-0000-4000-8000-000000000000'))
 } }));
 console.log('wrote fixtures');

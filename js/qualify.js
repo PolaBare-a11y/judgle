@@ -6,7 +6,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  var Q = window.QualifyRules;
+  var Q = window.QualifyRules, IR = window.IntegrityRules;
 
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
@@ -53,14 +53,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
-      var all = (j && j.event) || {};
-      S.events = Object.keys(all).map(function (k) { return all[k]; })
-        .filter(function (e) { return e.sport === 'Trampoline'; })
-        .map(function (e) {
-          var hosts = (e.organizations || []).filter(function (o) { return o.participation === 'host'; }).map(function (o) { return o.organization_id; });
-          if (!hosts.length && e.created_by) hosts.push(e.created_by);
-          return { id: e.event_id, name: e.en_name || '(no name)', begin: (e.begin_date || '').slice(0, 10), end: (e.end_date || '').slice(0, 10), hosts: hosts };
-        });
+      S.events = IR.readEventList(j);
       lsSet(LS.events, { at: Date.now(), list: S.events });
       renderEvents();
     }).catch(function (e) {

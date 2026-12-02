@@ -246,16 +246,17 @@ window.JUDGLE_HELP = {
     title: 'Results Integrity',
     purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus, a missing or mistyped ToF/HD, or an impossible CJP penalty. It also highlights unbreakable ties for medals or at the finals cut-off.',
     quick: [
-      'Pick the event from the list, search for it, or paste its Sporttech link.',
-      'The page checks Sporttech every 20 seconds and downloads the results only when something has changed.',
+      'Pick the event from the list, search for it, or paste its Sporttech link. The list shows events hosted by Gymnastics Australia or a state body; tick Show events from other countries for anything else.',
+      'With Auto refresh on, the page checks Sporttech every 20 seconds and downloads the results only when something has changed. It starts off for events that have finished.',
       'Red flags need checking. Orange ones are worth a look. Info is hidden unless you tick Show info.',
+      'Tap a flag\'s competition and round to open that round in Sporttech and cross-check it.',
       'Tap Reviewed once you have dealt with a flag. It stays reviewed on this device.',
       'Open "Competitions and rules" to see how each competition name was read. If a level or gender was missed, its DD check is skipped.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Change event', 'Back to the event list'], ['Open / All / Reviewed', 'Which flags to list'],
-        ['Check every', 'How often to ask Sporttech for changes'], ['Check now', 'Download the results straight away'],
+        ['Auto refresh', 'Keep checking Sporttech for changes (off for finished events)'], ['Check every', 'How often to ask Sporttech for changes'], ['Check now', 'Download the results straight away'],
         ['Reviewed', 'Mark a flag as dealt with (Undo puts it back)']
       ] }
     ],

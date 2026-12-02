@@ -182,7 +182,7 @@
     Object.keys(comps).forEach(function (cid) {
       var comp = comps[cid], rule = competitionRule(comp), disc = rule.disc;
       var cov = { id: comp.ID, title: comp.Title, disc: disc, level: rule.level, gender: rule.gender, age: rule.age,
-        kind: rule.kind, combined: !!rule.combined, limits: rule.limits, skillMax: rule.skillMax, note: rule.note, routines: 0 };
+        kind: rule.kind, combined: !!rule.combined, firstStageId: (comp.Stages || [])[0], limits: rule.limits, skillMax: rule.skillMax, note: rule.note, routines: 0 };
       coverage.push(cov);
       var compStages = (comp.Stages || []).map(function (sid) { return stages[sid]; }).filter(Boolean);
       var hasF2 = compStages.some(function (s) { return s.Kind === F2; });
@@ -222,7 +222,7 @@
             var skills = skillDDs(f, st);
             var dd = n(f.DifficultyT_G), dpen = n(f.DPenaltyT), pen = n(f.PenaltyT), bonus = n(f.BonusT);
             var ctx = {
-              frameId: f.ID, performanceId: p.ID, competition: comp.Title, disc: disc,
+              frameId: f.ID, performanceId: p.ID, stageId: st.ID, competition: comp.Title, disc: disc,
               stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1, routine: idx + 1,
               athlete: names.join(' / '), club: club, dd: dd, ddPenalty: dpen, cjpPenalty: pen, bonus: bonus,
               elements: n(f.NElements), mark: n(f.MarkTTT_G), skills: skills, tof: n(f.TimeTMS_G), hd: n(f.Displacement_G),
@@ -428,7 +428,7 @@
             } else return;
             var names = tied.map(function (p) { return (p.Athletes || []).map(function (aid) { var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid; }).join(' / '); });
             issues.push({ code: code, severity: 'medium', title: title, detail: detail, kind: 'tie',
-              competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1,
+              competition: comp.Title, disc: rule.disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: isQ1, stageId: st.ID,
               routine: null, athlete: names.join(' & '), club: '', rank: r, cut: cut, competitors: competitors,
               mark: n(tied[0].MarkTTT_G), state: 'Round finished', subState: '', time: st.LastEdit_G || '',
               key: 'tie:' + st.ID + ':' + r + ':' + tied.map(function (p) { return p.ID; }).sort().join(',') + ':' + k });
@@ -457,9 +457,58 @@
     return m ? m[0].toLowerCase() : null;
   }
 
+  // Event list filters. Sporttech's event list has no country, so Australian events are known by their host
+  // organisation (Sporttech organisation IDs, from /api/events/?fetch_organizations=true).
+  var AUS_HOSTS = {
+    '105858c4-1527-43a8-72f9-d20fe14b4d33': 'Australia',
+    '5effdfa6-a281-4e0a-71bd-41418a224b75': 'ACT',
+    '97999cd9-7f10-4e06-7d16-46fa6338963b': 'NSW',
+    '4ec42269-1454-4213-5b13-d3c1414e0def': 'QLD',
+    'c47ea3fa-bd89-4352-746a-f9df6bd6554a': 'SA',
+    'daf1ece6-0ede-4e5a-62d7-0a688dd118a9': 'TAS',
+    '51a85b9a-763d-49e9-4cdc-206ac74b3952': 'VIC',
+    '6de668c4-5866-42fc-4ff5-df3a7203a9f8': 'WA'
+  };
+  // Without host information (an old cached list), fall back to the name: AUS, QLD, NSW, VIC, SA, WA, TAS, ACT, NT.
+  var AUS_EVENT = /^(AUS|QLD|NSW|VIC|SA|WA|TAS|ACT|NT)\b|australia/i;
+  // event: { name, hosts: [organisation id] } or just a name
+  function australianHost(e) {
+    var hosts = e && e.hosts || [];
+    for (var i = 0; i < hosts.length; i++) if (AUS_HOSTS[hosts[i]]) return AUS_HOSTS[hosts[i]];
+    return null;
+  }
+  function isAustralianEvent(e) {
+    if (e && typeof e === 'object' && e.hosts) return !!australianHost(e);
+    return AUS_EVENT.test(String(e && typeof e === 'object' ? e.name : e || ''));
+  }
+  // Links to Sporttech's own results pages: a competition's qualification round, or the event's page for the
+  // discipline ({disc}: TRA, DMT, TUM) when the round isn't known.
+  var EVENT_URL = 'https://sporttech.io/events/{event}/ovs/event/{disc}';
+  var EVENT_HOME_URL = 'https://sporttech.io/events/{event}/ovs/';
+  var STAGE_URL = 'https://sporttech.io/events/{event}/ovs/stages/{stage}';
+  var SPORTTECH_DISC = { TRP: 'TRA', DMT: 'DMT', TUM: 'TUM' };
+  function sporttechUrl(eventId, stageId, disc) {
+    if (!eventId) return '';
+    var t = stageId != null ? STAGE_URL : SPORTTECH_DISC[disc] ? EVENT_URL : EVENT_HOME_URL;
+    return t.replace('{event}', encodeURIComponent(eventId)).replace('{stage}', encodeURIComponent(stageId)).replace('{disc}', SPORTTECH_DISC[disc] || '');
+  }
+
+  // Event list from /api/events/?fetch_organizations=true -> trampoline events with their host organisations.
+  function readEventList(j) {
+    var all = (j && j.event) || {};
+    return Object.keys(all).map(function (k) { return all[k]; })
+      .filter(function (e) { return e.sport === 'Trampoline'; })
+      .map(function (e) {
+        var hosts = (e.organizations || []).filter(function (o) { return o.participation === 'host'; }).map(function (o) { return o.organization_id; });
+        if (!hosts.length && e.created_by) hosts.push(e.created_by);
+        return { id: e.event_id, name: e.en_name || '(no name)', begin: (e.begin_date || '').slice(0, 10), end: (e.end_date || '').slice(0, 10), hosts: hosts };
+      });
+  }
+
   function q(list) { return list.map(function (x) { return 'fetch_' + x + '=true'; }).join('&'); }
 
   var API = {
+    AUS_HOSTS: AUS_HOSTS, australianHost: australianHost, isAustralianEvent: isAustralianEvent, sporttechUrl: sporttechUrl, readEventList: readEventList,
     DISCIPLINES: DISCIPLINES, LEVEL_LIMITS: LEVEL_LIMITS, SKILL_MAX: SKILL_MAX, STAGE_NAMES: STAGE_NAMES,
     parseCompetitionName: parseCompetitionName, competitionRule: competitionRule, isComplete: isComplete,
     expectedDdPenalty: expectedDdPenalty, expectedTrpDdPenalty: expectedTrpDdPenalty,
