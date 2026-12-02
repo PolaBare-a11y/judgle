@@ -24,6 +24,14 @@ function sporttech(req, res, u, query) {
   const qm = u.match(/^\/sporttech\/events\/([0-9a-f-]{36})\/ovs\/api\/event$/);
   const qev = qm && JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === qm[1]);
   if (qev) { sporttechHits.qualify = (sporttechHits.qualify || 0) + 1; return send(qev); }
+  if (u === '/sporttech/api/events/' && /fetch_organizations/.test(req.url)) {
+    // AGC Qualification asks for hosts: the integrity list plus the two qualification fixture events.
+    const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sporttech-events.json'), 'utf8'));
+    const host = (id, n, b, org) => { list.event[id] = { event_id: id, en_name: n, sport: 'Trampoline', begin_date: b, end_date: b, organizations: [{ organization_id: org, participation: 'host' }] }; };
+    host('aaaaaaaa-0000-4000-8000-000000002026', 'AUS National Clubs Carnival 2026', '2026-12-05T00:00:00Z', '105858c4-1527-43a8-72f9-d20fe14b4d33');
+    host('bbbbbbbb-0000-4000-8000-000000002027', 'QLD State Championships 2027', '2027-03-14T00:00:00Z', '4ec42269-1454-4213-5b13-d3c1414e0def');
+    return send(list);
+  }
   if (u === '/sporttech/api/events/') return fs.createReadStream(path.join(__dirname, 'fixtures', 'sporttech-events.json')).pipe(res);
   if (u === ST_EVENT && req.method === 'HEAD') { sporttechHits.head++; res.writeHead(200, { ETag: 'fixture-' + sporttechVersion }); return res.end(); }
   const m = sporttechModel();
@@ -124,33 +132,59 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await ic.close(); }
 
   // 3c. AGC Qualification: two fixture events from the address, athletes matched across them
-  { const qc = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  { const qc = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
     await qc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ qualify: 1 })); } catch (e) {} });
     const p = await qc.newPage(); watch(p);
-    await p.goto(base + 'qualify.html?events=aaaaaaaa-0000-4000-8000-000000002026,bbbbbbbb-0000-4000-8000-000000002027&year=2027');
-    await p.waitForSelector('.qa-row', { timeout: 5000 }).catch(() => {});
+    const qurl = base + 'qualify.html?events=aaaaaaaa-0000-4000-8000-000000002026,bbbbbbbb-0000-4000-8000-000000002027&year=2027';
+    await p.goto(qurl);
+    await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
-    check('qualify: fixture gives 7 qualified, 3 to check, 4 not, 14 athletes', counts === '7,3,4,14', counts);
+    check('qualify: fixture gives 9 qualified, 3 to check, 4 not, 16 athletes', counts === '9,3,4,16', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
-    const shown = await p.$$eval('.qa-row', e => e.length);
-    check('qualify: qualified + check listed by default (10)', shown === 10, shown);
-    const ben = await p.$eval('.qa-row:has-text("Ben Level")', e => e.textContent);
-    check('qualify: Ben matched across both events, National 7, born 2010', /National 7/.test(ben) && /born 2010/.test(ben), ben.slice(0, 120));
+    const names = () => p.$$eval('.qa-person .ig-issue-top strong', e => e.map(x => x.textContent).join('|'));
+    const people = await names();
+    check('qualify: by athlete, sorted by surname (12 qualified or to check)', people.split('|').length === 12 && people.startsWith('Alice Ace|Cara Cross|Mia Final|Matthew French|Matthew French|Hana Guess'), people);
+    const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
+    check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Australia · QLD/.test(ben), ben.slice(0, 160));
+    await p.selectOption('#hostFilter', 'QLD');
+    check('qualify: host filter (QLD)', await names() === 'Matthew French|Ben Level|Finn Tum', await names());
+    await p.selectOption('#hostFilter', 'all');
+
+    // Merge the two Matthew French records, keeping the 2012 one
+    await p.click('#btnMerge'); await p.fill('#nameFilter', 'french');
+    await p.$$eval('.qa-person input[data-sel]', es => es.forEach(e => e.click()));
+    await p.selectOption('#mergeKey', 'matthew french|2012');
+    await p.click('#btnDoMerge');
+    const mf = await p.$$eval('.qa-person', e => e.map(x => x.textContent));
+    check('qualify: merge leaves one Matthew French, born 2012, National 7 from the state event', mf.length === 1 && /born 2012/.test(mf[0]) && /Merged with/.test(mf[0]) && /National 7/.test(mf[0]), mf.join(' / ').slice(0, 200));
+    await p.reload(); await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
+    await p.fill('#nameFilter', 'french');
+    check('qualify: merge remembered after reload', (await p.$$eval('.qa-person', e => e.length)) === 1 && await p.textContent('#mergeCountTotal') === '1', await p.textContent('#mergeCountTotal'));
+    await p.click('#mergesCard summary'); await p.click('[data-unmerge="0"]');
+    check('qualify: undo merge', (await p.$$eval('.qa-person', e => e.length)) === 2, await p.$$eval('.qa-person', e => e.length));
+    await p.fill('#nameFilter', '');
+
+    // By division
+    await p.click('[data-view="status"]');
+    check('qualify: by division lists one line per discipline (12)', (await p.$$eval('.qa-row', e => e.length)) === 12, await p.$$eval('.qa-row', e => e.length));
     await p.click('[data-disc="DMT"]');
     const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));
     check('qualify: DMT filter', dmt === 'Cara Cross|Ivy Twin', dmt);
     await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
     const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
-    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed', n7);
+    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Matthew French', n7);
     await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
     const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
-    check('qualify: CSV download has a header and 14 rows', csv.trim().split(/\r\n/).length === 15 && /AGC division/.test(csv), csv.slice(0, 80));
-    const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(p.url()); await m.waitForSelector('.qa-row', { timeout: 5000 }).catch(() => {});
+    check('qualify: CSV download has a header and 16 rows, with hosts', csv.trim().split(/\r\n/).length === 17 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
+    const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(qurl); await m.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: results fit a 390px phone', over <= 1, over + 'px over');
+    await m.click('#btnMerge');
+    const barOver = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('qualify: merge bar fits a 390px phone', barOver <= 1, barOver + 'px over');
     await qc.close(); }
 
   // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)

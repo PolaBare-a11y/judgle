@@ -134,7 +134,9 @@
   }
 
   // Reads one Sporttech event model into athlete-in-competition records.
-  function readEvent(M, fallbackYear) {
+  // meta (optional): { id: Sporttech event id, host: 'QLD' etc. }
+  function readEvent(M, fallbackYear, meta) {
+    meta = meta || {};
     var ev = M.Event || {}, year = +(String(ev.StartDate || '').slice(0, 4)) || fallbackYear || null;
     var comps = M.Competitions || {}, stages = M.Stages || {}, groups = M.Groups || {},
       perfs = M.Performances || {}, frames = M.Frames || {}, athletes = M.Athletes || {};
@@ -162,7 +164,7 @@
         var a = athletes[aid] || {}, fr = byAthlete[aid];
         cov.athletes++;
         records.push({
-          event: { id: ev.UUID || ev.ID || '', title: ev.Title || '', year: year },
+          event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: String(ev.StartDate || '').slice(0, 10), host: meta.host || null },
           comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
           athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
             club: a.Representing || '', yob: readYob(a), gender: readGender(a) },
@@ -196,15 +198,47 @@
       });
       buckets.forEach(function (b) {
         var flags = [];
-        if (buckets.length > 1) flags.push({ code: 'same-name', text: 'Another athlete has the same name (different ' +
-          (b.yob && buckets.some(function (x) { return x !== b && x.yob; }) ? 'year of birth' : 'club') + '). Check whether they are the same person.' });
         if (unsure) flags.push({ code: 'same-name', text: 'Some results with this name could belong to more than one athlete.' });
         var latest = b.records.slice().sort(function (x, y) { return (y.event.year || 0) - (x.event.year || 0); })[0];
-        people.push({ key: k + '|' + (b.yob || b.club || ''), name: latest.athlete.name, clubs: Object.keys(b.clubs).map(function (c) { return b.clubs[c]; }),
+        people.push({ key: k + '|' + (b.yob || b.club || ''), name: latest.athlete.name, given: latest.athlete.given, surname: latest.athlete.surname, clubs: Object.keys(b.clubs).map(function (c) { return b.clubs[c]; }),
           yob: b.yob, records: b.records, flags: flags });
       });
     });
     return people;
+  }
+
+  // Manual merges: [{ key: person key with the right details, others: [person keys] }], applied in order.
+  // The merged athlete keeps the key record's name, clubs, year of birth (unless it has none) and gender.
+  function applyMerges(people, merges) {
+    (merges || []).forEach(function (m) {
+      var byKey = {}; people.forEach(function (p) { byKey[p.key] = p; });
+      var keep = byKey[m.key]; if (!keep) return;
+      var others = (m.others || []).map(function (k) { return byKey[k]; }).filter(function (p) { return p && p !== keep; });
+      if (!others.length) return;
+      others.forEach(function (o) {
+        keep.records = keep.records.concat(o.records);
+        if (!keep.yob && o.yob) keep.yob = o.yob;
+        o.flags.forEach(function (f) { if (!keep.flags.some(function (x) { return x.text === f.text; })) keep.flags.push(f); });
+      });
+      keep.genderFrom = keep.genderFrom || personGender({ records: keep.records.filter(function (r) { return others.every(function (o) { return o.records.indexOf(r) < 0; }); }) }).gender;
+      keep.mergedFrom = (keep.mergedFrom || []).concat(others.map(function (o) { return { key: o.key, name: o.name, clubs: o.clubs, yob: o.yob }; }));
+      people = people.filter(function (p) { return others.indexOf(p) < 0; });
+    });
+    return people;
+  }
+
+  // People who still share a name after matching and merges.
+  function flagSameNames(people) {
+    var byName = {};
+    people.forEach(function (p) { var k = normName(p.name); (byName[k] = byName[k] || []).push(p); });
+    Object.keys(byName).forEach(function (k) {
+      var ps = byName[k]; if (ps.length < 2) return;
+      ps.forEach(function (p) {
+        var diffYob = p.yob && ps.some(function (x) { return x !== p && x.yob && x.yob !== p.yob; });
+        p.flags.unshift({ code: 'same-name', text: 'Another athlete has the same name (different ' + (diffYob ? 'year of birth' : 'club') +
+          '). Check whether they are the same person, and merge them if so.' });
+      });
+    });
   }
 
   function personGender(p) {
@@ -287,16 +321,23 @@
   function analyse(models, opts) {
     opts = opts || {};
     var agcYear = opts.agcYear || 2027, records = [], coverage = [], events = [];
-    models.forEach(function (M) {
-      var e = readEvent(M, opts.fallbackYear);
+    models.forEach(function (M, i) {
+      var meta = (opts.meta || [])[i];
+      var e = readEvent(M, opts.fallbackYear, meta);
       records = records.concat(e.records); coverage = coverage.concat(e.coverage);
-      events.push({ title: e.title, year: e.year, records: e.records.length });
+      events.push({ id: meta && meta.id, title: e.title, year: e.year, host: meta && meta.host || null, records: e.records.length });
     });
-    var people = matchAthletes(records), rows = [];
+    var people = applyMerges(matchAthletes(records), opts.merges), rows = [];
+    flagSameNames(people);
     people.forEach(function (p) {
       var g = personGender(p), range = ageRange(p, agcYear);
-      p.gender = g.gender; p.age = range; p.ageText = ageText(range);
-      if (g.conflict) p.flags.push({ code: 'gender', text: 'Results show both men\'s and women\'s competitions.' });
+      p.gender = p.genderFrom || g.gender; p.age = range; p.ageText = ageText(range);
+      p.hosts = []; p.records.forEach(function (r) { if (r.event.host && p.hosts.indexOf(r.event.host) < 0) p.hosts.push(r.event.host); });
+      p.hosts.sort();
+      if (g.conflict && !p.genderFrom) p.flags.push({ code: 'gender', text: 'Results show both men\'s and women\'s competitions.' });
+      if (!range) p.flags.push({ code: 'age', text: 'Age unknown: no year of birth and no international stream event.' });
+      else if (range.how === 'conflict') p.flags.push({ code: 'age', text: 'Age unclear: the international stream divisions entered don\'t agree.' });
+      else if (range.how === 'guess') p.flags.push({ code: 'age', text: 'No year of birth: age ' + ageText(range) + ' in ' + agcYear + ' estimated from the international stream division entered.' });
       ['TRP', 'DMT', 'TUM'].forEach(function (disc) {
         var recs = p.records.filter(function (r) { return r.disc === disc; });
         if (!recs.length) return;
@@ -315,22 +356,22 @@
           met.push({ div: div, elig: eligibility(range, div), record: best.record, cand: best.cand, note: best.note });
         });
         var entry = met.filter(function (m) { return m.elig === 'yes'; })[0] || null;
-        var flags = p.flags.slice();
-        if (!range) flags.push({ code: 'age', text: 'Age unknown: no year of birth and no international stream event.' });
-        else if (range.how === 'conflict') flags.push({ code: 'age', text: 'Age unclear: the international stream divisions entered don\'t agree.' });
-        else if (range.how === 'guess') flags.push({ code: 'age', text: 'No year of birth: age ' + ageText(range) + ' in ' + agcYear + ' estimated from the international stream division entered.' });
+        var flags = [];
         met.forEach(function (m) {
           if (m.elig === 'maybe' && (!entry || m.div.order < entry.div.order)) flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' });
         });
         if (natBlocked) flags.push({ code: 'intl-only', text: 'A Levels result meets a national stream standard, but the athlete has competed in the international stream, so national stream doesn\'t apply.' });
         if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known).' });
+        recs.sort(function (a, b) { return (a.event.date || '').localeCompare(b.event.date || '') || a.event.title.localeCompare(b.event.title) || a.comp.title.localeCompare(b.comp.title); });
+        var all = p.flags.concat(flags);
         rows.push({
-          person: p, disc: disc, entry: entry, met: met, records: recs, flags: flags,
-          status: entry ? (flags.some(function (f) { return f.code === 'maybe' || f.code === 'gender'; }) ? 'check' : 'qualified')
+          person: p, disc: disc, entry: entry, met: met, records: recs, flags: all, discFlags: flags,
+          status: entry ? (all.some(function (f) { return f.code === 'maybe' || f.code === 'gender'; }) ? 'check' : 'qualified')
             : met.some(function (m) { return m.elig === 'maybe'; }) ? 'check' : 'none'
         });
       });
     });
+    people.sort(byName);
     rows.sort(function (a, b) {
       var sa = { qualified: 0, check: 1, none: 2 };
       return (sa[a.status] - sa[b.status]) || ((a.entry ? a.entry.div.order : 99) - (b.entry ? b.entry.div.order : 99)) ||
@@ -339,7 +380,15 @@
     return { agcYear: agcYear, rows: rows, people: people, records: records, coverage: coverage, events: events };
   }
 
+  // Surname, then given name.
+  function byName(a, b) {
+    return (a.surname || a.name).localeCompare(b.surname || b.name, 'en', { sensitivity: 'base' }) ||
+      (a.given || a.name).localeCompare(b.given || b.name, 'en', { sensitivity: 'base' }) || a.key.localeCompare(b.key);
+  }
+  var DISC_ORDER = ['TRP', 'DMT', 'TUM'];
+
   var API = {
+    byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,

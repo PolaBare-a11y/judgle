@@ -13,7 +13,7 @@
 .qa-year { width: 84px; padding: 5px 8px; }
 .ig-btn:disabled { opacity: .5; cursor: default; }
 .qa-name { width: 160px; padding: 5px 9px; font-size: .8rem; }
-#btnCsv { margin-left: auto; }
+#btnMerge { margin-left: auto; }
 .ig-tile.qa-ok span { color: var(--fig-green); }
 
 .qa-row { display: block; }
@@ -36,7 +36,33 @@
 .qa-flag::before { content: '\26A0  '; }
 .qa-detail { margin-top: 10px; }
 
+/* By athlete */
+.qa-person { display: block; }
+.qa-person-head { display: flex; align-items: flex-start; gap: 10px; }
+.qa-person-head > div { flex: 1; min-width: 0; }
+.qa-person-head input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--fig-blue); }
+.qa-person.qa-sel { background: var(--fig-blue-bg); }
+.qa-merged { font-size: .75rem; color: var(--text-sub); margin-top: 3px; }
+.qa-disc { display: block; margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--border-col); background: var(--surface-3); border-radius: 4px; }
+.qa-disc > summary { list-style: none; cursor: pointer; }
+.qa-disc > summary::-webkit-details-marker { display: none; }
+.qa-disc.sev-ok { border-left-color: var(--fig-green); }
+.qa-disc.sev-medium { border-left-color: var(--fig-orange); }
+.qa-disc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qa-hosts { font-size: .7rem; color: var(--text-sub); }
+
+/* Merging */
+.qa-merge-hint { border-left: 3px solid var(--fig-blue); font-size: .85rem; }
+#btnMerge.on { background: var(--fig-blue); color: var(--on-accent); border-color: var(--fig-blue); }
+.qa-merge-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface-2); border-top: 1px solid var(--border-col); box-shadow: 0 -4px 16px rgba(0,0,0,.25); }
+.qa-merge-bar select { max-width: 60vw; }
+body.qa-merging main { padding-bottom: 120px; }
+.qa-merge-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-col); font-size: .85rem; }
+.qa-merge-item:first-child { border-top: 0; }
+.qa-merge-item div { flex: 1; min-width: 0; }
+
 @media (max-width: 640px) {
   .qa-name { width: 100%; }
-  #btnCsv { margin-left: 0; }
+  #btnMerge { margin-left: 0; }
 }

@@ -11,7 +11,7 @@
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy address is shared with Results Integrity; this page keeps its own event list (it needs the hosts).
-  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year' };
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year', merges: 'judgle_qualify_merges' };
 
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -34,15 +34,18 @@
     events: null,            // Sporttech event list
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
-    result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false
+    result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
+    view: 'athlete', host: 'all', last: null,  // last: { models, meta } of the last check
+    merging: false, sel: [], merges: []      // merges: [{ key, others: [keys], label, otherLabels }]
   };
 
   /* ---------- event picker ---------- */
   function loadEvents() {
     var cached = lsGet(LS.events, null);
-    if (cached && Date.now() - cached.at < EVENTS_CACHE_MS) { S.events = cached.list; return renderEvents(); }
+    if (cached && Date.now() - cached.at < EVENTS_CACHE_MS) { S.events = cached.list; renderEvents(); return Promise.resolve(); }
+    if (S.eventsLoading) return S.eventsLoading;
     $('eventListNote').textContent = 'Loading events from Sporttech...';
-    fetch(base + '/api/events/?fetch_organizations=true').then(function (r) {
+    return S.eventsLoading = fetch(base + '/api/events/?fetch_organizations=true').then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
@@ -57,6 +60,7 @@
       lsSet(LS.events, { at: Date.now(), list: S.events });
       renderEvents();
     }).catch(function (e) {
+      S.eventsLoading = null;
       $('eventListNote').textContent = 'Could not load the event list (' + e.message + '). You can still paste an event link or ID.';
     });
   }
@@ -136,6 +140,8 @@
     S.busy = true; $('btnRun').disabled = true;
     var list = S.picked.slice(), done = 0, failed = [];
     status('Loading 0 of ' + list.length + ' events...', 'wait');
+    // The event list gives each event's host; results still load if it can't be fetched.
+    var hostsReady = S.events ? Promise.resolve() : loadEvents().catch(function () {});
     // One at a time: whole events are large and the proxy is shared.
     list.reduce(function (p, e) {
       return p.then(function () {
@@ -143,11 +149,13 @@
           done++; status('Loading ' + done + ' of ' + list.length + ' events...', 'wait'); renderPicked();
         });
       });
-    }, Promise.resolve()).then(function () {
-      var models = list.map(function (e) { return S.models[e.id]; }).filter(Boolean);
+    }, hostsReady).then(function () {
+      var ok = list.filter(function (e) { return S.models[e.id]; });
+      var models = ok.map(function (e) { return S.models[e.id]; });
       var year = +$('agcYear').value || 2027;
       lsSet(LS.year, year);
-      S.result = Q.analyse(models, { agcYear: year });
+      S.last = { models: models, meta: ok.map(function (e) { return { id: e.id, host: hostOf(e.id) }; }), year: year };
+      analyse();
       S.busy = false; renderPicked();
       status(models.length + ' event' + (models.length === 1 ? '' : 's') + ' loaded' + (failed.length ? ' · ' + failed.length + ' failed' : ''), failed.length ? 'err' : 'ok');
       if (failed.length) alertNote(failed.join('; '));
@@ -156,6 +164,21 @@
       $('picker').classList.add('hidden');
       render();
     });
+  }
+  function hostOf(id) {
+    var e = (S.events || []).filter(function (x) { return x.id === id; })[0];
+    return e ? Q.australianHost(e) || 'Other' : null;
+  }
+  function analyse() {
+    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges });
+    var hosts = {};
+    S.result.people.forEach(function (p) { p.hosts.forEach(function (h) { hosts[h] = 1; }); });
+    var list = Object.keys(hosts).sort(function (a, b) { return (a === 'Other') - (b === 'Other') || (a === 'Australia') - (b === 'Australia') || a.localeCompare(b); });
+    if (S.host !== 'all' && !hosts[S.host]) S.host = 'all';
+    $('hostFilter').innerHTML = '<option value="all">All hosts</option>' + list.map(function (h) {
+      return '<option value="' + esc(h) + '"' + (h === S.host ? ' selected' : '') + '>' + esc(h === 'Australia' ? 'Gymnastics Australia' : h) + '</option>';
+    }).join('');
+    $('hostFilter').classList.toggle('hidden', !list.length);
   }
   function alertNote(t) { $('eventListNote').textContent = 'Some events could not be loaded: ' + t; }
 
@@ -167,45 +190,86 @@
     return s;
   }
 
+  // Person-level filters (also used while merging).
+  function personPasses(p) {
+    var t = S.text.toLowerCase();
+    if (S.host !== 'all' && p.hosts.indexOf(S.host) < 0) return false;
+    if (t && (p.name + ' ' + p.clubs.join(' ')).toLowerCase().indexOf(t) < 0) return false;
+    return true;
+  }
   function filtered() {
-    var res = S.result, t = S.text.toLowerCase();
+    var res = S.result;
     return res.rows.filter(function (r) {
       if (S.disc !== 'all' && r.disc !== S.disc) return false;
+      if (!personPasses(r.person)) return false;
+      if (S.merging) return true;
       if (S.status === 'in' && r.status === 'none') return false;
       if (S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
         if (S.div === 'none') { if (r.entry) return false; }
         else if (!r.entry || r.entry.div.id !== S.div) return false;
       }
-      if (t && (r.person.name + ' ' + r.person.clubs.join(' ')).toLowerCase().indexOf(t) < 0) return false;
       return true;
     });
   }
+  // Rows in display order: by athlete (surname, then discipline) or by division (status order from the rules).
+  function ordered() {
+    var rows = filtered();
+    if (S.view !== 'athlete' && !S.merging) return rows;
+    var pos = {}; S.result.people.forEach(function (p, i) { pos[p.key] = i; });
+    return rows.slice().sort(function (a, b) { return pos[a.person.key] - pos[b.person.key] || Q.DISC_ORDER.indexOf(a.disc) - Q.DISC_ORDER.indexOf(b.disc); });
+  }
+  function personMeta(p) {
+    return [p.clubs.join(' / '), 'Age ' + p.ageText + ' in ' + S.result.agcYear + (p.yob ? ' (born ' + p.yob + ')' : ''),
+      p.gender === 'F' ? 'Women' : p.gender === 'M' ? 'Men' : 'Gender unknown'].filter(Boolean).join(' · ');
+  }
+  function personLabel(p) { return p.name + ' (' + [p.yob ? 'born ' + p.yob : 'no YOB', p.clubs.join(' / '), p.hosts.join('/')].filter(Boolean).join(', ') + ')'; }
+  function sev(r) { return r.status === 'qualified' ? 'ok' : r.status === 'check' ? 'medium' : 'none'; }
+  function pillHtml(r) {
+    var e = r.entry;
+    return e ? '<span class="qa-pill qa-' + e.div.stream + '">' + esc(e.div.name) + '</span>'
+      : r.status === 'check' ? '<span class="qa-pill qa-check">To check</span>' : '<span class="qa-pill">Not qualified</span>';
+  }
+  function chipsHtml(r) {
+    var c = r.met.map(function (m) {
+      var why = m.elig === 'yes' ? 'Age eligible' : m.elig === 'no' ? 'Standard met, but not age eligible' : 'Standard met, age eligibility unknown';
+      return '<span class="qa-met qa-' + m.elig + (r.entry && m === r.entry ? ' qa-entry' : '') + '" title="' + esc(why) + '">' + esc(m.div.name) + '</span>';
+    }).join('');
+    return c ? '<div class="qa-chips">' + c + '</div>' : '';
+  }
+  function fromHtml(r) {
+    var e = r.entry;
+    return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
+  }
+  function flagsHtml(fs) { return fs.map(function (f) { return '<div class="qa-flag">' + esc(f.text) + '</div>'; }).join(''); }
+
+  // One athlete with a line per discipline.
+  function personHtml(p, rows) {
+    var sel = S.sel.indexOf(p.key) > -1;
+    var merged = p.mergedFrom ? '<div class="qa-merged">Merged with ' + esc(p.mergedFrom.map(function (m) { return m.name + (m.yob ? ' (born ' + m.yob + ')' : '') + (m.clubs.length ? ', ' + m.clubs.join(' / ') : ''); }).join('; ')) + '</div>' : '';
+    return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
+      '<div class="qa-person-head">' + (S.merging ? '<input type="checkbox" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
+        '<div><div class="ig-issue-top"><strong>' + esc(p.name) + '</strong>' + (p.hosts.length ? '<span class="qa-hosts">' + esc(p.hosts.join(' · ')) + '</span>' : '') + '</div>' +
+        '<div class="ig-issue-meta">' + esc(personMeta(p)) + '</div>' + merged + flagsHtml(p.flags) + '</div></div>' +
+      rows.map(function (r) {
+        return '<details class="qa-disc sev-' + sev(r) + '"><summary><div class="qa-disc-top"><span class="ig-pill">' + r.disc + '</span>' + pillHtml(r) + '</div>' +
+          chipsHtml(r) + fromHtml(r) + flagsHtml(r.discFlags) + '</summary>' + detailHtml(r) + '</details>';
+      }).join('') + '</div>';
+  }
 
   function rowHtml(r) {
-    var p = r.person, e = r.entry;
-    var pill = e ? '<span class="qa-pill qa-' + e.div.stream + '">' + esc(e.div.name) + '</span>'
-      : r.status === 'check' ? '<span class="qa-pill qa-check">To check</span>' : '<span class="qa-pill">Not qualified</span>';
-    var chips = r.met.map(function (m) {
-      var why = m.elig === 'yes' ? 'Age eligible' : m.elig === 'no' ? 'Standard met, but not age eligible' : 'Standard met, age eligibility unknown';
-      return '<span class="qa-met qa-' + m.elig + (e && m === e ? ' qa-entry' : '') + '" title="' + esc(why) + '">' + esc(m.div.name) + '</span>';
-    }).join('');
-    var flags = r.flags.map(function (f) { return '<div class="qa-flag">' + esc(f.text) + '</div>'; }).join('');
-    var from = e ? esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) : '';
-    var meta = [p.clubs.join(' / '), 'Age ' + p.ageText + ' in ' + S.result.agcYear + (p.yob ? ' (born ' + p.yob + ')' : ''),
-      p.gender === 'F' ? 'Women' : p.gender === 'M' ? 'Men' : 'Gender unknown'].filter(Boolean).join(' · ');
-    return '<details class="ig-issue qa-row sev-' + (r.status === 'qualified' ? 'ok' : r.status === 'check' ? 'medium' : 'none') + '">' +
+    var p = r.person;
+    return '<details class="ig-issue qa-row sev-' + sev(r) + '">' +
       '<summary class="ig-issue-main">' +
-        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pill + '</div>' +
-        '<div class="ig-issue-meta">' + esc(meta) + '</div>' +
-        (chips ? '<div class="qa-chips">' + chips + '</div>' : '') +
-        (from ? '<div class="ig-issue-nums">' + from + '</div>' : '') + flags +
+        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + '</div>' +
+        '<div class="ig-issue-meta">' + esc(personMeta(p) + (p.hosts.length ? ' · ' + p.hosts.join('/') : '')) + '</div>' +
+        chipsHtml(r) + fromHtml(r) + flagsHtml(r.flags) +
       '</summary>' + detailHtml(r) + '</details>';
   }
 
   function detailHtml(r) {
     var lines = [];
-    r.records.slice().sort(function (a, b) { return (a.event.year || 0) - (b.event.year || 0); }).forEach(function (rec) {
+    r.records.forEach(function (rec) {
       var can = Q.DIVISIONS.filter(function (d) { return Q.canQualify(d, rec.source); }).map(function (d) { return d.id; }).join(', ');
       if (!rec.candidates.length) {
         lines.push('<tr><td>' + esc(rec.event.title) + '</td><td>' + esc(rec.comp.title) + '</td><td>-</td><td class="ig-muted">No usable qualification routine</td><td>' + esc(can || 'nothing') + '</td></tr>');
@@ -213,7 +277,7 @@
       rec.candidates.forEach(function (c) {
         var ok = Q.DIVISIONS.filter(function (d) { return Q.canQualify(d, rec.source) && Q.meets(r.disc, d.id, c, r.person.gender).met; })
           .map(function (d) { return d.name; }).join(', ');
-        lines.push('<tr><td>' + esc(rec.event.title) + '</td><td>' + esc(rec.comp.title) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '') +
+        lines.push('<tr><td>' + esc(rec.event.title) + (rec.event.date ? '<br><span class="ig-muted">' + esc(rec.event.date) + (rec.event.host ? ' · ' + esc(rec.event.host) : '') + '</span>' : '') + '</td><td>' + esc(rec.comp.title) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '') +
           '</td><td>' + esc(c.label) + '</td><td>' + esc(scoreText(r.disc, c)) + '</td><td>' + esc(ok || 'none') + '</td></tr>');
       });
     });
@@ -229,10 +293,18 @@
     $('countCheck').textContent = c('check');
     $('countNone').textContent = c('none');
     $('countPeople').textContent = res.people.length;
-    var rows = filtered();
-    $('rows').innerHTML = rows.length ? rows.map(rowHtml).join('')
+    var rows = ordered(), html = '';
+    if (S.view === 'athlete' || S.merging) {
+      for (var i = 0; i < rows.length;) {
+        var p = rows[i].person, mine = [];
+        while (i < rows.length && rows[i].person === p) mine.push(rows[i++]);
+        html += personHtml(p, mine);
+      }
+    } else html = rows.map(rowHtml).join('');
+    $('rows').innerHTML = rows.length ? html
       : '<p class="ig-empty">' + (res.rows.length ? 'Nobody matches these filters.' : 'No trampoline, double mini or tumbling results found in these events.') + '</p>';
 
+    renderMergeBar(); renderMerges();
     var readable = res.coverage.filter(function (c) { return c.source; }).length;
     $('coverageSummary').textContent = res.events.length + ' events, ' + readable + ' of ' + res.coverage.length + ' competitions used';
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +
@@ -245,11 +317,11 @@
 
   function csv() {
     var res = S.result; if (!res) return;
-    var head = ['Name', 'Club', 'Year of birth', 'Age in ' + res.agcYear, 'Gender', 'Discipline', 'Status', 'AGC division', 'From event', 'From competition',
+    var head = ['Name', 'Club', 'Hosts', 'Year of birth', 'Age in ' + res.agcYear, 'Gender', 'Discipline', 'Status', 'AGC division', 'From event', 'From competition',
       'Routine', 'Score', 'DD', 'All standards met', 'Flags'];
-    var lines = [head].concat(filtered().map(function (r) {
+    var lines = [head].concat(ordered().map(function (r) {
       var p = r.person, e = r.entry;
-      return [p.name, p.clubs.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, e ? e.div.name : '',
+      return [p.name, p.clubs.join(' / '), p.hosts.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, e ? e.div.name : '',
         e ? e.record.event.title : '', e ? e.record.comp.title : '', e ? e.cand.label : '', e ? Q.score(e.cand.score) : '', e ? Q.tenths(e.cand.dd) : '',
         r.met.map(function (m) { return m.div.name + (m.elig === 'yes' ? '' : m.elig === 'no' ? ' (age)' : ' (age?)'); }).join('; '),
         r.flags.map(function (f) { return f.text; }).join(' ')];
@@ -260,6 +332,44 @@
     a.download = 'agc-' + res.agcYear + '-qualification.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* ---------- manual merges ---------- */
+  function setMerging(on) {
+    S.merging = on; S.sel = [];
+    document.body.classList.toggle('qa-merging', on);
+    $('btnMerge').classList.toggle('on', on);
+    $('mergeHint').classList.toggle('hidden', !on);
+    render();
+  }
+  function renderMergeBar() {
+    $('mergeBar').classList.toggle('hidden', !S.merging);
+    if (!S.merging) return;
+    var byKey = {}; S.result.people.forEach(function (p) { byKey[p.key] = p; });
+    S.sel = S.sel.filter(function (k) { return byKey[k]; });
+    var keep = $('mergeKey').value;
+    $('mergeSelCount').textContent = S.sel.length + ' selected';
+    $('mergeKey').innerHTML = S.sel.map(function (k) { return '<option value="' + esc(k) + '"' + (k === keep ? ' selected' : '') + '>' + esc(personLabel(byKey[k])) + '</option>'; }).join('');
+    $('mergeKey').disabled = S.sel.length < 2;
+    $('btnDoMerge').disabled = S.sel.length < 2;
+  }
+  function doMerge() {
+    if (S.sel.length < 2) return;
+    var byKey = {}; S.result.people.forEach(function (p) { byKey[p.key] = p; });
+    var key = $('mergeKey').value || S.sel[0], others = S.sel.filter(function (k) { return k !== key; });
+    S.merges.push({ key: key, others: others, label: personLabel(byKey[key]), otherLabels: others.map(function (k) { return personLabel(byKey[k]); }) });
+    lsSet(LS.merges, S.merges);
+    analyse(); setMerging(false);
+  }
+  function renderMerges() {
+    $('mergeCountTotal').textContent = S.merges.length;
+    var applied = {};
+    S.result.people.forEach(function (p) { (p.mergedFrom || []).forEach(function (m) { applied[p.key + '>' + m.key] = 1; }); });
+    $('mergeList').innerHTML = S.merges.length ? S.merges.map(function (m, i) {
+      var used = m.others.some(function (k) { return applied[m.key + '>' + k]; });
+      return '<div class="qa-merge-item"><div><strong>' + esc(m.label) + '</strong><br><span class="ig-muted">with ' + esc(m.otherLabels.join('; ')) +
+        (used ? '' : ' · not in these events') + '</span></div><button type="button" class="ig-btn" data-unmerge="' + i + '">Undo</button></div>';
+    }).join('') : '<p class="ig-muted">None yet. Tap Merge above the list to join records that belong to the same athlete.</p>';
   }
 
   function standardsTable() {
@@ -328,6 +438,31 @@
     $('divFilter').addEventListener('change', function () { S.div = this.value; if (S.div === 'none' && S.status === 'in') document.querySelector('[data-status="all"]').click(); else render(); });
     $('nameFilter').addEventListener('input', function () { S.text = this.value.trim(); render(); });
     $('btnCsv').addEventListener('click', csv);
+    S.merges = lsGet(LS.merges, []);
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.view = b.getAttribute('data-view');
+        document.querySelectorAll('[data-view]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        render();
+      });
+    });
+    $('hostFilter').addEventListener('change', function () { S.host = this.value; render(); });
+    $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
+    $('btnCancelMerge').addEventListener('click', function () { setMerging(false); });
+    $('btnDoMerge').addEventListener('click', doMerge);
+    $('rows').addEventListener('change', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-sel'); if (!k) return;
+      var i = S.sel.indexOf(k);
+      if (e.target.checked && i < 0) S.sel.push(k); else if (!e.target.checked && i > -1) S.sel.splice(i, 1);
+      e.target.closest('.qa-person').classList.toggle('qa-sel', e.target.checked);
+      renderMergeBar();
+    });
+    $('mergeList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-unmerge]'); if (!b) return;
+      S.merges.splice(+b.getAttribute('data-unmerge'), 1);
+      lsSet(LS.merges, S.merges);
+      analyse(); render();
+    });
     $('btnSaveProxy').addEventListener('click', function () {
       var v = $('proxyInput').value.trim().replace(/\/+$/, '');
       if (!/^https?:\/\//.test(v)) { $('proxyInput').focus(); return; }

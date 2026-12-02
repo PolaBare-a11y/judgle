@@ -90,7 +90,20 @@ eq('Ned: DNS routine 2', sum(row('Ned Dns', 'TRP')), ['none', null, '', '']);
 eq('Dan: no national stream from a Senior event', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN J17 JU17 Y15 Y13');
 eq('Ola: competed international, so her Level 7 result gives no national stream', sum(row('Ola Both', 'DMT')), ['none', null, '', 'intl-only']);
 eq('Synchro ignored', r.rows.some(x => x.person.name === 'Kim Sync'), false);
-eq('14 people', r.people.length, 14);
+eq('16 people (Matthew French twice)', r.people.length, 16);
+eq('Matthew 2012: same-name flag', sum(r.rows.find(x => x.person.key === 'matthew french|2012')), ['qualified', 'N6', 'N6:yes N5:no', 'same-name']);
+
+// Manual merge: keep the 2012 record's details
+const mr = Q.analyse(models, { agcYear: 2027, merges: [{ key: 'matthew french|2012', others: ['matthew french|2013'] }],
+  meta: [{ id: 'ncc', host: 'Australia' }, { id: 'st', host: 'QLD' }] });
+const mf = mr.rows.find(x => x.person.name === 'Matthew French');
+eq('merge: one person', mr.people.length, 15);
+eq('merge: key year of birth kept, both events used, flag gone', [mf.person.yob, mf.records.length, mf.entry.div.id, mf.flags.length], [2012, 2, 'N7', 0]);
+eq('merge: records by event date', mf.records.map(x => x.event.title), ['National Clubs Carnival 2026', 'State Championships 2027']);
+eq('merge: remembered on the person', mf.person.mergedFrom.map(x => x.key), ['matthew french|2013']);
+eq('merge: missing key is ignored', Q.analyse(models, { merges: [{ key: 'nobody|1', others: ['matthew french|2013'] }] }).people.length, 16);
+eq('hosts per athlete', mr.people.find(x => x.name === 'Ben Level').hosts, ['Australia', 'QLD']);
+eq('people sorted by surname', mr.people.slice(0, 3).map(x => x.surname), ['Ace', 'Both', 'Cross']);
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

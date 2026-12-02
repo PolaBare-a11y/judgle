@@ -276,12 +276,17 @@ window.JUDGLE_HELP = {
       'Check the AGC year, then tap Check qualification.',
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
+      'By athlete lists everyone by surname, with a line per discipline. By division sorts by the AGC division reached.',
+      'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
+      'If one athlete shows up twice (a typo, or a club change), tap Merge, tick both, choose the record with the right details and tap Merge.',
       'Use CSV to download the list as it is filtered.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
+        ['By athlete / By division', 'How the list is grouped'], ['Host list', 'Athletes who competed at events run by that body'],
+        ['Merge', 'Join records that belong to the same athlete. Undo under Manual merges'],
         ['CSV', 'Download what is listed']
       ] }
     ],
