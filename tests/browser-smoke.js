@@ -188,6 +188,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
     const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
+    await p.click('[data-disc="TRP"]'); await p.click('.qa-row:has-text("Ned Dns") summary');
+    const ned = await p.$eval('.qa-row:has-text("Ned Dns") .qa-detail', e => e.textContent);
+    check('qualify: no usable routine shows none under standards met', /No scored 2nd routine/.test(ned) && /none$/.test(ned.trim()), ned.slice(-80));
+    await p.click('[data-disc="all"]');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
     check('qualify: CSV download has a header and 19 rows, with hosts', csv.trim().split(/\r\n/).length === 20 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
