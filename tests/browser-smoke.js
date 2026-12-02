@@ -191,6 +191,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-disc="TRP"]'); await p.click('.qa-row:has-text("Ned Dns") summary');
     const ned = await p.$eval('.qa-row:has-text("Ned Dns") .qa-detail', e => e.textContent);
     check('qualify: no usable routine shows none under standards met', /No scored 2nd routine/.test(ned) && /none$/.test(ned.trim()), ned.slice(-80));
+    const href = await p.$eval('.qa-row:has-text("Ned Dns") .qa-detail a', e => e.href + ' ' + e.target);
+    check('qualify: events link to Sporttech in a new tab', href === 'https://sporttech.io/events/aaaaaaaa-0000-4000-8000-000000002026/ovs/ _blank', href);
     await p.click('[data-disc="all"]');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');

@@ -101,6 +101,8 @@ eq('Mia: final not used (qualification 29.0/6.0 -> N5 only)', sum(row('Mia Final
 const una = row('Una Single', 'TRP');
 eq('one routine per athlete: routine 1 used', [una.entry && una.entry.div.id, una.entry && una.entry.cand.label], ['N7', 'Routine 1 (only routine)']);
 eq('one routine per athlete: noted in coverage', r.coverage.find(c => c.title === 'Level 7 TRP Girls').note, 'One routine per athlete: routine 1 used');
+eq('Sporttech link: event', Q.sporttechUrl('abc'), 'https://sporttech.io/events/abc/ovs/');
+eq('record keeps its qualification round', typeof r.records[0].comp.stageId, 'number');
 eq('Ned: DNS routine 2', sum(row('Ned Dns', 'TRP')), ['none', null, '', '']);
 eq('Dan: no national stream from a Senior event', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN J17 JU17 Y15 Y13');
 eq('Ola: competed international, so her Level 7 result gives no national stream', sum(row('Ola Both', 'DMT')), ['none', null, '', 'intl-only']);

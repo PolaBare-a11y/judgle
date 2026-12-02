@@ -279,19 +279,19 @@
 
   function detailHtml(r) {
     var lines = [];
+    function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
     r.records.forEach(function (rec) {
+      var evCell = link(rec.event.title, Q.sporttechUrl(rec.event.id)) + (rec.event.date ? '<br><span class="ig-muted">' + esc(rec.event.date) + (rec.event.host ? ' · ' + esc(rec.event.host) : '') + '</span>' : '');
+      var compCell = link(rec.comp.title, Q.sporttechUrl(rec.event.id, rec.comp.stageId)) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '');
       if (!rec.candidates.length) {
         // Why nothing can be used: the routine the rules look at wasn't scored (did not start, DSQ, or missing).
         var why = r.disc !== 'TRP' ? 'No scored passes' : rec.source.kind === 'intl' && rec.source.div === 'SEN' ? 'No scored routine' : 'No scored 2nd routine';
-        lines.push('<tr><td>' + esc(rec.event.title) + (rec.event.date ? '<br><span class="ig-muted">' + esc(rec.event.date) + (rec.event.host ? ' · ' + esc(rec.event.host) : '') + '</span>' : '') +
-          '</td><td>' + esc(rec.comp.title) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '') +
-          '</td><td>-</td><td class="ig-muted">' + why + ' (did not start, disqualified or not entered)</td><td>none</td></tr>');
+        lines.push('<tr><td>' + evCell + '</td><td>' + compCell + '</td><td>-</td><td class="ig-muted">' + why + ' (did not start, disqualified or not entered)</td><td>none</td></tr>');
       }
       rec.candidates.forEach(function (c) {
         var ok = Q.DIVISIONS.filter(function (d) { return Q.canQualify(d, rec.source) && Q.meets(r.disc, d.id, c, r.person.gender).met; })
           .map(function (d) { return d.name; }).join(', ');
-        lines.push('<tr><td>' + esc(rec.event.title) + (rec.event.date ? '<br><span class="ig-muted">' + esc(rec.event.date) + (rec.event.host ? ' · ' + esc(rec.event.host) : '') + '</span>' : '') + '</td><td>' + esc(rec.comp.title) + (rec.athlete.club ? '<br><span class="ig-muted">' + esc(rec.athlete.club) + '</span>' : '') +
-          '</td><td>' + esc(c.label) + '</td><td>' + esc(scoreText(r.disc, c)) + '</td><td>' + esc(ok || 'none') + '</td></tr>');
+        lines.push('<tr><td>' + evCell + '</td><td>' + compCell + '</td><td>' + esc(c.label) + '</td><td>' + esc(scoreText(r.disc, c)) + '</td><td>' + esc(ok || 'none') + '</td></tr>');
       });
     });
     return '<div class="ig-table-wrap qa-detail"><table><tr><th>Event</th><th>Competition</th><th>Routine</th><th>Score / DD</th><th>Standards met</th></tr>' +
