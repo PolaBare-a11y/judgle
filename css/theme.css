@@ -335,7 +335,7 @@ html:fullscreen .jg-help-btn { display: none; }
 .jg-tips { margin: 0; padding-left: 1.2rem; } .jg-tips li { margin-bottom: 8px; }
 .jg-tips li::marker { color: var(--fig-orange); }
 .jg-rules { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border-col); font-size: .75rem; color: var(--text-muted); }
-.jg-sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px 14px; border-top: 1px solid var(--border-col); }
+.jg-sheet-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding: 10px 16px 14px; border-top: 1px solid var(--border-col); }
 .jg-auto { font-size: .78rem; color: var(--text-sub); cursor: pointer; }
 .jg-sheet-ok { padding: 8px 18px; border: 0; border-radius: 8px; cursor: pointer; font: 800 .85rem var(--font-ui); color: var(--on-accent); background: linear-gradient(135deg, var(--fig-blue), var(--fig-purple)); }
 .jg-help:focus-visible, .jg-tab:focus-visible, .jg-sheet-ok:focus-visible, .jg-sheet-x:focus-visible { outline: 2px solid var(--fig-blue); outline-offset: 2px; }

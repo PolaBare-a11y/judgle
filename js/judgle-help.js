@@ -1,17 +1,13 @@
 /* ==========================================================================
    JUDGLE HELP - "?" button (top-right) + tabbed help sheet.
    Page text lives in data/help.js. A page opts in with <meta name="jg-help" content="id">.
-   First visit: opens automatically once. The "don't show again" box (ticked by default)
-   controls whether it opens by itself next time. Requires judgle-storage.js.
+   Opens only when the "?" button is pressed (it no longer pops up by itself).
    ========================================================================== */
 (function (root) {
   'use strict';
   var TABS = [['quick', 'Quick start'], ['controls', 'Controls'], ['tips', 'Tips']];
-  var KEY = (root.JudgleStorage && JudgleStorage.KEYS.helpSeen) || 'judgle_help_seen_v1';
-  var pageId, data, btn, overlay, sheet, tabBtns = {}, panels = {}, autoBox, lastFocus, isOpen = false, activeTab = 'quick';
+  var pageId, data, btn, overlay, sheet, tabBtns = {}, panels = {}, lastFocus, isOpen = false, activeTab = 'quick';
 
-  function seen() { return (root.JudgleStorage ? JudgleStorage.getJSON(KEY, {}) : {}) || {}; }
-  function saveSeen(m) { if (root.JudgleStorage) JudgleStorage.setJSON(KEY, m); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
   function buildPanels() {
@@ -78,10 +74,8 @@
     });
 
     var foot = el('div', 'jg-sheet-foot');
-    var lab = el('label', 'jg-auto'); autoBox = document.createElement('input'); autoBox.type = 'checkbox';
-    lab.appendChild(autoBox); lab.appendChild(document.createTextNode(" Don't show this automatically again"));
     var ok = el('button', 'jg-sheet-ok', 'Got it'); ok.type = 'button'; ok.addEventListener('click', closeSheet);
-    foot.appendChild(lab); foot.appendChild(ok);
+    foot.appendChild(ok);
 
     sheet.appendChild(head); sheet.appendChild(tabs); sheet.appendChild(body); sheet.appendChild(foot);
     overlay.appendChild(sheet); document.body.appendChild(overlay);
@@ -102,14 +96,12 @@
   function openSheet() {
     if (isOpen) return;
     isOpen = true; lastFocus = document.activeElement;
-    autoBox.checked = seen()[pageId] !== false;      // default ticked: close = "seen"
     selectTab('quick'); overlay.hidden = false;
     var x = sheet.querySelector('.jg-sheet-x'); if (x) x.focus();
   }
   function closeSheet() {
     if (!isOpen) return;
     isOpen = false; overlay.hidden = true;
-    var m = seen(); if (autoBox.checked) m[pageId] = true; else delete m[pageId]; saveSeen(m);
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
   }
 
@@ -132,7 +124,6 @@
     data = root.JUDGLE_HELP && pageId && root.JUDGLE_HELP[pageId];
     if (!data) return;
     build();
-    if (!seen()[pageId]) setTimeout(openSheet, 450);
   });
   root.JudgleHelp = { open: function () { if (btn) openSheet(); }, close: closeSheet };
 })(window);
