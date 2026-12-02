@@ -227,6 +227,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
     await p.selectOption('#clubFilter', 'bounce club');
     check('qualify: club filter', await names() === 'Ben Level|Gus Mixed|Zoe Smith', await names());
+    const clubCounts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
+    check('qualify: counts follow the filters (Bounce Club: 2 qualified, 1 to check, 0 not, 3 athletes)', clubCounts === '2,1,0,3', clubCounts);
     await p.selectOption('#clubFilter', 'all'); await p.click('[data-view="club"]');
     const heads = await p.$$eval('.qa-club-head strong', e => e.map(x => x.textContent).join('|'));
     check('qualify: by club groups under each club', heads === 'Bounce Club|North Club|Roll Club|Sky Club', heads);

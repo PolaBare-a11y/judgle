@@ -222,14 +222,15 @@
     if (t && (p.name + ' ' + p.clubs.join(' ')).toLowerCase().indexOf(t) < 0) return false;
     return true;
   }
-  function filtered() {
+  // ignoreStatus: every filter except Qualified + check / To check / Everyone (for the counts at the top).
+  function filtered(ignoreStatus) {
     var res = S.result;
     return res.rows.filter(function (r) {
       if (S.disc !== 'all' && r.disc !== S.disc) return false;
       if (!personPasses(r.person)) return false;
-      if (S.merging) return S.mergeAll || S.text || mergeCandidate(r.person);
-      if (S.status === 'in' && r.status === 'none') return false;
-      if (S.status === 'check' && r.status !== 'check') return false;
+      if (S.merging && !ignoreStatus) return S.mergeAll || S.text || mergeCandidate(r.person);
+      if (!ignoreStatus && S.status === 'in' && r.status === 'none') return false;
+      if (!ignoreStatus && S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
         if (S.div === 'none') { if (r.entry) return false; }
         else if (!r.entry || r.entry.div.id !== S.div) return false;
@@ -352,12 +353,15 @@
   function render() {
     var res = S.result; if (!res) return;
     keepOpen();
-    var inDisc = res.rows.filter(function (r) { return S.disc === 'all' || r.disc === S.disc; });
-    function c(s) { return inDisc.filter(function (r) { return r.status === s; }).length; }
+    // Counts follow the filters (discipline, division, host, club, name). The show buttons pick from these
+    // counts, so they're left out. Results are counted per athlete per discipline.
+    var counted = filtered(true), who = {};
+    function c(s) { return counted.filter(function (r) { return r.status === s; }).length; }
+    counted.forEach(function (r) { who[r.person.key] = 1; });
     $('countQualified').textContent = c('qualified');
     $('countCheck').textContent = c('check');
     $('countNone').textContent = c('none');
-    $('countPeople').textContent = res.people.length;
+    $('countPeople').textContent = Object.keys(who).length;
     var rows = ordered(), html = '';
     if (S.view !== 'status' || S.merging) {
       var groups = [], cur = null;
