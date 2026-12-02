@@ -11,7 +11,8 @@
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy address is shared with Results Integrity; this page keeps its own event list (it needs the hosts).
-  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year', merges: 'judgle_qualify_merges', notSame: 'judgle_qualify_notsame' };
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year', merges: 'judgle_qualify_merges', notSame: 'judgle_qualify_notsame',
+    editor: 'judgle_qualify_editor', uploaded: 'judgle_qualify_uploaded' };
 
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -37,7 +38,9 @@
     result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
     view: 'athlete', host: 'all', club: 'all', last: null,  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
-    notSame: []                              // [{ a, b, labelA, labelB }] pairs marked as different athletes
+    notSame: [],                             // [{ id, a, b, labelA, labelB }] pairs marked as different athletes
+    shared: false, log: [], editor: null,    // shared: merges and pairs come from the proxy's storage (everyone sees them)
+    sources: {}                              // event id -> 'saved' / 'live' / 'full' (where its results came from)
   };
 
   /* ---------- event picker ---------- */
@@ -121,13 +124,24 @@
   /* ---------- loading ---------- */
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
 
+  // Cut-down copy from the proxy first (kept there once an event is finished); the whole event from Sporttech if
+  // the proxy has no shared storage.
   function loadModel(e) {
     if (S.models[e.id]) return Promise.resolve(S.models[e.id]);
-    return fetch(base + '/events/' + e.id + '/ovs/api/event?' + Q.QUERY).then(function (r) {
-      if (r.status === 404) throw new Error(e.name + ': not found on Sporttech');
-      if (!r.ok) throw new Error(e.name + ': Sporttech replied ' + r.status);
+    function whole() {
+      S.sources[e.id] = 'full';
+      return fetch(base + '/events/' + e.id + '/ovs/api/event?' + Q.QUERY).then(function (r) {
+        if (r.status === 404) throw new Error(e.name + ': not found on Sporttech');
+        if (!r.ok) throw new Error(e.name + ': Sporttech replied ' + r.status);
+        return r.json();
+      });
+    }
+    return fetch(base + '/qualify/event/' + e.id).then(function (r) {
+      if (!r.ok) return whole();
+      var src = r.headers.get('X-Qualify-Source') || 'live';
+      S.sources[e.id] = /saved/.test(src) ? 'saved' : 'live';
       return r.json();
-    }).then(function (m) {
+    }, whole).then(function (m) {
       S.models[e.id] = m;
       var t = m.Event && m.Event.Title;
       if (t && /^Event [0-9a-f-]{36}$/.test(e.name)) e.name = t;
@@ -142,7 +156,7 @@
     var list = S.picked.slice(), done = 0, failed = [];
     status('Loading 0 of ' + list.length + ' events...', 'wait');
     // The event list gives each event's host; results still load if it can't be fetched.
-    var hostsReady = S.events ? Promise.resolve() : loadEvents().catch(function () {});
+    var hostsReady = Promise.all([S.events ? null : loadEvents().catch(function () {}), loadDecisions()]);
     // One at a time: whole events are large and the proxy is shared.
     list.reduce(function (p, e) {
       return p.then(function () {
@@ -348,6 +362,12 @@
     renderMergeBar(); renderMerges();
     var readable = res.coverage.filter(function (c) { return c.source; }).length;
     $('coverageSummary').textContent = res.events.length + ' events, ' + readable + ' of ' + res.coverage.length + ' competitions used';
+    var srcText = { saved: 'Saved copy (finished event)', live: 'Live from Sporttech', full: 'Whole event from Sporttech' };
+    $('coverageEvents').innerHTML = res.events.map(function (ev) {
+      var src = S.sources[ev.id];
+      return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' + esc([ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
+        (S.shared && src === 'saved' ? '<button type="button" class="ig-btn" data-refresh="' + esc(ev.id) + '" title="Fetch the results again (e.g. after a late correction)">Refresh copy</button>' : '') + '</div>';
+    }).join('');
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +
       res.coverage.slice().sort(function (a, b) { return (!a.source - !b.source) || a.event.localeCompare(b.event) || a.title.localeCompare(b.title); }).map(function (c) {
         var read = c.source ? [c.disc, c.source.label, c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : 'No gender', c.note].filter(Boolean).join(' · ')
@@ -400,30 +420,117 @@
     if (S.sel.length < 2) return;
     var byKey = {}; S.result.people.forEach(function (p) { byKey[p.key] = p; });
     var key = $('mergeKey').value || S.sel[0], others = S.sel.filter(function (k) { return k !== key; });
-    S.merges.push({ key: key, others: others, label: personLabel(byKey[key]), otherLabels: others.map(function (k) { return personLabel(byKey[k]); }) });
-    lsSet(LS.merges, S.merges);
+    var item = { key: key, others: others, label: personLabel(byKey[key]), otherLabels: others.map(function (k) { return personLabel(byKey[k]); }) };
     // Stay in merge mode for the next pair.
-    S.sel = []; analyse(); render();
+    change({ op: 'merge', item: item }, function () { S.merges.push(Object.assign({ id: localId() }, item)); }).then(function () { S.sel = []; render(); });
   }
   function markNotSame(a, b) {
     var byKey = {}; S.result.people.forEach(function (p) { byKey[p.key] = p; });
     if (!byKey[a] || !byKey[b]) return;
-    S.notSame.push({ a: a, b: b, labelA: personLabel(byKey[a]), labelB: personLabel(byKey[b]) });
-    lsSet(LS.notSame, S.notSame);
-    analyse(); render();
+    var item = { a: a, b: b, labelA: personLabel(byKey[a]), labelB: personLabel(byKey[b]) };
+    change({ op: 'notsame', item: item }, function () { S.notSame.push(Object.assign({ id: localId() }, item)); });
   }
+
+  /* ---------- shared storage (proxy) or this device ---------- */
+  function localId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function withIds(list) { return (list || []).map(function (x) { return x.id ? x : Object.assign({ id: localId() }, x); }); }
+  function setDecisions(d) { S.merges = d.merges || []; S.notSame = d.notSame || []; S.log = d.log || []; }
+  // Reads the shared list; falls back to this device's list when the proxy has no storage.
+  function loadDecisions() {
+    return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('no shared storage');
+      return r.json();
+    }).then(function (d) { S.shared = true; setDecisions(d); }, function () {
+      S.shared = false; S.log = [];
+      S.merges = withIds(lsGet(LS.merges, [])); S.notSame = withIds(lsGet(LS.notSame, []));
+    });
+  }
+  function post(path, body) {
+    return fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': S.editor ? S.editor.password : '' },
+      body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401) { S.editor = null; lsSet(LS.editor, null); }
+        if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  // Makes one change: on the proxy (asks for the editor password first), or on this device.
+  function change(body, local) {
+    if (!S.shared) {
+      local(); lsSet(LS.merges, S.merges); lsSet(LS.notSame, S.notSame);
+      analyse(); render(); return Promise.resolve();
+    }
+    return signIn().then(function () {
+      body.by = S.editor.name || '';
+      return post('/qualify/decisions', body);
+    }).then(function (d) { setDecisions(d); analyse(); render(); }, function (e) {
+      if (e && e.cancelled) return;
+      if (e && e.status === 401) return change(body, local);
+      alert('Could not save the change: ' + (e && e.message || e));
+    });
+  }
+  // Editor password (and an optional name for the change log), asked once per device.
+  function signIn() {
+    if (S.editor) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var dlg = $('editorDialog'), form = $('editorForm');
+      $('editorError').textContent = '';
+      $('editorName').value = (lsGet(LS.editor + '_name', '') || '');
+      function done(ok) {
+        form.removeEventListener('submit', submit); $('btnEditorCancel').removeEventListener('click', cancel);
+        dlg.close();
+        if (ok) resolve(); else reject({ cancelled: true });
+      }
+      function submit(ev) {
+        ev.preventDefault();
+        var pw = $('editorPassword').value, name = $('editorName').value.trim().slice(0, 40);
+        S.editor = { password: pw, name: name };
+        post('/qualify/editor').then(function () {
+          lsSet(LS.editor, S.editor); lsSet(LS.editor + '_name', name);
+          $('editorPassword').value = '';
+          return uploadLocal();
+        }).then(function () { done(true); renderMerges(); }, function (e) {
+          S.editor = null;
+          $('editorError').textContent = e.status === 401 ? 'That password is not right.' : 'Could not check the password: ' + e.message;
+        });
+      }
+      function cancel() { done(false); }
+      form.addEventListener('submit', submit); $('btnEditorCancel').addEventListener('click', cancel);
+      dlg.showModal(); $('editorPassword').focus();
+    });
+  }
+  // The first time an editor signs in on a device, merges and pairs saved only on it are added to the shared list.
+  function uploadLocal() {
+    var m = lsGet(LS.merges, []), n = lsGet(LS.notSame, []);
+    if (lsGet(LS.uploaded, false) || (!m.length && !n.length)) return Promise.resolve();
+    return post('/qualify/decisions', { op: 'import', by: S.editor.name || '', merges: m, notSame: n }).then(function (d) {
+      lsSet(LS.uploaded, true); setDecisions(d); analyse(); render();
+    });
+  }
+  function signOut() { S.editor = null; lsSet(LS.editor, null); renderMerges(); }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function renderMerges() {
     $('mergeCountTotal').textContent = S.merges.length + S.notSame.length;
+    $('sharedStatus').innerHTML = S.shared
+      ? 'Shared with everyone using this page. ' + (S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') +
+          ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>' : 'View only · <button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button>')
+      : 'Kept on this device only: shared storage is not set up on the proxy.';
+    $('logBox').classList.toggle('hidden', !S.shared);
+    $('logCount').textContent = S.log.length;
+    $('logList').innerHTML = S.log.slice(0, 100).map(function (l) {
+      return '<li><span class="ig-muted">' + esc(when(l.at)) + (l.by ? ' · ' + esc(l.by) : '') + '</span><br>' + esc(l.text) + '</li>';
+    }).join('') || '<li class="ig-muted">No changes yet.</li>';
     var applied = {};
     S.result.people.forEach(function (p) { (p.mergedFrom || []).forEach(function (m) { applied[p.key + '>' + m.key] = 1; }); });
     $('mergeList').innerHTML = S.merges.length ? S.merges.map(function (m, i) {
       var used = m.others.some(function (k) { return applied[m.key + '>' + k]; });
       return '<div class="qa-merge-item"><div><strong>' + esc(m.label) + '</strong><br><span class="ig-muted">with ' + esc(m.otherLabels.join('; ')) +
-        (used ? '' : ' · not in these events') + '</span></div><button type="button" class="ig-btn" data-unmerge="' + i + '">Undo</button></div>';
+        (used ? '' : ' · not in these events') + (m.by ? ' · by ' + esc(m.by) : '') + '</span></div><button type="button" class="ig-btn" data-unmerge="' + esc(m.id) + '">Undo</button></div>';
     }).join('') : '<p class="ig-muted">None yet. Tap Merge above the list to join records that belong to the same athlete.</p>';
     $('notSameList').innerHTML = S.notSame.length ? '<h3 class="qa-sub">Not the same person</h3>' + S.notSame.map(function (n, i) {
-      return '<div class="qa-merge-item"><div><strong>' + esc(n.labelA) + '</strong><br><span class="ig-muted">and ' + esc(n.labelB) + '</span></div>' +
-        '<button type="button" class="ig-btn" data-samenot="' + i + '">Undo</button></div>';
+      return '<div class="qa-merge-item"><div><strong>' + esc(n.labelA) + '</strong><br><span class="ig-muted">and ' + esc(n.labelB) + (n.by ? ' · by ' + esc(n.by) : '') + '</span></div>' +
+        '<button type="button" class="ig-btn" data-samenot="' + esc(n.id) + '">Undo</button></div>';
     }).join('') : '';
   }
 
@@ -493,7 +600,18 @@
     $('divFilter').addEventListener('change', function () { S.div = this.value; if (S.div === 'none' && S.status === 'in') document.querySelector('[data-status="all"]').click(); else render(); });
     $('nameFilter').addEventListener('input', function () { S.text = this.value.trim(); render(); });
     $('btnCsv').addEventListener('click', csv);
-    S.merges = lsGet(LS.merges, []);
+    S.editor = lsGet(LS.editor, null);
+    $('mergesCard').addEventListener('click', function (e) {
+      if (e.target.id === 'btnSignIn') signIn().catch(function () {});
+      if (e.target.id === 'btnSignOut') signOut();
+    });
+    $('coverageEvents').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-refresh]'); if (!b) return;
+      var id = b.getAttribute('data-refresh');
+      signIn().then(function () { return post('/qualify/event/' + id + '/refresh'); }).then(function () {
+        delete S.models[id]; b.textContent = 'Done: tap Check qualification'; b.disabled = true;
+      }, function (err) { if (!err || !err.cancelled) alert('Could not refresh: ' + (err && err.message || err)); });
+    });
     document.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () {
         S.view = b.getAttribute('data-view');
@@ -519,18 +637,15 @@
       e.preventDefault(); e.stopPropagation();
       markNotSame(b.getAttribute('data-notsame'), b.getAttribute('data-other'));
     });
-    S.notSame = lsGet(LS.notSame, []);
     $('notSameList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-samenot]'); if (!b) return;
-      S.notSame.splice(+b.getAttribute('data-samenot'), 1);
-      lsSet(LS.notSame, S.notSame);
-      analyse(); render();
+      var id = b.getAttribute('data-samenot');
+      change({ op: 'unnotsame', id: id }, function () { S.notSame = S.notSame.filter(function (x) { return x.id !== id; }); });
     });
     $('mergeList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-unmerge]'); if (!b) return;
-      S.merges.splice(+b.getAttribute('data-unmerge'), 1);
-      lsSet(LS.merges, S.merges);
-      analyse(); render();
+      var id = b.getAttribute('data-unmerge');
+      change({ op: 'unmerge', id: id }, function () { S.merges = S.merges.filter(function (x) { return x.id !== id; }); });
     });
     $('btnSaveProxy').addEventListener('click', function () {
       var v = $('proxyInput').value.trim().replace(/\/+$/, '');

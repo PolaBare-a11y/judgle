@@ -106,13 +106,18 @@
 
       <details class="ig-card" id="mergesCard">
         <summary>Merges and not-the-same (<span id="mergeCountTotal">0</span>)</summary>
-        <p class="ig-muted">Kept on this device and applied every time the page checks qualification.</p>
+        <p class="ig-muted" id="sharedStatus"></p>
         <div id="mergeList"></div>
         <div id="notSameList"></div>
+        <details id="logBox" class="qa-log hidden">
+          <summary>Change log (<span id="logCount">0</span>)</summary>
+          <ul id="logList"></ul>
+        </details>
       </details>
 
       <details class="ig-card">
         <summary>Events and competitions (<span id="coverageSummary">-</span>)</summary>
+        <div id="coverageEvents"></div>
         <p class="ig-muted">How each competition name was read. Competitions that can't be read are skipped.</p>
         <div class="ig-table-wrap"><table id="coverage"></table></div>
       </details>
@@ -136,6 +141,22 @@
       </details>
     </div>
   </main>
+
+  <dialog id="editorDialog" class="qa-dialog">
+    <form id="editorForm" method="dialog">
+      <h2>Editor sign-in</h2>
+      <p class="ig-muted">Merges and "not the same" pairs are shared with everyone using this page. Changing them needs the editor password.</p>
+      <label class="ig-label" for="editorPassword">Editor password</label>
+      <input id="editorPassword" class="ig-input" type="password" autocomplete="current-password" required>
+      <label class="ig-label" for="editorName">Your name (shown in the change log, optional)</label>
+      <input id="editorName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+      <p id="editorError" class="qa-flag-text" role="alert"></p>
+      <div class="qa-run">
+        <button class="ig-btn" type="button" id="btnEditorCancel">Cancel</button>
+        <button class="ig-btn ig-primary" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="mergeBar" class="qa-merge-bar hidden" role="region" aria-label="Merge">
     <span id="mergeSelCount">0 selected</span>

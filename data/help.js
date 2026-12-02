@@ -287,6 +287,7 @@ window.JUDGLE_HELP = {
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
         ['By athlete / By club / By division', 'How the list is grouped'], ['Club list', 'Athletes who have represented that club'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],
+        ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password once'],
         ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo under Merges and not-the-same'],
         ['CSV', 'Download what is listed']
       ] }

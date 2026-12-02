@@ -16,6 +16,8 @@ jobs:
         run: node tests/integrity-run.js
       - name: AGC Qualification tests
         run: node tests/qualify-run.js
+      - name: Proxy worker tests
+        run: node tests/worker-run.js
       - name: Offline cache check
         run: node tests/precache-check.js
       - name: Install browser

@@ -48,8 +48,36 @@ function sporttech(req, res, u, query) {
   }
   res.writeHead(404); res.end();
 }
+// AGC Qualification shared storage: the real worker (tools/sporttech-proxy/worker.js) with a pretend KV store,
+// editor password "jump", and the qualification fixture as Sporttech. The Clubs event is made out to have finished
+// (EndDate in the past) so it is kept as a saved copy; the state event stays live.
+const vm = require('vm');
+const qualifyKV = {};
+const qualifyWorker = (() => {
+  const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, fetch: async (u) => {
+    const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
+    let m = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === id);
+    if (!m) return new Response('nope', { status: 404 });
+    sporttechHits.qualify = (sporttechHits.qualify || 0) + 1;
+    if (/2026$/.test(id)) m.Event.EndDate = '2020-01-01T00:00:00Z';
+    return new Response(JSON.stringify(m), { status: 200 });
+  } });
+  vm.runInContext(fs.readFileSync(path.join(root, 'tools', 'sporttech-proxy', 'worker.js'), 'utf8').replace('export default', 'var worker ='), ctx);
+  return ctx.worker;
+})();
+const qualifyEnv = { EDITOR_PASSWORD: 'jump', QUALIFY: { get: async k => qualifyKV[k] || null, put: async (k, v) => { qualifyKV[k] = v; }, delete: async k => { delete qualifyKV[k]; } } };
+async function qualifyStore(req, res) {
+  const chunks = []; for await (const c of req) chunks.push(c);
+  const headers = {}; for (const [k, v] of Object.entries(req.headers)) headers[k] = v;
+  headers.origin = headers.origin || 'http://localhost';
+  const r = await qualifyWorker.fetch(new Request('http://proxy' + req.url.replace(/^\/sporttech/, ''), { method: req.method, headers,
+    body: req.method === 'POST' ? Buffer.concat(chunks) : undefined }), qualifyEnv, {});
+  const out = {}; r.headers.forEach((v, k) => { out[k] = v; });
+  res.writeHead(r.status, out); res.end(Buffer.from(await r.arrayBuffer()));
+}
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
+  if (u.startsWith('/sporttech/qualify/')) return qualifyStore(req, res);
   if (u.startsWith('/sporttech/')) return sporttech(req, res, u, req.url.split('?')[1] || ''); const f = path.join(root, u === '/' ? 'index.html' : u);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
@@ -163,28 +191,43 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-view="athlete"]');
 
     // Merge the two Matthew French records, keeping the 2012 one
+    check('qualify: results came from the proxy (Clubs kept as a saved copy, state event live)',
+      /Saved copy/.test(await p.textContent('#coverageEvents')) && /Live from Sporttech/.test(await p.textContent('#coverageEvents')), await p.textContent('#coverageEvents'));
+    check('qualify: shared storage, view only to start', /Shared with everyone[\s\S]*View only/.test(await p.textContent('#sharedStatus')), await p.textContent('#sharedStatus'));
+    // A merge saved on this phone before shared storage: uploaded once when the editor signs in
+    await p.evaluate(() => localStorage.setItem('judgle_qualify_merges', JSON.stringify([{ key: 'ivy twin|north club', others: ['ivy twin|south club'], label: 'Ivy Twin (North Club)', otherLabels: ['Ivy Twin (South Club)'] }])));
     await p.click('#btnMerge');
     check('qualify: merge lists records with the same or a similar name', await names() === 'Sophia Brown|Sophie Brown|Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
     await p.click('.qa-person:has-text("Sophie Brown") [data-notsame]');
-    check('qualify: Not the same person clears the pair', await names() === 'Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
-    check('qualify: pair listed for undo', /Sophie Brown/.test(await p.textContent('#notSameList')), await p.textContent('#notSameList'));
-    await p.click('#mergesCard summary'); await p.click('[data-samenot="0"]'); await p.click('#mergesCard summary');
+    await p.waitForSelector('#editorDialog[open]', { timeout: 3000 }).catch(() => {});
+    check('qualify: a change asks for the editor password', await p.$eval('#editorDialog', e => e.open), 'no dialog');
+    await p.fill('#editorPassword', 'nope'); await p.click('#editorForm [type=submit]');
+    await p.waitForFunction(() => document.getElementById('editorError').textContent, null, { timeout: 3000 }).catch(() => {});
+    check('qualify: wrong password says so', /not right/.test(await p.textContent('#editorError')), await p.textContent('#editorError'));
+    await p.fill('#editorPassword', 'jump'); await p.fill('#editorName', 'Tester'); await p.click('#editorForm [type=submit]');
+    await p.waitForFunction(() => !document.getElementById('editorDialog').open, null, { timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    check('qualify: Not the same person clears the pair; the phone\'s merge (Ivy) was uploaded', await names() === 'Matthew French|Matthew French', await names());
+    check('qualify: pair listed for undo, with who', /Sophie Brown[\s\S]*by Tester/.test(await p.textContent('#notSameList')), await p.textContent('#notSameList'));
+    check('qualify: change log', /Tester[\s\S]*Not the same person[\s\S]*Tester[\s\S]*Added 1 merge/.test(await p.textContent('#logList')), await p.textContent('#logList'));
+    check('qualify: stored on the proxy', JSON.parse(qualifyKV.decisions).notSame.length === 1 && JSON.parse(qualifyKV.decisions).merges.length === 1, qualifyKV.decisions);
+    await p.click('#mergesCard summary'); await p.click('[data-samenot]'); await p.waitForTimeout(300); await p.click('#mergesCard summary');
     check('qualify: undo brings the warning back', /Sophie Brown/.test(await names()), await names());
     await p.check('#mergeAll');
-    check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 20, await p.$$eval('.qa-person', e => e.length));
+    check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 19, await p.$$eval('.qa-person', e => e.length));
     await p.uncheck('#mergeAll'); await p.fill('#nameFilter', 'Ben');
     check('qualify: searching while merging looks through everyone', await names() === 'Ben Level', await names());
     await p.fill('#nameFilter', 'french');
     await p.$$eval('.qa-person input[data-sel]', es => es.forEach(e => e.click()));
     await p.selectOption('#mergeKey', 'matthew french|2012');
-    await p.click('#btnDoMerge');
+    await p.click('#btnDoMerge'); await p.waitForTimeout(300);
     const mf = await p.$$eval('.qa-person', e => e.map(x => x.textContent));
     check('qualify: stays in merge mode after merging', !(await p.$eval('#mergeBar', e => e.classList.contains('hidden'))) && await p.textContent('#mergeSelCount') === '0 selected', await p.textContent('#mergeSelCount'));
     check('qualify: merge leaves one Matthew French, born 2012, National 7 from the state event', mf.length === 1 && /born 2012/.test(mf[0]) && /Merged with/.test(mf[0]) && /National 7/.test(mf[0]), mf.join(' / ').slice(0, 200));
     await p.reload(); await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     await p.fill('#nameFilter', 'french');
-    check('qualify: merge remembered after reload', (await p.$$eval('.qa-person', e => e.length)) === 1 && await p.textContent('#mergeCountTotal') === '1', await p.textContent('#mergeCountTotal'));
-    await p.click('#mergesCard summary'); await p.click('[data-unmerge="0"]');
+    check('qualify: merge remembered after reload', (await p.$$eval('.qa-person', e => e.length)) === 1 && await p.textContent('#mergeCountTotal') === '2', await p.textContent('#mergeCountTotal'));
+    await p.click('#mergesCard summary'); await p.click('.qa-merge-item:has-text("Matthew") [data-unmerge]'); await p.waitForTimeout(300);
     check('qualify: undo merge', (await p.$$eval('.qa-person', e => e.length)) === 2, await p.$$eval('.qa-person', e => e.length));
     await p.fill('#nameFilter', '');
 
@@ -208,7 +251,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-disc="all"]');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
-    check('qualify: CSV download has a header and 20 rows, with hosts', csv.trim().split(/\r\n/).length === 21 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
+    check('qualify: CSV download has a header and 19 rows, with hosts', csv.trim().split(/\r\n/).length === 20 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
     const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(qurl); await m.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: results fit a 390px phone', over <= 1, over + 'px over');

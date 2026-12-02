@@ -14,9 +14,27 @@ sporttech.io does not send CORS headers, so a browser page on www.judgle.com can
 To test a proxy without changing the code, open `integrity.html?proxy=https://...workers.dev`.
 The page remembers it on that device.
 
+## AGC Qualification shared storage (optional, about 5 minutes)
+
+Lets everyone using qualify.html see the same merges and "not the same" pairs, with a change log, and keeps a
+cut-down copy of each finished event so it isn't downloaded from Sporttech again. Without it the page still works,
+keeping merges on each device.
+
+1. Cloudflare dashboard → **Storage & databases** → **KV** → **Create** a namespace called `judgle-qualify`.
+2. Open the `sporttech-proxy` worker → **Settings** → **Bindings** → **Add** → **KV namespace**.
+   Variable name `QUALIFY`, namespace `judgle-qualify` → Save.
+3. Same **Settings** page → **Variables and secrets** → **Add** → type **Secret**, name `EDITOR_PASSWORD`,
+   value: the editor password you'll give out → Save.
+4. **Edit code** → replace everything with the new `worker.js` → **Deploy**.
+
+To change the password, edit the secret. Editors are asked for it once per device. Event copies are kept from
+3 days after an event ends; an editor can refresh one from "Events and competitions" on the page.
+Free plan limits (1,000 saves and 100,000 reads a day) are far above what this needs.
+
 ## What it allows
 
-- `GET`/`HEAD` only. Everything else is refused, so it can't change anything on Sporttech.
+- `GET`/`HEAD` only for Sporttech. Everything else is refused, so it can't change anything on Sporttech.
+- `/qualify/...`: AGC Qualification storage (above). Changes need the editor password and must come from the allowed pages.
 - Only `/api/events/` (event list, cached for 10 minutes), `/events/<id>/ovs/api[/event]` (one event's results) and
   `/events/<id>/ovs/api/stages/<n>` (one round's results).
 - Only pages from judgle.com, polabare-a11y.github.io and localhost.

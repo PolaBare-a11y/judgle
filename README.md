@@ -68,6 +68,7 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
+- `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.
