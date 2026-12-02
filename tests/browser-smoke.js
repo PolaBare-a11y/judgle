@@ -196,6 +196,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: fixture gives 11 qualified, 3 to check, 6 not, 20 athletes', counts === '11,3,6,20', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
     const names = () => p.$$eval('.qa-person .qa-sum strong', e => e.map(x => x.textContent).join('|'));
+    check('qualify: Everyone is the default (20 athletes listed)', (await p.$$eval('.qa-person', e => e.length)) === 20 &&
+      await p.$eval('[data-status="all"]', e => e.classList.contains('on')), await p.$$eval('.qa-person', e => e.length));
+    await p.click('[data-status="in"]');
     const people = await names();
     check('qualify: by athlete, alphabetical (14 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Una Single|Zoe Smith', people);
     const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
@@ -281,7 +284,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.fill('#nameFilter', '');
 
     // By division
-    await p.click('[data-view="status"]');
+    await p.click('[data-status="in"]'); await p.click('[data-view="status"]');
     check('qualify: by division lists one line per discipline (14)', (await p.$$eval('.qa-row', e => e.length)) === 14, await p.$$eval('.qa-row', e => e.length));
     await p.click('[data-disc="DMT"]');
     const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));

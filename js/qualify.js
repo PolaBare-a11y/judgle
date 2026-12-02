@@ -35,7 +35,7 @@
     events: null,            // Sporttech event list
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
-    result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
+    result: null, disc: 'all', status: 'all', div: 'all', text: '', busy: false,
     view: 'athlete', host: 'all', club: 'all', last: null,
     open: {}, expandAll: false,              // which athlete cards / disciplines are open (kept across filter changes)  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
