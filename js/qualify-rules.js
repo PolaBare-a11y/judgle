@@ -251,14 +251,34 @@
     return { met: m || f, note: m === f ? '' : (f ? "Meets the women's standard only" : "Meets the men's standard only") };
   }
 
-  // Event list filters. Sporttech's list has no country, so Australian events are known by their name
-  // (they start with AUS, QLD, NSW, VIC, SA, WA, TAS, ACT or NT).
+  // Event list filters. Sporttech's event list has no country, so Australian events are known by their host
+  // organisation (Sporttech organisation IDs, from /api/events/?fetch_organizations=true).
+  var AUS_HOSTS = {
+    '105858c4-1527-43a8-72f9-d20fe14b4d33': 'Australia',
+    '5effdfa6-a281-4e0a-71bd-41418a224b75': 'ACT',
+    '97999cd9-7f10-4e06-7d16-46fa6338963b': 'NSW',
+    '4ec42269-1454-4213-5b13-d3c1414e0def': 'QLD',
+    'c47ea3fa-bd89-4352-746a-f9df6bd6554a': 'SA',
+    'daf1ece6-0ede-4e5a-62d7-0a688dd118a9': 'TAS',
+    '51a85b9a-763d-49e9-4cdc-206ac74b3952': 'VIC',
+    '6de668c4-5866-42fc-4ff5-df3a7203a9f8': 'WA'
+  };
+  // Without host information (an old cached list), fall back to the name: AUS, QLD, NSW, VIC, SA, WA, TAS, ACT, NT.
   var AUS_EVENT = /^(AUS|QLD|NSW|VIC|SA|WA|TAS|ACT|NT)\b|australia/i;
-  function isAustralianEvent(name) { return AUS_EVENT.test(String(name || '')); }
+  // event: { name, hosts: [organisation id] } or just a name
+  function australianHost(e) {
+    var hosts = e && e.hosts || [];
+    for (var i = 0; i < hosts.length; i++) if (AUS_HOSTS[hosts[i]]) return AUS_HOSTS[hosts[i]];
+    return null;
+  }
+  function isAustralianEvent(e) {
+    if (e && typeof e === 'object' && e.hosts) return !!australianHost(e);
+    return AUS_EVENT.test(String(e && typeof e === 'object' ? e.name : e || ''));
+  }
   // Qualifying period starts at AUS National Clubs in the year before the AGC (events: [{ name, begin: 'YYYY-MM-DD' }]).
   function qualifyingFrom(events, agcYear) {
     var y = String(agcYear - 1);
-    var ncc = (events || []).filter(function (e) { return isAustralianEvent(e.name) && /national clubs/i.test(e.name) && (e.begin || '').slice(0, 4) === y; })
+    var ncc = (events || []).filter(function (e) { return isAustralianEvent(e) && /national clubs/i.test(e.name) && (e.begin || '').slice(0, 4) === y; })
       .sort(function (a, b) { return a.begin.localeCompare(b.begin); })[0];
     return ncc ? { date: ncc.begin, name: ncc.name } : { date: y + '-07-01', name: null };
   }
@@ -323,7 +343,7 @@
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,
-    meets: meets, analyse: analyse, isAustralianEvent: isAustralianEvent, qualifyingFrom: qualifyingFrom, score: score, tenths: tenths, ageText: ageText,
+    meets: meets, analyse: analyse, isAustralianEvent: isAustralianEvent, australianHost: australianHost, AUS_HOSTS: AUS_HOSTS, qualifyingFrom: qualifyingFrom, score: score, tenths: tenths, ageText: ageText,
     parseEventId: IR.parseEventId,
     // Whole event without per-skill judge entries (not needed here, and the largest part of the download).
     QUERY: ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']

@@ -10,8 +10,8 @@
 
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
-  // Proxy address and event list are shared with Results Integrity.
-  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_integrity_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year' };
+  // Proxy address is shared with Results Integrity; this page keeps its own event list (it needs the hosts).
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year' };
 
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -42,14 +42,18 @@
     var cached = lsGet(LS.events, null);
     if (cached && Date.now() - cached.at < EVENTS_CACHE_MS) { S.events = cached.list; return renderEvents(); }
     $('eventListNote').textContent = 'Loading events from Sporttech...';
-    fetch(base + '/api/events/').then(function (r) {
+    fetch(base + '/api/events/?fetch_organizations=true').then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
       var all = (j && j.event) || {};
       S.events = Object.keys(all).map(function (k) { return all[k]; })
         .filter(function (e) { return e.sport === 'Trampoline'; })
-        .map(function (e) { return { id: e.event_id, name: e.en_name || '(no name)', begin: (e.begin_date || '').slice(0, 10), end: (e.end_date || '').slice(0, 10) }; });
+        .map(function (e) {
+          var hosts = (e.organizations || []).filter(function (o) { return o.participation === 'host'; }).map(function (o) { return o.organization_id; });
+          if (!hosts.length && e.created_by) hosts.push(e.created_by);
+          return { id: e.event_id, name: e.en_name || '(no name)', begin: (e.begin_date || '').slice(0, 10), end: (e.end_date || '').slice(0, 10), hosts: hosts };
+        });
       lsSet(LS.events, { at: Date.now(), list: S.events });
       renderEvents();
     }).catch(function (e) {
@@ -69,7 +73,7 @@
       // Default: Australian events from National Clubs the year before the AGC, up to today.
       var all = $('showAll').checked, today = new Date().toISOString().slice(0, 10);
       var from = Q.qualifyingFrom(evs, +$('agcYear').value || 2027);
-      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e.name) && e.begin >= from.date && e.begin <= today; });
+      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e) && e.begin >= from.date && e.begin <= today; });
       if (q) {
         var words = q.toLowerCase().split(/\s+/);
         pool = pool.filter(function (e) { var nm = e.name.toLowerCase(); return words.every(function (w) { return nm.indexOf(w) > -1; }); });
@@ -84,7 +88,7 @@
       return '<li><button type="button" class="ig-event' + (on ? ' qa-on' : '') + '" data-id="' + esc(e.id) + '" data-name="' + esc(e.name) +
         '" data-begin="' + esc(e.begin) + '" aria-pressed="' + on + '">' +
         '<span class="ig-event-name"><span class="qa-tick">' + (on ? '&#10003;' : '+') + '</span> ' + esc(e.name) + '</span>' +
-        '<span class="ig-event-meta">' + esc(dates) + '</span></button></li>';
+        '<span class="ig-event-meta">' + esc([Q.australianHost(e), dates].filter(Boolean).join(' · ')) + '</span></button></li>';
     }).join('');
   }
 
