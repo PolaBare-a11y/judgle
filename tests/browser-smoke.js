@@ -139,22 +139,22 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(qurl);
     await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
-    check('qualify: fixture gives 9 qualified, 3 to check, 4 not, 16 athletes', counts === '9,3,4,16', counts);
+    check('qualify: fixture gives 10 qualified, 3 to check, 6 not, 19 athletes', counts === '10,3,6,19', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
     const names = () => p.$$eval('.qa-person .ig-issue-top strong', e => e.map(x => x.textContent).join('|'));
     const people = await names();
-    check('qualify: by athlete, sorted by surname (12 qualified or to check)', people.split('|').length === 12 && people.startsWith('Alice Ace|Cara Cross|Mia Final|Matthew French|Matthew French|Hana Guess'), people);
+    check('qualify: by athlete, sorted by surname (13 qualified or to check)', people.split('|').length === 13 && people.startsWith('Alice Ace|Cara Cross|Mia Final|Matthew French|Matthew French|Hana Guess'), people);
     const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
     check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Australia · QLD/.test(ben), ben.slice(0, 160));
     await p.selectOption('#hostFilter', 'QLD');
-    check('qualify: host filter (QLD)', await names() === 'Matthew French|Ben Level|Finn Tum', await names());
+    check('qualify: host filter (QLD)', await names() === 'Matthew French|Ben Level|Zoe Smith|Finn Tum', await names());
     await p.selectOption('#hostFilter', 'all');
 
     // Merge the two Matthew French records, keeping the 2012 one
     await p.click('#btnMerge');
-    check('qualify: merge lists only records that share a name', await names() === 'Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
+    check('qualify: merge lists records with the same or a similar name', await names() === 'Sophia Brown|Sophie Brown|Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
     await p.check('#mergeAll');
-    check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 16, await p.$$eval('.qa-person', e => e.length));
+    check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 19, await p.$$eval('.qa-person', e => e.length));
     await p.uncheck('#mergeAll'); await p.fill('#nameFilter', 'Ben');
     check('qualify: searching while merging looks through everyone', await names() === 'Ben Level', await names());
     await p.fill('#nameFilter', 'french');
@@ -172,7 +172,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
     // By division
     await p.click('[data-view="status"]');
-    check('qualify: by division lists one line per discipline (12)', (await p.$$eval('.qa-row', e => e.length)) === 12, await p.$$eval('.qa-row', e => e.length));
+    check('qualify: by division lists one line per discipline (13)', (await p.$$eval('.qa-row', e => e.length)) === 13, await p.$$eval('.qa-row', e => e.length));
     await p.click('[data-disc="DMT"]');
     const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));
     check('qualify: DMT filter', dmt === 'Cara Cross|Ivy Twin', dmt);
@@ -184,7 +184,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
-    check('qualify: CSV download has a header and 16 rows, with hosts', csv.trim().split(/\r\n/).length === 17 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
+    check('qualify: CSV download has a header and 19 rows, with hosts', csv.trim().split(/\r\n/).length === 20 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
     const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(qurl); await m.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: results fit a 390px phone', over <= 1, over + 'px over');

@@ -191,7 +191,7 @@
   }
 
   // Records flagged as possibly the same athlete as another.
-  function mergeCandidate(p) { return p.flags.some(function (f) { return f.code === 'same-name'; }); }
+  function mergeCandidate(p) { return p.flags.some(function (f) { return f.code === 'same-name' || f.code === 'near-name'; }); }
   // Person-level filters (also used while merging).
   function personPasses(p) {
     var t = S.text.toLowerCase();
@@ -243,7 +243,7 @@
     var e = r.entry;
     return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
   }
-  function flagsHtml(fs) { return fs.map(function (f) { return '<div class="qa-flag">' + esc(f.text) + '</div>'; }).join(''); }
+  function flagsHtml(fs) { return fs.map(function (f) { return '<div class="qa-flag' + (f.code === 'swapped' ? ' qa-info' : '') + '">' + esc(f.text) + '</div>'; }).join(''); }
 
   // One athlete with a line per discipline.
   function personHtml(p, rows) {
@@ -352,7 +352,7 @@
     var keep = $('mergeKey').value;
     $('mergeSelCount').textContent = S.sel.length + ' selected';
     var n = S.result.people.filter(mergeCandidate).length;
-    $('mergeHintCount').textContent = n ? n + ' records share a name with another athlete and are listed below.' : 'No records share a name. Search or tick Show all athletes to find others.';
+    $('mergeHintCount').textContent = n ? n + ' records share or nearly share a name with another athlete and are listed below.' : 'No records share a similar name. Search or tick Show all athletes to find others.';
     $('mergeKey').innerHTML = S.sel.map(function (k) { return '<option value="' + esc(k) + '"' + (k === keep ? ' selected' : '') + '>' + esc(personLabel(byKey[k])) + '</option>'; }).join('');
     $('mergeKey').disabled = S.sel.length < 2;
     $('btnDoMerge').disabled = S.sel.length < 2;

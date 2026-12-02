@@ -71,11 +71,18 @@ ncc.comp('Youth U13 Girls DMT', 2, [['Ola', 'Both', 'Sky Club', 2016, [[19000, 1
 // Same athlete, year of birth typed differently at the state event (2012 here, 2013 there): needs a manual merge
 ncc.comp('Level 6 Boys TRP', 0, [['Matthew', 'French', 'Sky Club', 2012, [[28000, 0], [31000, 65]]]]);
 
+// Surname typed in the given-name box at Clubs, no year of birth, same club: joined to the state record automatically
+ncc.comp('Level 5 TRP Girls', 0, [['Smith', 'Zoe', 'Bounce Club', null, [[25000, 0], [29500, 50]]]]);
+// One letter different, same club and year: flagged as a near match, not joined
+ncc.comp('Level 6 DMT Girls', 2, [['Sophie', 'Brown', 'Roll Club', 2014, [[19000, 15], [19000, 15]]]]);
+
 // ---- State Championships 2027 ----
 const st = event('bbbbbbbb-0000-4000-8000-000000002027', 'State Championships 2027', '2027-03-14T08:00:00+10:00');
 st.comp('Level 7 Boys TRP', 0, [['Ben', 'Level', 'Bounce Club', 2010, [[30000, 0], [32000, 80]]]]);
 // Finn moves up: 40.200 / 4.9 -> National 7 (open age), above his National 6 from Clubs
 st.comp('Level 7 TRP Boys', 0, [['Matthew', 'French', 'Sky Club', 2013, [[29000, 0], [33000, 80]]]]);
+st.comp('Level 5 TRP Girls', 0, [['Zoe', 'Smith', 'Bounce Club', 2015, [[25000, 0], [28000, 40]]]]);
+st.comp('Level 6 DMT Girls', 2, [['Sophia', 'Brown', 'Roll Club', 2014, [[20000, 20], [20000, 20]]]]);
 st.comp('Level 7 DMT Girls', 2, [['Ola', 'Both', 'Sky Club', 2016, [[22000, 31], [22000, 31]]]]);
 st.comp('Level 7 TUM Boys', 3, [['Finn', 'Tum', 'Roll Club', 2016, [[20000, 24], [20200, 25]]]]);
 

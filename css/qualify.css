@@ -34,6 +34,8 @@
 .qa-met.qa-entry { background: var(--fig-green-bg); font-weight: 700; }
 .qa-flag { font-size: .78rem; color: var(--fig-orange); margin-top: 4px; }
 .qa-flag::before { content: '\26A0  '; }
+.qa-flag.qa-info { color: var(--text-sub); }
+.qa-flag.qa-info::before { content: '\2139  '; }
 .qa-detail { margin-top: 10px; }
 
 /* By athlete */

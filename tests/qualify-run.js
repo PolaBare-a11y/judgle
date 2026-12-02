@@ -54,6 +54,18 @@ eq('TRP N7 women 32.0/7.2', m('TRP', 'N7', 32000, 72, 'F'), true);
 eq('DMT SEN women 45.0/8.0', m('DMT', 'SEN', 45000, 80, 'F'), true);
 eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
 
+// Near names
+const nn = (g1, s1, g2, s2) => Q.nearNames({ given: g1, surname: s1 }, { given: g2, surname: s2 });
+eq('near: one letter in given name', nn('Matthew', 'French', 'Mathew', 'French'), true);
+eq('near: short given name', nn('Matt', 'French', 'Matthew', 'French'), true);
+eq('near: surname typo', nn('Matthew', 'French', 'Matthew', 'Frnech'), true);
+eq('near: spacing', nn('Ava', 'Mc Donald', 'Ava', 'McDonald'), true);
+eq('near: swapped with a typo', nn('French', 'Mathew', 'Matthew', 'French'), true);
+eq('near: different first names', nn('Ella', 'Smith', 'Mia', 'Smith'), false);
+eq('near: sisters two letters apart', nn('Ella', 'Smith', 'Elsa', 'Smith'), true);
+eq('near: short surname not fuzzed', nn('Ava', 'Lee', 'Ava', 'Lea'), false);
+eq('nameKey ignores order', Q.nameKey('French Matthew') === Q.nameKey('Matthew French'), true);
+
 // Event list filter
 eq('AUS event', Q.isAustralianEvent('AUS National Clubs 2026'), true);
 eq('state event', Q.isAustralianEvent('QLD SEQ Qualifier 1 2027'), true);
@@ -90,20 +102,26 @@ eq('Ned: DNS routine 2', sum(row('Ned Dns', 'TRP')), ['none', null, '', '']);
 eq('Dan: no national stream from a Senior event', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN J17 JU17 Y15 Y13');
 eq('Ola: competed international, so her Level 7 result gives no national stream', sum(row('Ola Both', 'DMT')), ['none', null, '', 'intl-only']);
 eq('Synchro ignored', r.rows.some(x => x.person.name === 'Kim Sync'), false);
-eq('16 people (Matthew French twice)', r.people.length, 16);
+eq('19 people (Matthew French twice, Sophie and Sophia Brown)', r.people.length, 19);
+const zoe = r.rows.find(x => x.person.name === 'Zoe Smith');
+eq('swapped name joined by club, YOB from the state event', [zoe && zoe.records.length, zoe && zoe.person.yob, zoe && zoe.flags.map(f => f.code).join(',')], [2, 2015, 'swapped']);
+eq('swapped: Clubs routine counts (29.5 / 5.0 -> National 5)', zoe && zoe.entry && zoe.entry.div.id + ' ' + zoe.entry.record.event.year, 'N5 2026');
+const sophie = r.people.find(x => x.name === 'Sophie Brown');
+eq('near match flagged, not joined', sophie.flags.map(f => f.code + ':' + (f.other || '')), ['near-name:sophia brown|2014']);
+eq('near match mentions same club', /same club/.test(sophie.flags[0].text), true);
 eq('Matthew 2012: same-name flag', sum(r.rows.find(x => x.person.key === 'matthew french|2012')), ['qualified', 'N6', 'N6:yes N5:no', 'same-name']);
 
 // Manual merge: keep the 2012 record's details
 const mr = Q.analyse(models, { agcYear: 2027, merges: [{ key: 'matthew french|2012', others: ['matthew french|2013'] }],
   meta: [{ id: 'ncc', host: 'Australia' }, { id: 'st', host: 'QLD' }] });
 const mf = mr.rows.find(x => x.person.name === 'Matthew French');
-eq('merge: one person', mr.people.length, 15);
+eq('merge: one person', mr.people.length, 18);
 eq('merge: key year of birth kept, both events used, flag gone', [mf.person.yob, mf.records.length, mf.entry.div.id, mf.flags.length], [2012, 2, 'N7', 0]);
 eq('merge: records by event date', mf.records.map(x => x.event.title), ['National Clubs Carnival 2026', 'State Championships 2027']);
 eq('merge: remembered on the person', mf.person.mergedFrom.map(x => x.key), ['matthew french|2013']);
-eq('merge: missing key is ignored', Q.analyse(models, { merges: [{ key: 'nobody|1', others: ['matthew french|2013'] }] }).people.length, 16);
+eq('merge: missing key is ignored', Q.analyse(models, { merges: [{ key: 'nobody|1', others: ['matthew french|2013'] }] }).people.length, 19);
 eq('hosts per athlete', mr.people.find(x => x.name === 'Ben Level').hosts, ['Australia', 'QLD']);
-eq('people sorted by surname', mr.people.slice(0, 3).map(x => x.surname), ['Ace', 'Both', 'Cross']);
+eq('people sorted by surname', mr.people.slice(0, 3).map(x => x.surname), ['Ace', 'Both', 'Brown']);
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
