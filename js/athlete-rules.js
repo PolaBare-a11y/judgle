@@ -155,7 +155,7 @@
         var isQ = Q_KINDS.indexOf(st.Kind) > -1;
         if (!isQ && F_KINDS.indexOf(st.Kind) < 0) return;
         var key = isQ ? 'Q' : 'S' + sid;
-        var rd = rounds[key] || (rounds[key] = { kind: isQ ? 0 : st.Kind, phase: isQ ? 'Q' : 'F', byAthlete: {}, order: [], sub: [] });
+        var rd = rounds[key] || (rounds[key] = { kind: isQ ? 0 : st.Kind, phase: isQ ? 'Q' : 'F', byAthlete: {}, order: [], sub: [], stageId: st.ID != null ? st.ID : +sid });
         rd.sub.push(st.Kind);
         (st.Groups || []).forEach(function (gid) {
           var g = groups[gid]; if (!g) return;
@@ -188,7 +188,7 @@
           records.push({
             event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas },
             comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
-            phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', single: single,
+            phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', stageId: rd.stageId, single: single,
             // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP).
             senior: !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
             athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,

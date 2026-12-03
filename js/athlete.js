@@ -37,6 +37,11 @@
     list: null, picked: []             // editor: Sporttech event list, events being chosen
   };
 
+  // Links to Sporttech (new tab), as on AGC Qualification.
+  function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
+  function eventUrl(id, disc) { return Q.sporttechUrl(id, null, disc); }
+  function roundUrl(r) { return r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : eventUrl(r.event.id, r.disc); }
+
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {
     if (!d) return '';
@@ -185,7 +190,7 @@
     }
     var notes = [];
     if (P.a) notes.push('<span class="at-note">' + esc(P.a.code) + ' marks met</span>');
-    if (b) notes.push('Passed with ' + FORMAT[b.hit.format] + ' ' + markText(b.hit.value) + ', ' + esc(b.record.event.title) + ' (' + esc(monthText(b.record.event.date)) + ')');
+    if (b) notes.push('Passed with ' + FORMAT[b.hit.format] + ' ' + markText(b.hit.value) + ', ' + link(b.record.event.title + ' ' + b.record.stage.toLowerCase(), roundUrl(b.record)) + ' (' + esc(monthText(b.record.event.date)) + ')');
     if (c.div && !(c.level && c.level.from)) notes.push('International: ' + esc(c.div.label));
     else if (c.level && c.level.from) notes.push('From ' + esc(c.level.from));
     var con = D.consistency;
@@ -404,8 +409,8 @@
     $('resultsTable').innerHTML = '<tr><th>Date</th><th>Event</th><th>Competition</th><th>Round</th><th>' + (S.disc === 'TRP' ? 'Routines' : 'Passes') + '</th></tr>' +
       recs.map(function (r) {
         var lv = A.recordLevel(r);
-        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + esc(r.event.title) + (r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) +
-          (lv ? '<br><span class="ig-muted">' + esc(lv.label) + '</span>' : '') + '</td><td>' + esc(r.stage) + '</td><td>' +
+        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) +
+          (lv ? '<br><span class="ig-muted">' + esc(lv.label) + '</span>' : '') + '</td><td>' + link(r.stage, roundUrl(r)) + '</td><td>' +
           (r.routines.length ? r.routines.map(function (x) { return '<div><span class="ig-muted">' + (S.disc === 'TRP' ? 'R' : 'P') + x.n + '</span> ' + routineText(S.disc, x) + '</div>'; }).join('') : '<span class="ig-muted">Did not start</span>') +
           '</td></tr>';
       }).join('');
@@ -419,7 +424,7 @@
     var counts = {};
     if (S.result) S.result.records.forEach(function (r) { counts[r.event.id] = (counts[r.event.id] || 0) + 1; });
     $('eventsTable').innerHTML = S.events.length ? '<tr><th>Date</th><th>Event</th><th>Host</th><th>Results</th></tr>' + S.events.slice().sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); }).map(function (e) {
-      return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + esc(e.name || e.id) + '</td><td>' + esc(e.host === 'Other' ? 'Overseas' : e.host || '') + '</td><td>' +
+      return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + link(e.name || e.id, eventUrl(e.id)) + '</td><td>' + esc(e.host === 'Other' ? 'Overseas' : e.host || '') + '</td><td>' +
         (S.failed[e.id] ? '<span class="qa-warn">Failed</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
     }).join('') : '';
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'

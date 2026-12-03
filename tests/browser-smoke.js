@@ -404,6 +404,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: finals tiles', fk === 'Final routine|DD|Time of flight|HD', fk);
     await p.click('#resultsCard summary');
     check('athlete: every result (finals: 1 round)', await p.textContent('#resultCount') === '1', await p.textContent('#resultCount'));
+    const rl = await p.$$eval('#resultsTable a', e => e.map(x => x.href + ' ' + x.target).join(' | '));
+    check('athlete: event and round link to Sporttech in a new tab', /^https:\/\/sporttech\.io\/events\/a1a1a1a1-0000-4000-8000-000000002025\/ovs\/event\/TRA _blank \| https:\/\/sporttech\.io\/events\/a1a1a1a1-0000-4000-8000-000000002025\/ovs\/stages\/\d+ _blank$/.test(rl), rl);
+    check('athlete: ALP note links to the round passed', /\/ovs\/stages\/\d+$/.test(await p.$eval('#levelRow a', a => a.href)), 'no link');
+    check('athlete: events loaded link to Sporttech', (await p.$$eval('#eventsTable a[target=_blank]', e => e.length)) === 3, await p.$$eval('#eventsTable a', e => e.length));
     await p.fill('#athleteSearch', 'dee'); await p.click('.at-item:has-text("Dee Mini")'); await p.waitForTimeout(200);
     const dk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
     check('athlete: DMT athlete opens on DMT (finals kept): total, DD, best single pass', /DMT/.test(await p.textContent('#discSeg')) && dk === 'Final total|DD|Single pass', dk);
