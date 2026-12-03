@@ -36,7 +36,7 @@
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
     result: null, disc: 'all', status: 'all', div: 'all', text: '', busy: false,
-    view: 'athlete', host: 'all', club: 'all', last: null,
+    view: 'athlete', host: 'all', club: 'all', event: 'all', last: null,
     open: {}, expandAll: false,              // which athlete cards / disciplines are open (kept across filter changes)  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
     notSame: [],                             // [{ id, a, b, labelA, labelB }] pairs marked as different athletes
@@ -221,6 +221,13 @@
     $('clubFilter').innerHTML = '<option value="all">All clubs</option>' + ck.map(function (k) {
       return '<option value="' + esc(k) + '"' + (k === S.club ? ' selected' : '') + '>' + esc(clubs[k].name) + ' (' + clubs[k].n + ')</option>';
     }).join('');
+    // Events that count for scores, newest first.
+    var evs = S.result.events.filter(function (e) { return !e.details && e.id; }).slice().reverse();
+    if (S.event !== 'all' && !evs.some(function (e) { return e.id === S.event; })) S.event = 'all';
+    $('eventFilter').innerHTML = '<option value="all">All events</option>' + evs.map(function (e) {
+      return '<option value="' + esc(e.id) + '"' + (e.id === S.event ? ' selected' : '') + '>' + esc(e.title) + '</option>';
+    }).join('');
+    $('eventFilter').classList.toggle('hidden', evs.length < 2);
   }
   function alertNote(t) { $('eventListNote').textContent = 'Some events could not be loaded: ' + t; }
 
@@ -249,6 +256,7 @@
       if (S.disc !== 'all' && r.disc !== S.disc) return false;
       if (!personPasses(r.person)) return false;
       if (S.merging && !ignoreStatus) return S.mergeAll || S.text || mergeCandidate(r.person);
+      if (S.event !== 'all' && !r.records.some(function (x) { return x.event.id === S.event; })) return false;
       if (!ignoreStatus && S.status === 'in' && r.status === 'none') return false;
       if (!ignoreStatus && S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
@@ -303,7 +311,29 @@
   }
   function fromHtml(r) {
     var e = r.entry;
-    return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
+    return (e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '') + hereHtml(r);
+  }
+  // With an event chosen: the highest division the athlete met at that event (age allowing), or null.
+  function metHere(r) {
+    if (S.event === 'all') return undefined;
+    var best = null, p = r.person;
+    r.records.forEach(function (rec) {
+      if (rec.event.id !== S.event) return;
+      Q.DIVISIONS.forEach(function (d) {
+        if (best && best.div.order <= d.order) return;
+        if (!Q.canQualify(d, rec.source) || Q.eligibility(p.age, d) === 'no') return;
+        rec.candidates.forEach(function (c) {
+          if (Q.meets(r.disc, d.id, c, p.gender).met && (!best || d.order < best.div.order)) best = { div: d, cand: c, rec: rec };
+        });
+      });
+    });
+    return best;
+  }
+  function hereHtml(r) {
+    var h = metHere(r); if (h === undefined) return '';
+    var title = r.records.filter(function (x) { return x.event.id === S.event; })[0].event.title;
+    return '<div class="qa-here' + (h ? ' qa-here-yes' : '') + '">' + (h ? '&#9733; At ' + esc(title) + ': ' + esc(h.div.name) + ' (' + esc(Q.score(h.cand.score)) + ' / DD ' + esc(Q.tenths(h.cand.dd)) + ')'
+      : 'At ' + esc(title) + ': no standard met') + '</div>';
   }
   // Notes that are information, not something to check (no warning mark, don't make an athlete "To check").
   var INFO = { swapped: 1, 'gender-confirm': 1, details: 1 };
@@ -325,7 +355,7 @@
     var open = S.merging || S.expandAll || S.open[p.key];
     var warn = p.flags.some(function (f) { return !INFO[f.code]; }) || rows.some(function (r) { return r.discFlags.some(function (f) { return !INFO[f.code]; }); });  // information notes don't count
     var badges = rows.map(function (r) {
-      return '<span class="qa-badge ' + entryClass(r) + '"><b>' + r.disc + '</b> ' + esc(entryName(r) || (r.status === 'check' ? 'To check' : '-')) + '</span>';
+      return '<span class="qa-badge ' + entryClass(r) + '"><b>' + r.disc + '</b> ' + esc(entryName(r) || (r.status === 'check' ? 'To check' : '-')) + (metHere(r) ? ' &#9733;' : '') + '</span>';
     }).join('');
     return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
       (S.merging ? '<input type="checkbox" class="qa-pick" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
@@ -435,12 +465,14 @@
     var res = S.result; if (!res) return;
     var head = ['Name', 'Club', 'Hosts', 'Year of birth', 'Age in ' + res.agcYear, 'Gender', 'Discipline', 'Status', 'AGC division', 'From event', 'From competition',
       'Routine', 'Score', 'DD', 'All standards met', 'Flags'];
+    var evName = S.event !== 'all' && (res.events.filter(function (e) { return e.id === S.event; })[0] || {}).title;
+    if (evName) head.push('Met at ' + evName);
     var lines = [head].concat(ordered().map(function (r) {
       var p = r.person, e = r.entry;
       return [p.name, p.clubs.join(' / '), p.hosts.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, entryName(r),
         e ? e.record.event.title : '', e ? e.record.comp.title : '', e ? e.cand.label : '', e ? Q.score(e.cand.score) : '', e ? Q.tenths(e.cand.dd) : '',
         r.met.map(function (m) { return m.div.name + (m.elig === 'yes' ? '' : m.elig === 'no' ? ' (age)' : ' (age?)'); }).join('; '),
-        r.flags.map(function (f) { return f.text; }).join(' ')];
+        r.flags.map(function (f) { return f.text; }).join(' ')].concat(evName ? [(metHere(r) || { div: { name: 'nothing' } }).div.name] : []);
     }));
     var text = lines.map(function (l) { return l.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
     var a = document.createElement('a');
@@ -711,6 +743,7 @@
       render();
     });
     $('clubFilter').addEventListener('change', function () { S.club = this.value; render(); });
+    $('eventFilter').addEventListener('change', function () { S.event = this.value; render(); });
     $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
     $('mergeAll').addEventListener('change', function () { S.mergeAll = this.checked; render(); });
     $('btnCancelMerge').addEventListener('click', function () { setMerging(false); });

@@ -232,7 +232,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: club filter', await names() === 'Ben Level|Gus Mixed|Zoe Smith', await names());
     const clubCounts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
     check('qualify: counts follow the filters (Bounce Club: 2 qualified, 1 to check, 0 not, 3 athletes)', clubCounts === '2,1,0,3', clubCounts);
-    await p.selectOption('#clubFilter', 'all'); await p.click('[data-view="club"]');
+    await p.selectOption('#clubFilter', 'all');
+    // Event filter: athletes at the state event, and what each met there
+    await p.selectOption('#eventFilter', 'bbbbbbbb-0000-4000-8000-000000002027');
+    check('qualify: event filter lists athletes at that event', await names() === 'Ben Level|Finn Tum|Matthew French|Ola Both|Zoe Smith', await names());
+    await p.click('.qa-person:has-text("Finn Tum") .qa-sum');
+    const finnHere = await p.$eval('.qa-person:has-text("Finn Tum")', e => e.querySelector('.qa-badges').textContent + ' | ' + e.querySelector('.qa-here').textContent);
+    check('qualify: shows what was met at that event (Finn: National 7 there)', /TUM National 7 ★/.test(finnHere) && /At State Championships 2027: National 7 \(40\.200/.test(finnHere), finnHere);
+    const zoeHere = await p.$eval('.qa-person:has-text("Zoe Smith") .qa-here', e => e.textContent);
+    check('qualify: and when nothing was met there (Zoe: N5 from Clubs)', zoeHere === 'At State Championships 2027: no standard met', zoeHere);
+    check('qualify: counts follow the event filter (6 athletes there, incl. Sophia not qualified)', await p.textContent('#countPeople') === '6', await p.textContent('#countPeople'));
+    await p.click('.qa-person:has-text("Finn Tum") .qa-sum');
+    await p.selectOption('#eventFilter', 'all');
+    await p.click('[data-view="club"]');
     const heads = await p.$$eval('.qa-club-head strong', e => e.map(x => x.textContent).join('|'));
     check('qualify: by club groups under each club', heads === 'Bounce Club|North Club|Roll Club|Sky Club', heads);
     const bounce = await p.$eval('.qa-club-head', e => e.textContent);

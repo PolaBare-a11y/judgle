@@ -74,6 +74,10 @@
 .qa-disc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .qa-hosts { font-size: .7rem; color: var(--text-sub); }
 
+/* Event filter */
+.qa-here { font-size: .75rem; color: var(--text-sub); margin-top: 4px; }
+.qa-here.qa-here-yes { color: var(--fig-green); font-weight: 600; }
+
 /* By club */
 .qa-club-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 16px 8px;
   background: var(--surface-3); border-bottom: 1px solid var(--border-col); }
