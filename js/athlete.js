@@ -169,53 +169,80 @@
     renderLevels(D); renderKpis(D); renderToggles(D); drawChart(D); renderResults(D);
   }
 
-  var FORMAT = { prelim: 'Preliminary', vol2: '2nd routine', best: 'Best routine' };
+  var FORMAT = { prelim: 'preliminary', vol2: '2nd routine', best: 'best routine' };
   function markText(v) { return A.fmt('score', v[0]) + ' / DD ' + A.fmt('dd', v[1]); }
+
+  // One levels line: passed · competed · next, with small notes (A level, international division, completion, gender).
   function renderLevels(D) {
-    var c = D.competed, P = D.passed, tiles = [], g = S.person.gender === 'M' ? 'M' : 'W';
-    tiles.push(tile('Highest level competed', c.level ? c.level.label : c.div ? c.div.label : '-',
-      c.level ? (c.level.from ? c.level.from + ' · ' : '') + dateText(c.level.date) + ' · ' + c.level.record.event.title : 'No level read from the competition names', 'at-level'));
-    var b = P.badged, notes = [];
-    if (P.a) notes.push(P.a.code + ' marks met');
-    if (b) notes.push(FORMAT[b.hit.format] + ' ' + markText(b.hit.value) + ' · ' + dateText(b.record.event.date) + ' · ' + b.record.event.title);
+    var c = D.competed, P = D.passed, b = P.badged, g = S.person.gender === 'M' ? 'M' : 'W';
+    var parts = ['<span class="at-lv-main"><small>ALP passed</small><strong class="' + (b && c.level && A.levelRank(b.code) >= c.level.rank ? 'at-good' : '') + '">' +
+      (b ? 'Level ' + esc(b.code) : 'None yet') + '</strong></span>'];
+    parts.push('<span class="at-lv-main"><small>Competed</small><strong>' + (c.level ? esc(c.level.label) : '-') + '</strong></span>');
     var nx = A.nextLevel(S.disc, b && b.code);
     if (nx) {
       var alt = nx[1][0], mk = Array.isArray(alt[2]) ? alt[2] : alt[2][g];
-      notes.push('Next: Level ' + nx[0] + ' needs ' + mk[0].toFixed(1) + ' / DD ' + mk[1].toFixed(1) + (nx[1].length > 1 ? ' (other ALP options too)' : ''));
+      parts.push('<span class="at-lv-main"><small>Next</small><strong>Level ' + esc(nx[0]) + '</strong><em>' + mk[0].toFixed(1) + ' / DD ' + mk[1].toFixed(1) + '</em></span>');
     }
-    if (P.genderCheck) notes.push('Gender not recorded: women\'s marks used, so check');
-    var cls = 'at-level' + (b && c.level && A.levelRank(b.code) >= c.level.rank ? ' at-good' : '') + (P.genderCheck ? ' at-check' : '');
-    tiles.push('<div class="at-tile ' + cls + '"><small>ALP level passed</small><strong>' + (b ? 'Level ' + esc(b.code) : 'None yet') +
-      (P.a ? ' <em class="at-note">' + esc(P.a.code) + ' met</em>' : '') + '</strong>' +
-      notes.filter(function (n) { return !/marks met$/.test(n); }).map(function (n) { return '<span class="ig-muted">' + esc(n) + '</span>'; }).join('') + '</div>');
-    if (c.div && c.level && !c.level.from) tiles.push(tile('International stream', c.div.label, c.div.record.event.title, 'at-level'));
+    var notes = [];
+    if (P.a) notes.push('<span class="at-note">' + esc(P.a.code) + ' marks met</span>');
+    if (b) notes.push('Passed with ' + FORMAT[b.hit.format] + ' ' + markText(b.hit.value) + ', ' + esc(b.record.event.title) + ' (' + esc(monthText(b.record.event.date)) + ')');
+    if (c.div && !(c.level && c.level.from)) notes.push('International: ' + esc(c.div.label));
+    else if (c.level && c.level.from) notes.push('From ' + esc(c.level.from));
     var con = D.consistency;
-    if (con && con.window.all) {
-      tiles.push(tile('Completion', Math.round(con.window.rate * 100) + '%', con.window.done + ' of ' + con.window.all + ' ' + (S.disc === 'TRP' ? 'routines' : 'passes') + ' complete, last 12 months' +
-        (con.all.all !== con.window.all ? ' · ' + Math.round(con.all.rate * 100) + '% overall' : ''), 'at-level'));
-    }
-    $('levelRow').innerHTML = tiles.join('');
+    if (con && con.window.all) notes.push('Completed ' + Math.round(con.window.rate * 100) + '% of ' + (S.disc === 'TRP' ? 'routines' : 'passes') + ' (12 months)');
+    if (P.genderCheck) notes.push('<span class="at-warn-text">Gender not recorded: women\'s marks used</span>');
+    $('levelRow').innerHTML = '<div class="at-levels-card' + (P.genderCheck ? ' at-check' : '') + '"><div class="at-lv-row">' + parts.join('') + '</div>' +
+      '<p class="at-lv-notes">' + notes.join(' · ') + '</p></div>';
   }
-  function tile(label, value, sub, cls) {
-    return '<div class="at-tile ' + (cls || '') + '"><small>' + esc(label) + '</small><strong>' + esc(value) + '</strong><span class="ig-muted">' + esc(sub) + '</span></div>';
+
+  var TREND_TEXT = { 1: 'above avg', '-1': 'below avg', 0: 'about avg' };
+  var ARROW = { 1: '<span class="at-up">&#9650;</span>', '-1': '<span class="at-down">&#9660;</span>', 0: '<span class="at-flat">&#9644;</span>' };
+  // Headline numbers: the main score, DD, and ToF + HD (TRP) or the best single pass (DMT / TUM).
+  function headline(D) {
+    var by = {}; D.metrics.forEach(function (m) { by[m.metric.id] = m; });
+    var main = by.total || by.vol, out = [];
+    if (main) out.push([main]);
+    if (by.dd) out.push([by.dd]);
+    if (S.disc === 'TRP') { var t = [by.tof, by.hd].filter(Boolean); if (t.length) out.push(t); }
+    else if (by.pass) out.push([by.pass]);
+    return out;
   }
-  var ARROW = { 1: '<span class="at-up" title="Latest above average">&#9650;</span>', '-1': '<span class="at-down" title="Latest below average">&#9660;</span>', 0: '<span class="at-flat" title="Latest close to average">&#9644;</span>' };
+  // Small trend line of the counted values (one per round: its best).
+  function sparkline(m) {
+    var pts = [];
+    m.points.forEach(function (p) { if (p.old) return; var l = pts[pts.length - 1]; if (l && l.record === p.record) l.v = Math.max(l.v, p.value); else pts.push({ record: p.record, v: p.value }); });
+    if (pts.length < 2) return '';
+    var W = 120, H = 28, lo = Math.min.apply(null, pts.map(function (p) { return p.v; })), hi = Math.max.apply(null, pts.map(function (p) { return p.v; }));
+    if (hi === lo) { hi += 1; lo -= 1; }
+    var xy = pts.map(function (p, i) { return [(i / (pts.length - 1)) * (W - 6) + 3, H - 3 - (p.v - lo) / (hi - lo) * (H - 6)]; });
+    var last = xy[xy.length - 1];
+    return '<svg class="at-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' +
+      xy.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ') + '"/><path class="at-spark-dot" d="M' + last[0].toFixed(1) + ' ' + last[1].toFixed(1) + 'l0 0"/></svg>';
+  }
+  function kpiPart(m) {
+    var s = m.summary, u = m.metric.unit;
+    if (!s) return '<div class="at-kpi-part"><small>' + esc(m.metric.short) + '</small><strong class="at-dim">-</strong><span class="at-sub">None since ' + monthText(m.metric.ruleFrom) + '</span></div>';
+    var tip = 'Best ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
+      (s.n > 2 && u === 'score' ? ' (spread ±' + A.fmt(u, s.sd) + ')' : '') + ' · latest ' + A.fmt(u, s.latest.value) + ' on ' + dateText(s.latest.date);
+    return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
+      '<strong>' + A.fmt(u, s.best.value) + '</strong>' +
+      '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + ARROW[m.trend] + ' ' + TREND_TEXT[m.trend] + '</span>' + sparkline(m) + '</div>';
+  }
   function renderKpis(D) {
-    $('kpis').innerHTML = D.metrics.map(function (m) {
-      var s = m.summary, u = m.metric.unit, id = m.metric.id;
-      if (!s) {
-        var older = m.points.reduce(function (b, x) { return !b || x.value > b.value ? x : b; }, null);
-        return '<button type="button" class="at-kpi at-kpi-empty" data-metric="' + id + '"><small>' + esc(m.label) + '</small><strong>-</strong>' +
-          '<span class="ig-muted">None since ' + monthText(m.metric.ruleFrom) + (older ? ' · before: best ' + A.fmt(u, older.value) : '') + '</span></button>';
-      }
-      var spread = s.n > 2 && (u === 'score') ? ' · spread ±' + A.fmt(u, s.sd) : '';
-      return '<button type="button" class="at-kpi' + (S.show[id] === false ? '' : ' on') + '" data-metric="' + id + '" title="Show or hide on the chart">' +
-        '<small>' + esc(m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
-        '<strong>' + A.fmt(u, s.best.value) + '</strong>' +
-        '<span class="at-sub">Best · ' + esc(dateText(s.best.date)) + '</span>' +
-        '<span class="at-row"><span>Avg <b>' + A.fmt(u, s.avg) + '</b></span><span>Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + ARROW[m.trend] + '</span></span>' +
-        '<span class="at-sub">' + s.n + ' in 12 months' + spread + '</span></button>';
+    var heads = headline(D);
+    $('kpis').innerHTML = heads.map(function (group) {
+      var ids = group.map(function (m) { return m.metric.id; });
+      return '<button type="button" class="at-kpi' + (group.length > 1 ? ' at-kpi-pair' : '') + (ids.some(isOn) ? ' on' : '') + '" data-metric="' + ids.join(',') + '">' +
+        group.map(kpiPart).join('') + '</button>';
     }).join('') || '<p class="ig-muted">No results in these rounds.</p>';
+    // Every number, as a compact table
+    $('moreCount').textContent = D.metrics.length;
+    $('moreTable').innerHTML = '<tr><th>Number</th><th>Best</th><th>Avg (12 mo)</th><th>Latest</th><th></th><th>Rounds</th></tr>' + D.metrics.map(function (m) {
+      var s = m.summary, u = m.metric.unit;
+      if (!s) return '<tr class="ig-dim"><td>' + esc(m.label) + '</td><td colspan="5">None since ' + monthText(m.metric.ruleFrom) + '</td></tr>';
+      return '<tr><td>' + esc(m.label) + (m.metric.ruleFrom ? ' <span class="ig-muted">(since ' + monthText(m.metric.ruleFrom) + ')</span>' : '') + '</td><td><b>' + A.fmt(u, s.best.value) + '</b><br><span class="ig-muted">' + esc(monthText(s.best.date)) + '</span></td>' +
+        '<td>' + A.fmt(u, s.avg) + (s.n > 2 && u === 'score' ? '<br><span class="ig-muted">±' + A.fmt(u, s.sd) + '</span>' : '') + '</td><td>' + A.fmt(u, s.latest.value) + '</td><td>' + ARROW[m.trend] + '</td><td>' + s.n + '</td></tr>';
+    }).join('');
   }
 
   /* ---------- chart (small multiples sharing a time axis) ---------- */
@@ -226,7 +253,7 @@
       var id = m.metric.id;
       return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(m.metric.short) + '</label>';
     }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('.at-kpi[data-metric]'), function (b) { b.classList.toggle('on', isOn(b.getAttribute('data-metric'))); });
+    Array.prototype.forEach.call(document.querySelectorAll('.at-kpi[data-metric]'), function (b) { b.classList.toggle('on', b.getAttribute('data-metric').split(',').some(isOn)); });
   }
   function toggle(id, on) {
     S.show[id] = on == null ? !isOn(id) : on; lsSet(LS.show, S.show);
@@ -504,7 +531,12 @@
     });
     $('discSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-disc]'); if (b) { S.disc = b.getAttribute('data-disc'); renderDash(); } });
     $('phaseSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-phase]'); if (b && !b.disabled) { S.phase = b.getAttribute('data-phase'); renderDash(); } });
-    $('kpis').addEventListener('click', function (e) { var b = e.target.closest('[data-metric]'); if (b) toggle(b.getAttribute('data-metric')); });
+    // A tile shows or hides its numbers on the chart (a ToF + HD tile both together).
+    $('kpis').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-metric]'); if (!b) return;
+      var ids = b.getAttribute('data-metric').split(','), on = !ids.some(isOn);
+      ids.forEach(function (id) { S.show[id] = on; }); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
+    });
     $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) drawChart(S.dash); }, 150); });
 
