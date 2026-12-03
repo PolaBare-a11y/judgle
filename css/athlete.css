@@ -32,7 +32,8 @@ main { max-width: 1100px; }
 .at-tile strong { font-size: 1.15rem; line-height: 1.25; }
 .at-tile .ig-muted { font-size: .74rem; }
 .at-tile.at-good strong { color: var(--fig-green); }
-.at-tile.at-pending strong { font-size: .9rem; color: var(--text-sub); font-weight: 600; }
+.at-tile.at-check { border-color: var(--fig-orange); }
+.at-note { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--fig-blue); background: var(--fig-blue-bg); border-radius: 999px; padding: 1px 7px; vertical-align: middle; }
 .at-kpi { cursor: pointer; border-top: 3px solid var(--border-col); }
 .at-kpi.on { border-top-color: var(--fig-blue); }
 .at-kpi:hover, .at-kpi:focus-visible { border-color: var(--border-hover); border-top-color: var(--fig-blue); }
@@ -97,6 +98,6 @@ main { max-width: 1100px; }
   .at-kpi .at-row { flex-direction: column; gap: 0; }
   .at-who h2 { font-size: 1.25rem; }
   .at-controls { width: 100%; }
-  .at-tip { top: 44px; left: 8px; right: 8px; max-width: none; }
+  .at-tip { top: auto; bottom: 56px; left: 8px; right: 8px; max-width: none; }
   .at-tip.at-tip-left { left: 8px; right: 8px; }
 }

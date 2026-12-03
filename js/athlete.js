@@ -169,15 +169,26 @@
     renderLevels(D); renderKpis(D); renderToggles(D); drawChart(D); renderResults(D);
   }
 
+  var FORMAT = { prelim: 'Preliminary', vol2: '2nd routine', best: 'Best routine' };
+  function markText(v) { return A.fmt('score', v[0]) + ' / DD ' + A.fmt('dd', v[1]); }
   function renderLevels(D) {
-    var c = D.competed, tiles = [];
+    var c = D.competed, P = D.passed, tiles = [], g = S.person.gender === 'M' ? 'M' : 'W';
     tiles.push(tile('Highest level competed', c.level ? c.level.label : c.div ? c.div.label : '-',
-      c.level ? dateText(c.level.date) + ' · ' + c.level.record.event.title : c.div ? 'International stream' : 'No level read from the competition names', 'at-level'));
-    if (c.div && c.level) tiles.push(tile('International stream', c.div.label, c.div.record.event.title, 'at-level'));
-    tiles.push(D.alpReady
-      ? tile('ALP level passed', D.passed && D.passed.level != null ? 'Level ' + D.passed.level : 'None yet',
-        D.passed && D.passed.record ? dateText(D.passed.record.event.date) + ' · ' + D.passed.record.event.title : 'No pass mark reached', 'at-level' + (D.passed && c.level && D.passed.level >= c.level.level ? ' at-good' : ''))
-      : tile('ALP level passed', 'ALP pass marks not added yet', 'Add them to ALP_PASS in js/athlete-rules.js', 'at-level at-pending'));
+      c.level ? (c.level.from ? c.level.from + ' · ' : '') + dateText(c.level.date) + ' · ' + c.level.record.event.title : 'No level read from the competition names', 'at-level'));
+    var b = P.badged, notes = [];
+    if (P.a) notes.push(P.a.code + ' marks met');
+    if (b) notes.push(FORMAT[b.hit.format] + ' ' + markText(b.hit.value) + ' · ' + dateText(b.record.event.date) + ' · ' + b.record.event.title);
+    var nx = A.nextLevel(S.disc, b && b.code);
+    if (nx) {
+      var alt = nx[1][0], mk = Array.isArray(alt[2]) ? alt[2] : alt[2][g];
+      notes.push('Next: Level ' + nx[0] + ' needs ' + mk[0].toFixed(1) + ' / DD ' + mk[1].toFixed(1) + (nx[1].length > 1 ? ' (other ALP options too)' : ''));
+    }
+    if (P.genderCheck) notes.push('Gender not recorded: women\'s marks used, so check');
+    var cls = 'at-level' + (b && c.level && A.levelRank(b.code) >= c.level.rank ? ' at-good' : '') + (P.genderCheck ? ' at-check' : '');
+    tiles.push('<div class="at-tile ' + cls + '"><small>ALP level passed</small><strong>' + (b ? 'Level ' + esc(b.code) : 'None yet') +
+      (P.a ? ' <em class="at-note">' + esc(P.a.code) + ' met</em>' : '') + '</strong>' +
+      notes.filter(function (n) { return !/marks met$/.test(n); }).map(function (n) { return '<span class="ig-muted">' + esc(n) + '</span>'; }).join('') + '</div>');
+    if (c.div && c.level && !c.level.from) tiles.push(tile('International stream', c.div.label, c.div.record.event.title, 'at-level'));
     var con = D.consistency;
     if (con && con.window.all) {
       tiles.push(tile('Completion', Math.round(con.window.rate * 100) + '%', con.window.done + ' of ' + con.window.all + ' ' + (S.disc === 'TRP' ? 'routines' : 'passes') + ' complete, last 12 months' +
@@ -262,7 +273,8 @@
       if (m.metric.ruleFrom && t(m.metric.ruleFrom) > lo && t(m.metric.ruleFrom) < hi) {
         var rx = x(m.metric.ruleFrom);
         svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
-        svgEl('text', { x: rx + 4, y: y0 + 10, class: 'at-rule-text' }, g).textContent = 'New HD rules';
+        var right = rx > W - R - 80;
+        svgEl('text', { x: right ? rx - 6 : rx + 6, y: y0 + PH - 4, class: 'at-rule-text', 'text-anchor': right ? 'end' : 'start' }, g).textContent = 'New HD rules';
       }
       // 12-month average across its window
       var s = m.summary;

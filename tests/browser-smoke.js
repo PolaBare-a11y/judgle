@@ -382,6 +382,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: TRP qualification tiles', kpis === 'Qualification total|1st routine|2nd routine|DD|Time of flight|HD|Execution', kpis);
     const total = await p.$eval('.at-kpi[data-metric="total"]', e => e.textContent);
     check('athlete: total tile best / avg / latest', /^Qualification total96\.000/.test(total) && /Avg 90\.500/.test(total) && /Latest 96\.000/.test(total), total);
+    check('athlete: ALP level passed tile (Level 7, next Level 8)', /ALP level passedLevel 7Preliminary 85\.000 \/ DD 7\.5/.test(await p.textContent('#levelRow')) && /Next: Level 8 needs 34\.0 \/ DD 9\.0/.test(await p.textContent('#levelRow')), await p.textContent('#levelRow'));
     check('athlete: highest level and international division', /Level 7/.test(await p.textContent('#levelRow')) && /Youth U15/.test(await p.textContent('#levelRow')), await p.textContent('#levelRow'));
     check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('.at-ptitle', e => e.length)) === 5, await p.$$eval('.at-ptitle', e => e.length));
     check('athlete: HD rule change marked on the chart', (await p.$$eval('.at-rule', e => e.length)) === 1 && (await p.$$eval('.at-pt-old', e => e.length)) === 3, await p.$$eval('.at-pt-old', e => e.length));

@@ -71,15 +71,39 @@ eq('consistency: last 12 months 3 of 4, overall 5 of 6', [ac.window.done, ac.win
 eq('consistency DMT finals: one pass incomplete', [df.consistency.all.done, df.consistency.all.all], [3, 4]);
 
 // Levels
-eq('highest level competed', aq.competed.level.level, 7);
+eq('highest level competed: Youth U15 counts as Level 6A, below Level 7', [aq.competed.level.code, aq.competed.level.label], ['7', 'Level 7']);
 eq('highest international stream division', aq.competed.div.label, 'Youth U15');
-eq('ALP not filled in yet', [aq.passed, aq.alpReady], [null, false]);
-A.ALP_PASS.TRP[6] = { score: 90000, dd: 55 }; A.ALP_PASS.TRP[7] = { score: 99000, dd: 70 };
-const withAlp = A.dashboard(ava, 'TRP', 'Q');
-eq('ALP level passed (Level 7 mark not reached)', [withAlp.passed.level, withAlp.passed.record.comp.title], [6, 'Level 6 Girls TRP']);
-A.INTL_LEVEL.Y15 = 8; A.ALP_PASS.TRP[8] = { score: 95000, dd: 70 };
-const intl = A.dashboard(ava, 'TRP', 'Q');
-eq('international stream maps to a level', [intl.competed.level.level, intl.passed.level], [8, 8]);
+eq('Senior counts as Level 8', A.dashboard(sam, 'TRP', 'Q').competed.level.code, '8');
+// Ava (girls' competitions): Level 6 2025 prelim 44.000 + 49.000 = 93.000, R2 DD 6.0 -> meets L6 (56.5 / 6.0)... and above?
+//   L6A needs 57.0 / 6.5: DD 6.0 short. Level 7 2026: R2 interrupted 40.000, DD 7.5: vol2 needs 32.0 -> L7 women met.
+//   Overseas Youth U15: R2 50.000 - ToF 15.200 = 34.800 ExToF, DD 7.0 -> vol2 L6A (31.0 / 6.5) met, L7 needs 7.2.
+const ap = aq.passed;
+eq('ALP: Level 7 passed (prelim 85.000 / 7.5 at Level 7, women\'s mark)', [ap.badged.code, ap.badged.record.comp.title, ap.badged.hit.format], ['7', 'Level 7 Girls TRP', 'prelim']);
+eq('ALP: 7A not met (no A note)', ap.a, null);
+eq('ALP: gender from the competition name, no check needed', ap.genderCheck, false);
+eq('ALP: international marks have time of flight taken off', A.alpRound(ava.records.find(r => r.event.overseas)).values.vol2, [34800, 70]);
+eq('ALP: Senior Men best routine without ToF (56.000 - 17.200 = 38.800, DD 14.5): Level 9 and 9A (10 needs 39.0)',
+  (() => { const p = A.dashboard(sam, 'TRP', 'Q').passed; return [p.badged.code, p.a && p.a.code, p.genderCheck]; })(), ['9', '9A', false]);
+// DMT Dee: L7 2025 44.500 / 6.4 -> women's L7 is 43.0 / 6.0 (gender unknown -> women's) ; 7A needs 44.0 / 6.8: DD short
+const dp = A.dashboard(dee, 'DMT', 'Q').passed;
+eq('ALP DMT: Level 7 (Girls competition: women\'s mark)', [dp.badged.code, dp.genderCheck], ['7', false]);
+eq('ALP DMT: finals not used', A.dashboard(dee, 'DMT', 'F').passed.badged.record.phase, 'Q');
+eq('next badged level', A.nextLevel('TRP', '7')[0], '8');
+eq('level order', ['10A', '7', '7A', '2', '10'].sort((a, b) => A.levelRank(a) - A.levelRank(b)), ['2', '7', '7A', '10', '10A']);
+// A levels from the competition name, and TUM short track vs 8 skill
+const mk = (title, disc, src, frames, gender) => ({ disc, phase: 'Q', source: src, compGender: gender || null, senior: false, single: false, athlete: {}, event: { date: '2026-01-01' }, comp: { title },
+  routines: frames.map((f, i) => ({ n: i + 1, mark: f[0], dd: f[1], tof: f[2] || 0, complete: true })) });
+eq('TUM short track (Levels round): 40.000 / 4.8 = Level 7', A.roundPasses(mk('L7', 'TUM', { kind: 'level', level: 7 }, [[20000, 24], [20000, 24]])).map(p => p.code).pop(), '7');
+eq('TUM 8 skill (international round): 38.500 / 6.0 = Level 7A', A.roundPasses(mk('Y', 'TUM', { kind: 'intl', div: 'Y15' }, [[19250, 30], [19250, 30]])).map(p => p.code).pop(), '7A');
+eq('TRP 7A in a Youth round uses the lower prelim', A.roundPasses(mk('Y', 'TRP', { kind: 'intl', div: 'Y15' }, [[42000, 0, 14000], [46500, 79, 15000]]), 'W').map(p => p.code + p.hit.format).pop(), '7Aprelim');
+eq('TRP men\'s marks', A.roundPasses(mk('L7', 'TRP', { kind: 'level', level: 7 }, [[26000, 0], [32200, 75]]), 'M').map(p => p.code).pop(), '6A');
+eq('gender unknown: women\'s mark, flagged to check', (() => { const p = A.levelPassed([mk('Level 7 TRP', 'TRP', { kind: 'level', level: 7 }, [[26000, 0], [32200, 75]])], 'TRP', null); return [p.badged.code, p.genderCheck]; })(), ['7', true]);
+const fxA = { Event: { Title: 'A', StartDate: '2026-02-01' }, Competitions: { 1: { ID: 1, Title: 'Level 7A Women TRP', Discipline: 0, Stages: [1] } }, Stages: { 1: { ID: 1, Kind: 0, Groups: [1] } },
+  Groups: { 1: { Performances: [1] } }, Performances: { 1: { Athletes: [1], Frames: [1, 2] } }, Athletes: { 1: { GivenName: 'Al', Surname: 'Pha' } },
+  Frames: { 1: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 30000, DifficultyT_G: 20 }, 2: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 33000, DifficultyT_G: 80 } } };
+const ra = A.readEvent(fxA, {}).records[0];
+eq('Level 7A read from the name', [ra.source.label, A.recordLevel(ra).code], ['Level 7A', '7A']);
+eq('7A met shows as a note above the badged level', (() => { const p = A.levelPassed([ra], 'TRP', null); return [p.badged.code, p.a.code]; })(), ['7', '7A']);
 
 // Formatting
 eq('fmt', [A.fmt('score', 49500), A.fmt('dd', 75), A.fmt('tof', 15200), A.fmt('hd', 870), A.fmt('e', 165)], ['49.500', '7.5', '15.200', '8.70', '16.5']);

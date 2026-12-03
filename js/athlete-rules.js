@@ -14,8 +14,8 @@
    EDIT HERE:
      HD_RULE_FROM   first day of the harsher HD deductions (HD numbers before it are shown, not counted)
      AVG_MONTHS     how far back "average" looks, from the athlete's latest result
-     ALP_PASS       Athlete Levels Program pass marks per discipline and level   <- fill from the ALP
-     INTL_LEVEL     international stream division -> ALP level it counts as       <- fill from the ALP
+     ALP            Australian Levels Program pass marks (GA TRP ALP 2025 and Beyond, Version 1)
+     INTL_LEVEL     international stream division -> the ALP level it counts as (the ALP's 1st routine equivalents)
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -24,12 +24,74 @@
   var HD_RULE_FROM = '2026-11-01';
   var AVG_MONTHS = 12;
 
-  // ALP pass marks: { TRP: { 5: { score: 30000, dd: 45 }, ... }, DMT: {...}, TUM: {...} }, scores in thousandths, DD in
-  // tenths, compared with the qualification total (TRP: 1st + 2nd routine; DMT / TUM: both passes).
-  // Empty until the ALP is added: the page then shows the highest level competed only.
-  var ALP_PASS = { TRP: {}, DMT: {}, TUM: {} };
-  // International stream division -> the level it counts as. Empty until the ALP is added.
-  var INTL_LEVEL = {};
+  /* ALP pass marks, as written in the ALP (points). Each level: [code, [[format, where, marks], ...]] - any one alternative passes.
+     marks: [score, DD] for everyone, or { W: [score, DD], M: [score, DD] }.
+     TRP formats: 'prelim' 1st + 2nd routine, DD of the 2nd · 'vol2' 2nd routine and its DD (in a Senior-format round: the
+       better routine) · 'best' the better of two voluntary routines (Senior format: Senior, Levels 8-10). Scores without
+       time of flight (ExToF): time of flight is taken off international stream marks, which include it.
+     DMT / TUM: 'prelim' both passes added, combined DD.
+     where: 'any' · 'senior' Senior-format rounds · 'junior' international U13-U22 · 'youth' international U13-U17 ·
+       'levelsU22' Levels rounds and U22 · 'levels' Levels rounds (TUM short track) · 'intl' international stream (TUM 8 skill) */
+  var G = function (w, m) { return { W: w, M: m }; };
+  var ALP = {
+    TRP: [
+      ['1', [['prelim', 'any', [55.0, 0.5]]]],
+      ['2', [['prelim', 'any', [52.0, 0.8]]]],
+      ['2A', [['prelim', 'any', [52.5, 1.3]]]],
+      ['3', [['prelim', 'any', [52.5, 1.7]], ['vol2', 'any', [26.5, 1.7]]]],
+      ['3A', [['prelim', 'any', [53.0, 2.1]], ['vol2', 'any', [27.0, 2.1]]]],
+      ['4', [['prelim', 'any', [54.0, 3.1]], ['vol2', 'any', [28.0, 3.1]]]],
+      ['4A', [['prelim', 'any', [54.5, 3.7]], ['vol2', 'any', [28.5, 3.7]]]],
+      ['5', [['prelim', 'any', [55.0, 4.5]], ['vol2', 'any', [29.0, 4.5]]]],
+      ['5A', [['prelim', 'any', [55.5, 5.2]], ['vol2', 'any', [29.5, 5.2]]]],
+      ['6', [['prelim', 'any', [56.5, 6.0]], ['vol2', 'any', [30.5, 6.0]]]],
+      ['6A', [['prelim', 'any', [57.0, 6.5]], ['vol2', 'any', [31.0, 6.5]]]],
+      ['7', [['prelim', 'any', G([58.0, 7.2], [58.5, 7.9])], ['vol2', 'any', G([32.0, 7.2], [32.5, 7.9])]]],
+      ['7A', [['prelim', 'levelsU22', G([62.5, 7.9], [63.5, 8.6])], ['prelim', 'youth', G([58.5, 7.9], [59.5, 8.6])],
+        ['vol2', 'any', G([32.5, 7.9], [33.0, 8.6])]]],
+      ['8', [['best', 'senior', G([34.0, 9.0], [35.0, 10.3])], ['vol2', 'junior', G([34.0, 9.0], [35.0, 10.3])]]],
+      ['8A', [['best', 'senior', G([35.0, 10.0], [37.0, 11.4])], ['vol2', 'junior', G([35.0, 10.0], [37.0, 11.4])]]],
+      ['9', [['best', 'senior', G([35.5, 10.7], [38.0, 12.5])], ['prelim', 'junior', G([63.0, 10.7], [65.0, 12.5])],
+        ['vol2', 'junior', G([35.5, 10.7], [38.0, 12.5])]]],
+      ['9A', [['best', 'senior', G([37.0, 11.4], [38.5, 14.0])], ['vol2', 'junior', G([37.0, 11.4], [38.5, 14.0])]]],
+      ['10', [['best', 'senior', G([37.5, 12.5], [39.0, 14.5])], ['vol2', 'junior', G([37.5, 12.5], [39.0, 14.5])]]],
+      ['10A', [['best', 'senior', G([39.0, 14.0], [41.5, 16.0])], ['vol2', 'junior', G([39.0, 14.0], [41.5, 16.0])]]]
+    ],
+    DMT: [
+      ['1', [['prelim', 'any', [38.0, 0.4]]]], ['2', [['prelim', 'any', [38.2, 0.5]]]], ['2A', [['prelim', 'any', [38.5, 0.7]]]],
+      ['3', [['prelim', 'any', [39.0, 1.1]]]], ['3A', [['prelim', 'any', [39.5, 1.5]]]],
+      ['4', [['prelim', 'any', [39.5, 2.0]]]], ['4A', [['prelim', 'any', [40.0, 2.5]]]],
+      ['5', [['prelim', 'any', [40.5, 2.9]]]], ['5A', [['prelim', 'any', [41.0, 3.4]]]],
+      ['6', [['prelim', 'any', [41.5, 4.0]]]], ['6A', [['prelim', 'any', G([42.0, 4.8], [42.5, 5.3])]]],
+      ['7', [['prelim', 'any', G([43.0, 6.0], [43.5, 6.7])]]], ['7A', [['prelim', 'any', G([44.0, 6.8], [45.0, 8.1])]]],
+      ['8', [['prelim', 'any', G([45.0, 8.0], [46.0, 9.2])]]], ['8A', [['prelim', 'any', G([45.5, 8.8], [47.0, 10.4])]]],
+      ['9', [['prelim', 'any', G([46.5, 9.6], [48.5, 11.6])]]], ['9A', [['prelim', 'any', G([47.0, 10.4], [49.5, 12.8])]]],
+      ['10', [['prelim', 'any', G([47.5, 10.8], [50.5, 14.0])]]], ['10A', [['prelim', 'any', G([48.0, 11.2], [52.0, 15.2])]]]
+    ],
+    TUM: [
+      ['1', [['prelim', 'any', [35.0, 0.0]]]], ['2', [['prelim', 'any', [35.0, 0.2]]]], ['2A', [['prelim', 'any', [35.0, 0.3]]]],
+      ['3', [['prelim', 'any', [35.5, 0.5]]]], ['3A', [['prelim', 'any', [36.0, 0.7]]]],
+      ['4', [['prelim', 'levels', [37.0, 1.9]]]],
+      ['4A', [['prelim', 'levels', [37.5, 2.1]], ['prelim', 'intl', [34.5, 2.7]]]],
+      ['5', [['prelim', 'levels', [37.5, 2.4]], ['prelim', 'intl', [35.0, 3.0]]]],
+      ['5A', [['prelim', 'levels', [38.0, 3.0]], ['prelim', 'intl', [35.5, 3.6]]]],
+      ['6', [['prelim', 'levels', [39.0, 3.6]], ['prelim', 'intl', [36.0, 4.2]]]],
+      ['6A', [['prelim', 'levels', [39.5, 4.2]], ['prelim', 'intl', [36.5, 4.8]]]],
+      ['7', [['prelim', 'levels', [40.0, 4.8]], ['prelim', 'intl', [38.0, 5.6]]]],
+      ['7A', [['prelim', 'levels', [40.5, 5.4]], ['prelim', 'intl', [38.5, 6.0]]]],
+      ['8', [['prelim', 'levels', [41.0, 5.9]], ['prelim', 'intl', [39.5, 6.5]]]],
+      ['8A', [['prelim', 'levels', G([41.5, 6.3], [41.5, 6.5])], ['prelim', 'intl', G([40.0, 6.9], [40.0, 7.1])]]],
+      ['9', [['prelim', 'levels', G([42.0, 6.6], [42.0, 6.9])], ['prelim', 'intl', G([40.5, 7.2], [41.0, 7.5])]]],
+      ['9A', [['prelim', 'levels', G([42.0, 6.9], [43.5, 8.3])], ['prelim', 'intl', G([41.0, 7.5], [42.5, 8.9])]]],
+      ['10', [['prelim', 'levels', G([43.5, 8.1], [45.0, 9.8])], ['prelim', 'intl', G([43.0, 9.1], [45.5, 11.6])]]],
+      ['10A', [['prelim', 'levels', G([44.5, 9.2], [46.5, 11.2])], ['prelim', 'intl', G([44.0, 10.2], [47.0, 13.0])]]]
+    ]
+  };
+  // International stream division -> level (the ALP's 1st voluntary equivalents; Senior is the Level 8 format).
+  var INTL_LEVEL = { Y13: '5A', Y15: '6A', JU17: '7', J17: '7A', SEN: '8' };
+  // Level code -> order ('7' < '7A' < '8').
+  function levelRank(code) { var m = String(code || '').match(/^(\d+)(A?)$/); return m ? +m[1] * 2 + (m[2] ? 1 : 0) : -1; }
+  function levelLabel(code) { return 'Level ' + code; }
 
   var ELEMENTS = { TRP: 10, DMT: 2, TUM: 8 };          // a complete routine / pass
   var Q_KINDS = [0, 6], F_KINDS = [1, 2, 3, 7, 8];       // team rounds (4, 5) are not used
@@ -44,7 +106,7 @@
     TRP: [
       { id: 'total', label: 'Qualification total', short: 'Q total', unit: 'score', phases: 'Q', note: '1st + 2nd routine' },
       { id: 'r1', label: '1st routine', short: 'R1', unit: 'score', phases: 'Q' },
-      { id: 'vol', label: { Q: '2nd routine', F: 'Final routine', QF: 'Voluntary routine' }, short: 'Vol', unit: 'score', phases: 'QF', note: 'Senior: each routine' },
+      { id: 'vol', label: { Q: '2nd routine', F: 'Final routine', QF: 'Voluntary routine' }, short: 'Vol', unit: 'score', phases: 'QF', note: 'Senior and Levels 8-10: each routine' },
       { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: 'voluntary routines only' },
       { id: 'tof', label: 'Time of flight', short: 'ToF', unit: 'tof', phases: 'QF', note: 'complete routines' },
       { id: 'hd', label: 'HD', short: 'HD', unit: 'hd', phases: 'QF', note: 'complete routines', ruleFrom: HD_RULE_FROM },
@@ -81,6 +143,9 @@
     var records = [], coverage = [];
     Object.keys(comps).forEach(function (cid) {
       var comp = comps[cid], cs = Q.competitionSource(comp);
+      // "Level 7A" etc. (non-badged levels) aren't read by the shared name reader.
+      var la = !cs.source && String(comp.Title || '').match(/\blevel\s*(\d{1,2})\s*a\b/i);
+      if (la) cs = Object.assign({}, cs, { source: { kind: 'level', level: +la[1], a: true, label: 'Level ' + la[1] + 'A' } });
       var cov = { event: ev.Title || '', title: comp.Title, disc: cs.disc, source: cs.source, athletes: 0 };
       coverage.push(cov);
       if (['TRP', 'DMT', 'TUM'].indexOf(cs.disc) < 0) { cov.note = cs.note; return; }
@@ -124,7 +189,8 @@
             event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas },
             comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
             phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', single: single,
-            senior: !!(cs.source && cs.source.kind === 'intl' && cs.source.div === 'SEN'),
+            // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP).
+            senior: !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
             athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
               club: nation ? '' : Q.clubName(rep), clubEntered: rep, nation: nation ? rep : '', yob: Q.readYob(a), gender: Q.readGender(a) },
             routines: routines,
@@ -231,44 +297,92 @@
     return { window: count(rs.filter(function (r) { return !from || r.event.date > from; })), all: count(rs), from: from, to: last };
   }
 
-  // Level an athlete's competition counts as: { level, label } (international stream via INTL_LEVEL when known).
+  // Level an athlete's competition counts as: { code, label, div } (international stream via INTL_LEVEL).
   function recordLevel(r) {
     if (!r.source) return null;
-    if (r.source.kind === 'level') return { level: r.source.level, label: 'Level ' + r.source.level };
-    var lv = INTL_LEVEL[r.source.div];
-    return { level: lv == null ? null : lv, label: r.source.label, div: r.source.div };
+    if (r.source.kind === 'level') return { code: r.source.level + (r.source.a ? 'A' : ''), label: r.source.label };
+    return { code: INTL_LEVEL[r.source.div] || null, label: r.source.label, div: r.source.div };
   }
-  // Highest level competed (and the highest international stream division, which may not map to a level yet).
+  // Highest level competed (international stream divisions count as their ALP level) and the highest international division.
   function highestCompeted(records, disc) {
     var best = null, div = null;
     records.forEach(function (r) {
       if (r.disc !== disc) return;
       var l = recordLevel(r); if (!l) return;
-      if (l.level != null && (!best || l.level > best.level || (l.level === best.level && r.event.date > best.date))) best = { level: l.level, label: l.label, date: r.event.date, record: r };
+      var rank = levelRank(l.code);
+      if (l.code && (!best || rank > best.rank || (rank === best.rank && r.event.date > best.date))) best = { code: l.code, rank: rank, label: levelLabel(l.code), from: l.div ? l.label : null, date: r.event.date, record: r };
       if (l.div) { var o = Q.DIV[l.div].order; if (!div || o < div.order) div = { order: o, label: l.label, record: r }; }
     });
     return { level: best, div: div };
   }
-  // Highest ALP level passed: a qualification total (and DD) at or above that level's pass mark, at a competition of that
-  // level or higher. null when the ALP pass marks aren't filled in.
-  function levelPassed(records, disc) {
-    var table = ALP_PASS[disc] || {}, levels = Object.keys(table).map(Number).sort(function (a, b) { return b - a; });
-    if (!levels.length) return null;
-    var out = { level: null };
-    levels.some(function (L) {
-      var hit = records.filter(function (r) {
-        var l = recordLevel(r);
-        return r.disc === disc && r.phase === 'Q' && l && l.level != null && l.level >= L;
-      }).filter(function (r) {
-        var v = values(r), tot = (v.total || v.vol || [])[0], dd = (v.dd || []).reduce(function (m, x) { return Math.max(m, x.value); }, 0);
-        return tot && tot.value >= table[L].score && dd >= (table[L].dd || 0);
-      }).sort(byDate).pop();
-      if (hit) { out = { level: L, record: hit }; return true; }
-      return false;
+
+  // What one qualification round gives for the ALP: { prelim: [score, dd], vol2: [..], best: [..] } in thousandths / tenths,
+  // and the kinds of round it is ('senior', 'junior', 'youth', 'levelsU22', 'levels', 'intl').
+  function alpRound(r) {
+    var intl = !!(r.source && r.source.kind === 'intl'), rs = r.routines, out = {}, kinds = { any: 1 };
+    function by(k) { return rs.filter(function (x) { return x.n === k; })[0]; }
+    if (r.disc === 'TRP') {
+      var ex = function (x) { return x.mark - (intl ? x.tof : 0); };
+      if (r.senior) {
+        var b = rs.filter(function (x) { return x.n <= 2; }).reduce(function (m, x) { return !m || ex(x) > ex(m) ? x : m; }, null);
+        if (b) out.best = out.vol2 = [ex(b), b.dd];
+      } else if (r.single) {
+        var o = by(1); if (o) out.vol2 = [ex(o), o.dd];
+      } else {
+        var r1 = by(1), r2 = by(2);
+        if (r2) out.vol2 = [ex(r2), r2.dd];
+        if (r1 && r2) out.prelim = [ex(r1) + ex(r2), r2.dd];
+      }
+    } else {
+      var p = rs.filter(function (x) { return x.n <= 2; });
+      if (p.length === 2) out.prelim = [p[0].mark + p[1].mark, p[0].dd + p[1].dd];
+    }
+    if (r.senior) kinds.senior = 1;
+    if (intl) {
+      kinds.intl = 1;
+      if (r.source.div !== 'SEN') kinds.junior = 1;
+      if (['Y13', 'Y15', 'JU17'].indexOf(r.source.div) > -1) kinds.youth = 1;
+      if (r.source.div === 'J17') kinds.levelsU22 = 1;
+    } else if (r.source && r.source.kind === 'level') { kinds.levels = 1; kinds.levelsU22 = 1; }
+    return { values: out, kinds: kinds };
+  }
+  // The ALP levels one round meets. gender: 'W', 'M' or null (unknown: the women's mark, flagged).
+  function roundPasses(r, gender) {
+    var a = alpRound(r), out = [];
+    (ALP[r.disc] || []).forEach(function (lv) {
+      var hit = null;
+      lv[1].some(function (alt) {
+        var v = a.values[alt[0]]; if (!v || !a.kinds[alt[1]]) return false;
+        var mk = Array.isArray(alt[2]) ? alt[2] : alt[2][gender || 'W'];
+        if (v[0] >= Math.round(mk[0] * 1000) && v[1] >= Math.round(mk[1] * 10)) { hit = { format: alt[0], mark: mk, value: v, gendered: !Array.isArray(alt[2]) }; return true; }
+        return false;
+      });
+      if (hit) out.push({ code: lv[0], rank: levelRank(lv[0]), record: r, hit: hit });
     });
     return out;
   }
-  function alpReady(disc) { return Object.keys(ALP_PASS[disc] || {}).length > 0; }
+  // Highest ALP level passed from qualification rounds (any Levels or international stream round meeting the marks):
+  // { badged: { code, record, hit } | null, a: the highest A level if above it, genderCheck: true when it rests on an
+  //   unknown gender (women's mark used) }
+  function levelPassed(records, disc, personGender) {
+    var all = [];
+    records.forEach(function (r) {
+      if (r.disc !== disc || r.phase !== 'Q' || !r.source) return;
+      var g = r.compGender || r.athlete.gender || personGender || null;
+      roundPasses(r, g === 'F' ? 'W' : g === 'M' ? 'M' : null).forEach(function (p) { p.genderUnknown = !g; all.push(p); });
+    });
+    function top(list) { return list.sort(function (x, y) { return y.rank - x.rank || (x.record.event.date || '').localeCompare(y.record.event.date || ''); })[0] || null; }
+    var badged = top(all.filter(function (p) { return !/A$/.test(p.code); }));
+    var a = top(all.filter(function (p) { return /A$/.test(p.code); }));
+    if (a && badged && a.rank < badged.rank) a = null;
+    var shown = [badged, a].filter(Boolean);
+    return { badged: badged, a: a, genderCheck: shown.some(function (p) { return p.genderUnknown && p.hit.gendered; }) };
+  }
+  // Next badged level up and its marks (for the gender given), for the tile.
+  function nextLevel(disc, code) {
+    var list = (ALP[disc] || []).filter(function (lv) { return !/A$/.test(lv[0]) && levelRank(lv[0]) > levelRank(code || '0'); });
+    return list[0] || null;
+  }
 
   // Everything together. models: Sporttech event models; opts: { meta: [{ id, host }], merges }
   function analyse(models, opts) {
@@ -289,6 +403,9 @@
       // Australian: competed at an Australian event (or the host isn't known).
       p.australian = p.records.some(function (r) { return !r.event.overseas; });
       p.latest = p.records.length ? p.records[p.records.length - 1].event.date : '';
+      // Gender: from the athlete record or competition names, when they agree (or the merge kept one).
+      var gs = {}; p.records.forEach(function (r) { var g = r.athlete.gender || r.compGender; if (g) gs[g] = 1; });
+      p.gender = p.genderFrom || (Object.keys(gs).length === 1 ? Object.keys(gs)[0] : null);
     });
     people.sort(Q.byName);
     events.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
@@ -306,12 +423,12 @@
     return {
       disc: disc, phase: phase, records: recs.filter(function (r) { return phaseOk(r, phase); }),
       metrics: metrics, consistency: consistency(recs, disc, phase),
-      competed: highestCompeted(recs, disc), passed: levelPassed(recs, disc), alpReady: alpReady(disc)
+      competed: highestCompeted(recs, disc), passed: levelPassed(recs, disc, person.gender || null)
     };
   }
 
   var API = {
-    HD_RULE_FROM: HD_RULE_FROM, AVG_MONTHS: AVG_MONTHS, ALP_PASS: ALP_PASS, INTL_LEVEL: INTL_LEVEL, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
+    HD_RULE_FROM: HD_RULE_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard,
     fmt: fmt, metricLabel: metricLabel, monthsBefore: monthsBefore, byDate: byDate

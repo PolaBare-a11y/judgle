@@ -77,7 +77,11 @@ HD, execution; DMT / TUM: round total and DD, best single pass and its DD, execu
   don't pick events. `athlete.html?events=<id>,<id>` tries events without saving them.
 - Athletes are matched exactly as on AGC Qualification and its shared merges apply. At overseas events the country isn't a club.
 - HD counts from `HD_RULE_FROM` (November 2026, harsher deductions); earlier HD is faded on the chart.
-- Rules, the ALP pass marks (`ALP_PASS`) and international stream → level (`INTL_LEVEL`) are at the top of `js/athlete-rules.js`.
+- ALP level passed: the highest badged level whose marks (GA TRP Australian Levels Program 2025 and Beyond, V1) are met in any
+  Levels or international stream qualification round; a higher A level is shown as a note. Men's / women's marks from the
+  competition name or athlete record, else women's marks with a "check" note. Routine content requirements aren't checked.
+- Rules, the ALP marks (`ALP`) and international stream → level (`INTL_LEVEL`: U13 5A, U15 6A, U17 7, U22 7A, Senior 8) are at
+  the top of `js/athlete-rules.js`.
   Needs the proxy worker's v2 event copies (finals, HD, execution): redeploy `worker.js` after updating.
   Test events are built by `tests/fixtures/make-athlete-fixture.js`.
 
