@@ -243,6 +243,7 @@
     var fresh = seen && Date.now() - seen < 5 * 60 * 1000 && !acked && !opts.resolved;
     var nums = ['DD ' + R.tenths(i.dd), 'DD pen ' + R.tenths(i.ddPenalty), 'CJP pen ' + R.tenths(i.cjpPenalty)];
     if (i.kind === 'setup') nums = [];
+    if (i.kind === 'dns') nums = [];
     if (i.kind === 'tie') nums = ['Score ' + (i.mark / 1000).toFixed(3), 'Place ' + i.rank].concat(i.cut ? ['Cut-off ' + i.cut, i.competitors + ' competitors'] : []);
     if (i.kind === 'total') nums = ['Total ' + (i.mark / 1000).toFixed(3), 'Should be ' + (i.calc / 1000).toFixed(3)];
     if (i.kind === 'lineup') nums = (i.rank ? ['Qualification place ' + i.rank] : []).concat(['Cut-off ' + i.cut, i.finalSize + ' to the final', i.competitors + ' competitors']);

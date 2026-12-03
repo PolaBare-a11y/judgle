@@ -241,6 +241,12 @@
 
       compStages.forEach(function (st) {
         var isQ1 = st.Kind === Q1;
+        // Has everyone else in this qualification round finished routine 2 (or not started it)?
+        var r2Pending = 0;
+        if (isQ1) eachPerf(st, function (p) {
+          var r1 = frames[(p.Frames || [])[0]], r2 = frames[(p.Frames || [])[1]];
+          if (r2 && !(r1 && r1.SubState === 1) && !usable(r2) && SKIP_SUBSTATES.indexOf(r2.SubState) < 0) r2Pending++;
+        });
         eachPerf(st, function (p) {
           var names = (p.Athletes || []).map(function (aid) {
             var a = athletes[aid]; return a ? (a.GivenName + ' ' + a.Surname).trim() : '#' + aid;
@@ -248,6 +254,18 @@
           var club = (p.Athletes || []).map(function (aid) { return athletes[aid] && athletes[aid].Representing; })
             .filter(Boolean).filter(function (c, i, arr) { return arr.indexOf(c) === i; }).join(' / ');
           var pf = (p.Frames || []).map(function (fid) { return frames[fid]; });
+
+          // Routine 1 DNS, routine 2 neither scored nor DNS: marked something else, or still waiting once the rest of the
+          // round has done routine 2.
+          var q1 = pf[0], q2 = pf[1];
+          if (isQ1 && q1 && q1.SubState === 1 && q2 && q2.SubState !== 1 && !usable(q2) && (q2.State !== 0 || q2.SubState || r2Pending === 0)) {
+            issues.push({ code: 'dns-r2-mark', severity: 'medium', title: 'Routine 2 not marked DNS', kind: 'dns',
+              detail: 'Routine 1 is DNS, so routine 2 should be marked DNS, but it is ' + (q2.SubState ? 'marked ' + (SUBSTATE_NAMES[q2.SubState] || q2.SubState)
+                : (STATE_NAMES[q2.State] || 'not started').toLowerCase() + (q2.State === 0 ? ' while the rest of the round has done routine 2' : '')) + '.',
+              frameId: q2.ID, performanceId: p.ID, stageId: st.ID, competition: comp.Title, disc: disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind),
+              isQual: true, routine: 2, athlete: names.join(' / '), club: club, mark: 0, state: STATE_NAMES[q2.State] || '', subState: SUBSTATE_NAMES[q2.SubState] || '',
+              time: q2.LastEdit_G || st.LastEdit_G || '', key: 'dns-r2:' + q2.ID + ':' + q2.State + ':' + q2.SubState });
+          }
 
           pf.forEach(function (f, idx) {
             if (!usable(f)) return;
@@ -286,6 +304,13 @@
                   (e.expected ? why + ': expected penalty ' + exp : why + ', so no DD penalty expected') +
                   ', recorded ' + rec + '. (' + rangeText + ') Check whether it is a different penalty.', extra);
               }
+            }
+
+            // 00. Routine 1 DNS means routine 2 should be DNS too (qualification).
+            if (isQ1 && idx === 1 && pf[0] && pf[0].SubState === 1) {
+              add('dns-r2', 'high', 'Routine 2 scored after a DNS', 'Routine 1 is DNS, so routine 2 should be DNS too, but routine 2 is ' +
+                (STATE_NAMES[f.State] || 'entered').toLowerCase() + (n(f.MarkTTT_G) ? ' with a score of ' + (n(f.MarkTTT_G) / 1000).toFixed(3) : '') + '.',
+                f.State === 3 && n(f.MarkTTT_G) ? { scoreDelta: -n(f.MarkTTT_G) } : null);
             }
 
             // 0. The routine score should add up: E + DD + HD + ToF - CJP penalty - DD penalty + bonus

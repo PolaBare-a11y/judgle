@@ -190,6 +190,19 @@ comp(23, 'Level 6 DMT Women', 2, [
 // ---- Synchro: the only set-up check is that finals add qualification results ----
 comp(24, 'Level 5 Synchro', 1, [[0, [['Syn Pair', [{ DifficultyT_G: 30 }, { DifficultyT_G: 40 }]]], { raw: true, calc: [14], limit: 2 }],
   [3, [['Syn Pair', [{ DifficultyT_G: 40 }]]], { raw: true, calc: [9, 14], tiebreaks: [1, 2, 3], limit: 1 }]]);
+// ---- Routine 1 DNS: routine 2 should be DNS too ----
+const DNS = { SubState: 1, State: 4 };
+comp(26, 'Level 4 TRP Boys', 0, [[0, [
+  ['Ok Kid', [{ DifficultyT_G: 30 }, { DifficultyT_G: 35 }]],
+  ['Dns Proper', [DNS, DNS]],                                   // fine
+  ['Dns Scored', [DNS, { DifficultyT_G: 35 }]],                 // dns-r2 (red)
+  ['Dns Dnf', [DNS, { State: 4, SubState: 4 }]],                // dns-r2-mark: marked DNF
+  ['Dns Waiting', [DNS, { State: 0 }]]                          // dns-r2-mark: everyone else has done routine 2
+]]]);
+// Mid-round: someone else still has routine 2 to do, so a pending routine 2 after a DNS is not flagged yet.
+comp(27, 'Level 5 TRP Boys B', 0, [[0, [
+  ['Wait Two', [DNS, { State: 0 }]], ['Still Going', [{ DifficultyT_G: 30 }, { State: 0 }]]
+]]]);
 // ---- Not checked: category not recognised from the name ----
 comp(25, 'Open TRP Mixed', 0, [[0, [['Open Olly', [{ DifficultyT_G: 30 }, { DifficultyT_G: 40 }]]], { raw: true, calc: [], limit: 2 }]]);
 
