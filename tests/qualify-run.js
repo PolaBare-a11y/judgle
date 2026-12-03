@@ -135,7 +135,16 @@ const gusFrame = Object.values(both[0].Frames).find(f => f.MarkTTT_G === 32200 &
 gusFrame.MarkTTT_G = 33000; gusFrame.DifficultyT_G = 80;
 const gus2 = Q.analyse(both, { agcYear: 2027 }).rows.find(x => x.person.name === 'Gus Mixed');
 eq('Gus: gender unknown, both standards met -> qualified, confirm gender', sum(gus2), ['qualified', 'N7', 'N7:yes N6:no N5:no', 'gender-confirm']);
-eq('Hana: no YOB, age 14-15 guessed from Youth U15', sum(row('Hana Guess', 'TRP')), ['check', 'N7', 'JU17:maybe Y15:maybe Y13:no N7:yes N6:yes N5:no', 'age,maybe,maybe']);
+eq('Hana: no YOB, age 14-15 guessed from Youth U15', sum(row('Hana Guess', 'TRP')), ['check', 'JU17', 'JU17:maybe Y15:maybe Y13:no', 'age,maybe']);
+eq('Hana: international at both possible ages -> national ignored, both options listed',
+  [row('Hana Guess', 'TRP').options.map(o => o.div.id + ' ' + o.ages.join()), row('Hana Guess', 'TRP').flags.find(f => f.code === 'maybe').text],
+  [['JU17 15', 'Y15 14'], 'Depends on age: Junior U17 if 15, Youth U15 if 14.']);
+{ // 31.5 / 7.0: Youth U15 if 14; at 15 Junior U17 isn't met, so National 6 (the highest national) -> both shown
+  const m = JSON.parse(JSON.stringify(models));
+  const f = Object.values(m[0].Frames).find(f => f.MarkTTT_G === 47600); f.MarkTTT_G = 46500; f.DifficultyT_G = 70;
+  const h = Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Hana Guess');
+  eq('Hana at 31.5: Youth U15 if 14, National 6 if 15 (both shown)', [h.status, h.options.map(o => o.div.id + ' ' + o.ages.join()), h.met.map(x => x.div.id).join(' ')],
+    ['check', ['Y15 14', 'N6 15'], 'Y15 Y13 N6 N5']); }
 eq('Ivy (North): same name flagged, age unknown', sum(row('Ivy Twin', 'DMT', 'North Club')), ['check', null, 'N5:maybe', 'same-name,age,maybe']);
 eq('Ivy (South): kept separate', sum(row('Ivy Twin', 'DMT', 'South Club')), ['none', null, '', 'same-name,age']);
 eq('Jo: Level 4 gives nothing', sum(row('Jo Four', 'TRP')), ['none', null, '', '']);

@@ -247,7 +247,7 @@
       if (!ignoreStatus && S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
         if (S.div === 'none') { if (r.entry) return false; }
-        else if (!r.entry || r.entry.div.id !== S.div) return false;
+        else if (r.options ? !r.options.some(function (o) { return o.div && o.div.id === S.div; }) : !r.entry || r.entry.div.id !== S.div) return false;
       }
       return true;
     });
@@ -274,9 +274,18 @@
   }
   function personLabel(p) { return p.name + ' (' + [p.yob ? 'born ' + p.yob : 'no YOB', p.clubs.join(' / '), p.hosts.join('/')].filter(Boolean).join(', ') + ')'; }
   function sev(r) { return r.status === 'qualified' ? 'ok' : r.status === 'check' ? 'medium' : 'none'; }
+  // The division to show: one name, or "Junior U17 or Youth U15" when it depends on an unknown age.
+  function entryName(r) {
+    if (r.options) return r.options.map(function (o) { return o.div ? o.div.name : 'not qualified'; }).join(' or ');
+    return r.entry ? r.entry.div.name : '';
+  }
+  function entryClass(r) {
+    if (r.options) return 'qa-check';
+    return r.entry ? 'qa-' + r.entry.div.stream : r.status === 'check' ? 'qa-check' : '';
+  }
   function pillHtml(r) {
     var e = r.entry;
-    return e ? '<span class="qa-pill qa-' + e.div.stream + '">' + esc(e.div.name) + '</span>'
+    return e || r.options ? '<span class="qa-pill ' + entryClass(r) + '">' + esc(entryName(r)) + '</span>'
       : r.status === 'check' ? '<span class="qa-pill qa-check">To check</span>' : '<span class="qa-pill">Not qualified</span>';
   }
   function chipsHtml(r) {
@@ -310,8 +319,7 @@
     var open = S.merging || S.expandAll || S.open[p.key];
     var warn = p.flags.some(function (f) { return !INFO[f.code]; }) || rows.some(function (r) { return r.discFlags.some(function (f) { return !INFO[f.code]; }); });  // information notes don't count
     var badges = rows.map(function (r) {
-      var e = r.entry, cls = e ? 'qa-' + e.div.stream : r.status === 'check' ? 'qa-check' : '';
-      return '<span class="qa-badge ' + cls + '"><b>' + r.disc + '</b> ' + esc(e ? e.div.name : r.status === 'check' ? 'To check' : '-') + '</span>';
+      return '<span class="qa-badge ' + entryClass(r) + '"><b>' + r.disc + '</b> ' + esc(entryName(r) || (r.status === 'check' ? 'To check' : '-')) + '</span>';
     }).join('');
     return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
       (S.merging ? '<input type="checkbox" class="qa-pick" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
@@ -423,7 +431,7 @@
       'Routine', 'Score', 'DD', 'All standards met', 'Flags'];
     var lines = [head].concat(ordered().map(function (r) {
       var p = r.person, e = r.entry;
-      return [p.name, p.clubs.join(' / '), p.hosts.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, e ? e.div.name : '',
+      return [p.name, p.clubs.join(' / '), p.hosts.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, entryName(r),
         e ? e.record.event.title : '', e ? e.record.comp.title : '', e ? e.cand.label : '', e ? Q.score(e.cand.score) : '', e ? Q.tenths(e.cand.dd) : '',
         r.met.map(function (m) { return m.div.name + (m.elig === 'yes' ? '' : m.elig === 'no' ? ' (age)' : ' (age?)'); }).join('; '),
         r.flags.map(function (f) { return f.text; }).join(' ')];

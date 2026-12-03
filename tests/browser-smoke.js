@@ -294,7 +294,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: DMT filter', dmt === 'Cara Cross|Ola Both|Ivy Twin', dmt);
     await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
     const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
-    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Hana Guess|Matthew French|Ola Both|Una Single', n7);
+    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Matthew French|Ola Both|Una Single', n7);
+    await p.selectOption('#divFilter', 'Y15');
+    const y15 = await p.$$eval('.qa-row', e => e.map(x => x.querySelector('strong').textContent + ': ' + x.querySelector('.qa-pill').textContent).sort().join('|'));
+    check('qualify: depends-on-age entry shows both and filters under each', y15 === 'Alice Ace: Youth U15|Hana Guess: Junior U17 or Youth U15', y15);
     await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
     const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);

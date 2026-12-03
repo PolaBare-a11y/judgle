@@ -440,6 +440,24 @@
     });
   }
 
+  // For each age in the athlete's possible range: the division they'd enter (international before national, then
+  // the highest). Returns [{ div, ages: [..] }] in division order, with "not qualified" (div null) last.
+  function outcomesByAge(met, range) {
+    var out = [], hi = Math.min(range.hi, range.lo + 40);
+    for (var a = range.lo; a <= hi; a++) {
+      var at = met.filter(function (m) { var lo = m.div.ages[0], top = m.div.ages[1] == null ? Infinity : m.div.ages[1]; return a >= lo && a <= top; })[0];
+      var div = at ? at.div : null;
+      var o = out.filter(function (x) { return x.div === div; })[0];
+      if (!o) out.push(o = { div: div, ages: [] });
+      o.ages.push(a);
+    }
+    return out.sort(function (x, y) { return (x.div ? x.div.order : 99) - (y.div ? y.div.order : 99); });
+  }
+  function agesText(ages) {
+    var lo = ages[0], hi = ages[ages.length - 1];
+    return lo === hi ? lo : hi - lo >= 40 ? lo + '+' : lo + '-' + hi;
+  }
+
   // Everything together. models: Sporttech event models. opts.agcYear (default 2027).
   function analyse(models, opts) {
     opts = opts || {};
@@ -486,14 +504,21 @@
         });
         // Senior met: the athlete must compete Senior, so Junior 17+ isn't offered as well.
         if (met.some(function (m) { return m.div.id === 'SEN' && m.elig === 'yes'; })) met = met.filter(function (m) { return m.div.id !== 'J17'; });
-        // Qualified for the international stream: national stream doesn't apply, so it isn't shown.
-        // (Only when the age is known to fit; if it depends on age, national stays as the fallback.)
-        if (met.some(function (m) { return m.div.stream === 'intl' && m.elig === 'yes'; })) met = met.filter(function (m) { return m.div.stream === 'intl'; });
-        var entry = met.filter(function (m) { return m.elig === 'yes'; })[0] || null;
-        var flags = [];
-        met.forEach(function (m) {
-          if (m.elig === 'maybe' && (!entry || m.div.order < entry.div.order)) flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' });
-        });
+        // Work out the entry at each age the athlete could be. International first (whoever reaches it must compete
+        // there, so national doesn't apply); otherwise the highest national division; otherwise nothing.
+        var options = range && range.lo != null ? outcomesByAge(met, range) : null;
+        var entry = null, flags = [];
+        if (options) {
+          // International at every possible age: national stream is ignored altogether.
+          if (options.every(function (o) { return o.div && o.div.stream === 'intl'; })) met = met.filter(function (m) { return m.div.stream === 'intl'; });
+          entry = options[0].div ? met.filter(function (m) { return m.div === options[0].div; })[0] : null;
+          if (options.length > 1) flags.push({ code: 'maybe', text: 'Depends on age: ' + options.map(function (o) {
+            return (o.div ? o.div.name : 'not qualified') + ' if ' + agesText(o.ages);
+          }).join(', ') + '.' });
+        } else {
+          // Age unknown: list what's been met; nothing is certain.
+          met.forEach(function (m) { if (m.elig === 'maybe') flags.push({ code: 'maybe', text: m.div.name + ' standard met: depends on age.' }); });
+        }
         // Gender not known: one standard only -> to check; both -> qualified either way, but confirm the gender.
         if (entry && entry.note) flags.push({ code: 'gender', text: entry.note + ' (gender not known), so check the gender.' });
         else if (entry && !p.gender) flags.push({ code: 'gender-confirm', text: 'Gender not known: meets both the men\'s and women\'s standard, so qualifies either way. Confirm the gender.' });
@@ -501,6 +526,8 @@
         var all = p.flags.concat(flags);
         rows.push({
           person: p, disc: disc, entry: entry, met: met, records: recs, flags: all, discFlags: flags,
+          // options: the possible entries by age when the age isn't known exactly ([{ div, ages }], div null = none)
+          options: options && options.length > 1 ? options : null,
           status: entry ? (all.some(function (f) { return f.code === 'maybe' || f.code === 'gender'; }) ? 'check' : 'qualified')
             : met.some(function (m) { return m.elig === 'maybe'; }) ? 'check' : 'none'
         });
