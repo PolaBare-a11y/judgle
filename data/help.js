@@ -288,7 +288,9 @@ window.JUDGLE_HELP = {
       { heading: 'Buttons', items: [
         ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
-        ['By athlete / By club / By division', 'How the list is grouped'], ['Club list', 'Athletes who have represented that club'], ['Host list', 'Athletes who competed at events run by that body'],
+        ['By athlete / By club / By division', 'How the list is grouped'], ['Club list', 'Athletes who have represented that club'],
+        ['Event list', 'Athletes who competed at that event, with what they met there (★)'],
+        ['Include those who can\'t qualify', 'Athletes whose competitions can\'t give any AGC division at their age (e.g. Level 4) are hidden; tick to show them'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],
         ['Scores / Details only', 'On a chosen event: Details only uses it just for year of birth and gender (e.g. last year\'s AGC). Searching finds earlier events; they start as Details only'],
         ['Make these the default for everyone', 'Editors: the chosen events load and are checked for anyone opening the page without a link'],
