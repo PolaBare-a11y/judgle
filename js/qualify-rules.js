@@ -486,6 +486,9 @@
         });
         // Senior met: the athlete must compete Senior, so Junior 17+ isn't offered as well.
         if (met.some(function (m) { return m.div.id === 'SEN' && m.elig === 'yes'; })) met = met.filter(function (m) { return m.div.id !== 'J17'; });
+        // Qualified for the international stream: national stream doesn't apply, so it isn't shown.
+        // (Only when the age is known to fit; if it depends on age, national stays as the fallback.)
+        if (met.some(function (m) { return m.div.stream === 'intl' && m.elig === 'yes'; })) met = met.filter(function (m) { return m.div.stream === 'intl'; });
         var entry = met.filter(function (m) { return m.elig === 'yes'; })[0] || null;
         var flags = [];
         met.forEach(function (m) {

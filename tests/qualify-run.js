@@ -120,13 +120,13 @@ eq('no Clubs found: 1 July the year before', Q.qualifyingFrom(list, 2029), { dat
 const r = Q.analyse(models, { agcYear: 2027 });
 const row = (name, disc, club) => r.rows.find(x => x.person.name === name && x.disc === disc && (!club || x.person.clubs[0] === club));
 const sum = x => x && [x.status, x.entry ? x.entry.div.id : null, x.met.map(m => m.div.id + ':' + m.elig).join(' '), x.flags.map(f => f.code).join(',')];
-eq('Alice: Youth U13 2026 -> Youth U15 2027, ToF taken off', sum(row('Alice Ace', 'TRP')), ['qualified', 'Y15', 'Y15:yes Y13:no N6:yes N5:no', '']);
+eq('Alice: Youth U13 2026 -> Youth U15 2027, ToF taken off', sum(row('Alice Ace', 'TRP')), ['qualified', 'Y15', 'Y15:yes Y13:no', '']);
 eq('Alice: score without ToF', row('Alice Ace', 'TRP').entry.cand.score, 31500);
 eq('Ben: matched across events by name + club, YOB from 2027', sum(row('Ben Level', 'TRP')), ['qualified', 'N7', 'N7:yes N6:no N5:no', '']);
 eq('Ben: one person, two events', row('Ben Level', 'TRP').records.length, 2);
-eq('Cara: DMT both passes added, aged up to Junior U17', sum(row('Cara Cross', 'DMT')), ['qualified', 'JU17', 'JU17:yes Y15:no Y13:no N7:yes N6:yes N5:no', '']);
+eq('Cara: DMT both passes added, aged up to Junior U17', sum(row('Cara Cross', 'DMT')), ['qualified', 'JU17', 'JU17:yes Y15:no Y13:no', '']);
 eq('Dan: Senior uses the better routine', row('Dan Senior', 'TRP').entry.cand.label + ' ' + row('Dan Senior', 'TRP').entry.div.id, 'Routine 1 SEN');
-eq('Eve: Junior 17+ event cannot give Senior (Senior standard met by score)', sum(row('Eve Jun', 'TRP')), ['qualified', 'J17', 'J17:yes JU17:no Y15:no Y13:no N7:yes N6:no N5:no', '']);
+eq('Eve: Junior 17+ event cannot give Senior (Senior standard met by score)', sum(row('Eve Jun', 'TRP')), ['qualified', 'J17', 'J17:yes JU17:no Y15:no Y13:no', '']);
 eq('Finn: highest age-eligible national stream across events', sum(row('Finn Tum', 'TUM')), ['qualified', 'N7', 'N7:yes N6:yes N5:yes', '']);
 eq('Gus: no gender, women\'s standard only', sum(row('Gus Mixed', 'TRP')), ['check', 'N7', 'N7:yes N6:no N5:no', 'gender']);
 // Gender not known but both standards met: qualified, with a confirm-gender note
@@ -148,7 +148,7 @@ eq('Sporttech link: event page for the discipline', Q.sporttechUrl('5f9f', null,
 eq('Sporttech link: event home', Q.sporttechUrl('5f9f'), 'https://sporttech.io/events/5f9f/ovs/');
 eq('record keeps its qualification round', typeof r.records[0].comp.stageId, 'number');
 eq('Ned: DNS routine 2', sum(row('Ned Dns', 'TRP')), ['none', null, '', '']);
-eq('Dan: Senior met, so Junior 17+ is not shown', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN JU17 Y15 Y13 N7 N6 N5');
+eq('Dan: Senior met, so neither Junior 17+ nor national stream is shown', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN JU17 Y15 Y13');
 { // 16 in 2026 in Junior U17 (born 2010): Junior 17+ or National 7 in 2027
   const ju = (dd1, dd2) => { const m = JSON.parse(JSON.stringify(models));
     const comp = Object.values(m[0].Competitions).find(c => c.Title === 'Youth 13/14 Girls DMT'); comp.Title = 'Junior U17 Girls DMT';
@@ -162,7 +162,7 @@ eq('Dan: Senior met, so Junior 17+ is not shown', row('Dan Senior', 'TRP').met.m
   const m = JSON.parse(JSON.stringify(models));
   const f = Object.values(m[0].Frames).find(f => f.MarkTTT_G === 52000); f.MarkTTT_G = 50500; f.DifficultyT_G = 90;   // 34.0 / 9.0
   const dan = Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Dan Senior');
-  eq('Senior event, Senior missed, Junior 17+ met -> Junior 17+', [dan.entry.div.id, dan.met.map(x => x.div.id).join(' ')], ['J17', 'J17 JU17 Y15 Y13 N7 N6 N5']); }
+  eq('Senior event, Senior missed, Junior 17+ met -> Junior 17+', [dan.entry.div.id, dan.met.map(x => x.div.id).join(' ')], ['J17', 'J17 JU17 Y15 Y13']); }
 eq('Ola: missed the international standard, so her Level 7 result gives National 7 (fallback)', sum(row('Ola Both', 'DMT')), ['qualified', 'N7', 'N7:yes N6:yes N5:yes', '']);
 eq('Synchro ignored', r.rows.some(x => x.person.name === 'Kim Sync'), false);
 eq('20 people (Matthew French twice, Sophie and Sophia Brown)', r.people.length, 20);
