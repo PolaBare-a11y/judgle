@@ -2,8 +2,9 @@
    with one routine per rule case. Run after changing cases: node tests/fixtures/make-sporttech-fixture.js
    Each case notes what the checks should say about it (tests/integrity-run.js holds the expected list). */
 const fs = require('fs'), path = require('path');
+const R = require('../../js/integrity-rules.js');
 const EVENT_ID = '11111111-2222-4333-8444-555555555555';
-const M = { Event: { Title: 'Test Clubs Invitational', Subtitle: 'Test Arena', StartDate: '2026-12-05T00:00:00Z', UUID: EVENT_ID },
+const M = { Event: { Title: 'Test Clubs Invitational', Subtitle: 'Test Arena', StartDate: '2026-12-05T00:00:00Z', UUID: EVENT_ID, UseGuestStyleUnranked: true },
   Competitions: {}, Stages: {}, Groups: {}, Performances: {}, Frames: {}, Athletes: {} };
 let sid = 1, gid = 1, pid = 1, fid = 1, aid = 1;
 const athleteIds = {};
@@ -12,7 +13,8 @@ const athleteIds = {};
 function comp(id, title, disc, stages) {
   M.Competitions[id] = { ID: id, Title: title, Discipline: disc, Stages: [] };
   for (const [kind, perfs, opts] of stages) {
-    const s = sid++; M.Stages[s] = { ID: s, CompetitionID: id, Kind: kind, Groups: [], CalcOptions: (opts && opts.calc) || [] };
+    const s = sid++; M.Stages[s] = { ID: s, CompetitionID: id, Kind: kind, Groups: [], CalcOptions: (opts && opts.calc) || [], rawSetup: !!(opts && opts.raw),
+      Tiebreakers: (opts && opts.tiebreaks) || [0, 0, 0, 0, 0, 0, 0, 0], PerfomanceFramesLimit: (opts && opts.limit) || 0 };
     M.Competitions[id].Stages.push(s);
     const g = gid++; M.Groups[g] = { ID: g, StageID: s, Performances: [] }; M.Stages[s].Groups.push(g);
     for (const [name, frames, px] of perfs) {
@@ -144,7 +146,7 @@ const lineQ = [['La One', 1, 60000], ['Guest One', 2, 59000, 0, true], ['Lb Thre
   ['Ld Six', 6, 55000], ['Le Seven', 7, 54000], ['Lf Eight', 8, 53000], ['Lg Nine', 9, 52000], ['Lh Ten', 10, 51000], ['Guest Three', 11, 50000, 0, true], ['Li Twelve', 12, 49000]];
 const inFinal = ['La One', 'Guest One', 'Lb Three', 'Lc Four', 'Guest Two', 'Ld Six', 'Le Seven', 'Lf Eight', 'Lg Nine', 'Guest Three', 'Li Twelve'];
 comp(21, 'Level 7 TRP Girls', 0, [[0, ranked(lineQ, () => [{ DifficultyT_G: 30 }, { DifficultyT_G: 80 }])],
-  [3, ranked(inFinal.map((nm, i) => [nm, i + 1, 30000 - i * 100, 0, /^Guest/.test(nm)]), () => [{ DifficultyT_G: 80 }])]]);
+  [3, ranked(inFinal.map((nm, i) => [nm, i + 1, 90000 - i * 100, 0, /^Guest/.test(nm)]), () => [{ DifficultyT_G: 80 }])]]);
 // National stream, 30 competitors -> cut 12: tie for 12th flagged, tie for 8th not.
 const thirty = []; for (let i = 1; i <= 30; i++) thirty.push(['Big' + i + ' X', i === 9 ? 8 : i === 13 ? 12 : i, 50000 - (i === 9 ? 8 : i === 13 ? 12 : i) * 100]);
 comp(15, 'Level 5 TRP Boys', 0, [[0, ranked(thirty, () => [{ DifficultyT_G: 30 }, { DifficultyT_G: 50 }])]]);
@@ -159,7 +161,7 @@ comp(17, 'Level 5 DMT Boys', 2, [[3, [
   ['Fin Over', [{ DifficultyT_G: 41 }]],                                       // 4.1 > 3.9: dd-missing 0.2
   ['Fin Two', [{ DifficultyT_G: 20 }, { DifficultyT_G: 22, DPenaltyT: 3 }]],   // both passes in the round: 4.2, 0.3 on pass 2: fine
   ['Fin Twomiss', [{ DifficultyT_G: 20 }, { DifficultyT_G: 21 }]]             // 4.1: dd-missing 0.2 on pass 2
-]]]);
+], { raw: true, calc: [4, 9, 14, 19, 30], tiebreaks: [10], limit: 2 }]]);          // set-up: "Final" round type, 2 routines
 // ---- Placing impact: what a missing / extra penalty does to the standings ----
 // Qualification, 10 competitors -> cut 8. Edge Drop (8th) is missing 0.7 and would drop to 9th; Edge Next moves in.
 const tumQ = nm => nm === 'Edge Drop' ? [{ DifficultyT_G: 15 }, { DifficultyT_G: 15 }] : [{ DifficultyT_G: 10 }, { DifficultyT_G: 10 }];
@@ -179,13 +181,52 @@ comp(22, 'Level 5 TRP Men', 0, [[0, [
   ['Total Off', [sc(160, 30, 900), sc(165, 50, 920)], { MarkTTT_G: 61000, keepTotal: true }] // routines 28.000 + 30.700 = 58.700: total-calc
 ]]]);
 
+// ---- Event set-up mistakes (DMT level 6, women 4.0-5.9): Q has "best routine" ticked and no "sum of routines"
+// tiebreak; F1 shows medalists although there is an F2; F2 is missing "add qualification results" and has no tie-break.
+comp(23, 'Level 6 DMT Women', 2, [
+  [0, [['Setup Sue', [{ DifficultyT_G: 22 }, { DifficultyT_G: 22 }]]], { raw: true, calc: [5, 14, 30], limit: 2 }],
+  [8, [['Setup Sue', [{ DifficultyT_G: 24 }]]], { raw: true, calc: [4, 9, 14, 19, 30], tiebreaks: [10], limit: 1 }],
+  [7, [['Setup Sue', [{ DifficultyT_G: 24 }]]], { raw: true, calc: [9, 14, 19, 30], limit: 1 }]]);
+// ---- Synchro: the only set-up check is that finals add qualification results ----
+comp(24, 'Level 5 Synchro', 1, [[0, [['Syn Pair', [{ DifficultyT_G: 30 }, { DifficultyT_G: 40 }]]], { raw: true, calc: [14], limit: 2 }],
+  [3, [['Syn Pair', [{ DifficultyT_G: 40 }]]], { raw: true, calc: [9, 14], tiebreaks: [1, 2, 3], limit: 1 }]]);
+// ---- Not checked: category not recognised from the name ----
+comp(25, 'Open TRP Mixed', 0, [[0, [['Open Olly', [{ DifficultyT_G: 30 }, { DifficultyT_G: 40 }]]], { raw: true, calc: [], limit: 2 }]]);
+
+// Round set-up: unless a test sets it (raw), each round gets the Nationals template for its discipline / category,
+// so only the deliberate mistakes above are flagged.
+Object.values(M.Stages).forEach(st => {
+  const raw = st.rawSetup; delete st.rawSetup;
+  if (raw) return;
+  const comp = M.Competitions[st.CompetitionID], rule = R.competitionRule(comp);
+  const cat = rule.kind === 'level' && rule.level >= 4 && rule.level <= 7 ? 'L' : rule.kind === 'age' ? 'YJ' : rule.kind === 'senior' ? 'S' : null;
+  const tpl = R.SETUP[rule.disc]; const isQ = st.Kind === 0;
+  st.PerfomanceFramesLimit = st.PerfomanceFramesLimit || (isQ ? 2 : 1);
+  if (!tpl || !cat) return;
+  const hasF2 = comp.Stages.some(id => M.Stages[id].Kind === 7);
+  const want = (isQ ? tpl.Q : tpl.F)[cat].slice(); if (!isQ && (st.Kind === 7 || !hasF2)) want.push(9);
+  st.CalcOptions = want;
+  st.Tiebreakers = (isQ ? [] : tpl.tiebreaks).concat([0, 0, 0, 0, 0, 0, 0, 0]).slice(0, 8);
+});
+
 // Routine scores from their parts unless given; round totals = sum of published routines unless given. Where a test
 // sets a round total (ranked cases), E on the first routine is fitted so the parts still add up.
 const score = f => (f.ETotalT_G + f.DifficultyT_G - f.PenaltyT - f.DPenaltyT + f.BonusT) * 100 + (f.Displacement_G || 0) * 10 + (f.TimeTMS_G || 0);
+// Round totals follow the round's options: best routine (5), plus the previous round's total (4).
+const stageOf = p => M.Stages[M.Groups[p.GroupID].StageID];
+function prevTotal(p) {
+  const st = stageOf(p); if (st.CalcOptions.indexOf(4) < 0) return 0;
+  const ids = M.Competitions[st.CompetitionID].Stages, prev = M.Stages[ids[ids.indexOf(st.ID) - 1]];
+  if (!prev) return 0;
+  const key = p.Athletes.slice().sort().join(',');
+  const pp = Object.values(M.Performances).find(q => stageOf(q) === prev && q.Athletes.slice().sort().join(',') === key);
+  return pp ? pp.MarkTTT_G : 0;
+}
 Object.values(M.Performances).forEach(p => {
   const fs = p.Frames.map(id => M.Frames[id]), keep = p.keepTotal; delete p.keepTotal;
   fs.forEach(f => { if (f.MarkTTT_G == null) f.MarkTTT_G = score(f); });
-  const sum = () => fs.filter(f => f.State === 3).reduce((a, f) => a + f.MarkTTT_G, 0);
+  const best = stageOf(p).CalcOptions.indexOf(5) > -1;
+  const sum = () => { const m = fs.filter(f => f.State === 3).map(f => f.MarkTTT_G); return (best ? Math.max.apply(null, m.concat([0])) : m.reduce((a, b) => a + b, 0)) + prevTotal(p); };
   if (p.MarkTTT_G == null) { p.MarkTTT_G = sum(); return; }
   if (keep || !p.MarkTTT_G || !fs.length) return;
   const f0 = fs[0], gap = p.MarkTTT_G - sum();

@@ -109,6 +109,34 @@
     return out;
   }
 
+  // ---- Event set-up template (from AUS National Clubs 2026, with corrections) ----
+  // Sporttech round options (CalcOptions) and their labels.
+  var OPTION_LABELS = { 1: 'Sum of 2 maximum between Q2, F1, F2', 2: 'Use Ref judges in total deduction calculation', 3: 'Use cropped average for E score',
+    4: 'Add qualification stage results to this stage', 5: 'Use best routine as the result', 6: 'Treat routine as Round (score from 0)', 7: 'Show results in 2017 rules',
+    8: 'Use points for Team scores (2022 rules)', 9: 'Show medalists', 10: 'Qualify top Athlete in a group', 11: 'Use E1 as reference for highlights',
+    12: 'Use WAGC style tiebreaks', 13: 'Ignore ToF from HDTMD', 14: 'Use per-element D score', 15: 'Use 7 as max E score for 1 skill in DMT',
+    16: 'Use average of the E scores x2', 17: 'Use average of the E scores x3', 18: 'Allow unranked to share Place with ranked athletes',
+    19: 'Use sum of routines as first tiebreak', 20: 'Show sum of the result with previous stage', 21: 'Input D elements description', 22: 'Crop ToF to 2 digits',
+    23: 'Show sum of routines', 24: 'Do not break ties', 25: 'Use total performance score', 26: 'Allow manual per-element HD input', 27: 'Force landing deduction',
+    28: 'Use N best scores, max 1 from athlete', 29: 'Use points for Team scores (2025 rules)', 30: 'Use 8 as max E score for 1 skill in DMT',
+    31: 'Use customisable tiebreaks', 32: 'Use last routine as counting for tiebreaks', 33: 'Use median of judges E scores x2', 34: 'Round E to 2 digits',
+    35: 'Round down E to 2 digits', 36: 'Pick best from current and previous stage', 37: 'Use customisable team tiebreaks', 38: 'Use flag logic for qualification',
+    39: 'Calculate D using CoP 2025-2028' };
+  var TIEBREAK_LABELS = { 1: 'Higher T-score of counting exercise', 2: 'Higher H-score of counting exercise', 3: 'Higher D-score of counting exercise',
+    4: 'Higher sum of E-scores of counting exercises', 5: 'Higher sum of scores of all exercises', 6: 'Higher sum of D-scores of all exercises',
+    7: 'Higher sum of E-scores of all exercises', 8: 'Lower sum of CJP penalties', 9: 'Higher D-score of one exercise', 10: 'Higher previous stage ranking',
+    11: 'Higher Qualification ranking', 12: 'Lower sum of E-judge deductions', 13: 'Higher sum including previous stage', 14: 'Higher T-score of last exercise',
+    15: 'Higher H-score of last exercise', 16: 'Higher D-score of last exercise' };
+  // Not checked: team-only options, customisable tiebreaks, CoP 2025 difficulty.
+  var SETUP_IGNORE = [8, 25, 28, 29, 31, 37, 39];
+  // Expected options per discipline / category (L = levels 4-7, YJ = youth & junior, S = senior) / round.
+  // Show medalists (9) is added by the round: on for the deciding final (F2, or the final when there is no F2), off otherwise.
+  var SETUP = {
+    TRP: { Q: { L: [12, 13, 14, 19], YJ: [12, 14, 22], S: [5, 14, 22] }, F: { L: [4, 12, 13, 14, 19], YJ: [12, 14, 22], S: [5, 14, 22] }, tiebreaks: [1, 2, 3] },
+    DMT: { Q: { L: [14, 19, 30], YJ: [14, 30], S: [14, 30] }, F: { L: [4, 14, 19, 30], YJ: [14, 30], S: [14, 30] }, tiebreaks: [10] },
+    TUM: { Q: { L: [14, 19], YJ: [14], S: [14] }, F: { L: [4, 14, 19], YJ: [14], S: [14] }, tiebreaks: [10] }
+  };
+
   function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
   // Routine score in thousandths from its parts (E, DD, penalties, bonus in tenths; HD in hundredths; ToF in ms).
   function routineScore(f) {
@@ -419,6 +447,7 @@
       tieChecks(comp, rule, compStages, hasF2);
       lineupCheck(comp, rule, compStages, hasF2);
       totalsCheck(comp, rule, compStages);
+      cov.setup = setupCheck(comp, rule, compStages, hasF2);
     });
 
     // Genuine ties (same rank and identical tie-break keys) at a medal position in the deciding final, or across
@@ -578,6 +607,65 @@
       });
     }
 
+    // Event set-up: each round's options, tie-breaks and routine count against the template. Returns a short
+    // coverage note.
+    function setupCheck(comp, rule, compStages, hasF2) {
+      var disc = rule.disc;
+      var cat = rule.kind === 'level' && rule.level >= 4 && rule.level <= 7 ? 'L' : rule.kind === 'age' ? 'YJ' : rule.kind === 'senior' ? 'S' : null;
+      function push(st, code, title, detail, keyExtra) {
+        issues.push({ code: code, severity: 'medium', title: title, detail: detail, kind: 'setup',
+          competition: comp.Title, disc: disc, stage: STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind), isQual: st.Kind === Q1, stageId: st.ID,
+          routine: null, athlete: comp.Title + ' \u00b7 ' + (STAGE_NAMES[st.Kind] || ('Stage ' + st.Kind)), club: '', mark: 0,
+          state: 'Set-up', subState: '', time: '', key: 'setup:' + st.ID + ':' + code + ':' + keyExtra });
+      }
+      function names(list) { return list.map(function (o) { return '"' + (OPTION_LABELS[o] || 'option ' + o) + '"'; }).join(', '); }
+      if (disc === 'SYN') {
+        compStages.forEach(function (st) {
+          if (st.Kind !== Q1 && (st.CalcOptions || []).indexOf(4) < 0)
+            push(st, 'setup-options', 'Round set-up differs', 'Expected on: ' + names([4]) + ' (synchro finals add qualification results).', '4');
+        });
+        return 'Synchro: finals add qualification results';
+      }
+      var tpl = SETUP[disc];
+      if (!tpl || !cat) return 'Not checked: ' + (!tpl ? 'no set-up template for ' + disc : 'category not recognised from the name');
+      compStages.forEach(function (st) {
+        var isQ = st.Kind === Q1, isFinal = st.Kind === 3 || st.Kind === 7 || st.Kind === 8;
+        if (!isQ && !isFinal) return;
+        if (st.Kind === 3 && disc !== 'TRP') push(st, 'setup-final-kind', 'Round type "Final"', 'Double mini and tumbling should use Final 1 / Final 2, not a round of type "Final".', '3');
+        var want = (isQ ? tpl.Q : tpl.F)[cat].slice();
+        var deciding = !isQ && (st.Kind === F2 || !hasF2);
+        if (deciding) want.push(9);
+        var have = (st.CalcOptions || []).filter(function (o) { return SETUP_IGNORE.indexOf(o) < 0; });
+        var missing = want.filter(function (o) { return have.indexOf(o) < 0; }).sort(function (a, b) { return a - b; });
+        var extra = have.filter(function (o) { return want.indexOf(o) < 0; }).sort(function (a, b) { return a - b; });
+        var lines = [];
+        if (missing.length) lines.push('Should be on: ' + names(missing) + '.');
+        if (extra.length) lines.push('Should be off: ' + names(extra) + '.' + (extra.indexOf(9) > -1 && !deciding ? ' (Medalists show on the deciding final, F2.)' : ''));
+        var tbWant = isQ ? [] : tpl.tiebreaks, tbHave = (st.Tiebreakers || []).filter(function (t) { return t; });
+        if (tbWant.join() !== tbHave.join()) {
+          var tbText = function (l) { return l.length ? l.map(function (t) { return TIEBREAK_LABELS[t] || 'tie-break ' + t; }).join(' > ') : 'none'; };
+          lines.push('Tie-breaks should be ' + tbText(tbWant) + '; set to ' + tbText(tbHave) + '.');
+        }
+        var rWant = isQ ? 2 : 1;
+        if (st.PerfomanceFramesLimit !== rWant) lines.push('Routines per athlete should be ' + rWant + '; set to ' + st.PerfomanceFramesLimit + '.');
+        if (lines.length) push(st, 'setup-options', 'Round set-up differs', lines.join(' '), missing.join('.') + '|' + extra.join('.') + '|' + tbHave.join('.') + '|' + st.PerfomanceFramesLimit);
+      });
+      return 'Checked (' + { L: 'Levels', YJ: 'Youth/Junior', S: 'Senior' }[cat] + ' template)';
+    }
+
+    // Event-level settings.
+    function eventSetupCheck(ev) {
+      var probs = [];
+      if (ev.UseGuestStyleUnranked !== true) probs.push('"Allow unranked (guests) to share a place with ranked athletes" should be on.');
+      if (ev.HideOnlineResults) probs.push('"Hide online results" should be off.');
+      if (ev.HideOnlineDetailedResults) probs.push('"Hide online detailed results" should be off.');
+      if (!probs.length) return;
+      issues.push({ code: 'setup-event', severity: 'medium', title: 'Event settings differ', detail: probs.join(' '), kind: 'setup',
+        competition: ev.Title || 'Event', disc: '', stage: 'Event settings', isQual: false, stageId: null, routine: null,
+        athlete: 'Event settings', club: '', mark: 0, state: 'Set-up', subState: '', time: '',
+        key: 'setup-event:' + probs.join('|') });
+    }
+
     function tk(p) { return JSON.stringify(p.RankingKeys_G || [n(p.MarkTTT_G)]); }
 
     // Who goes to the final from a finished qualification: the top `cut` non-guests, plus any guest placed in the
@@ -655,6 +743,7 @@
       });
     }
 
+    if (M.Event) eventSetupCheck(M.Event);
     placings();
     var order = { high: 0, medium: 1, info: 2 };
     var hot = function (i) { return i.impact && i.impact.crosses ? 0 : 1; };
@@ -721,7 +810,7 @@
   function q(list) { return list.map(function (x) { return 'fetch_' + x + '=true'; }).join('&'); }
 
   var API = {
-    routineScore: routineScore, AUS_HOSTS: AUS_HOSTS, australianHost: australianHost, isAustralianEvent: isAustralianEvent, sporttechUrl: sporttechUrl, readEventList: readEventList,
+    routineScore: routineScore, SETUP: SETUP, OPTION_LABELS: OPTION_LABELS, AUS_HOSTS: AUS_HOSTS, australianHost: australianHost, isAustralianEvent: isAustralianEvent, sporttechUrl: sporttechUrl, readEventList: readEventList,
     DISCIPLINES: DISCIPLINES, LEVEL_LIMITS: LEVEL_LIMITS, SKILL_MAX: SKILL_MAX, STAGE_NAMES: STAGE_NAMES,
     parseCompetitionName: parseCompetitionName, competitionRule: competitionRule, isComplete: isComplete,
     expectedDdPenalty: expectedDdPenalty, expectedTrpDdPenalty: expectedTrpDdPenalty,

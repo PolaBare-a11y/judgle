@@ -107,3 +107,5 @@ main { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 16px 28px; b
 .ig-impact { font-size: .8rem; margin-top: 3px; color: var(--text-sub); }
 .ig-impact.hot { color: var(--fig-orange); font-weight: 600; }
 .ig-hot { font-size: .64rem; font-weight: 800; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--fig-red); color: var(--on-accent); }
+.ig-group-title { margin: 0; padding: 10px 14px; font-size: .85rem; color: var(--fig-orange); border-bottom: 1px solid var(--border-col); }
+#setupBox { margin-bottom: 14px; }

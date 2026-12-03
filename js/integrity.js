@@ -242,6 +242,7 @@
     var acked = !!S.ack[i.key], seen = S.firstSeen[i.key];
     var fresh = seen && Date.now() - seen < 5 * 60 * 1000 && !acked && !opts.resolved;
     var nums = ['DD ' + R.tenths(i.dd), 'DD pen ' + R.tenths(i.ddPenalty), 'CJP pen ' + R.tenths(i.cjpPenalty)];
+    if (i.kind === 'setup') nums = [];
     if (i.kind === 'tie') nums = ['Score ' + (i.mark / 1000).toFixed(3), 'Place ' + i.rank].concat(i.cut ? ['Cut-off ' + i.cut, i.competitors + ' competitors'] : []);
     if (i.kind === 'total') nums = ['Total ' + (i.mark / 1000).toFixed(3), 'Should be ' + (i.calc / 1000).toFixed(3)];
     if (i.kind === 'lineup') nums = (i.rank ? ['Qualification place ' + i.rank] : []).concat(['Cut-off ' + i.cut, i.finalSize + ' to the final', i.competitors + ' competitors']);
@@ -261,7 +262,7 @@
         '<div class="ig-issue-detail">' + esc(i.detail) + '</div>' +
         (i.place ? '<div class="ig-place">Place ' + i.place + ' of ' + i.field + (i.cut ? ' · finals cut-off ' + i.cut : '') + (i.provisional ? ' (round in progress)' : '') + '</div>' : '') +
         (i.impact ? '<div class="ig-impact' + (i.impact.crosses ? ' hot' : '') + '">' + esc(i.impact.text) + '</div>' : '') +
-        '<div class="ig-issue-nums">' + nums.map(esc).join(' · ') + '</div>' +
+        (nums.length ? '<div class="ig-issue-nums">' + nums.map(esc).join(' · ') + '</div>' : '') +
         (opts.resolved ? '<div class="ig-issue-meta">Cleared at ' + clock(opts.at) + '</div>' : '') +
       '</div>' +
       (opts.resolved ? '' : '<button type="button" class="ig-btn ig-ack" data-ack="' + esc(i.key) + '">' + (acked ? 'Undo' : 'Reviewed') + '</button>') +
@@ -282,6 +283,12 @@
     $('countInfo').textContent = count('info');
     $('countChecked').textContent = res.checked;
 
+    // Event set-up flags get their own group above the results flags.
+    var setup = visible.filter(function (i) { return i.kind === 'setup'; });
+    visible = visible.filter(function (i) { return i.kind !== 'setup'; });
+    $('setupBox').classList.toggle('hidden', !setup.length);
+    $('setupCount').textContent = setup.length;
+    $('setup').innerHTML = setup.map(function (i) { return issueHtml(i, {}); }).join('');
     $('issues').innerHTML = visible.length ? visible.map(function (i) { return issueHtml(i, {}); }).join('')
       : '<p class="ig-empty">' + (S.filter === 'ack' ? 'Nothing marked as reviewed yet.' : res.checked
         ? 'No problems found in ' + res.checked + ' routines.' : 'No routines have been scored yet.') + '</p>';
@@ -293,13 +300,13 @@
     var cov = res.coverage.slice().sort(function (a, b) { return (!a.limits - !b.limits) || a.disc.localeCompare(b.disc) || a.title.localeCompare(b.title); });
     var ruled = cov.filter(function (c) { return c.limits || c.skillMax; }).length;
     $('coverageSummary').textContent = ruled + ' of ' + cov.length + ' with DD rules';
-    $('coverage').innerHTML = '<tr><th>Competition</th><th>Read as</th><th>DD rule</th><th>Routines</th></tr>' +
+    $('coverage').innerHTML = '<tr><th>Competition</th><th>Read as</th><th>DD rule</th><th>Set-up</th><th>Routines</th></tr>' +
       cov.map(function (c) {
         var read = [c.disc, c.level !== null ? 'Level ' + c.level : '', c.kind === 'senior' ? 'Senior' : c.age || '',
           c.gender === 'F' ? 'Women' : c.gender === 'M' ? 'Men' : c.combined ? 'Combined W + M' : ''].filter(Boolean).join(' \u00b7 ');
         var rule = c.limits ? limitText(c.limits) : c.skillMax ? 'Max ' + R.tenths(c.skillMax) + ' per skill'
           : '<span class="ig-muted">' + esc(c.note) + '</span>';
-        return '<tr class="' + (c.limits || c.skillMax ? '' : 'ig-dim') + '"><td>' + (c.firstStageId != null ? '<a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId, c.firstStageId)) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' : esc(c.title)) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + c.routines + '</td></tr>';
+        return '<tr class="' + (c.limits || c.skillMax ? '' : 'ig-dim') + '"><td>' + (c.firstStageId != null ? '<a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId, c.firstStageId)) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' : esc(c.title)) + '</td><td>' + esc(read) + '</td><td>' + rule + '</td><td>' + (/^Not checked/.test(c.setup || '') ? '<span class="ig-muted">' + esc(c.setup) + '</span>' : esc(c.setup || '')) + '</td><td>' + c.routines + '</td></tr>';
       }).join('');
   }
   function limitText(l) {

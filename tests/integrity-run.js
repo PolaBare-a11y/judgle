@@ -58,19 +58,19 @@ eq('TUM complete', [R.isComplete('TUM', { NElements: 8 }), R.isComplete('TUM', {
 // Whole-event check on the fixture (cases are described in tests/fixtures/make-sporttech-fixture.js)
 const res = R.checkEvent(M);
 const got = res.issues.map(i => i.athlete + ' R' + i.routine + ' ' + i.code).sort();
-eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Calc Off R2 score-calc", "Total Off Rnull total-calc", "Guest Three Rnull final-extra", "Lh Ten Rnull final-missing", "Li Twelve Rnull final-reserve", "Bronze Win R1 dd-extra", "Edge Drop R2 dd-missing", "Gold Gone R1 dd-missing", "Big12 X & Big13 X Rnull tie-cut", "Cut Tie1 & Cut Tie2 Rnull tie-cut", "Med Tie1 & Med Tie2 Rnull tie-medal", "Both Gone R1 tofhd-missing", "Hd Big R1 hd-high", "Hd Typo R1 hd-low", "Hd Short R1 hd-low", "Tof Gone R1 tof-missing", "Tof Typo R1 tof-low", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
+eq('fixture: issues found', got, ["Big Skill R2 skill-max", "Level 5 DMT Boys · Final Rnull setup-final-kind", "Level 5 DMT Boys · Final Rnull setup-options", "Level 6 DMT Women · Qualification Rnull setup-options", "Level 6 DMT Women · Final 1 Rnull setup-options", "Level 6 DMT Women · Final 2 Rnull setup-options", "Level 5 Synchro · Final Rnull setup-options", "Calc Off R2 score-calc", "Total Off Rnull total-calc", "Guest Three Rnull final-extra", "Lh Ten Rnull final-missing", "Li Twelve Rnull final-reserve", "Bronze Win R1 dd-extra", "Edge Drop R2 dd-missing", "Gold Gone R1 dd-missing", "Big12 X & Big13 X Rnull tie-cut", "Cut Tie1 & Cut Tie2 Rnull tie-cut", "Med Tie1 & Med Tie2 Rnull tie-medal", "Both Gone R1 tofhd-missing", "Hd Big R1 hd-high", "Hd Typo R1 hd-low", "Hd Short R1 hd-low", "Tof Gone R1 tof-missing", "Tof Typo R1 tof-low", "Broken Routine R2 dd-incomplete", "Dmt Fell R2 dd-incomplete",
   "Comb Over R1 dd-missing", "Dmt Odd R2 cjp-odd", "Etum Eight R2 tum-bonus-missing", "Etum Five R2 tum-bonus-extra", "F1 Only R1 dd-missing", "No Gender R2 dd-missing", "Dmt Under R2 dd-missing", "Extra Pen R2 dd-extra", "Fin Over R1 dd-missing", "Fin Twomiss R2 dd-missing", "Final High R1 dd-missing", "Final Miss R1 dd-missing",
   "Fine Skills R1 trp-r1-pen", "Men Final R1 dd-missing", "Miss Over R2 dd-missing", "Miss Under R2 dd-missing", "Odd Req R1 trp-r1-pen",
   "Short Pen R2 dd-short", "Tum Eightfirst R1 tum-8-first", "Tum Final R1 dd-missing", "Tum Fivebonus R2 tum-bonus-extra",
   "Tum Nobonus R2 tum-bonus-missing", "Tum Stopped R2 dd-incomplete", "Tum Under R2 dd-missing", "Wrong Box R2 cjp-odd",
   "Wrong Box R2 dd-missing"].sort());
-eq('fixture: counts', res.counts, { high: 32, medium: 11, info: 3 });
-eq('fixture: in-progress and DNS routines skipped', res.checked, 261);
+eq('fixture: counts', res.counts, { high: 32, medium: 17, info: 3 });
+eq('fixture: in-progress and DNS routines skipped', res.checked, 270);
 eq('fixture: wrong-box hint', /CJP box/.test(res.issues.find(i => i.code === 'dd-missing' && i.athlete === 'Wrong Box').detail), true);
 eq('fixture: expected penalty reported', res.issues.find(i => i.athlete === 'Miss Under').expectedDdPenalty, 5);
 eq('fixture: DMT F1 + F2 total in message', /2\.5 \+ 2\.0 = 4\.5/.test(res.issues.find(i => i.athlete === 'Final Miss').detail), true);
 eq('fixture: high flags listed first', res.issues[0].severity, 'high');
-eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 20);
+eq('fixture: competitions with DD rules', res.coverage.filter(c => c.limits || c.skillMax).length, 21);
 eq('ties: cut-off sizes', res.issues.filter(i => i.code === 'tie-cut').map(i => i.cut + '/' + i.competitors).sort(), ['12/30', '8/10']);
 eq('ties: none on Nationals-style bottom zeros or unfinished rounds', res.issues.filter(i => /Int /.test(i.athlete)).length, 0);
 eq('fixture: levels without ToF are not flagged for missing ToF', res.issues.filter(i => i.code === 'tof-missing' && /Level/.test(i.competition)).length, 0);
@@ -100,6 +100,19 @@ eq('routine score formula', R.routineScore({ ETotalT_G: 165, DifficultyT_G: 50, 
 eq('score-calc message', /Routine score 32\.700, but E 16\.5 DD 5\.0 HD 9\.20 = 30\.700 \(difference 2\.000\)/.test(iss('Calc Off').detail), true);
 eq('total-calc message', /Total 61\.000, but routines 28\.000 \+ 30\.700 = 58\.700 \(difference 2\.300\)/.test(iss('Total Off').detail), true);
 eq('every other fixture routine and total adds up', res.issues.filter(i => /calc/.test(i.code)).length, 2);
+
+// Event set-up
+const su = t => res.issues.find(i => i.kind === 'setup' && i.athlete === t).detail;
+eq('set-up: extra and missing options', su('Level 6 DMT Women · Qualification'), 'Should be on: "Use sum of routines as first tiebreak". Should be off: "Use best routine as the result".');
+eq('set-up: medalists only on the deciding final', /Should be off: "Show medalists"/.test(su('Level 6 DMT Women · Final 1')), true);
+eq('set-up: tie-breaks checked', /Tie-breaks should be Higher previous stage ranking; set to none/.test(su('Level 6 DMT Women · Final 2')), true);
+eq('set-up: synchro finals add qual results', /Add qualification stage results/.test(su('Level 5 Synchro · Final')), true);
+eq('set-up: unrecognised category not checked', res.coverage.find(c => c.title === 'Open TRP Mixed').setup, 'Not checked: category not recognised from the name');
+eq('set-up: template rounds are clean', res.issues.filter(i => i.kind === 'setup').length, 6);
+const evCheck = ev => R.checkEvent(Object.assign({}, M, { Event: Object.assign({}, M.Event, ev) })).issues.filter(i => i.code === 'setup-event').map(i => i.detail);
+eq('event: guests must share a place', /should be on/.test(evCheck({ UseGuestStyleUnranked: false })[0] || ''), true);
+eq('event: results must not be hidden', /Hide online results" should be off/.test(evCheck({ HideOnlineResults: true })[0] || ''), true);
+eq('event: fine as set', evCheck({}).length, 0);
 
 // Event id from links
 eq('id from link', R.parseEventId('https://sporttech.io/events/5F9F64AA-7d99-4f17-5452-64d3eca10ef6/ovs/#/results'), '5f9f64aa-7d99-4f17-5452-64d3eca10ef6');

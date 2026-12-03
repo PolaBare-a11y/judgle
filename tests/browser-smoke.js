@@ -148,7 +148,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
     await p.fill('#eventSearch', ''); await p.click('.ig-event'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
-    check('integrity: fixture event gives 32 red, 11 orange, 3 info, 261 routines', counts === '32,11,3,261', counts);
+    check('integrity: fixture event gives 32 red, 17 orange, 3 info, 270 routines', counts === '32,17,3,270', counts);
     check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
     check('integrity: title from Sporttech', (await p.textContent('#eventTitle')).trim() === 'Test Clubs Invitational ↗', await p.textContent('#eventTitle'));
     const links = await p.$$eval('#issues .ig-st-link', e => e.map(a => a.href + '|' + a.target));
@@ -157,13 +157,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const hot = await p.$$eval('#issues .ig-issue', e => e.slice(0, 2).map(x => (x.querySelector('.ig-hot') || {}).textContent + '|' + (x.querySelector('.ig-impact.hot') ? 'impact' : '')));
     check('integrity: flags that change the final or medals come first, tagged', hot.slice().sort().join(',') === 'Affects medals|impact,Affects the final|impact', hot.join(','));
     check('integrity: place shown on flags', /Place 8 of 10 · finals cut-off 8/.test(await p.textContent('#issues')), 'no place line');
-    const shown = await p.$$eval('.ig-issue', e => e.length);
+    const setupLinks = await p.$$eval('#setup .ig-issue .ig-st-link', e => e.map(x => x.href));
+    check('integrity: event set-up group lists 6 round problems, linked to their rounds', setupLinks.length === 6 && setupLinks.every(h => /\/ovs\/stages\/\d+$/.test(h)) && !(await p.$eval('#setupBox', e => e.classList.contains('hidden'))), setupLinks.length);
+    const shown = await p.$$eval('#issues .ig-issue', e => e.length);
     check('integrity: info hidden by default (43 flags shown)', shown === 43, shown);
-    await p.click('.ig-ack'); await p.waitForTimeout(100);
+    await p.click('#issues .ig-ack'); await p.waitForTimeout(100);
     const after = await p.evaluate(() => [document.getElementById('countHigh').textContent, document.querySelectorAll('#issues .ig-issue').length].join(','));
     check('integrity: Reviewed moves a flag out of the open list', after === '31,42', after);
     const cov = await p.textContent('#coverageSummary');
-    check('integrity: coverage says 20 of 22 competitions have DD rules', cov === '20 of 22 with DD rules', cov);
+    check('integrity: coverage says 21 of 25 competitions have DD rules', cov === '21 of 25 with DD rules', cov);
     const fulls = sporttechHits.full; await p.selectOption('#pollSelect', '10'); await p.click('#btnRefresh'); await p.waitForTimeout(600);
     check('integrity: Check now downloads the whole event again', sporttechHits.full === fulls + 1, (sporttechHits.full - fulls) + ' downloads');
     const h0 = sporttechHits.head, f0 = sporttechHits.full, l0 = sporttechHits.light; await p.waitForTimeout(10800);
