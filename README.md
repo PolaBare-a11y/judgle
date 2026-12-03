@@ -3,6 +3,7 @@
 index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, position.html   (pages)
 integrity.html   Results Integrity dashboard for live Sporttech events (not linked from index yet)
 qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (not linked from index yet)
+athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (not linked from index yet)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -66,11 +67,26 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
   the other spellings) are at the top of `js/qualify-rules.js`.
   Test events are built by `tests/fixtures/make-qualify-fixture.js`.
 
+## Athlete Dashboard (athlete.html)
+
+Pick an athlete to see, per discipline and for qualification, finals or both: highest level competed, ALP level passed,
+completion rate, and best / 12-month average / latest for every number (TRP: total, 1st and 2nd routine, DD, time of flight,
+HD, execution; DMT / TUM: round total and DD, best single pass and its DD, execution), with a chart of each over time.
+
+- Events are chosen by an editor (Events loaded → Editor sign-in, the AGC Qualification password) and load for everyone; users
+  don't pick events. `athlete.html?events=<id>,<id>` tries events without saving them.
+- Athletes are matched exactly as on AGC Qualification and its shared merges apply. At overseas events the country isn't a club.
+- HD counts from `HD_RULE_FROM` (November 2026, harsher deductions); earlier HD is faded on the chart.
+- Rules, the ALP pass marks (`ALP_PASS`) and international stream → level (`INTL_LEVEL`) are at the top of `js/athlete-rules.js`.
+  Needs the proxy worker's v2 event copies (finals, HD, execution): redeploy `worker.js` after updating.
+  Test events are built by `tests/fixtures/make-athlete-fixture.js`.
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
+- `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,

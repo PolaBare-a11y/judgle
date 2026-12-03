@@ -31,6 +31,12 @@ To change the password, edit the secret. Editors are asked for it once per devic
 3 days after an event ends; an editor can refresh one from "Events and competitions" on the page.
 Free plan limits (1,000 saves and 100,000 reads a day) are far above what this needs.
 
+## Athlete Dashboard (athlete.html)
+
+Uses the same storage: editors choose the events it loads (`athleteDefaults`), and it reads the same kept event copies.
+Copies are version 2 (every round including finals, plus HD, execution and rank): after updating `worker.js`, older copies
+are fetched again from Sporttech once.
+
 ## What it allows
 
 - `GET`/`HEAD` only for Sporttech. Everything else is refused, so it can't change anything on Sporttech.

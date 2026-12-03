@@ -16,6 +16,8 @@ jobs:
         run: node tests/integrity-run.js
       - name: AGC Qualification tests
         run: node tests/qualify-run.js
+      - name: Athlete Dashboard tests
+        run: node tests/athlete-run.js
       - name: Proxy worker tests
         run: node tests/worker-run.js
       - name: Offline cache check
