@@ -5,7 +5,7 @@
       GET/HEAD requests for public results are forwarded with CORS headers added. Nothing on Sporttech can be changed.
 
    2. AGC Qualification shared storage (needs the QUALIFY KV binding and the EDITOR_PASSWORD secret):
-      GET  /qualify/decisions                 merges, "not the same" pairs and change log (anyone can read)
+      GET  /qualify/decisions                 merges, "not the same" pairs, default events and change log (anyone can read)
       POST /qualify/decisions                 one change (editor password in the X-Editor-Password header)
       POST /qualify/editor                    check an editor password
       GET  /qualify/event/<id>                an event cut down to what qualification needs. Kept once the event is
@@ -181,6 +181,16 @@ function applyOp(d, body, now) {
     const i = d.notSame.findIndex(function (x) { return x.id === body.id; }); if (i < 0) return 'That pair is no longer there.';
     const p = d.notSame.splice(i, 1)[0];
     log('unnotsame', 'Undid not the same: ' + (p.labelA || p.a) + ' and ' + (p.labelB || p.b));
+  } else if (op === 'defaults') {
+    // The events (and AGC year) everyone sees when they open the page without a link of their own.
+    const evs = (Array.isArray(body.events) ? body.events.slice(0, 60) : []).map(function (e) {
+      return { id: str(e && e.id, 36).toLowerCase(), name: str(e && e.name, 200), begin: str(e && e.begin, 10), details: !!(e && e.details) };
+    }).filter(function (e) { return new RegExp('^' + UUID + '$').test(e.id); });
+    const year = Math.round(+body.agcYear);
+    if (!evs.length) return 'Choose at least one event.';
+    if (!(year >= 2020 && year <= 2100)) return 'AGC year looks wrong.';
+    d.defaults = { events: evs, agcYear: year, by: by, at: new Date(now).toISOString() };
+    log('defaults', 'Default events for everyone (AGC ' + year + '): ' + evs.map(function (e) { return (e.name || e.id) + (e.details ? ' (details only)' : ''); }).join('; '));
   } else if (op === 'import') {
     let nm = 0, np = 0;
     (Array.isArray(body.merges) ? body.merges.slice(0, 500) : []).forEach(function (x) { const m = cleanMerge(x); if (m && addMerge(m)) nm++; });

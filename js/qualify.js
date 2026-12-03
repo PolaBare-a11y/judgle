@@ -35,8 +35,9 @@
     events: null,            // Sporttech event list
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
-    result: null, disc: 'all', status: 'in', div: 'all', text: '', busy: false,
-    view: 'athlete', host: 'all', club: 'all', last: null,  // last: { models, meta } of the last check
+    result: null, disc: 'all', status: 'all', div: 'all', text: '', busy: false,
+    view: 'athlete', host: 'all', club: 'all', last: null,
+    open: {}, expandAll: false,              // which athlete cards / disciplines are open (kept across filter changes)  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
     notSame: [],                             // [{ id, a, b, labelA, labelB }] pairs marked as different athletes
     shared: false, log: [], editor: null,    // shared: merges and pairs come from the proxy's storage (everyone sees them)
@@ -74,13 +75,14 @@
       // Default: Australian events from National Clubs the year before the AGC, up to today.
       var all = $('showAll').checked, today = new Date().toISOString().slice(0, 10);
       var from = Q.qualifyingFrom(evs, +$('agcYear').value || 2027);
-      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e) && e.begin >= from.date && e.begin <= today; });
+      // Searching also finds earlier Australian events (e.g. last year's AGC, to use for athlete details).
+      var pool = all ? evs : evs.filter(function (e) { return Q.isAustralianEvent(e) && (q || e.begin >= from.date) && e.begin <= today; });
       if (q) {
         var words = q.toLowerCase().split(/\s+/);
         pool = pool.filter(function (e) { var nm = e.name.toLowerCase(); return words.every(function (w) { return nm.indexOf(w) > -1; }); });
       }
       items = pool.sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, all ? 60 : 200);
-      var scope = all ? 'All trampoline events' : 'Australian events from ' + (from.name || '1 July ' + from.date.slice(0, 4)) + ' (' + from.date + ') to today';
+      var scope = all ? 'All trampoline events' : q ? 'Australian events (searching includes earlier ones, added as details only)' : 'Australian events from ' + (from.name || '1 July ' + from.date.slice(0, 4)) + ' (' + from.date + ') to today';
       note = items.length ? scope + '. Tap to add or remove:' : (q ? 'No events match.' : 'No events found.') + ' ' + scope + '.';
     }
     if (S.events || pasted) $('eventListNote').textContent = note;
@@ -93,10 +95,20 @@
     }).join('');
   }
 
+  // Start of the qualifying period: events before it can only be used for details (year of birth, gender).
+  function scoresFrom() { return Q.qualifyingFrom(S.events || [], +$('agcYear').value || 2027); }
+  function isEarly(e) { return !!(e.begin && e.begin < scoresFrom().date); }
   function renderPicked() {
+    setTimeout(renderDefault, 0);
     $('selected').innerHTML = S.picked.length ? S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
       var st = S.models[e.id] ? ' qa-loaded' : '';
-      return '<span class="qa-chip' + st + '">' + esc(e.name) + (e.begin ? ' <small>' + esc(e.begin.slice(0, 4)) + '</small>' : '') +
+      if (isEarly(e)) e.details = true;
+      var early = isEarly(e), from = scoresFrom();
+      return '<span class="qa-chip' + st + (e.details ? ' qa-details' : '') + '">' + esc(e.name) + (e.begin ? ' <small>' + esc(e.begin.slice(0, 4)) + '</small>' : '') +
+        '<button type="button" class="qa-mode" data-details="' + esc(e.id) + '" aria-pressed="' + !!e.details + '"' + (early ? ' disabled' : '') + ' title="' +
+          (early ? 'Before ' + (from.name || 'the qualifying period') + ': can only be used for year of birth and gender.'
+            : e.details ? 'Details only: year of birth and gender, no scores. Tap to count its scores.' : 'Scores count. Tap to use for year of birth and gender only.') + '">' +
+          (e.details ? 'Details only' : 'Scores') + '</button>' +
         '<button type="button" data-remove="' + esc(e.id) + '" aria-label="Remove ' + esc(e.name) + '">&times;</button></span>';
     }).join('') : '<span class="ig-muted">No events chosen yet. Start with National Clubs Carnival, then add the state qualifying events.</span>';
     $('btnRun').disabled = !S.picked.length || S.busy;
@@ -104,14 +116,24 @@
     var url = new URL(location.href);
     if (S.picked.length) url.searchParams.set('events', S.picked.map(function (e) { return e.id; }).join(','));
     else url.searchParams.delete('events');
+    var det = S.picked.filter(function (e) { return e.details; }).map(function (e) { return e.id; });
+    if (det.length) url.searchParams.set('details', det.join(',')); else url.searchParams.delete('details');
     url.searchParams.set('year', $('agcYear').value);
     history.replaceState(null, '', url);
   }
 
   function togglePick(id, name, begin) {
     if (isPicked(id)) S.picked = S.picked.filter(function (e) { return e.id !== id; });
-    else S.picked.push({ id: id, name: name, begin: begin });
+    else {
+      // Events before the qualifying period (e.g. last year's AGC) start as details only.
+      var from = Q.qualifyingFrom(S.events || [], +$('agcYear').value || 2027);
+      S.picked.push({ id: id, name: name, begin: begin, details: !!(begin && begin < from.date) });
+    }
     renderPicked(); renderEvents();
+  }
+  function toggleDetails(id) {
+    S.picked.forEach(function (e) { if (e.id === id && !isEarly(e)) e.details = !e.details; });
+    renderPicked();
   }
 
   /* ---------- loading ---------- */
@@ -162,7 +184,7 @@
       var models = ok.map(function (e) { return S.models[e.id]; });
       var year = +$('agcYear').value || 2027;
       lsSet(LS.year, year);
-      S.last = { models: models, meta: ok.map(function (e) { return { id: e.id, host: hostOf(e.id) }; }), year: year };
+      S.last = { models: models, meta: ok.map(function (e) { return { id: e.id, host: hostOf(e.id), details: !!e.details }; }), year: year };
       analyse();
       S.busy = false; renderPicked();
       status(models.length + ' event' + (models.length === 1 ? '' : 's') + ' loaded' + (failed.length ? ' · ' + failed.length + ' failed' : ''), failed.length ? 'err' : 'ok');
@@ -178,7 +200,8 @@
     return e ? Q.australianHost(e) || 'Other' : null;
   }
   function analyse() {
-    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges,
+    if (!S.last) return;   // nothing checked yet (e.g. default events saved from the picker)
+    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges, scoresFrom: Q.qualifyingFrom(S.events || [], S.last.year).date,
       notSame: S.notSame.map(function (n) { return [n.a, n.b]; }) });
     var hosts = {};
     S.result.people.forEach(function (p) { p.hosts.forEach(function (h) { hosts[h] = 1; }); });
@@ -219,17 +242,18 @@
     if (t && (p.name + ' ' + p.clubs.join(' ')).toLowerCase().indexOf(t) < 0) return false;
     return true;
   }
-  function filtered() {
+  // ignoreStatus: every filter except Qualified + check / To check / Everyone (for the counts at the top).
+  function filtered(ignoreStatus) {
     var res = S.result;
     return res.rows.filter(function (r) {
       if (S.disc !== 'all' && r.disc !== S.disc) return false;
       if (!personPasses(r.person)) return false;
-      if (S.merging) return S.mergeAll || S.text || mergeCandidate(r.person);
-      if (S.status === 'in' && r.status === 'none') return false;
-      if (S.status === 'check' && r.status !== 'check') return false;
+      if (S.merging && !ignoreStatus) return S.mergeAll || S.text || mergeCandidate(r.person);
+      if (!ignoreStatus && S.status === 'in' && r.status === 'none') return false;
+      if (!ignoreStatus && S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
         if (S.div === 'none') { if (r.entry) return false; }
-        else if (!r.entry || r.entry.div.id !== S.div) return false;
+        else if (r.options ? !r.options.some(function (o) { return o.div && o.div.id === S.div; }) : !r.entry || r.entry.div.id !== S.div) return false;
       }
       return true;
     });
@@ -256,9 +280,18 @@
   }
   function personLabel(p) { return p.name + ' (' + [p.yob ? 'born ' + p.yob : 'no YOB', p.clubs.join(' / '), p.hosts.join('/')].filter(Boolean).join(', ') + ')'; }
   function sev(r) { return r.status === 'qualified' ? 'ok' : r.status === 'check' ? 'medium' : 'none'; }
+  // The division to show: one name, or "Junior U17 or Youth U15" when it depends on an unknown age.
+  function entryName(r) {
+    if (r.options) return r.options.map(function (o) { return o.div ? o.div.name : 'not qualified'; }).join(' or ');
+    return r.entry ? r.entry.div.name : '';
+  }
+  function entryClass(r) {
+    if (r.options) return 'qa-check';
+    return r.entry ? 'qa-' + r.entry.div.stream : r.status === 'check' ? 'qa-check' : '';
+  }
   function pillHtml(r) {
     var e = r.entry;
-    return e ? '<span class="qa-pill qa-' + e.div.stream + '">' + esc(e.div.name) + '</span>'
+    return e || r.options ? '<span class="qa-pill ' + entryClass(r) + '">' + esc(entryName(r)) + '</span>'
       : r.status === 'check' ? '<span class="qa-pill qa-check">To check</span>' : '<span class="qa-pill">Not qualified</span>';
   }
   function chipsHtml(r) {
@@ -272,11 +305,15 @@
     var e = r.entry;
     return e ? '<div class="ig-issue-nums">' + esc(e.record.event.title) + ' · ' + esc(e.record.comp.title) + ' · ' + esc(e.cand.label) + ': ' + esc(scoreText(r.disc, e.cand)) + '</div>' : '';
   }
+  // Notes that are information, not something to check (no warning mark, don't make an athlete "To check").
+  var INFO = { swapped: 1, 'gender-confirm': 1, details: 1 };
+  var GENDER_MARK = '<span class="qa-gmark" title="Gender not known: confirm it" aria-label="Confirm gender">&#9893;</span>';
+  function confirmGender(rows) { return rows.some(function (r) { return r.discFlags.some(function (f) { return f.code === 'gender-confirm'; }); }); }
   // p: the athlete the flags belong to (adds "Not the same person" to same / similar name flags).
   function flagsHtml(fs, p) {
     return fs.map(function (f) {
       var btn = p && f.other ? ' <button type="button" class="qa-notsame" data-notsame="' + esc(p.key) + '" data-other="' + esc(f.other) + '">Not the same person</button>' : '';
-      return '<div class="qa-flag' + (f.code === 'swapped' ? ' qa-info' : '') + '">' + esc(f.text) + btn + '</div>';
+      return '<div class="qa-flag' + (INFO[f.code] ? ' qa-info' : '') + (f.code === 'gender-confirm' ? ' qa-gender' : '') + '">' + esc(f.text) + btn + '</div>';
     }).join('');
   }
 
@@ -284,21 +321,33 @@
   function personHtml(p, rows) {
     var sel = S.sel.indexOf(p.key) > -1;
     var merged = p.mergedFrom ? '<div class="qa-merged">Merged with ' + esc(p.mergedFrom.map(function (m) { return m.name + (m.yob ? ' (born ' + m.yob + ')' : '') + (m.clubs.length ? ', ' + m.clubs.join(' / ') : ''); }).join('; ')) + '</div>' : '';
+    // Condensed line (name, club, age, a badge per discipline); tap for the card; tap a discipline for its routines.
+    var open = S.merging || S.expandAll || S.open[p.key];
+    var warn = p.flags.some(function (f) { return !INFO[f.code]; }) || rows.some(function (r) { return r.discFlags.some(function (f) { return !INFO[f.code]; }); });  // information notes don't count
+    var badges = rows.map(function (r) {
+      return '<span class="qa-badge ' + entryClass(r) + '"><b>' + r.disc + '</b> ' + esc(entryName(r) || (r.status === 'check' ? 'To check' : '-')) + '</span>';
+    }).join('');
     return '<div class="ig-issue qa-person' + (sel ? ' qa-sel' : '') + '" data-key="' + esc(p.key) + '">' +
-      '<div class="qa-person-head">' + (S.merging ? '<input type="checkbox" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
-        '<div><div class="ig-issue-top"><strong>' + esc(p.name) + '</strong>' + (p.hosts.length ? '<span class="qa-hosts">' + esc(p.hosts.join(' · ')) + '</span>' : '') + '</div>' +
-        '<div class="ig-issue-meta">' + esc(personMeta(p)) + '</div>' + merged + flagsHtml(p.flags, p) + '</div></div>' +
-      rows.map(function (r) {
-        return '<details class="qa-disc sev-' + sev(r) + '"><summary><div class="qa-disc-top"><span class="ig-pill">' + r.disc + '</span>' + pillHtml(r) + '</div>' +
-          chipsHtml(r) + fromHtml(r) + flagsHtml(r.discFlags) + '</summary>' + detailHtml(r) + '</details>';
-      }).join('') + '</div>';
+      (S.merging ? '<input type="checkbox" class="qa-pick" data-sel="' + esc(p.key) + '"' + (sel ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '">' : '') +
+      '<details class="qa-card" data-open="' + esc(p.key) + '"' + (open ? ' open' : '') + '>' +
+        '<summary class="qa-sum"><span class="qa-sum-name"><strong>' + esc(p.name) + '</strong>' + (warn ? ' <span class="qa-warn" title="Something to check">&#9888;</span>' : '') + (confirmGender(rows) ? ' ' + GENDER_MARK : '') +
+          '<span class="qa-sum-meta">' + esc([p.clubs[0], 'Age ' + p.ageText].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="qa-badges">' + badges + '</span></summary>' +
+        '<div class="qa-card-body">' +
+          '<div class="ig-issue-meta">' + esc(personMeta(p)) + (p.hosts.length ? ' · Events by ' + esc(p.hosts.join(', ')) : '') + '</div>' + merged + flagsHtml(p.flags, p) +
+          rows.map(function (r) {
+            var dk = p.key + '#' + r.disc;
+            return '<details class="qa-disc sev-' + sev(r) + '" data-open="' + esc(dk) + '"' + (S.open[dk] ? ' open' : '') + '><summary><div class="qa-disc-top"><span class="ig-pill">' + r.disc + '</span>' + pillHtml(r) + '</div>' +
+              chipsHtml(r) + fromHtml(r) + flagsHtml(r.discFlags) + '</summary>' + detailHtml(r) + '</details>';
+          }).join('') +
+        '</div></details></div>';
   }
 
   function rowHtml(r) {
     var p = r.person;
     return '<details class="ig-issue qa-row sev-' + sev(r) + '">' +
       '<summary class="ig-issue-main">' +
-        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + '</div>' +
+        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + (confirmGender([r]) ? GENDER_MARK : '') + '</div>' +
         '<div class="ig-issue-meta">' + esc(personMeta(p) + (p.hosts.length ? ' · ' + p.hosts.join('/') : '')) + '</div>' +
         chipsHtml(r) + fromHtml(r) + flagsHtml(r.flags, p) +
       '</summary>' + detailHtml(r) + '</details>';
@@ -325,14 +374,26 @@
       lines.join('') + '</table></div>';
   }
 
+  // What's open on screen right now (read before redrawing, so nothing closes on a filter change).
+  // Skipped when cards are forced open (merge mode, Expand all) or the open set was just reset.
+  function keepOpen() {
+    if (S.skipKeep || S.merging || S.expandAll) { S.skipKeep = false; return; }
+    Array.prototype.forEach.call($('rows').querySelectorAll('details[data-open]'), function (d) {
+      var k = d.getAttribute('data-open'); if (d.open) S.open[k] = 1; else delete S.open[k];
+    });
+  }
   function render() {
     var res = S.result; if (!res) return;
-    var inDisc = res.rows.filter(function (r) { return S.disc === 'all' || r.disc === S.disc; });
-    function c(s) { return inDisc.filter(function (r) { return r.status === s; }).length; }
+    keepOpen();
+    // Counts follow the filters (discipline, division, host, club, name). The show buttons pick from these
+    // counts, so they're left out. Results are counted per athlete per discipline.
+    var counted = filtered(true), who = {};
+    function c(s) { return counted.filter(function (r) { return r.status === s; }).length; }
+    counted.forEach(function (r) { who[r.person.key] = 1; });
     $('countQualified').textContent = c('qualified');
     $('countCheck').textContent = c('check');
     $('countNone').textContent = c('none');
-    $('countPeople').textContent = res.people.length;
+    $('countPeople').textContent = Object.keys(who).length;
     var rows = ordered(), html = '';
     if (S.view !== 'status' || S.merging) {
       var groups = [], cur = null;
@@ -358,7 +419,8 @@
     var srcText = { saved: 'Saved copy (finished event)', live: 'Live from Sporttech', full: 'Whole event from Sporttech' };
     $('coverageEvents').innerHTML = res.events.map(function (ev) {
       var src = S.sources[ev.id];
-      return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' + esc([ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
+      return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' +
+        esc([ev.early ? 'Before the qualifying period: details only (year of birth, gender)' : ev.details ? 'Details only (year of birth, gender)' : '', ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
         (S.shared && src === 'saved' ? '<button type="button" class="ig-btn" data-refresh="' + esc(ev.id) + '" title="Fetch the results again (e.g. after a late correction)">Refresh copy</button>' : '') + '</div>';
     }).join('');
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +
@@ -375,7 +437,7 @@
       'Routine', 'Score', 'DD', 'All standards met', 'Flags'];
     var lines = [head].concat(ordered().map(function (r) {
       var p = r.person, e = r.entry;
-      return [p.name, p.clubs.join(' / '), p.hosts.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, e ? e.div.name : '',
+      return [p.name, p.clubs.join(' / '), p.hosts.join(' / '), p.yob || '', p.ageText, p.gender || '', r.disc, r.status, entryName(r),
         e ? e.record.event.title : '', e ? e.record.comp.title : '', e ? e.cand.label : '', e ? Q.score(e.cand.score) : '', e ? Q.tenths(e.cand.dd) : '',
         r.met.map(function (m) { return m.div.name + (m.elig === 'yes' ? '' : m.elig === 'no' ? ' (age)' : ' (age?)'); }).join('; '),
         r.flags.map(function (f) { return f.text; }).join(' ')];
@@ -390,6 +452,7 @@
 
   /* ---------- manual merges ---------- */
   function setMerging(on) {
+    if (on) keepOpen(); else S.skipKeep = true;   // cards are forced open while merging; afterwards go back to what was open before
     S.merging = on; S.sel = []; S.mergeAll = false; $('mergeAll').checked = false;
     document.body.classList.toggle('qa-merging', on);
     $('btnMerge').classList.toggle('on', on);
@@ -427,7 +490,29 @@
   /* ---------- shared storage (proxy) or this device ---------- */
   function localId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function withIds(list) { return (list || []).map(function (x) { return x.id ? x : Object.assign({ id: localId() }, x); }); }
-  function setDecisions(d) { S.merges = d.merges || []; S.notSame = d.notSame || []; S.log = d.log || []; }
+  function setDecisions(d) { S.merges = d.merges || []; S.notSame = d.notSame || []; S.log = d.log || []; S.defaults = d.defaults || null; renderDefault(); }
+  // Default events (shared): what everyone sees when they open the page without a link of their own.
+  function sameEvents(a, b) {
+    function k(e) { return e.id + (e.details ? '*' : ''); }
+    var x = a.map(k).sort().join(), y = b.map(k).sort().join();
+    return x === y;
+  }
+  function renderDefault() {
+    var box = $('defaultBox'); if (!box) return;
+    box.classList.toggle('hidden', !S.shared);
+    if (!S.shared) return;
+    var d = S.defaults, isDefault = d && sameEvents(S.picked, d.events) && +$('agcYear').value === d.agcYear;
+    $('defaultText').textContent = d ? (isDefault ? 'These are the default events for everyone' : 'Default for everyone: ' + d.events.length + ' event' + (d.events.length === 1 ? '' : 's') + ', AGC ' + d.agcYear) +
+      ' (set' + (d.by ? ' by ' + d.by : '') + (d.at ? ', ' + when(d.at) : '') + ').' : 'No default events yet: people opening the page choose their own.';
+    $('btnUseDefault').classList.toggle('hidden', !d || isDefault);
+    $('btnSaveDefault').classList.toggle('hidden', !S.picked.length || !!isDefault);
+  }
+  function useDefault() {
+    var d = S.defaults; if (!d) return;
+    S.picked = d.events.map(function (e) { return { id: e.id, name: e.name || 'Event ' + e.id, begin: e.begin || '', details: !!e.details }; });
+    $('agcYear').value = d.agcYear;
+    renderPicked(); renderEvents();
+  }
   // Reads the shared list; falls back to this device's list when the proxy has no storage.
   function loadDecisions() {
     return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) {
@@ -554,11 +639,12 @@
     var year = +params.get('year') || lsGet(LS.year, 0) || 2027;
     $('agcYear').value = year;
     var ids = (params.get('events') || '').split(',').map(Q.parseEventId).filter(Boolean);
+    var detIds = (params.get('details') || '').split(',').map(Q.parseEventId).filter(Boolean);
     var saved = lsGet(LS.picked, []);
     var known = (lsGet(LS.events, { list: [] }).list || []);
     S.picked = ids.length ? ids.map(function (id) {
       var k = saved.concat(known).filter(function (e) { return e.id === id; })[0];
-      return k ? { id: id, name: k.name, begin: k.begin } : { id: id, name: 'Event ' + id, begin: '' };
+      return { id: id, name: k ? k.name : 'Event ' + id, begin: k ? k.begin : '', details: detIds.indexOf(id) > -1 };
     }) : saved;
 
     $('eventSearch').addEventListener('input', renderEvents);
@@ -567,6 +653,7 @@
       var b = e.target.closest('[data-id]'); if (b) togglePick(b.getAttribute('data-id'), b.getAttribute('data-name'), b.getAttribute('data-begin'));
     });
     $('selected').addEventListener('click', function (e) {
+      var d = e.target.closest('[data-details]'); if (d) return toggleDetails(d.getAttribute('data-details'));
       var b = e.target.closest('[data-remove]'); if (b) togglePick(b.getAttribute('data-remove'));
     });
     $('agcYear').addEventListener('change', function () { renderPicked(); renderEvents(); });
@@ -613,6 +700,16 @@
       });
     });
     $('hostFilter').addEventListener('change', function () { S.host = this.value; render(); });
+    // Remember what's open so filtering doesn't close everything.
+    $('rows').addEventListener('toggle', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-open'); if (!k) return;
+      if (e.target.open) S.open[k] = 1; else delete S.open[k];
+    }, true);
+    $('btnExpand').addEventListener('click', function () {
+      S.expandAll = !S.expandAll; if (!S.expandAll) { S.open = {}; S.skipKeep = true; }
+      this.textContent = S.expandAll ? 'Collapse all' : 'Expand all';
+      render();
+    });
     $('clubFilter').addEventListener('change', function () { S.club = this.value; render(); });
     $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
     $('mergeAll').addEventListener('change', function () { S.mergeAll = this.checked; render(); });
@@ -646,9 +743,19 @@
       lsSet(LS.proxy, v); location.reload();
     });
 
+    $('btnUseDefault').addEventListener('click', function () { useDefault(); run(); });
+    $('btnSaveDefault').addEventListener('click', function () {
+      if (!S.picked.length) return;
+      change({ op: 'defaults', agcYear: +$('agcYear').value || 2027, events: S.picked.map(function (e) { return { id: e.id, name: e.name, begin: e.begin, details: !!e.details }; }) }, function () {});
+    });
+
     renderPicked();
     if (!base) { $('proxySetup').classList.remove('hidden'); $('picker').classList.add('hidden'); $('btnEvents').classList.add('hidden'); return; }
     loadEvents();
-    if (ids.length) run();
+    // A link with events wins; otherwise the shared default events load and are checked straight away.
+    loadDecisions().then(function () {
+      if (ids.length) return run();
+      if (S.shared && S.defaults && S.defaults.events.length) { useDefault(); run(); }
+    });
   });
 })();

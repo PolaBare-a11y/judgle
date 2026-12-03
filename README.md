@@ -55,12 +55,15 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
 - Qualification rounds only, ToF excluded. TRP: 2nd voluntary less ToF (Senior: better routine; routine 1 when the
   competition was set up with one routine per athlete). DMT / TUM: both passes added.
 - International stream only from international stream events (Senior only from Senior), against the division for the
-  athlete's age in the AGC year. National stream only from Levels events at or above the level, and not for athletes who
-  have competed in the international stream in that discipline.
+  athlete's age in the AGC year. National stream from Levels events at or above the level, or international events; it's the
+  fallback when the international stream isn't reached. Senior met: Junior 17+ isn't shown.
 - Age from the date of birth on the athlete record (any event), else estimated from international divisions entered, else flagged.
+- Details-only events (e.g. last year's AGC): year of birth and gender for athletes in the qualifying events, matched by
+  unique name; a Gymnastics Australia event's year of birth wins over a state event's.
 - Same athlete: name (words in any order, so a surname typed as the given name still matches) + year of birth,
   or name + club without one. Near matches (one letter out, Matt/Matthew, spacing) are flagged for a manual merge.
-- Standards, divisions and `TOF_IN_LEVEL_MARK` are at the top of `js/qualify-rules.js`.
+- Standards, divisions, `TOF_IN_LEVEL_MARK` and `CLUB_NAMES` (clubs entered more than one way: the name to show, then
+  the other spellings) are at the top of `js/qualify-rules.js`.
   Test events are built by `tests/fixtures/make-qualify-fixture.js`.
 
 ## Tests (run automatically on every push)

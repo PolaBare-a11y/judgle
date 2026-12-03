@@ -28,7 +28,7 @@ eq('L5 event -> N5', can('N5', 'Level 5 TRP Girls'), true);
 eq('L5 event -/-> N6', can('N6', 'Level 5 TRP Girls'), false);
 eq('L7 event -> N5', can('N5', 'Level 7 TRP Girls'), true);
 eq('L4 event -/-> N5', can('N5', 'Level 4 TRP Girls'), false);
-eq('Youth event -/-> N7', can('N7', 'Youth U13 Boys'), false);
+eq('Youth event -> N7 (national is the fallback)', can('N7', 'Youth U13 Boys'), true);
 eq('Levels event -/-> Youth U13', can('Y13', 'Level 7 TRP Boys'), false);
 eq('Youth U13 event -> Junior U17 (age-up)', can('JU17', 'Youth U13 Boys'), true);
 eq('Junior 17+ event -/-> Senior', can('SEN', 'Junior 17+ Men'), false);
@@ -53,6 +53,46 @@ eq('TRP N7 men DD 7.8', m('TRP', 'N7', 33000, 78, 'M'), false);
 eq('TRP N7 women 32.0/7.2', m('TRP', 'N7', 32000, 72, 'F'), true);
 eq('DMT SEN women 45.0/8.0', m('DMT', 'SEN', 45000, 80, 'F'), true);
 eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
+
+// Details-only event (last year's AGC): year of birth and gender, matched by unique name
+{ const D = require('./fixtures/qualify-details.json');
+  const dr = Q.analyse(models.concat(D), { agcYear: 2027, meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'Australia', details: true }] });
+  const dp = n => dr.rows.filter(x => x.person.name === n).map(x => [x.status, x.entry && x.entry.div.id, x.person.yob, x.person.gender, x.flags.map(f => f.code).join(',')]);
+  eq('details: Hana gets her year of birth -> Youth U15', dp('Hana Guess'), [['qualified', 'Y15', 2013, 'F', 'details']]);
+  eq('details: Gus gets his gender -> men\'s standard', dp('Gus Mixed'), [['none', null, 2005, 'M', 'details']]);
+  eq('details: Alice year differs, GA event wins, noted', dp('Alice Ace'), [['qualified', 'Y15', 2013, 'F', 'yob-conflict']]);
+  eq('details: two Ivy Twins here -> not used', dp('Ivy Twin').map(x => x[2]), [null, null]);
+  eq('details: two Ola Boths there -> not used', dp('Ola Both')[0][2], 2016);
+  eq('details: gender differs -> not used, noted', dp('Zoe Smith')[0][4], 'swapped,details-gender');
+  const plain = Q.analyse(models, { agcYear: 2027 });
+  // An event before the qualifying period counts as details only, even if marked for scores
+  const early = Q.analyse(models.concat(D), { agcYear: 2027, scoresFrom: '2026-09-17', meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'Australia' }] });
+  eq('before the qualifying period: details only, whatever it is marked', [early.events.map(e => e.details + '/' + e.early).join(), early.rows.length, early.people.find(p => p.name === 'Hana Guess').yob],
+    ['false/false,false/false,true/true', plain.rows.length, 2013]);
+  eq('details: no scores counted', dr.rows.length, plain.rows.length);
+  eq('details: no competitions in the coverage', dr.coverage.length, plain.coverage.length);
+  eq('details: event listed as details only', dr.events.map(e => e.details), [false, false, true]);
+  // A state event as the details event, against a GA qualifying event: the GA year stays
+  const st = Q.analyse(models.concat(D), { agcYear: 2027, meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'TAS', details: true }] });
+  const al = st.people.find(p => p.name === 'Alice Ace');
+  eq('details: state details event vs GA qualifying event -> GA year kept', [al.yob, /Using 2014 \(Gymnastics Australia event\)/.test(al.flags.map(f => f.text).join())], [2014, true]);
+  // The age range from international divisions must fit
+  const D2 = JSON.parse(JSON.stringify(D)); Object.values(D2[0].Athletes).filter(a => a.Surname === 'Guess').forEach(a => { a.DateOfBirth = '2009-01-01T00:00:00Z'; });
+  const hg = Q.analyse(models.concat(D2), { agcYear: 2027, meta: [{}, {}, { details: true }] }).people.find(p => p.name === 'Hana Guess');
+  eq('details: year that does not fit the divisions entered -> not used', [hg.yob, hg.flags.some(f => f.code === 'details-age')], [null, true]); }
+
+// Club names entered different ways
+eq('club: KG', Q.clubName('KG'), 'Kingborough Gymsports');
+eq('club: kingborough gymsports (case)', Q.clubName('kingborough  GYMSPORTS'), 'Kingborough Gymsports');
+eq('club: YMCA', Q.clubName('YMCA State Sport Park'), 'YMCA Gymnastics State Sport Park');
+eq('club: Queenstown', Q.clubName('Queenstown Gymnastics Club'), 'United Queenstown Gymsports');
+eq('club: others unchanged', Q.clubName(' Sky Club '), 'Sky Club');
+{ const m2 = JSON.parse(JSON.stringify(models));
+  // Ben has no year of birth at Clubs and is matched to the state record by club: enter it as KG there and Kingborough Gymsports at the state event
+  Object.values(m2[0].Athletes).filter(a => a.Surname === 'Level').forEach(a => { a.Representing = 'KG'; });
+  Object.values(m2[1].Athletes).filter(a => a.Surname === 'Level').forEach(a => { a.Representing = 'Kingborough Gymsports'; });
+  const ben = Q.analyse(m2, { agcYear: 2027 }).people.filter(p => p.name === 'Ben Level');
+  eq('club: variants still match the same athlete, one club shown', ben.map(p => [p.records.length, p.clubs]), [[2, ['Kingborough Gymsports']]]); }
 
 // Near names
 const nn = (g1, s1, g2, s2) => Q.nearNames({ given: g1, surname: s1 }, { given: g2, surname: s2 });
@@ -90,10 +130,25 @@ eq('Ben: matched across events by name + club, YOB from 2027', sum(row('Ben Leve
 eq('Ben: one person, two events', row('Ben Level', 'TRP').records.length, 2);
 eq('Cara: DMT both passes added, aged up to Junior U17', sum(row('Cara Cross', 'DMT')), ['qualified', 'JU17', 'JU17:yes Y15:no Y13:no', '']);
 eq('Dan: Senior uses the better routine', row('Dan Senior', 'TRP').entry.cand.label + ' ' + row('Dan Senior', 'TRP').entry.div.id, 'Routine 1 SEN');
-eq('Eve: Junior 17+ event cannot give Senior', sum(row('Eve Jun', 'TRP')), ['qualified', 'J17', 'J17:yes JU17:no Y15:no Y13:no', '']);
+eq('Eve: Junior 17+ event cannot give Senior (Senior standard met by score)', sum(row('Eve Jun', 'TRP')), ['qualified', 'J17', 'J17:yes JU17:no Y15:no Y13:no', '']);
 eq('Finn: highest age-eligible national stream across events', sum(row('Finn Tum', 'TUM')), ['qualified', 'N7', 'N7:yes N6:yes N5:yes', '']);
 eq('Gus: no gender, women\'s standard only', sum(row('Gus Mixed', 'TRP')), ['check', 'N7', 'N7:yes N6:no N5:no', 'gender']);
-eq('Hana: no YOB, age 14-15 guessed from Youth U15', sum(row('Hana Guess', 'TRP')), ['check', null, 'JU17:maybe Y15:maybe Y13:no', 'age,maybe,maybe']);
+// Gender not known but both standards met: qualified, with a confirm-gender note
+const both = JSON.parse(JSON.stringify(models));
+const gusFrame = Object.values(both[0].Frames).find(f => f.MarkTTT_G === 32200 && f.DifficultyT_G === 75);
+gusFrame.MarkTTT_G = 33000; gusFrame.DifficultyT_G = 80;
+const gus2 = Q.analyse(both, { agcYear: 2027 }).rows.find(x => x.person.name === 'Gus Mixed');
+eq('Gus: gender unknown, both standards met -> qualified, confirm gender', sum(gus2), ['qualified', 'N7', 'N7:yes N6:no N5:no', 'gender-confirm']);
+eq('Hana: no YOB, age 14-15 guessed from Youth U15', sum(row('Hana Guess', 'TRP')), ['check', 'JU17', 'JU17:maybe Y15:maybe Y13:no', 'age,maybe']);
+eq('Hana: international at both possible ages -> national ignored, both options listed',
+  [row('Hana Guess', 'TRP').options.map(o => o.div.id + ' ' + o.ages.join()), row('Hana Guess', 'TRP').flags.find(f => f.code === 'maybe').text],
+  [['JU17 15', 'Y15 14'], 'Depends on age: Junior U17 if 15, Youth U15 if 14.']);
+{ // 31.5 / 7.0: Youth U15 if 14; at 15 Junior U17 isn't met, so National 6 (the highest national) -> both shown
+  const m = JSON.parse(JSON.stringify(models));
+  const f = Object.values(m[0].Frames).find(f => f.MarkTTT_G === 47600); f.MarkTTT_G = 46500; f.DifficultyT_G = 70;
+  const h = Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Hana Guess');
+  eq('Hana at 31.5: Youth U15 if 14, National 6 if 15 (both shown)', [h.status, h.options.map(o => o.div.id + ' ' + o.ages.join()), h.met.map(x => x.div.id).join(' ')],
+    ['check', ['Y15 14', 'N6 15'], 'Y15 Y13 N6 N5']); }
 eq('Ivy (North): same name flagged, age unknown', sum(row('Ivy Twin', 'DMT', 'North Club')), ['check', null, 'N5:maybe', 'same-name,age,maybe']);
 eq('Ivy (South): kept separate', sum(row('Ivy Twin', 'DMT', 'South Club')), ['none', null, '', 'same-name,age']);
 eq('Jo: Level 4 gives nothing', sum(row('Jo Four', 'TRP')), ['none', null, '', '']);
@@ -106,8 +161,22 @@ eq('Sporttech link: event page for the discipline', Q.sporttechUrl('5f9f', null,
 eq('Sporttech link: event home', Q.sporttechUrl('5f9f'), 'https://sporttech.io/events/5f9f/ovs/');
 eq('record keeps its qualification round', typeof r.records[0].comp.stageId, 'number');
 eq('Ned: DNS routine 2', sum(row('Ned Dns', 'TRP')), ['none', null, '', '']);
-eq('Dan: no national stream from a Senior event', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN J17 JU17 Y15 Y13');
-eq('Ola: competed international, so her Level 7 result gives no national stream', sum(row('Ola Both', 'DMT')), ['none', null, '', 'intl-only']);
+eq('Dan: Senior met, so neither Junior 17+ nor national stream is shown', row('Dan Senior', 'TRP').met.map(m => m.div.id).join(' '), 'SEN JU17 Y15 Y13');
+{ // 16 in 2026 in Junior U17 (born 2010): Junior 17+ or National 7 in 2027
+  const ju = (dd1, dd2) => { const m = JSON.parse(JSON.stringify(models));
+    const comp = Object.values(m[0].Competitions).find(c => c.Title === 'Youth 13/14 Girls DMT'); comp.Title = 'Junior U17 Girls DMT';
+    Object.values(m[0].Athletes).filter(a => a.Surname === 'Cross').forEach(a => { a.DateOfBirth = '2010-01-01T00:00:00Z'; });
+    const fr = Object.values(m[0].Frames).filter(f => f.MarkTTT_G === 22000 && (f.DifficultyT_G === 32 || f.DifficultyT_G === 30));
+    fr[0].DifficultyT_G = dd1; fr[1].DifficultyT_G = dd2;
+    const x = Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Cara Cross'); return x.entry && x.entry.div.id; };
+  eq('Junior U17 at 16: 44.0 / DD 6.8 -> Junior 17+', ju(34, 34), 'J17');
+  eq('Junior U17 at 16: 44.0 / DD 6.2 -> National 7 (fallback)', ju(32, 30), 'N7'); }
+{ // Senior competitor who misses Senior but meets Junior 17+
+  const m = JSON.parse(JSON.stringify(models));
+  const f = Object.values(m[0].Frames).find(f => f.MarkTTT_G === 52000); f.MarkTTT_G = 50500; f.DifficultyT_G = 90;   // 34.0 / 9.0
+  const dan = Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Dan Senior');
+  eq('Senior event, Senior missed, Junior 17+ met -> Junior 17+', [dan.entry.div.id, dan.met.map(x => x.div.id).join(' ')], ['J17', 'J17 JU17 Y15 Y13']); }
+eq('Ola: missed the international standard, so her Level 7 result gives National 7 (fallback)', sum(row('Ola Both', 'DMT')), ['qualified', 'N7', 'N7:yes N6:yes N5:yes', '']);
 eq('Synchro ignored', r.rows.some(x => x.person.name === 'Kim Sync'), false);
 eq('20 people (Matthew French twice, Sophie and Sophia Brown)', r.people.length, 20);
 const zoe = r.rows.find(x => x.person.name === 'Zoe Smith');
@@ -132,7 +201,7 @@ eq('merge: records by event date', mf.records.map(x => x.event.title), ['Nationa
 eq('merge: remembered on the person', mf.person.mergedFrom.map(x => x.key), ['matthew french|2013']);
 eq('merge: missing key is ignored', Q.analyse(models, { merges: [{ key: 'nobody|1', others: ['matthew french|2013'] }] }).people.length, 20);
 eq('hosts per athlete', mr.people.find(x => x.name === 'Ben Level').hosts, ['Australia', 'QLD']);
-eq('people sorted by surname', mr.people.slice(0, 3).map(x => x.surname), ['Ace', 'Both', 'Brown']);
+eq('people sorted by name as shown', mr.people.slice(0, 4).map(x => x.name), ['Alice Ace', 'Ben Level', 'Cara Cross', 'Dan Senior']);
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -59,6 +59,11 @@
         </label>
         <button class="ig-btn ig-primary" type="button" id="btnRun" disabled>Check qualification</button>
       </div>
+      <div id="defaultBox" class="qa-default hidden">
+        <span id="defaultText"></span>
+        <button class="qa-link" type="button" id="btnUseDefault">Use the default events</button>
+        <button class="ig-btn" type="button" id="btnSaveDefault">Make these the default for everyone</button>
+      </div>
     </section>
 
     <!-- Results -->
@@ -83,14 +88,15 @@
           <button type="button" data-disc="TUM">TUM</button>
         </div>
         <div class="ig-seg" role="group" aria-label="Show">
-          <button type="button" data-status="in" class="on">Qualified + check</button>
+          <button type="button" data-status="in">Qualified + check</button>
           <button type="button" data-status="check">To check</button>
-          <button type="button" data-status="all">Everyone</button>
+          <button type="button" data-status="all" class="on">Everyone</button>
         </div>
         <select id="divFilter" class="ig-select" aria-label="Division"></select>
         <select id="hostFilter" class="ig-select" aria-label="Host"></select>
         <select id="clubFilter" class="ig-select" aria-label="Club"></select>
         <input id="nameFilter" class="ig-input qa-name" type="search" placeholder="Name or club" aria-label="Filter by name or club">
+        <button class="ig-btn" type="button" id="btnExpand">Expand all</button>
         <button class="ig-btn" type="button" id="btnMerge" title="Join records that belong to the same athlete">Merge</button>
         <button class="ig-btn" type="button" id="btnCsv">CSV</button>
       </div>
@@ -128,12 +134,14 @@
           <li><strong>Qualification rounds only.</strong> Finals are not used.</li>
           <li><strong>Trampoline</strong>: the 2nd voluntary, without time of flight (or routine 1 when the organiser set the competition up with one routine per athlete). Senior events: the better of the two routines. <strong>Double mini and tumbling</strong>: both passes added together, score and DD.</li>
           <li><strong>International stream</strong> (Youth U13 to Senior): only from international stream events, judged against the division the athlete will be in at the AGC (so a 2026 Youth U13 turning 13 needs the Youth U15 standard). Senior only from Senior events; a Senior event can also give Junior 17+.</li>
-          <li><strong>National stream</strong> (National 5-7): from Levels events at or above the level needed (Level 5 for National 5, and so on). An athlete who has competed in the international stream in a discipline can't qualify national stream in it.</li>
-          <li><strong>Which division</strong>: the highest division the athlete's age allows. Every standard met is shown.</li>
+          <li><strong>National stream</strong> (National 5-7): from Levels events at or above the level needed (Level 5 for National 5, and so on), or from international stream events. It's the fallback for athletes who don't qualify for the international stream.</li>
+          <li><strong>Which division</strong>: international first (an athlete who qualifies there must compete there), then national; within each, the highest division the athlete's age allows. When the age is only estimated, each possible age is worked out: international at every age shows e.g. "Junior U17 or Youth U15" (national ignored); international at only some ages shows both (e.g. "Youth U15 or National 6"). Every standard met is shown, except national stream for an athlete who has qualified for the international stream, and Junior 17+ for one who has met Senior.</li>
           <li><strong>Age</strong> is the AGC year minus the year from the athlete's date of birth, taken from any event that has it. Without one, it's estimated from the international stream divisions entered; with neither, the athlete is flagged.</li>
           <li><strong>Same athlete across events</strong>: same name and year of birth, or, without a year of birth, same name and club. Athletes who share a name but not those are kept apart and flagged. Names entered surname first are matched either way round. Similar names (one letter out, Matt and Matthew, spacing) are flagged but not joined, since siblings can have close names. Use Merge to join records the page kept apart.</li>
+          <li><strong>Qualifying period</strong> starts at AUS National Clubs the year before the AGC: earlier events can only be used as details only.</li>
+          <li><strong>Details only</strong> events (e.g. last year's AGC) give year of birth and gender, never scores. Matched by name only, so they're used only when the name belongs to one athlete on each side and nothing known contradicts it. When years of birth differ, a Gymnastics Australia event wins over a state event (otherwise the details event), and both are noted.</li>
           <li><strong>Host</strong> is the body that ran each event (Gymnastics Australia or a state). Filtering by host lists athletes who competed at any event that body ran.</li>
-          <li><strong>Gender</strong> from the athlete record or competition name. Combined competitions with no gender: either standard counts, flagged.</li>
+          <li><strong>Gender</strong> from the athlete record or competition name. With no gender recorded: meeting both the men's and women's standard counts as qualified (marked ⚥ to confirm the gender); meeting only one makes the athlete To check.</li>
           <li>Not covered: synchro, National Squad entry, special approvals.</li>
         </ul>
         <div class="ig-table-wrap"><table id="standardsTable"></table></div>

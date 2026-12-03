@@ -278,7 +278,8 @@ window.JUDGLE_HELP = {
       'Check the AGC year, then tap Check qualification.',
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
-      'By athlete lists everyone by surname, with a line per discipline. By club groups athletes under their latest club. By division sorts by the AGC division reached.',
+      'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. Expand all opens every card.',
+      'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division sorts by the AGC division reached.',
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
       'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
       'Use CSV to download the list as it is filtered.'
@@ -289,6 +290,8 @@ window.JUDGLE_HELP = {
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
         ['By athlete / By club / By division', 'How the list is grouped'], ['Club list', 'Athletes who have represented that club'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],
+        ['Scores / Details only', 'On a chosen event: Details only uses it just for year of birth and gender (e.g. last year\'s AGC). Searching finds earlier events; they start as Details only'],
+        ['Make these the default for everyone', 'Editors: the chosen events load and are checked for anyone opening the page without a link'],
         ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password once'],
         ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo under Merges and not-the-same'],
         ['CSV', 'Download what is listed']

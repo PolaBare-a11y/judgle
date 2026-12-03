@@ -62,7 +62,8 @@ const qualifyKV = {};
 const qualifyWorker = (() => {
   const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, fetch: async (u) => {
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
-    let m = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === id);
+    let m = ['qualify-events.json', 'qualify-details.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
+      .reduce((a, b) => a.concat(b), []).find(e => e.Event.UUID === id);
     if (!m) return new Response('nope', { status: 404 });
     sporttechHits.qualify = (sporttechHits.qualify || 0) + 1;
     if (/2026$/.test(id)) m.Event.EndDate = '2020-01-01T00:00:00Z';
@@ -195,19 +196,42 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(qurl);
     await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
-    check('qualify: fixture gives 11 qualified, 3 to check, 6 not, 20 athletes', counts === '11,3,6,20', counts);
+    check('qualify: fixture gives 12 qualified, 3 to check, 5 not, 20 athletes', counts === '12,3,5,20', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
-    const names = () => p.$$eval('.qa-person .ig-issue-top strong', e => e.map(x => x.textContent).join('|'));
+    const names = () => p.$$eval('.qa-person .qa-sum strong', e => e.map(x => x.textContent).join('|'));
+    check('qualify: Everyone is the default (20 athletes listed)', (await p.$$eval('.qa-person', e => e.length)) === 20 &&
+      await p.$eval('[data-status="all"]', e => e.classList.contains('on')), await p.$$eval('.qa-person', e => e.length));
+    await p.click('[data-status="in"]');
     const people = await names();
-    check('qualify: by athlete, sorted by surname (14 qualified or to check)', people.split('|').length === 14 && people.startsWith('Alice Ace|Cara Cross|Mia Final|Matthew French|Matthew French|Hana Guess'), people);
+    check('qualify: by athlete, alphabetical (15 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Ola Both|Una Single|Zoe Smith', people);
     const ben = await p.$eval('.qa-person:has-text("Ben Level")', e => e.textContent);
-    check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Australia · QLD/.test(ben), ben.slice(0, 160));
+    check('qualify: Ben matched across both events, National 7, born 2010, hosts shown', /National 7/.test(ben) && /born 2010/.test(ben) && /Events by Australia, QLD/.test(ben), ben.slice(0, 160));
+    check('qualify: condensed by default (cards closed, badge per discipline)', (await p.$$eval('.qa-card[open]', e => e.length)) === 0 &&
+      /TRP National 7/.test(await p.$eval('.qa-person:has-text("Ben Level") .qa-badges', e => e.textContent)), await p.$$eval('.qa-card[open]', e => e.length));
+    await p.click('.qa-person:has-text("Ben Level") .qa-sum');
+    check('qualify: tap opens the card', await p.$eval('.qa-person:has-text("Ben Level") .qa-card', e => e.open && e.querySelector('.qa-disc').offsetHeight > 0), 'not open');
+    await p.click('.qa-person:has-text("Ben Level") .qa-disc summary');
+    check('qualify: tap a discipline shows its routines', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open && e.querySelector('.qa-detail').offsetHeight > 0), 'not open');
+    // Tap and filter in the same moment (before the browser's toggle event): nothing should close
+    await p.evaluate(() => {
+      document.querySelector('.qa-person[data-key^="hana"] .qa-sum').click();
+      const i = document.getElementById('nameFilter'); i.value = 'a'; i.dispatchEvent(new Event('input'));
+      i.value = ''; i.dispatchEvent(new Event('input'));
+    });
+    check('qualify: open cards stay open while filtering', await p.$eval('.qa-person:has-text("Ben Level") .qa-disc', e => e.open) &&
+      await p.$eval('.qa-person[data-key^="hana"] .qa-card', e => e.open), 'closed');
+    await p.click('#btnExpand');
+    check('qualify: expand all', (await p.$$eval('.qa-card:not([open])', e => e.length)) === 0, await p.$$eval('.qa-card:not([open])', e => e.length));
+    await p.click('#btnExpand');
+    check('qualify: collapse all', (await p.$$eval('.qa-card[open]', e => e.length)) === 0, await p.$$eval('.qa-card[open]', e => e.length));
     await p.selectOption('#hostFilter', 'QLD');
-    check('qualify: host filter (QLD)', await names() === 'Matthew French|Ben Level|Zoe Smith|Finn Tum', await names());
+    check('qualify: host filter (QLD)', await names() === 'Ben Level|Finn Tum|Matthew French|Ola Both|Zoe Smith', await names());
     await p.selectOption('#hostFilter', 'all');
 
     await p.selectOption('#clubFilter', 'bounce club');
     check('qualify: club filter', await names() === 'Ben Level|Gus Mixed|Zoe Smith', await names());
+    const clubCounts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
+    check('qualify: counts follow the filters (Bounce Club: 2 qualified, 1 to check, 0 not, 3 athletes)', clubCounts === '2,1,0,3', clubCounts);
     await p.selectOption('#clubFilter', 'all'); await p.click('[data-view="club"]');
     const heads = await p.$$eval('.qa-club-head strong', e => e.map(x => x.textContent).join('|'));
     check('qualify: by club groups under each club', heads === 'Bounce Club|North Club|Roll Club|Sky Club', heads);
@@ -222,7 +246,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // A merge saved on this phone before shared storage: uploaded once when the editor signs in
     await p.evaluate(() => localStorage.setItem('judgle_qualify_merges', JSON.stringify([{ key: 'ivy twin|north club', others: ['ivy twin|south club'], label: 'Ivy Twin (North Club)', otherLabels: ['Ivy Twin (South Club)'] }])));
     await p.click('#btnMerge');
-    check('qualify: merge lists records with the same or a similar name', await names() === 'Sophia Brown|Sophie Brown|Matthew French|Matthew French|Ivy Twin|Ivy Twin', await names());
+    check('qualify: merge lists records with the same or a similar name', await names() === 'Ivy Twin|Ivy Twin|Matthew French|Matthew French|Sophia Brown|Sophie Brown', await names());
     await p.click('.qa-person:has-text("Sophie Brown") [data-notsame]');
     await p.waitForSelector('#editorDialog[open]', { timeout: 3000 }).catch(() => {});
     check('qualify: a change asks for the editor password', await p.$eval('#editorDialog', e => e.open), 'no dialog');
@@ -237,6 +261,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: change log', /Tester[\s\S]*Not the same person[\s\S]*Tester[\s\S]*Added 1 merge/.test(await p.textContent('#logList')), await p.textContent('#logList'));
     check('qualify: stored on the proxy', JSON.parse(qualifyKV.decisions).notSame.length === 1 && JSON.parse(qualifyKV.decisions).merges.length === 1, qualifyKV.decisions);
     await p.click('#mergesCard summary'); await p.click('[data-samenot]'); await p.waitForTimeout(300); await p.click('#mergesCard summary');
+    // Default events for everyone: save the two fixture events, then a page opened without a link checks them
+    await p.click('#btnMerge'); await p.click('#btnEvents');
+    await p.click('#btnSaveDefault'); await p.waitForTimeout(300);
+    check('qualify: default events saved for everyone', /These are the default events/.test(await p.textContent('#defaultText')) && JSON.parse(qualifyKV.decisions).defaults.events.length === 2, await p.textContent('#defaultText'));
+    { const d = await qc.newPage(); await d.goto(base + 'qualify.html'); await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
+      check('qualify: opening the page without a link checks the default events', (await d.$$eval('.qa-chip', e => e.length)) === 2 && (await d.$$eval('.qa-person', e => e.length)) > 0, await d.$$eval('.qa-chip', e => e.length));
+      await d.close(); }
+    await p.click('#btnEvents'); await p.click('#btnMerge');
     check('qualify: undo brings the warning back', /Sophie Brown/.test(await names()), await names());
     await p.check('#mergeAll');
     check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 19, await p.$$eval('.qa-person', e => e.length));
@@ -257,14 +289,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.fill('#nameFilter', '');
 
     // By division
-    await p.click('[data-view="status"]');
-    check('qualify: by division lists one line per discipline (14)', (await p.$$eval('.qa-row', e => e.length)) === 14, await p.$$eval('.qa-row', e => e.length));
+    await p.click('[data-status="in"]'); await p.click('[data-view="status"]');
+    check('qualify: by division lists one line per discipline (15)', (await p.$$eval('.qa-row', e => e.length)) === 15, await p.$$eval('.qa-row', e => e.length));
     await p.click('[data-disc="DMT"]');
     const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));
-    check('qualify: DMT filter', dmt === 'Cara Cross|Ivy Twin', dmt);
+    check('qualify: DMT filter', dmt === 'Cara Cross|Ola Both|Ivy Twin', dmt);
     await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
     const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
-    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Matthew French|Una Single', n7);
+    check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Matthew French|Ola Both|Una Single', n7);
+    await p.selectOption('#divFilter', 'Y15');
+    const y15 = await p.$$eval('.qa-row', e => e.map(x => x.querySelector('strong').textContent + ': ' + x.querySelector('.qa-pill').textContent).sort().join('|'));
+    check('qualify: depends-on-age entry shows both and filters under each', y15 === 'Alice Ace: Youth U15|Hana Guess: Junior U17 or Youth U15', y15);
     await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
     const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
     check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
@@ -277,6 +312,22 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
     check('qualify: CSV download has a header and 19 rows, with hosts', csv.trim().split(/\r\n/).length === 20 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
+    // Last year's AGC as details only: Hana gets her year of birth (Youth U15)
+    { const d = await qc.newPage();
+      await d.goto(qurl.replace('&year', ',cccccccc-0000-4000-8000-000000002026&details=cccccccc-0000-4000-8000-000000002026&year'));
+      await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
+      const hana = await d.$eval('.qa-person:has-text("Hana Guess")', e => e.textContent);
+      check('qualify: details-only event fills year of birth (Hana: Youth U15, born 2013)', /TRP Youth U15/.test(hana) && /born 2013/.test(hana) && /from AUS Australian Championships 2026/.test(hana), hana.slice(0, 200));
+      check('qualify: details-only event adds no athletes (19: the shared Ivy merge applies)', await d.textContent('#countPeople') === '19', await d.textContent('#countPeople'));
+      check('qualify: details-only event labelled in the events list', /AUS Australian Championships 2026Before the qualifying period: details only/.test(await d.textContent('#coverageEvents')), await d.textContent('#coverageEvents'));
+      await d.click('#btnEvents');
+      check('qualify: an event before the qualifying period is locked to Details only', await d.$eval('[data-details="cccccccc-0000-4000-8000-000000002026"]', e => e.disabled && e.textContent === 'Details only'), 'not locked');
+      const ncc = '[data-details="aaaaaaaa-0000-4000-8000-000000002026"]';
+      await d.click(ncc);
+      check('qualify: Scores / Details only switch, kept in the link', /details=[^&]*aaaaaaaa/.test(d.url()) && await d.$eval(ncc, e => e.textContent) === 'Details only', d.url());
+      await d.click(ncc);
+      check('qualify: and back to Scores', !/details=[^&]*aaaaaaaa/.test(d.url()) && await d.$eval(ncc, e => e.textContent) === 'Scores', d.url());
+      await d.close(); }
     const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(qurl); await m.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: results fit a 390px phone', over <= 1, over + 'px over');

@@ -89,6 +89,22 @@ st.comp('Level 6 DMT Girls', 2, [['Sophia', 'Brown', 'Roll Club', 2014, [[20000,
 st.comp('Level 7 DMT Girls', 2, [['Ola', 'Both', 'Sky Club', 2016, [[22000, 31], [22000, 31]]]]);
 st.comp('Level 7 TUM Boys', 3, [['Finn', 'Tum', 'Roll Club', 2016, [[20000, 24], [20200, 25]]]]);
 
-for (const M of [ncc, st]) delete M.comp;
+// ---- Details only: last year's AGC (Gymnastics Australia), for year of birth and gender ----
+const agc = event('cccccccc-0000-4000-8000-000000002026', 'AUS Australian Championships 2026', '2026-06-01T08:00:00+10:00');
+// Hana has no year of birth in the qualifying events: 2013 here -> 14 in 2027 -> Youth U15
+agc.comp('Youth U13 Girls TRP', 0, [['Hana', 'Guess', 'Other Club', 2013, [[30000, 0, 10000], [30000, 50, 10000]]]]);
+// Gus competed only in a combined competition: men's here -> the men's National 7 standard applies (32.2 isn't enough)
+agc.comp('Level 7 Men TRP', 0, [['Gus', 'Mixed', 'Elsewhere', 2005, [[30000, 0], [30000, 70]]]]);
+// Alice: 2014 at Clubs, 2013 here (a GA event) -> differs, noted
+agc.comp('Youth U13 Girls DMT', 2, [['Alice', 'Ace', 'Sky Club', 2013, [[19000, 15], [19000, 15]]]]);
+// Ivy Twin is two people in the qualifying events: not used
+agc.comp('Level 6 DMT Girls', 2, [['Ivy', 'Twin', 'North Club', 2015, [[19000, 15], [19000, 15]]]]);
+// Two different Ola Boths here (different years): not used
+agc.comp('Level 5 DMT Girls', 2, [['Ola', 'Both', 'A Club', 2014, [[19000, 15], [19000, 15]]], ['Ola', 'Both', 'B Club', 2016, [[19000, 15], [19000, 15]]]]);
+// Zoe Smith competed as a girl; listed in a boys' competition here: not used
+agc.comp('Level 5 TRP Boys', 0, [['Zoe', 'Smith', 'Bounce Club', 2012, [[25000, 0], [28000, 40]]]]);
+
+for (const M of [ncc, st, agc]) delete M.comp;
 fs.writeFileSync(path.join(__dirname, 'qualify-events.json'), JSON.stringify([ncc, st]));
-console.log('wrote qualify-events.json');
+fs.writeFileSync(path.join(__dirname, 'qualify-details.json'), JSON.stringify([agc]));
+console.log('wrote qualify-events.json and qualify-details.json');
