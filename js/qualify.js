@@ -36,7 +36,7 @@
     picked: [],              // [{ id, name, begin }]
     models: {},              // event id -> Sporttech model (this visit only)
     result: null, disc: 'all', status: 'all', div: 'all', text: '', busy: false,
-    view: 'athlete', host: 'all', club: 'all', event: 'all', last: null,
+    view: 'athlete', host: 'all', club: 'all', event: 'all', showCant: false, last: null,
     open: {}, expandAll: false,              // which athlete cards / disciplines are open (kept across filter changes)  // last: { models, meta } of the last check
     merging: false, sel: [], merges: [],     // merges: [{ key, others: [keys], label, otherLabels }]
     notSame: [],                             // [{ id, a, b, labelA, labelB }] pairs marked as different athletes
@@ -257,6 +257,8 @@
       if (!personPasses(r.person)) return false;
       if (S.merging && !ignoreStatus) return S.mergeAll || S.text || mergeCandidate(r.person);
       if (S.event !== 'all' && !r.records.some(function (x) { return x.event.id === S.event; })) return false;
+      // Can't qualify from what they entered (e.g. Level 4): hidden unless asked for (always shown while merging).
+      if (!r.possible && !S.showCant && !S.merging) return false;
       if (!ignoreStatus && S.status === 'in' && r.status === 'none') return false;
       if (!ignoreStatus && S.status === 'check' && r.status !== 'check') return false;
       if (S.div !== 'all') {
@@ -424,6 +426,10 @@
     $('countCheck').textContent = c('check');
     $('countNone').textContent = c('none');
     $('countPeople').textContent = Object.keys(who).length;
+    var cant = {}; res.rows.forEach(function (r) { if (!r.possible) cant[r.person.key + r.disc] = 1; });
+    var nCant = Object.keys(cant).length;
+    $('cantCount').textContent = nCant ? '(' + nCant + ')' : '';
+    $('showCant').parentNode.classList.toggle('hidden', !nCant);
     var rows = ordered(), html = '';
     if (S.view !== 'status' || S.merging) {
       var groups = [], cur = null;
@@ -744,6 +750,7 @@
     });
     $('clubFilter').addEventListener('change', function () { S.club = this.value; render(); });
     $('eventFilter').addEventListener('change', function () { S.event = this.value; render(); });
+    $('showCant').addEventListener('change', function () { S.showCant = this.checked; render(); });
     $('btnMerge').addEventListener('click', function () { setMerging(!S.merging); });
     $('mergeAll').addEventListener('change', function () { S.mergeAll = this.checked; render(); });
     $('btnCancelMerge').addEventListener('click', function () { setMerging(false); });

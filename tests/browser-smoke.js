@@ -196,11 +196,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(qurl);
     await p.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countQualified', 'countCheck', 'countNone', 'countPeople'].map(id => document.getElementById(id).textContent).join(','));
-    check('qualify: fixture gives 12 qualified, 3 to check, 5 not, 20 athletes', counts === '12,3,5,20', counts);
+    check('qualify: fixture gives 12 qualified, 3 to check, 4 not, 19 athletes (Level 4 hidden)', counts === '12,3,4,19', counts);
     check('qualify: each event downloaded once', sporttechHits.qualify === 2, sporttechHits.qualify);
     const names = () => p.$$eval('.qa-person .qa-sum strong', e => e.map(x => x.textContent).join('|'));
-    check('qualify: Everyone is the default (20 athletes listed)', (await p.$$eval('.qa-person', e => e.length)) === 20 &&
+    check('qualify: Everyone is the default (19 athletes listed)', (await p.$$eval('.qa-person', e => e.length)) === 19 &&
       await p.$eval('[data-status="all"]', e => e.classList.contains('on')), await p.$$eval('.qa-person', e => e.length));
+    check('qualify: Level 4 athlete hidden', !/Jo Four/.test(await names()) && await p.textContent('#cantCount') === '(1)', await p.textContent('#cantCount'));
+    await p.check('#showCant');
+    check('qualify: Include those who can\'t qualify brings them back', /Jo Four/.test(await names()) && await p.textContent('#countPeople') === '20', await p.textContent('#countPeople'));
+    await p.uncheck('#showCant');
     await p.click('[data-status="in"]');
     const people = await names();
     check('qualify: by athlete, alphabetical (15 qualified or to check)', people === 'Alice Ace|Ben Level|Cara Cross|Dan Senior|Eve Jun|Finn Tum|Gus Mixed|Hana Guess|Ivy Twin|Matthew French|Matthew French|Mia Final|Ola Both|Una Single|Zoe Smith', people);
@@ -323,14 +327,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-disc="all"]');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
-    check('qualify: CSV download has a header and 19 rows, with hosts', csv.trim().split(/\r\n/).length === 20 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
+    check('qualify: CSV download has a header and 18 rows, with hosts', csv.trim().split(/\r\n/).length === 19 && /AGC division/.test(csv) && /Australia \/ QLD/.test(csv), csv.slice(0, 80));
     // Last year's AGC as details only: Hana gets her year of birth (Youth U15)
     { const d = await qc.newPage();
       await d.goto(qurl.replace('&year', ',cccccccc-0000-4000-8000-000000002026&details=cccccccc-0000-4000-8000-000000002026&year'));
       await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
       const hana = await d.$eval('.qa-person:has-text("Hana Guess")', e => e.textContent);
       check('qualify: details-only event fills year of birth (Hana: Youth U15, born 2013)', /TRP Youth U15/.test(hana) && /born 2013/.test(hana) && /from AUS Australian Championships 2026/.test(hana), hana.slice(0, 200));
-      check('qualify: details-only event adds no athletes (19: the shared Ivy merge applies)', await d.textContent('#countPeople') === '19', await d.textContent('#countPeople'));
+      check('qualify: details-only event adds no athletes (18: the shared Ivy merge applies, Level 4 hidden)', await d.textContent('#countPeople') === '18', await d.textContent('#countPeople'));
       check('qualify: details-only event labelled in the events list', /AUS Australian Championships 2026Before the qualifying period: details only/.test(await d.textContent('#coverageEvents')), await d.textContent('#coverageEvents'));
       await d.click('#btnEvents');
       check('qualify: an event before the qualifying period is locked to Details only', await d.$eval('[data-details="cccccccc-0000-4000-8000-000000002026"]', e => e.disabled && e.textContent === 'Details only'), 'not locked');

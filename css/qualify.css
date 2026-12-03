@@ -74,6 +74,10 @@
 .qa-disc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .qa-hosts { font-size: .7rem; color: var(--text-sub); }
 
+/* Can't qualify */
+.qa-cant { font-size: .78rem; }
+#cantCount { color: var(--text-sub); }
+
 /* Event filter */
 .qa-here { font-size: .75rem; color: var(--text-sub); margin-top: 4px; }
 .qa-here.qa-here-yes { color: var(--fig-green); font-weight: 600; }

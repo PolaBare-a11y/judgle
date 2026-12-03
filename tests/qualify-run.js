@@ -152,6 +152,11 @@ eq('Hana: international at both possible ages -> national ignored, both options 
 eq('Ivy (North): same name flagged, age unknown', sum(row('Ivy Twin', 'DMT', 'North Club')), ['check', null, 'N5:maybe', 'same-name,age,maybe']);
 eq('Ivy (South): kept separate', sum(row('Ivy Twin', 'DMT', 'South Club')), ['none', null, '', 'same-name,age']);
 eq('Jo: Level 4 gives nothing', sum(row('Jo Four', 'TRP')), ['none', null, '', '']);
+eq('Jo: Level 4 cannot qualify for anything (hidden on the page)', row('Jo Four', 'TRP').possible, false);
+eq('Ned: Level 5 at 12 could have (shown)', row('Ned Dns', 'TRP').possible, true);
+eq('Ivy (age unknown) could have (shown)', row('Ivy Twin', 'DMT', 'South Club').possible, true);
+{ const m = JSON.parse(JSON.stringify(models)); Object.values(m[0].Athletes).filter(a => a.Surname === 'Dns').forEach(a => { a.DateOfBirth = '2013-01-01T00:00:00Z'; });
+  eq('Level 5 at 14 cannot qualify (National 5 is 12 and under)', Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Ned Dns').possible, false); }
 eq('Mia: final not used (qualification 29.0/6.0 -> N5 only)', sum(row('Mia Final', 'TRP')), ['qualified', 'N5', 'N5:yes', '']);
 const una = row('Una Single', 'TRP');
 eq('one routine per athlete: routine 1 used', [una.entry && una.entry.div.id, una.entry && una.entry.cand.label], ['N7', 'Routine 1 (only routine)']);

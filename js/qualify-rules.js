@@ -530,6 +530,9 @@
         var all = p.flags.concat(flags);
         rows.push({
           person: p, disc: disc, entry: entry, met: met, records: recs, flags: all, discFlags: flags,
+          // possible: some division could come from these competitions at this athlete's age (Level 4 and below never;
+          // a Level 5 athlete too old for National 5 neither). False rows are hidden on the page unless asked for.
+          possible: recs.some(function (rec) { return DIVISIONS.some(function (d) { return canQualify(d, rec.source) && eligibility(range, d) !== 'no'; }); }),
           // options: the possible entries by age when the age isn't known exactly ([{ div, ages }], div null = none)
           options: options && options.length > 1 ? options : null,
           status: entry ? (all.some(function (f) { return f.code === 'maybe' || f.code === 'gender'; }) ? 'check' : 'qualified')
