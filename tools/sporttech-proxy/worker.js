@@ -8,8 +8,8 @@
       GET  /qualify/decisions                 merges, "not the same" pairs, default events and change log (anyone can read)
       POST /qualify/decisions                 one change (editor password in the X-Editor-Password header)
       POST /qualify/editor                    check an editor password
-      GET  /qualify/event/<id>                an event cut down to what qualification needs. Kept once the event is
-                                              finished (3 days after it ends), so it is only downloaded from Sporttech once.
+      GET  /qualify/event/<id>                an event cut down to what qualification and the athlete dashboard need. Kept once
+                                              the event is finished (3 days after it ends), so it is only downloaded from Sporttech once.
       POST /qualify/event/<id>/refresh        editor: forget the kept copy (e.g. after a late score correction)
 
    Deploy and setup: see tools/sporttech-proxy/README.md. */
@@ -28,9 +28,10 @@ const Q_EVENT = new RegExp('^/qualify/event/(' + UUID + ')(/refresh)?$');
 
 const FULL_QUERY = ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']
   .map(function (x) { return 'fetch_' + x + '=true'; }).join('&');
-const SLIM_VERSION = 'v1';                 // change when slimEvent keeps different fields (old copies are then ignored)
+const SLIM_VERSION = 'v2';                 // change when slimEvent keeps different fields (old copies are then ignored)
+                                           // v2: every round (finals too), HD, execution and rank, for athlete.html
 const FINISHED_DAYS = 3;                   // an event's copy is kept this many days after it ends
-const Q_STAGES = [0, 6];                   // Qualification, Qualification 2
+const TEAM_STAGES = [4, 5];                // Team semi-final, Team final (not kept)
 const LOG_MAX = 500;
 
 export default {
@@ -191,6 +192,14 @@ function applyOp(d, body, now) {
     if (!(year >= 2020 && year <= 2100)) return 'AGC year looks wrong.';
     d.defaults = { events: evs, agcYear: year, by: by, at: new Date(now).toISOString() };
     log('defaults', 'Default events for everyone (AGC ' + year + '): ' + evs.map(function (e) { return (e.name || e.id) + (e.details ? ' (details only)' : ''); }).join('; '));
+  } else if (op === 'athleteDefaults') {
+    // The events athlete.html loads for everyone (no AGC year; the page has no event picker).
+    const evs = (Array.isArray(body.events) ? body.events.slice(0, 150) : []).map(function (e) {
+      return { id: str(e && e.id, 36).toLowerCase(), name: str(e && e.name, 200), begin: str(e && e.begin, 10), host: str(e && e.host, 20) };
+    }).filter(function (e) { return new RegExp('^' + UUID + '$').test(e.id); });
+    if (!evs.length) return 'Choose at least one event.';
+    d.athleteDefaults = { events: evs, by: by, at: new Date(now).toISOString() };
+    log('athlete-defaults', 'Athlete dashboard events (' + evs.length + '): ' + evs.map(function (e) { return e.name || e.id; }).join('; '));
   } else if (op === 'import') {
     let nm = 0, np = 0;
     (Array.isArray(body.merges) ? body.merges.slice(0, 500) : []).forEach(function (x) { const m = cleanMerge(x); if (m && addMerge(m)) nm++; });
@@ -209,8 +218,8 @@ function isFinished(ev, now) {
   return !isNaN(last) && now > last + FINISHED_DAYS * 864e5;
 }
 
-// Cuts a whole Sporttech event down to what AGC qualification reads (js/qualify-rules.js readEvent):
-// same shape, only qualification rounds, and only the fields used.
+// Cuts a whole Sporttech event down to what AGC qualification (js/qualify-rules.js readEvent) and the athlete dashboard
+// (js/athlete-rules.js) read: same shape, every individual round (team rounds dropped), only the fields used.
 function slimEvent(M) {
   const pick = function (o, keys) { const r = {}; keys.forEach(function (k) { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; };
   const out = { Event: pick(M.Event, ['Title', 'StartDate', 'EndDate', 'FinishDate', 'UUID', 'ID']), Competitions: {}, Stages: {}, Groups: {}, Performances: {}, Frames: {}, Athletes: {} };
@@ -220,9 +229,9 @@ function slimEvent(M) {
     out.Competitions[cid] = pick(c, ['ID', 'Title', 'Discipline', 'Stages', 'SexCategory', 'AgeGroup']);
     (c.Stages || []).forEach(function (sid) {
       const st = stages[sid]; if (!st) return;
-      const q = Q_STAGES.indexOf(st.Kind) > -1;
-      out.Stages[sid] = { ID: st.ID != null ? st.ID : +sid, Kind: st.Kind, Groups: q ? st.Groups || [] : [] };
-      if (!q) return;
+      const keep = TEAM_STAGES.indexOf(st.Kind) < 0;
+      out.Stages[sid] = { ID: st.ID != null ? st.ID : +sid, Kind: st.Kind, Groups: keep ? st.Groups || [] : [] };
+      if (!keep) return;
       (st.Groups || []).forEach(function (gid) {
         const g = groups[gid]; if (!g) return;
         out.Groups[gid] = { Performances: g.Performances || [] };
@@ -230,7 +239,7 @@ function slimEvent(M) {
           const p = perfs[pid]; if (!p) return;
           out.Performances[pid] = { Athletes: p.Athletes || [], Frames: p.Frames || [] };
           (p.Athletes || []).forEach(function (aid) { if (athletes[aid]) out.Athletes[aid] = pick(athletes[aid], ['GivenName', 'Surname', 'Representing', 'DateOfBirth', 'Sex']); });
-          (p.Frames || []).forEach(function (fid) { if (frames[fid]) out.Frames[fid] = pick(frames[fid], ['State', 'SubState', 'NElements', 'DifficultyT_G', 'MarkTTT_G', 'TimeTMS_G']); });
+          (p.Frames || []).forEach(function (fid) { if (frames[fid]) out.Frames[fid] = pick(frames[fid], ['State', 'SubState', 'NElements', 'DifficultyT_G', 'MarkTTT_G', 'TimeTMS_G', 'Displacement_G', 'ETotalT_G', 'Rank_G']); });
         });
       });
     });

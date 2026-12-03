@@ -28,7 +28,8 @@ function sporttech(req, res, u, query) {
     const old = fixture(); old.Event.Title = 'Old State Champs 2019'; old.Event.EndDate = '2019-05-02T00:00:00Z'; return send(old);
   }
   const qm = u.match(/^\/sporttech\/events\/([0-9a-f-]{36})\/ovs\/api\/event$/);
-  const qev = qm && JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qualify-events.json'), 'utf8')).find(e => e.Event.UUID === qm[1]);
+  const qev = qm && ['qualify-events.json', 'athlete-events.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
+    .reduce((a, b) => a.concat(b), []).find(e => e.Event.UUID === qm[1]);
   if (qev) { sporttechHits.qualify = (sporttechHits.qualify || 0) + 1; return send(qev); }
   if (u === '/sporttech/api/events/' && /fetch_organizations/.test(req.url)) {
     // AGC Qualification asks for hosts: the integrity list plus the two qualification fixture events.
@@ -62,7 +63,7 @@ const qualifyKV = {};
 const qualifyWorker = (() => {
   const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, fetch: async (u) => {
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
-    let m = ['qualify-events.json', 'qualify-details.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
+    let m = ['qualify-events.json', 'qualify-details.json', 'athlete-events.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
       .reduce((a, b) => a.concat(b), []).find(e => e.Event.UUID === id);
     if (!m) return new Response('nope', { status: 404 });
     sporttechHits.qualify = (sporttechHits.qualify || 0) + 1;
@@ -89,8 +90,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -128,7 +129,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1 })); } catch (e) {} });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
@@ -351,6 +352,62 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const barOver = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('qualify: merge bar fits a 390px phone', barOver <= 1, barOver + 'px over');
     await qc.close(); }
+
+  // 3d. Athlete Dashboard: events chosen by an editor (shared), one athlete across three events
+  { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    await ac.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1 })); } catch (e) {} });
+    const p = await ac.newPage(); watch(p);
+    await p.goto(base + 'athlete.html'); await p.waitForTimeout(600);
+    check('athlete: no events chosen yet says so', /No events chosen/.test(await p.textContent('#statusText')), await p.textContent('#statusText'));
+    // Editor chooses the events (as the picker would send them, with hosts)
+    const saved = await p.evaluate(async () => (await fetch('/sporttech/qualify/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' },
+      body: JSON.stringify({ op: 'athleteDefaults', by: 'Tester', events: [
+        { id: 'a1a1a1a1-0000-4000-8000-000000002025', name: 'QLD State Championships 2025', begin: '2025-08-10', host: 'QLD' },
+        { id: 'a2a2a2a2-0000-4000-8000-000000002026', name: 'AUS National Clubs 2026', begin: '2026-06-20', host: 'Australia' },
+        { id: 'a3a3a3a3-0000-4000-8000-000000002026', name: 'World Cup Overseas 2026', begin: '2026-11-20', host: 'Other' }] }) })).status);
+    check('athlete: editor saves the events for everyone', saved === 200, saved);
+    await p.reload(); await p.waitForFunction(() => /3 events loaded/.test(document.getElementById('statusText').textContent), null, { timeout: 6000 }).catch(() => {});
+    const list = async () => p.$$eval('.at-item-name', e => e.map(x => x.textContent).join('|'));
+    check('athlete: lists Australian athletes (overseas-only hidden)', await list() === 'Ava Arc|Dee Mini|Sam Senior', await list());
+    await p.check('#showOverseas');
+    check('athlete: Overseas adds them', await list() === 'Ava Arc|Dee Mini|Olga Over|Sam Senior', await list());
+    await p.uncheck('#showOverseas');
+    await p.selectOption('#clubFilter', { label: 'Kingborough Gymsports' });
+    check('athlete: club filter (club spellings joined)', await list() === 'Dee Mini|Sam Senior', await list());
+    await p.selectOption('#clubFilter', 'all'); await p.fill('#athleteSearch', 'ava');
+    check('athlete: search', await list() === 'Ava Arc', await list());
+    await p.click('.at-item:has-text("Ava Arc")'); await p.waitForTimeout(300);
+    check('athlete: picking shows the dashboard and folds the list', await p.textContent('#athName') === 'Ava Arc' && await p.$eval('#athleteList', e => e.classList.contains('hidden')), await p.textContent('#athName'));
+    const kpis = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent.replace(/ since.*/, '')).join('|'));
+    check('athlete: TRP qualification tiles', kpis === 'Qualification total|1st routine|2nd routine|DD|Time of flight|HD|Execution', kpis);
+    const total = await p.$eval('.at-kpi[data-metric="total"]', e => e.textContent);
+    check('athlete: total tile best / avg / latest', /^Qualification total96\.000/.test(total) && /Avg 90\.500/.test(total) && /Latest 96\.000/.test(total), total);
+    check('athlete: highest level and international division', /Level 7/.test(await p.textContent('#levelRow')) && /Youth U15/.test(await p.textContent('#levelRow')), await p.textContent('#levelRow'));
+    check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('.at-ptitle', e => e.length)) === 5, await p.$$eval('.at-ptitle', e => e.length));
+    check('athlete: HD rule change marked on the chart', (await p.$$eval('.at-rule', e => e.length)) === 1 && (await p.$$eval('.at-pt-old', e => e.length)) === 3, await p.$$eval('.at-pt-old', e => e.length));
+    await p.click('.at-kpi[data-metric="e"]'); await p.waitForTimeout(100);
+    check('athlete: tapping a tile adds it to the chart', (await p.$$eval('.at-ptitle', e => e.length)) === 6, await p.$$eval('.at-ptitle', e => e.length));
+    const box = await p.$eval('#chart svg', e => { const r = e.getBoundingClientRect(); return { x: r.right - 20, y: r.top + 80 }; });
+    await p.mouse.move(box.x, box.y); await p.waitForTimeout(100);
+    const tip = await p.textContent('#chartTip');
+    check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /Q total 96\.000/.test(tip), tip);
+    await p.click('[data-phase="F"]');
+    const fk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent.replace(/ since.*/, '')).join('|'));
+    check('athlete: finals tiles', fk === 'Final routine|DD|Time of flight|HD|Execution', fk);
+    await p.click('#resultsCard summary');
+    check('athlete: every result (finals: 1 round)', await p.textContent('#resultCount') === '1', await p.textContent('#resultCount'));
+    await p.fill('#athleteSearch', 'dee'); await p.click('.at-item:has-text("Dee Mini")'); await p.waitForTimeout(200);
+    const dk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
+    check('athlete: DMT athlete opens on DMT (finals kept)', /DMT/.test(await p.textContent('#discSeg')) && dk === 'Final total|DD|Single pass|Single pass DD|Execution (pass)', dk);
+    check('athlete: link opens the athlete', /athlete=dee/.test(p.url()), p.url());
+    await p.close();
+    const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1 })); } catch (e) {} });
+    const ph = await m.newPage(); await ph.goto(base + 'athlete.html?athlete=ava%20arc%7C2012');
+    await ph.waitForSelector('.at-kpi', { timeout: 6000 }).catch(() => {}); await ph.waitForTimeout(300);
+    const over = await ph.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('athlete: dashboard fits a phone', over <= 1 && await ph.textContent('#athName') === 'Ava Arc', over + 'px over');
+    await m.close(); await ac.close(); }
 
   // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)
   { const hdCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });

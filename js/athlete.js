@@ -1,0 +1,531 @@
+/* ==========================================================================
+   ATHLETE DASHBOARD (athlete.html)
+   Loads the events editors have chosen (shared on the proxy, like AGC Qualification's defaults), matches athletes
+   across them, and shows one athlete's key numbers and their history per discipline. Rules in js/athlete-rules.js.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var A = window.AthleteRules, Q = window.QualifyRules, IR = window.IntegrityRules;
+
+  var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
+  var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
+  // Proxy, editor sign-in and the Sporttech event list are shared with AGC Qualification.
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last' };
+  var LIST_MAX = 80;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
+  function proxyBase() {
+    var q = new URLSearchParams(location.search).get('proxy');
+    if (q) lsSet(LS.proxy, q.replace(/\/+$/, ''));
+    var saved = lsGet(LS.proxy, '');
+    if (saved) return saved;
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return location.origin + '/sporttech';
+    return DEFAULT_PROXY.replace(/\/+$/, '');
+  }
+  var base = proxyBase();
+
+  var S = {
+    defaults: null, shared: false, editor: null, merges: [],
+    events: [],            // [{ id, name, begin, host }] to load
+    models: {}, failed: {}, result: null,
+    person: null, disc: 'TRP', phase: 'Q', search: '', club: 'all', overseas: false, listOpen: true,
+    show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
+    list: null, picked: []             // editor: Sporttech event list, events being chosen
+  };
+
+  function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
+  function dateText(d) {
+    if (!d) return '';
+    var x = new Date(d + 'T00:00:00Z');
+    return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+
+  /* ---------- loading ---------- */
+  function loadDecisions() {
+    return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('no shared storage');
+      return r.json();
+    }).then(function (d) {
+      S.shared = true; S.merges = d.merges || []; S.defaults = d.athleteDefaults || null;
+    }, function () { S.shared = false; S.merges = []; S.defaults = null; });
+  }
+  function loadModel(e) {
+    if (S.models[e.id]) return Promise.resolve(S.models[e.id]);
+    function whole() {
+      return fetch(base + '/events/' + e.id + '/ovs/api/event?' + Q.QUERY).then(function (r) {
+        if (!r.ok) throw new Error((e.name || e.id) + ': Sporttech replied ' + r.status);
+        return r.json();
+      });
+    }
+    return fetch(base + '/qualify/event/' + e.id).then(function (r) { return r.ok ? r.json() : whole(); }, whole)
+      .then(function (m) { S.models[e.id] = m; return m; });
+  }
+  // Events load a few at a time; the list fills in as they arrive.
+  function loadAll() {
+    var list = S.events.slice(), done = 0, i = 0, failed = [];
+    if (!list.length) { status('No events', 'err'); return Promise.resolve(); }
+    status('Loading 0 of ' + list.length + ' events...', 'wait');
+    function next() {
+      if (i >= list.length) return Promise.resolve();
+      var e = list[i++];
+      return loadModel(e).catch(function (err) { failed.push(err.message); S.failed[e.id] = err.message; }).then(function () {
+        done++; status('Loading ' + done + ' of ' + list.length + ' events...', 'wait');
+        if (done % 4 === 0) analyse();
+        return next();
+      });
+    }
+    return Promise.all([next(), next(), next()]).then(function () {
+      analyse();
+      status(done - failed.length + ' event' + (done - failed.length === 1 ? '' : 's') + ' loaded' + (failed.length ? ' · ' + failed.length + ' failed' : ''), failed.length ? 'err' : 'ok');
+    });
+  }
+  function analyse() {
+    var ok = S.events.filter(function (e) { return S.models[e.id]; });
+    S.result = A.analyse(ok.map(function (e) { return S.models[e.id]; }), { meta: ok.map(function (e) { return { id: e.id, host: e.host || null }; }), merges: S.merges });
+    var people = S.result.people.filter(function (p) { return p.australian; }).length;
+    $('headSub').textContent = people + ' athletes · ' + ok.length + ' events' + (S.result.events.length ? ' · ' + monthText(S.result.events[0].date) + ' to ' + monthText(S.result.events[S.result.events.length - 1].date) : '');
+    $('athleteSearch').disabled = false;
+    clubOptions(); renderList(); renderEvents();
+    // Re-find the chosen athlete in the new result (records change as events arrive).
+    var key = S.person ? S.person.key : new URLSearchParams(location.search).get('athlete') || null;
+    var p = key && S.result.people.filter(function (x) { return x.key === key; })[0];
+    if (p) { if (!S.person) S.listOpen = false; choose(p, true); }
+  }
+
+  /* ---------- athlete list ---------- */
+  function clubOptions() {
+    var clubs = {};
+    S.result.people.forEach(function (p) {
+      if (!p.australian && !S.overseas) return;
+      p.clubs.forEach(function (c) { var k = Q.normClub(c); if (!clubs[k]) clubs[k] = c; });
+    });
+    var ks = Object.keys(clubs).sort(function (a, b) { return clubs[a].localeCompare(clubs[b], 'en', { sensitivity: 'base' }); });
+    if (S.club !== 'all' && !clubs[S.club]) S.club = 'all';
+    $('clubFilter').innerHTML = '<option value="all">All clubs</option>' + ks.map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === S.club ? ' selected' : '') + '>' + esc(clubs[k]) + '</option>';
+    }).join('');
+  }
+  function matches(p) {
+    if (!S.overseas && !p.australian) return false;
+    if (S.club !== 'all' && !p.clubs.some(function (c) { return Q.normClub(c) === S.club; })) return false;
+    if (S.search) {
+      var hay = Q.normName(p.name) + ' ' + p.clubs.join(' ').toLowerCase() + ' ' + p.nations.join(' ').toLowerCase();
+      return Q.normName(S.search).split(' ').every(function (w) { return hay.indexOf(w) > -1; });
+    }
+    return true;
+  }
+  function renderList() {
+    if (!S.result) return;
+    var all = S.result.people.filter(matches), shown = all.slice(0, LIST_MAX);
+    var open = S.listOpen || !S.person;
+    $('athleteList').classList.toggle('hidden', !open);
+    $('listNote').classList.toggle('hidden', !open);
+    if (!open) return;
+    $('athleteList').innerHTML = shown.map(function (p) {
+      var on = S.person && S.person.key === p.key;
+      return '<li><button type="button" class="at-item' + (on ? ' on' : '') + '" data-key="' + esc(p.key) + '" role="option" aria-selected="' + on + '">' +
+        '<span class="at-item-name">' + esc(p.name) + '</span>' +
+        '<span class="at-item-meta">' + esc([p.clubs[0] || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="at-item-discs">' + p.discs.map(function (d) { return '<span class="qa-badge">' + d + '</span>'; }).join('') + '</span></button></li>';
+    }).join('');
+    $('listNote').textContent = !S.result.people.length ? 'No athletes yet.' : all.length > shown.length ? 'Showing ' + shown.length + ' of ' + all.length + ': type a name to narrow.' :
+      all.length ? all.length + ' athlete' + (all.length === 1 ? '' : 's') : 'No athletes match.';
+  }
+
+  /* ---------- dashboard ---------- */
+  function choose(p, quiet) {
+    S.person = p;
+    if (p.discs.indexOf(S.disc) < 0) S.disc = p.discs[0];
+    if (!quiet) {
+      S.listOpen = false; $('athleteSearch').value = ''; S.search = '';
+      lsSet(LS.last, p.key);
+    }
+    var url = new URL(location.href); url.searchParams.set('athlete', p.key); history.replaceState(null, '', url);
+    renderList();
+    $('dash').classList.remove('hidden');
+    renderDash();
+    if (!quiet) $('dash').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function renderDash() {
+    var p = S.person; if (!p) return;
+    $('athName').textContent = p.name;
+    var where = p.clubs.length ? p.clubs.join(' / ') : '';
+    $('athMeta').textContent = [where, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · ');
+    $('discSeg').innerHTML = p.discs.map(function (d) { return '<button type="button" data-disc="' + d + '"' + (d === S.disc ? ' class="on"' : '') + '>' + d + '</button>'; }).join('');
+    // Phases without results are greyed.
+    ['Q', 'F', 'QF'].forEach(function (ph) {
+      var b = document.querySelector('[data-phase="' + ph + '"]');
+      var has = p.records.some(function (r) { return r.disc === S.disc && (ph === 'QF' || r.phase === ph); });
+      b.classList.toggle('on', ph === S.phase); b.disabled = !has;
+    });
+    if (!p.records.some(function (r) { return r.disc === S.disc && (S.phase === 'QF' || r.phase === S.phase); })) { S.phase = 'QF'; return renderDash(); }
+    var D = A.dashboard(p, S.disc, S.phase);
+    S.dash = D;
+    renderLevels(D); renderKpis(D); renderToggles(D); drawChart(D); renderResults(D);
+  }
+
+  function renderLevels(D) {
+    var c = D.competed, tiles = [];
+    tiles.push(tile('Highest level competed', c.level ? c.level.label : c.div ? c.div.label : '-',
+      c.level ? dateText(c.level.date) + ' · ' + c.level.record.event.title : c.div ? 'International stream' : 'No level read from the competition names', 'at-level'));
+    if (c.div && c.level) tiles.push(tile('International stream', c.div.label, c.div.record.event.title, 'at-level'));
+    tiles.push(D.alpReady
+      ? tile('ALP level passed', D.passed && D.passed.level != null ? 'Level ' + D.passed.level : 'None yet',
+        D.passed && D.passed.record ? dateText(D.passed.record.event.date) + ' · ' + D.passed.record.event.title : 'No pass mark reached', 'at-level' + (D.passed && c.level && D.passed.level >= c.level.level ? ' at-good' : ''))
+      : tile('ALP level passed', 'ALP pass marks not added yet', 'Add them to ALP_PASS in js/athlete-rules.js', 'at-level at-pending'));
+    var con = D.consistency;
+    if (con && con.window.all) {
+      tiles.push(tile('Completion', Math.round(con.window.rate * 100) + '%', con.window.done + ' of ' + con.window.all + ' ' + (S.disc === 'TRP' ? 'routines' : 'passes') + ' complete, last 12 months' +
+        (con.all.all !== con.window.all ? ' · ' + Math.round(con.all.rate * 100) + '% overall' : ''), 'at-level'));
+    }
+    $('levelRow').innerHTML = tiles.join('');
+  }
+  function tile(label, value, sub, cls) {
+    return '<div class="at-tile ' + (cls || '') + '"><small>' + esc(label) + '</small><strong>' + esc(value) + '</strong><span class="ig-muted">' + esc(sub) + '</span></div>';
+  }
+  var ARROW = { 1: '<span class="at-up" title="Latest above average">&#9650;</span>', '-1': '<span class="at-down" title="Latest below average">&#9660;</span>', 0: '<span class="at-flat" title="Latest close to average">&#9644;</span>' };
+  function renderKpis(D) {
+    $('kpis').innerHTML = D.metrics.map(function (m) {
+      var s = m.summary, u = m.metric.unit, id = m.metric.id;
+      if (!s) {
+        var older = m.points.reduce(function (b, x) { return !b || x.value > b.value ? x : b; }, null);
+        return '<button type="button" class="at-kpi at-kpi-empty" data-metric="' + id + '"><small>' + esc(m.label) + '</small><strong>-</strong>' +
+          '<span class="ig-muted">None since ' + monthText(m.metric.ruleFrom) + (older ? ' · before: best ' + A.fmt(u, older.value) : '') + '</span></button>';
+      }
+      var spread = s.n > 2 && (u === 'score') ? ' · spread ±' + A.fmt(u, s.sd) : '';
+      return '<button type="button" class="at-kpi' + (S.show[id] === false ? '' : ' on') + '" data-metric="' + id + '" title="Show or hide on the chart">' +
+        '<small>' + esc(m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
+        '<strong>' + A.fmt(u, s.best.value) + '</strong>' +
+        '<span class="at-sub">Best · ' + esc(dateText(s.best.date)) + '</span>' +
+        '<span class="at-row"><span>Avg <b>' + A.fmt(u, s.avg) + '</b></span><span>Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + ARROW[m.trend] + '</span></span>' +
+        '<span class="at-sub">' + s.n + ' in 12 months' + spread + '</span></button>';
+    }).join('') || '<p class="ig-muted">No results in these rounds.</p>';
+  }
+
+  /* ---------- chart (small multiples sharing a time axis) ---------- */
+  var DEFAULT_ON = { total: 1, vol: 1, dd: 1, tof: 1, hd: 1, pass: 1 };
+  function isOn(id) { return S.show[id] == null ? !!DEFAULT_ON[id] : S.show[id]; }
+  function renderToggles(D) {
+    $('chartToggles').innerHTML = D.metrics.map(function (m) {
+      var id = m.metric.id;
+      return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(m.metric.short) + '</label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.at-kpi[data-metric]'), function (b) { b.classList.toggle('on', isOn(b.getAttribute('data-metric'))); });
+  }
+  function toggle(id, on) {
+    S.show[id] = on == null ? !isOn(id) : on; lsSet(LS.show, S.show);
+    renderToggles(S.dash); drawChart(S.dash);
+  }
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function t(d) { return Date.parse(d + 'T00:00:00Z'); }
+
+  function drawChart(D) {
+    var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
+    var panels = D.metrics.filter(function (m) { return isOn(m.metric.id) && m.points.length; });
+    if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
+    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = 84, GAP = 30, TOP = 20, AX = 24;
+    var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
+    var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Results over time' }, box);
+    // Time axis: every round shown in these rounds.
+    var dates = D.records.map(function (r) { return t(r.event.date); }).filter(isFinite);
+    var lo = Math.min.apply(null, dates), hi = Math.max.apply(null, dates);
+    if (hi - lo < 60 * 864e5) { lo -= 30 * 864e5; hi += 30 * 864e5; }
+    var pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+    var x = function (d) { return L + (t(d) - lo) / (hi - lo) * (W - L - R); };
+    var plotted = [];   // { date, x }
+    panels.forEach(function (m, i) {
+      var y0 = TOP + i * (PH + GAP), u = m.metric.unit;
+      var vals = m.points.map(function (p) { return p.value; });
+      var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+      if (vmax === vmin) { vmin -= (A.fmt(u, 1) === '0.001' ? 500 : 5); vmax += (A.fmt(u, 1) === '0.001' ? 500 : 5); }
+      var vp = (vmax - vmin) * 0.12; vmin -= vp; vmax += vp;
+      var y = function (v) { return y0 + PH - (v - vmin) / (vmax - vmin) * PH; };
+      var g = svgEl('g', { class: 'at-panel' }, svg);
+      svgEl('text', { x: L, y: y0 - 7, class: 'at-ptitle' }, g).textContent = m.label + (m.metric.ruleFrom ? ' (counted from ' + monthText(m.metric.ruleFrom) + ')' : '');
+      [vmin + vp, (vmin + vmax) / 2, vmax - vp].forEach(function (v) {
+        svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'at-grid' }, g);
+        svgEl('text', { x: L - 6, y: y(v) + 3, class: 'at-ytick' }, g).textContent = A.fmt(u, v);
+      });
+      // Rule change marker (HD)
+      if (m.metric.ruleFrom && t(m.metric.ruleFrom) > lo && t(m.metric.ruleFrom) < hi) {
+        var rx = x(m.metric.ruleFrom);
+        svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
+        svgEl('text', { x: rx + 4, y: y0 + 10, class: 'at-rule-text' }, g).textContent = 'New HD rules';
+      }
+      // 12-month average across its window
+      var s = m.summary;
+      if (s && s.n > 1) {
+        var ax1 = x(s.from && t(s.from) > lo ? s.from : m.points.filter(function (p) { return !p.old; })[0].date), ax2 = x(s.to);
+        svgEl('line', { x1: ax1, x2: Math.max(ax2, ax1 + 8), y1: y(s.avg), y2: y(s.avg), class: 'at-avg' }, g);
+      }
+      // Line through the counted points (one value per round: its best), faded line through older ones.
+      function path(list, cls) {
+        var byRec = [];
+        list.forEach(function (p) { var last = byRec[byRec.length - 1]; if (last && last.record === p.record) { if (p.value > last.value) last.value = p.value; } else byRec.push({ record: p.record, date: p.date, value: p.value }); });
+        if (byRec.length < 2) return;
+        svgEl('path', { d: byRec.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls }, g);
+      }
+      path(m.points.filter(function (p) { return p.old; }), 'at-line at-line-old');
+      path(m.points.filter(function (p) { return !p.old; }), 'at-line');
+      m.points.forEach(function (p) {
+        var c = svgEl('circle', { cx: x(p.date), cy: y(p.value), r: 4, class: 'at-pt ' + (p.record.phase === 'F' ? 'at-pt-f' : 'at-pt-q') + (p.old ? ' at-pt-old' : '') + (s && p === s.best ? ' at-pt-best' : '') }, g);
+        c.setAttribute('data-date', p.date);
+        plotted.push(p.date);
+      });
+      // Direct label on the best counted point
+      if (s) {
+        var bx = x(s.best.date), by = y(s.best.value);
+        svgEl('text', { x: Math.min(bx, W - R - 4), y: by - 8, class: 'at-best-label', 'text-anchor': bx > W - R - 40 ? 'end' : 'middle' }, g).textContent = A.fmt(u, s.best.value);
+      }
+    });
+    // Time axis labels
+    var yAx = H - 6, ticks = timeTicks(lo, hi, Math.max(2, Math.floor((W - L - R) / 80)));
+    ticks.forEach(function (tk) {
+      var tx = L + (tk.t - lo) / (hi - lo) * (W - L - R);
+      svgEl('text', { x: tx, y: yAx, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
+    });
+    // Crosshair + tooltip
+    var cross = svgEl('line', { x1: 0, x2: 0, y1: TOP - 4, y2: H - AX, class: 'at-cross hidden' }, svg);
+    var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
+    var uniq = plotted.filter(function (d, k) { return plotted.indexOf(d) === k; });
+    function at(ev) {
+      var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      var best = null, bd = Infinity;
+      uniq.forEach(function (d) { var dx = Math.abs(x(d) - px); if (dx < bd) { bd = dx; best = d; } });
+      if (!best || bd > 40) return hide();
+      cross.setAttribute('x1', x(best)); cross.setAttribute('x2', x(best)); cross.classList.remove('hidden');
+      Array.prototype.forEach.call(svg.querySelectorAll('.at-pt'), function (c) { c.classList.toggle('at-pt-hot', c.getAttribute('data-date') === best); });
+      showTip(best, panels, x(best) / W);
+    }
+    function hide() {
+      cross.classList.add('hidden'); $('chartTip').classList.add('hidden');
+      Array.prototype.forEach.call(svg.querySelectorAll('.at-pt-hot'), function (c) { c.classList.remove('at-pt-hot'); });
+    }
+    hit.addEventListener('pointermove', at);
+    hit.addEventListener('pointerdown', at);
+    hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+  }
+  function timeTicks(lo, hi, max) {
+    var months = (hi - lo) / (30.4 * 864e5), steps = [1, 2, 3, 6, 12, 24], step = steps.filter(function (s) { return months / s <= max; })[0] || 24;
+    var d = new Date(lo); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+    while (d.getUTCMonth() % step) d.setUTCMonth(d.getUTCMonth() + 1);
+    var out = [];
+    while (d.getTime() < hi) {
+      out.push({ t: d.getTime(), label: step >= 12 ? String(d.getUTCFullYear()) : d.toLocaleDateString([], { month: 'short', timeZone: 'UTC' }) + (d.getUTCMonth() < step || out.length === 0 ? ' ' + String(d.getUTCFullYear()).slice(2) : '') });
+      d.setUTCMonth(d.getUTCMonth() + step);
+    }
+    return out;
+  }
+  function showTip(date, panels, frac) {
+    var recs = S.dash.records.filter(function (r) { return r.event.date === date; });
+    var html = '<strong>' + esc(dateText(date)) + '</strong>';
+    var byEvent = {};
+    recs.forEach(function (r) { (byEvent[r.event.title] = byEvent[r.event.title] || []).push(r); });
+    Object.keys(byEvent).forEach(function (title) {
+      html += '<div class="at-tip-ev">' + esc(title) + '</div>';
+      byEvent[title].forEach(function (r) {
+        var v = A.values(r);
+        html += '<div class="at-tip-round">' + esc(r.comp.title) + ' · ' + esc(r.stage) + '</div><div class="at-tip-vals">' + panels.map(function (m) {
+          var list = v[m.metric.id]; if (!list) return '';
+          return '<span>' + esc(m.metric.short) + ' <b>' + list.map(function (x) { return A.fmt(m.metric.unit, x.value); }).join(' / ') + '</b></span>';
+        }).join('') + '</div>';
+      });
+    });
+    var tip = $('chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
+    tip.classList.toggle('at-tip-left', frac > 0.55);
+  }
+
+  /* ---------- every result ---------- */
+  function routineText(disc, x) {
+    var parts = [A.fmt('score', x.mark)];
+    if (x.dd) parts.push('DD ' + A.fmt('dd', x.dd));
+    if (disc === 'TRP') {
+      if (x.tof) parts.push('ToF ' + A.fmt('tof', x.tof));
+      if (x.hd) parts.push('HD ' + A.fmt('hd', x.hd));
+    }
+    if (x.e) parts.push('E ' + A.fmt('e', x.e));
+    if (!x.complete) parts.push('<span class="qa-warn">' + x.elements + ' el</span>');
+    return parts.join(' · ');
+  }
+  function renderResults(D) {
+    var recs = D.records.slice().reverse();
+    $('resultCount').textContent = recs.length;
+    $('resultsTable').innerHTML = '<tr><th>Date</th><th>Event</th><th>Competition</th><th>Round</th><th>' + (S.disc === 'TRP' ? 'Routines' : 'Passes') + '</th></tr>' +
+      recs.map(function (r) {
+        var lv = A.recordLevel(r);
+        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + esc(r.event.title) + (r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) +
+          (lv ? '<br><span class="ig-muted">' + esc(lv.label) + '</span>' : '') + '</td><td>' + esc(r.stage) + '</td><td>' +
+          (r.routines.length ? r.routines.map(function (x) { return '<div><span class="ig-muted">' + (S.disc === 'TRP' ? 'R' : 'P') + x.n + '</span> ' + routineText(S.disc, x) + '</div>'; }).join('') : '<span class="ig-muted">Did not start</span>') +
+          '</td></tr>';
+      }).join('');
+  }
+
+  /* ---------- events (and editors choosing them) ---------- */
+  function renderEvents() {
+    $('eventCount').textContent = S.events.length;
+    $('eventsNote').textContent = S.shared ? (S.defaults ? 'Chosen' + (S.defaults.by ? ' by ' + S.defaults.by : '') + (S.defaults.at ? ', ' + dateText(S.defaults.at.slice(0, 10)) : '') + '.' : 'No events chosen yet.')
+      : 'Shared storage is not set up on the proxy: open the page with ?events=<id>,<id> to choose events.';
+    var counts = {};
+    if (S.result) S.result.records.forEach(function (r) { counts[r.event.id] = (counts[r.event.id] || 0) + 1; });
+    $('eventsTable').innerHTML = S.events.length ? '<tr><th>Date</th><th>Event</th><th>Host</th><th>Results</th></tr>' + S.events.slice().sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); }).map(function (e) {
+      return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + esc(e.name || e.id) + '</td><td>' + esc(e.host === 'Other' ? 'Overseas' : e.host || '') + '</td><td>' +
+        (S.failed[e.id] ? '<span class="qa-warn">Failed</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
+    }).join('') : '';
+    $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
+      : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> to choose the events.';
+    $('editorPicker').classList.toggle('hidden', !(S.shared && S.editor));
+  }
+  function post(path, body) {
+    return fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': S.editor ? S.editor.password : '' }, body: JSON.stringify(body || {}) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 401) { S.editor = null; lsSet(LS.editor, null); }
+          if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; throw e; }
+          return j;
+        });
+      });
+  }
+  function signIn() {
+    if (S.editor) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var dlg = $('editorDialog'), form = $('editorForm');
+      $('editorError').textContent = ''; $('editorName').value = lsGet(LS.editor + '_name', '') || '';
+      function done(ok) { form.removeEventListener('submit', submit); $('btnEditorCancel').removeEventListener('click', cancel); dlg.close(); if (ok) resolve(); else reject({ cancelled: true }); }
+      function submit(ev) {
+        ev.preventDefault();
+        var name = $('editorName').value.trim().slice(0, 40);
+        S.editor = { password: $('editorPassword').value, name: name };
+        post('/qualify/editor').then(function () {
+          lsSet(LS.editor, S.editor); lsSet(LS.editor + '_name', name); $('editorPassword').value = ''; done(true);
+        }, function (e) { S.editor = null; $('editorError').textContent = e.status === 401 ? 'That password is not right.' : 'Could not check the password: ' + e.message; });
+      }
+      function cancel() { done(false); }
+      form.addEventListener('submit', submit); $('btnEditorCancel').addEventListener('click', cancel);
+      dlg.showModal(); $('editorPassword').focus();
+    });
+  }
+  function openPicker() {
+    S.picked = S.events.map(function (e) { return Object.assign({}, e); });
+    renderEvents(); renderPicked();
+    if (S.list) return renderEventList();
+    var cached = lsGet(LS.events, null);
+    if (cached && Date.now() - cached.at < EVENTS_CACHE_MS) { S.list = cached.list; return renderEventList(); }
+    $('eventList').innerHTML = '<li class="ig-muted">Loading events from Sporttech...</li>';
+    fetch(base + '/api/events/?fetch_organizations=true').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { S.list = IR.readEventList(j); lsSet(LS.events, { at: Date.now(), list: S.list }); renderEventList(); },
+        function (e) { $('eventList').innerHTML = '<li class="qa-warn">Could not load the event list: ' + esc(e.message) + '</li>'; });
+  }
+  function hostOf(e) { return IR.australianHost(e) || 'Other'; }
+  function isPicked(id) { return S.picked.some(function (e) { return e.id === id; }); }
+  function renderEventList() {
+    if (!S.list) return;
+    var q = $('eventSearch').value.trim(), pasted = Q.parseEventId(q), today = new Date().toISOString().slice(0, 10), items;
+    if (pasted) items = [S.list.filter(function (e) { return e.id === pasted; })[0] || { id: pasted, name: 'Event ' + pasted, begin: '', hosts: [] }];
+    else {
+      var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      items = S.list.filter(function (e) { return e.begin <= today && words.every(function (w) { return e.name.toLowerCase().indexOf(w) > -1; }); })
+        .sort(function (a, b) { return b.begin.localeCompare(a.begin); }).slice(0, 80);
+    }
+    $('eventList').innerHTML = items.map(function (e) {
+      var h = e.hosts && e.hosts.length ? hostOf(e) : '';
+      return '<li><button type="button" class="ig-event' + (isPicked(e.id) ? ' qa-on' : '') + '" data-pick="' + esc(e.id) + '"><span class="ig-event-name"><span class="qa-tick">' + (isPicked(e.id) ? '&#10003;' : '') + '</span>' +
+        esc(e.name) + '</span><span class="ig-event-meta">' + esc([dateText(e.begin), h === 'Other' ? 'Overseas' : h].filter(Boolean).join(' · ')) + '</span></button></li>';
+    }).join('') || '<li class="ig-muted">No events match.</li>';
+  }
+  function renderPicked() {
+    $('selected').innerHTML = S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
+      return '<span class="qa-chip">' + esc(e.name || e.id) + ' <small>' + esc(e.begin ? e.begin.slice(0, 4) : '') + '</small><button type="button" data-unpick="' + esc(e.id) + '" aria-label="Remove">&times;</button></span>';
+    }).join('');
+    $('pickedCount').textContent = S.picked.length + ' event' + (S.picked.length === 1 ? '' : 's');
+    var same = S.picked.map(function (e) { return e.id; }).sort().join() === S.events.map(function (e) { return e.id; }).sort().join();
+    $('btnSaveEvents').disabled = !S.picked.length || same;
+  }
+  function pick(id) {
+    if (isPicked(id)) S.picked = S.picked.filter(function (e) { return e.id !== id; });
+    else {
+      var e = (S.list || []).filter(function (x) { return x.id === id; })[0] || { id: id, name: 'Event ' + id, begin: '', hosts: [] };
+      S.picked.push({ id: e.id, name: e.name, begin: e.begin, host: e.hosts && e.hosts.length ? hostOf(e) : '' });
+    }
+    renderPicked(); renderEventList();
+  }
+  function saveEvents() {
+    signIn().then(function () {
+      return post('/qualify/decisions', { op: 'athleteDefaults', by: S.editor.name || '', events: S.picked });
+    }).then(function (d) {
+      S.defaults = d.athleteDefaults; S.merges = d.merges || S.merges;
+      S.events = S.defaults.events.slice();
+      renderPicked(); renderEvents(); loadAll();
+    }, function (e) { if (!e || !e.cancelled) alert('Could not save: ' + (e && e.message || e)); });
+  }
+
+  /* ---------- wiring ---------- */
+  document.addEventListener('DOMContentLoaded', function () {
+    var params = new URLSearchParams(location.search);
+    if (/^(TRP|DMT|TUM)$/.test(params.get('disc') || '')) S.disc = params.get('disc');
+    if (/^(Q|F|QF)$/.test(params.get('phase') || '')) S.phase = params.get('phase');
+    S.editor = lsGet(LS.editor, null);
+
+    $('athleteSearch').addEventListener('input', function () { S.search = this.value.trim(); S.listOpen = true; renderList(); });
+    $('athleteSearch').addEventListener('focus', function () { S.listOpen = true; renderList(); });
+    $('athleteSearch').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { var b = $('athleteList').querySelector('[data-key]'); if (b) b.click(); }
+      if (e.key === 'Escape' && S.person) { S.listOpen = false; renderList(); this.blur(); }
+    });
+    $('clubFilter').addEventListener('change', function () { S.club = this.value; S.listOpen = true; renderList(); });
+    $('showOverseas').addEventListener('change', function () { S.overseas = this.checked; S.listOpen = true; clubOptions(); renderList(); });
+    $('athleteList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-key]'); if (!b) return;
+      var p = S.result.people.filter(function (x) { return x.key === b.getAttribute('data-key'); })[0];
+      if (p) choose(p);
+    });
+    $('discSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-disc]'); if (b) { S.disc = b.getAttribute('data-disc'); renderDash(); } });
+    $('phaseSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-phase]'); if (b && !b.disabled) { S.phase = b.getAttribute('data-phase'); renderDash(); } });
+    $('kpis').addEventListener('click', function (e) { var b = e.target.closest('[data-metric]'); if (b) toggle(b.getAttribute('data-metric')); });
+    $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) drawChart(S.dash); }, 150); });
+
+    $('editorBox').addEventListener('click', function (e) {
+      if (e.target.id === 'btnSignIn') signIn().then(openPicker, function () {});
+      if (e.target.id === 'btnSignOut') { S.editor = null; lsSet(LS.editor, null); renderEvents(); }
+    });
+    $('eventSearch').addEventListener('input', renderEventList);
+    $('eventList').addEventListener('click', function (e) { var b = e.target.closest('[data-pick]'); if (b) pick(b.getAttribute('data-pick')); });
+    $('selected').addEventListener('click', function (e) { var b = e.target.closest('[data-unpick]'); if (b) pick(b.getAttribute('data-unpick')); });
+    $('btnSaveEvents').addEventListener('click', saveEvents);
+
+    if (!base) { $('proxySetup').classList.remove('hidden'); status('No connection', 'err'); return; }
+    if (!params.get('athlete') && lsGet(LS.last, '')) {
+      var u = new URL(location.href); u.searchParams.set('athlete', lsGet(LS.last, '')); history.replaceState(null, '', u);
+    }
+    // A link with ?events= wins (e.g. to try events before saving them); otherwise the events editors chose.
+    var ids = (params.get('events') || '').split(',').map(Q.parseEventId).filter(Boolean);
+    loadDecisions().then(function () {
+      S.events = ids.length ? ids.map(function (id) { return { id: id, name: 'Event ' + id, begin: '', host: params.get('host') || null }; }) : (S.defaults ? S.defaults.events.slice() : []);
+      renderEvents();
+      if (S.editor && S.shared) openPicker();
+      if (!S.events.length) {
+        status('No events chosen', 'err');
+        $('headSub').textContent = 'No events chosen yet';
+        $('listNote').textContent = S.shared ? 'Editors: open Events loaded below and sign in to choose the events.' : 'Open the page with ?events=<id>,<id> to choose events.';
+        return;
+      }
+      return loadAll().then(function () {
+        // Names for events opened by link
+        S.events.forEach(function (e) { var m = S.models[e.id]; if (m && m.Event) { if (/^Event /.test(e.name)) e.name = m.Event.Title; if (!e.begin) e.begin = String(m.Event.StartDate || '').slice(0, 10); } });
+        renderEvents();
+      });
+    });
+  });
+})();

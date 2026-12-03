@@ -1,0 +1,860 @@
+[
+ {
+  "Event": {
+   "Title": "QLD State Championships 2025",
+   "StartDate": "2025-08-10T08:00:00+10:00",
+   "UUID": "a1a1a1a1-0000-4000-8000-000000002025"
+  },
+  "Competitions": {
+   "1": {
+    "ID": 1,
+    "Title": "Level 6 Girls TRP",
+    "Discipline": 0,
+    "Stages": [
+     1,
+     2
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "Title": "Level 7 DMT Girls",
+    "Discipline": 2,
+    "Stages": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  "Stages": {
+   "1": {
+    "ID": 1,
+    "CompetitionID": 1,
+    "Kind": 0,
+    "Groups": [
+     1
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "CompetitionID": 1,
+    "Kind": 3,
+    "Groups": [
+     2
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "CompetitionID": 2,
+    "Kind": 0,
+    "Groups": [
+     3
+    ]
+   },
+   "4": {
+    "ID": 4,
+    "CompetitionID": 2,
+    "Kind": 8,
+    "Groups": [
+     4
+    ]
+   },
+   "5": {
+    "ID": 5,
+    "CompetitionID": 2,
+    "Kind": 7,
+    "Groups": [
+     5
+    ]
+   }
+  },
+  "Groups": {
+   "1": {
+    "ID": 1,
+    "StageID": 1,
+    "Performances": [
+     1
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "StageID": 2,
+    "Performances": [
+     2
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "StageID": 3,
+    "Performances": [
+     3
+    ]
+   },
+   "4": {
+    "ID": 4,
+    "StageID": 4,
+    "Performances": [
+     4
+    ]
+   },
+   "5": {
+    "ID": 5,
+    "StageID": 5,
+    "Performances": [
+     5
+    ]
+   }
+  },
+  "Performances": {
+   "1": {
+    "ID": 1,
+    "GroupID": 1,
+    "Athletes": [
+     1
+    ],
+    "Frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "GroupID": 2,
+    "Athletes": [
+     2
+    ],
+    "Frames": [
+     5,
+     6,
+     7
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "GroupID": 3,
+    "Athletes": [
+     3
+    ],
+    "Frames": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "4": {
+    "ID": 4,
+    "GroupID": 4,
+    "Athletes": [
+     4
+    ],
+    "Frames": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "5": {
+    "ID": 5,
+    "GroupID": 5,
+    "Athletes": [
+     5
+    ],
+    "Frames": [
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  "Frames": {
+   "1": {
+    "ID": 1,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 44000,
+    "TimeTMS_G": 14000,
+    "Displacement_G": 950,
+    "ETotalT_G": 165,
+    "Rank_G": 1
+   },
+   "2": {
+    "ID": 2,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 60,
+    "MarkTTT_G": 49000,
+    "TimeTMS_G": 14500,
+    "Displacement_G": 930,
+    "ETotalT_G": 160,
+    "Rank_G": 1
+   },
+   "3": {
+    "ID": 3,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "4": {
+    "ID": 4,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "5": {
+    "ID": 5,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 62,
+    "MarkTTT_G": 49500,
+    "TimeTMS_G": 14600,
+    "Displacement_G": 940,
+    "ETotalT_G": 160,
+    "Rank_G": 1
+   },
+   "6": {
+    "ID": 6,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "7": {
+    "ID": 7,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "8": {
+    "ID": 8,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 2,
+    "DifficultyT_G": 30,
+    "MarkTTT_G": 22000,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 180,
+    "Rank_G": 1
+   },
+   "9": {
+    "ID": 9,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 2,
+    "DifficultyT_G": 34,
+    "MarkTTT_G": 22500,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 175,
+    "Rank_G": 1
+   },
+   "10": {
+    "ID": 10,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "11": {
+    "ID": 11,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "12": {
+    "ID": 12,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 2,
+    "DifficultyT_G": 34,
+    "MarkTTT_G": 22600,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 180,
+    "Rank_G": 1
+   },
+   "13": {
+    "ID": 13,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 2,
+    "DifficultyT_G": 32,
+    "MarkTTT_G": 22400,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 178,
+    "Rank_G": 1
+   },
+   "14": {
+    "ID": 14,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "15": {
+    "ID": 15,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "16": {
+    "ID": 16,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 2,
+    "DifficultyT_G": 38,
+    "MarkTTT_G": 23000,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 176,
+    "Rank_G": 1
+   },
+   "17": {
+    "ID": 17,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 1,
+    "DifficultyT_G": 30,
+    "MarkTTT_G": 21000,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 160,
+    "Rank_G": 1
+   },
+   "18": {
+    "ID": 18,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "19": {
+    "ID": 19,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   }
+  },
+  "Athletes": {
+   "1": {
+    "ID": 1,
+    "GivenName": "Ava",
+    "Surname": "Arc",
+    "Representing": "Sky Club",
+    "DateOfBirth": "2012-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "2": {
+    "ID": 2,
+    "GivenName": "Ava",
+    "Surname": "Arc",
+    "Representing": "Sky Club",
+    "DateOfBirth": "2012-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "3": {
+    "ID": 3,
+    "GivenName": "Dee",
+    "Surname": "Mini",
+    "Representing": "KG",
+    "DateOfBirth": "2010-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "4": {
+    "ID": 4,
+    "GivenName": "Dee",
+    "Surname": "Mini",
+    "Representing": "KG",
+    "DateOfBirth": "2010-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "5": {
+    "ID": 5,
+    "GivenName": "Dee",
+    "Surname": "Mini",
+    "Representing": "KG",
+    "DateOfBirth": "2010-01-01T00:00:00Z",
+    "Sex": ""
+   }
+  }
+ },
+ {
+  "Event": {
+   "Title": "AUS National Clubs 2026",
+   "StartDate": "2026-06-20T08:00:00+10:00",
+   "UUID": "a2a2a2a2-0000-4000-8000-000000002026"
+  },
+  "Competitions": {
+   "1": {
+    "ID": 1,
+    "Title": "Level 7 Girls TRP",
+    "Discipline": 0,
+    "Stages": [
+     1
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "Title": "Senior Men TRP",
+    "Discipline": 0,
+    "Stages": [
+     2
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "Title": "Level 8 DMT Girls",
+    "Discipline": 2,
+    "Stages": [
+     3
+    ]
+   }
+  },
+  "Stages": {
+   "1": {
+    "ID": 1,
+    "CompetitionID": 1,
+    "Kind": 0,
+    "Groups": [
+     1
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "CompetitionID": 2,
+    "Kind": 0,
+    "Groups": [
+     2
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "CompetitionID": 3,
+    "Kind": 0,
+    "Groups": [
+     3
+    ]
+   }
+  },
+  "Groups": {
+   "1": {
+    "ID": 1,
+    "StageID": 1,
+    "Performances": [
+     1
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "StageID": 2,
+    "Performances": [
+     2
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "StageID": 3,
+    "Performances": [
+     3
+    ]
+   }
+  },
+  "Performances": {
+   "1": {
+    "ID": 1,
+    "GroupID": 1,
+    "Athletes": [
+     1
+    ],
+    "Frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "GroupID": 2,
+    "Athletes": [
+     2
+    ],
+    "Frames": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "3": {
+    "ID": 3,
+    "GroupID": 3,
+    "Athletes": [
+     3
+    ],
+    "Frames": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  "Frames": {
+   "1": {
+    "ID": 1,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 45000,
+    "TimeTMS_G": 14800,
+    "Displacement_G": 960,
+    "ETotalT_G": 168,
+    "Rank_G": 1
+   },
+   "2": {
+    "ID": 2,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 7,
+    "DifficultyT_G": 75,
+    "MarkTTT_G": 40000,
+    "TimeTMS_G": 11000,
+    "Displacement_G": 700,
+    "ETotalT_G": 120,
+    "Rank_G": 1
+   },
+   "3": {
+    "ID": 3,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "4": {
+    "ID": 4,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "5": {
+    "ID": 5,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 140,
+    "MarkTTT_G": 55000,
+    "TimeTMS_G": 17000,
+    "Displacement_G": 920,
+    "ETotalT_G": 160,
+    "Rank_G": 1
+   },
+   "6": {
+    "ID": 6,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 145,
+    "MarkTTT_G": 56000,
+    "TimeTMS_G": 17200,
+    "Displacement_G": 910,
+    "ETotalT_G": 162,
+    "Rank_G": 1
+   },
+   "7": {
+    "ID": 7,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "8": {
+    "ID": 8,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "9": {
+    "ID": 9,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 2,
+    "DifficultyT_G": 40,
+    "MarkTTT_G": 23500,
+    "TimeTMS_G": 0,
+    "Displacement_G": 0,
+    "ETotalT_G": 182,
+    "Rank_G": 1
+   },
+   "10": {
+    "ID": 10,
+    "State": 3,
+    "SubState": 1,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "11": {
+    "ID": 11,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "12": {
+    "ID": 12,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   }
+  },
+  "Athletes": {
+   "1": {
+    "ID": 1,
+    "GivenName": "Ava",
+    "Surname": "Arc",
+    "Representing": "Sky Club",
+    "DateOfBirth": "2012-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "2": {
+    "ID": 2,
+    "GivenName": "Sam",
+    "Surname": "Senior",
+    "Representing": "Kingborough Gymsports",
+    "DateOfBirth": "2000-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "3": {
+    "ID": 3,
+    "GivenName": "Dee",
+    "Surname": "Mini",
+    "Representing": "Kingborough Gymsports",
+    "DateOfBirth": "2010-01-01T00:00:00Z",
+    "Sex": ""
+   }
+  }
+ },
+ {
+  "Event": {
+   "Title": "World Cup Overseas 2026",
+   "StartDate": "2026-11-20T08:00:00+01:00",
+   "UUID": "a3a3a3a3-0000-4000-8000-000000002026"
+  },
+  "Competitions": {
+   "1": {
+    "ID": 1,
+    "Title": "Youth U15 Women TRP",
+    "Discipline": 0,
+    "Stages": [
+     1
+    ]
+   }
+  },
+  "Stages": {
+   "1": {
+    "ID": 1,
+    "CompetitionID": 1,
+    "Kind": 0,
+    "Groups": [
+     1
+    ]
+   }
+  },
+  "Groups": {
+   "1": {
+    "ID": 1,
+    "StageID": 1,
+    "Performances": [
+     1,
+     2
+    ]
+   }
+  },
+  "Performances": {
+   "1": {
+    "ID": 1,
+    "GroupID": 1,
+    "Athletes": [
+     1
+    ],
+    "Frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "2": {
+    "ID": 2,
+    "GroupID": 1,
+    "Athletes": [
+     2
+    ],
+    "Frames": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  "Frames": {
+   "1": {
+    "ID": 1,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 46000,
+    "TimeTMS_G": 15000,
+    "Displacement_G": 880,
+    "ETotalT_G": 170,
+    "Rank_G": 1
+   },
+   "2": {
+    "ID": 2,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 70,
+    "MarkTTT_G": 50000,
+    "TimeTMS_G": 15200,
+    "Displacement_G": 870,
+    "ETotalT_G": 165,
+    "Rank_G": 1
+   },
+   "3": {
+    "ID": 3,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "4": {
+    "ID": 4,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "5": {
+    "ID": 5,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 46000,
+    "TimeTMS_G": 15000,
+    "Displacement_G": 880,
+    "ETotalT_G": 170,
+    "Rank_G": 1
+   },
+   "6": {
+    "ID": 6,
+    "State": 3,
+    "SubState": 0,
+    "NElements": 10,
+    "DifficultyT_G": 65,
+    "MarkTTT_G": 49000,
+    "TimeTMS_G": 15000,
+    "Displacement_G": 860,
+    "ETotalT_G": 160,
+    "Rank_G": 1
+   },
+   "7": {
+    "ID": 7,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   },
+   "8": {
+    "ID": 8,
+    "State": 0,
+    "SubState": 0,
+    "NElements": 0,
+    "DifficultyT_G": 0,
+    "MarkTTT_G": 0,
+    "TimeTMS_G": 0
+   }
+  },
+  "Athletes": {
+   "1": {
+    "ID": 1,
+    "GivenName": "Ava",
+    "Surname": "Arc",
+    "Representing": "AUS",
+    "DateOfBirth": "2012-01-01T00:00:00Z",
+    "Sex": ""
+   },
+   "2": {
+    "ID": 2,
+    "GivenName": "Olga",
+    "Surname": "Over",
+    "Representing": "GER",
+    "DateOfBirth": "2012-01-01T00:00:00Z",
+    "Sex": ""
+   }
+  }
+ }
+]

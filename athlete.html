@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Athlete Dashboard - Judgle</title>
+  <meta name="jg-footer" content="Read from published Sporttech results. Scores as published; HD from November 2026 uses the harsher deductions.">
+  <meta name="jg-help" content="athlete">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/qualify.css">
+  <link rel="stylesheet" href="css/athlete.css">
+</head>
+<body>
+  <header class="ig-head">
+    <div class="ig-head-text">
+      <h1>Athlete Dashboard</h1>
+      <p id="headSub">Loading events...</p>
+    </div>
+    <div class="ig-head-actions">
+      <span id="liveDot" class="ig-dot wait" title="Connection"></span>
+      <span id="statusText" class="ig-status">Starting</span>
+      <button class="ig-btn ig-icon" type="button" data-theme-toggle title="Change theme" aria-label="Change theme">&#9680;</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="proxySetup" class="ig-card hidden">
+      <h2>Connection needed</h2>
+      <p>This page reads Sporttech through the same proxy as Results Integrity and AGC Qualification. See
+        <code>tools/sporttech-proxy/README.md</code>, or run <code>node tools/dev-server.js</code> and open the page from there.</p>
+    </section>
+
+    <!-- Athlete finder -->
+    <section class="ig-card at-finder" aria-label="Find an athlete">
+      <div class="at-find-row">
+        <input id="athleteSearch" class="ig-input" type="search" autocomplete="off" placeholder="Search athletes" aria-label="Search athletes" disabled>
+        <select id="clubFilter" class="ig-select" aria-label="Club"><option value="all">All clubs</option></select>
+        <label class="ig-check at-overseas" for="showOverseas" title="Athletes who have only competed at overseas events"><input type="checkbox" id="showOverseas"> Overseas</label>
+      </div>
+      <ul id="athleteList" class="at-list" role="listbox" aria-label="Athletes"></ul>
+      <p id="listNote" class="ig-muted at-list-note"></p>
+    </section>
+
+    <!-- Dashboard -->
+    <div id="dash" class="hidden">
+      <section class="at-hero">
+        <div class="at-who">
+          <h2 id="athName"></h2>
+          <p id="athMeta" class="ig-muted"></p>
+        </div>
+        <div class="at-controls">
+          <div class="ig-seg" role="group" aria-label="Discipline" id="discSeg"></div>
+          <div class="ig-seg" role="group" aria-label="Rounds" id="phaseSeg">
+            <button type="button" data-phase="Q" class="on">Qualification</button>
+            <button type="button" data-phase="F">Finals</button>
+            <button type="button" data-phase="QF">Both</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="levelRow" class="at-levels"></section>
+      <section id="kpis" class="at-kpis" aria-label="Key numbers"></section>
+
+      <section class="ig-card at-chart-card">
+        <div class="at-chart-head">
+          <h2>Over time</h2>
+          <div id="chartToggles" class="at-toggles" role="group" aria-label="Show on the chart"></div>
+        </div>
+        <div id="chart" class="at-chart"></div>
+        <div id="chartTip" class="at-tip hidden" role="status"></div>
+        <p class="at-legend ig-muted"><span class="at-key at-key-q"></span> Qualification <span class="at-key at-key-f"></span> Final
+          <span class="at-key at-key-avg"></span> 12-month average <span class="at-key at-key-old"></span> HD before the November 2026 change (not counted)</p>
+      </section>
+
+      <details class="ig-card" id="resultsCard">
+        <summary>Every result (<span id="resultCount">0</span>)</summary>
+        <div class="ig-table-wrap"><table id="resultsTable"></table></div>
+      </details>
+    </div>
+
+    <details class="ig-card" id="eventsCard">
+      <summary>Events loaded (<span id="eventCount">0</span>)</summary>
+      <p class="ig-muted" id="eventsNote"></p>
+      <div class="ig-table-wrap"><table id="eventsTable"></table></div>
+      <div id="editorBox" class="at-editor">
+        <p class="ig-muted" id="sharedStatus"></p>
+        <div id="editorPicker" class="hidden">
+          <h3 class="qa-sub">Events for everyone</h3>
+          <div id="selected" class="qa-selected"></div>
+          <label class="ig-label" for="eventSearch">Search trampoline events (any country), or paste a Sporttech link or event ID</label>
+          <input id="eventSearch" class="ig-input" type="search" autocomplete="off" placeholder="e.g. National Clubs, World Cup">
+          <ul id="eventList" class="ig-event-list qa-event-list"></ul>
+          <div class="qa-run">
+            <span class="ig-muted" id="pickedCount"></span>
+            <button class="ig-btn ig-primary" type="button" id="btnSaveEvents" disabled>Save for everyone</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="ig-card">
+      <summary>How the numbers are worked out</summary>
+      <ul class="ig-rules">
+        <li><strong>Best</strong> is the highest result; <strong>Average</strong> covers the 12 months up to the athlete's latest result; <strong>Latest</strong> is the latest round (the better routine when it had two). The arrow compares latest with average.</li>
+        <li><strong>Trampoline qualification</strong>: total (1st + 2nd routine), 1st routine and 2nd routine. Senior events have two voluntary routines, so each counts as a voluntary routine and there's no total. With one routine per athlete, routine 1 is the voluntary.</li>
+        <li><strong>DD</strong>: voluntary routines only (the 1st routine's DD is ignored). <strong>Time of flight, HD and execution</strong>: every complete routine (all 10 skills), so an interrupted routine doesn't drag them down.</li>
+        <li><strong>HD</strong> deductions are harsher from November 2026. Earlier HD is shown faded on the chart but isn't used for best, average or latest.</li>
+        <li><strong>Double mini and tumbling</strong>: round total and DD (both passes), plus the best single pass and its DD. Final 1 and Final 2 are separate rounds.</li>
+        <li><strong>Finals</strong> (trampoline): the final routine. <strong>Both</strong> puts qualification 2nd routines, senior routines and final routines together as voluntary routines.</li>
+        <li><strong>Completion</strong>: routines or passes with every element, out of those started (DNS not counted).</li>
+        <li><strong>Levels</strong>: highest level competed, and the highest level passed under the Athlete Levels Program once its pass marks are added. International stream events show the division until it's mapped to a level.</li>
+        <li><strong>Scores are as published</strong> on Sporttech (international events include time of flight in the mark).</li>
+        <li><strong>Same athlete</strong> across events: matched as on AGC Qualification (name and year of birth, club spellings joined), using the same shared merges. At overseas events the country is not treated as a club.</li>
+      </ul>
+    </details>
+  </main>
+
+  <dialog id="editorDialog" class="qa-dialog">
+    <form id="editorForm" method="dialog">
+      <h2>Editor sign-in</h2>
+      <p class="ig-muted">The events this page loads are shared with everyone. Changing them needs the editor password (the same one as AGC Qualification).</p>
+      <label class="ig-label" for="editorPassword">Editor password</label>
+      <input id="editorPassword" class="ig-input" type="password" autocomplete="current-password" required>
+      <label class="ig-label" for="editorName">Your name (shown in the change log, optional)</label>
+      <input id="editorName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+      <p id="editorError" class="qa-flag-text" role="alert"></p>
+      <div class="qa-run">
+        <button class="ig-btn" type="button" id="btnEditorCancel">Cancel</button>
+        <button class="ig-btn ig-primary" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
+  <script src="js/athlete-rules.js"></script>
+  <script src="js/athlete.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

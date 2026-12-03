@@ -305,5 +305,32 @@ window.JUDGLE_HELP = {
       'The link in your address bar includes the chosen events and AGC year, so you can bookmark it or send it on.',
       'Open "How qualification is worked out" for the rules and the full table of standards.'
     ]
+  },
+
+  athlete: {
+    title: 'Athlete Dashboard',
+    purpose: 'One athlete at a glance: levels, best, average and latest scores, DD, time of flight, HD and execution per discipline, and how they have moved over time. Reads the Sporttech events editors have chosen, including overseas events.',
+    quick: [
+      'Search for an athlete (or pick a club), then tap them.',
+      'Choose a discipline and Qualification, Finals or Both.',
+      'The top row shows the highest level competed, the ALP level passed and how many routines were completed.',
+      'Each tile shows the best result, with the 12-month average and the latest result underneath. The arrow shows whether the latest is above or below the average.',
+      'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
+      'Every result, at the bottom, lists each round with all its routines.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Club list', 'Only athletes who have represented that club'], ['Overseas', 'Also list athletes who have only competed at overseas events'],
+        ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
+        ['Tiles and chart ticks', 'Show or hide that number on the chart'],
+        ['Editor sign-in', 'Under Events loaded: editors choose the events everyone sees (the same password as AGC Qualification)']
+      ] }
+    ],
+    tips: [
+      'HD deductions are harsher from November 2026, so HD only counts from then; earlier HD is faded on the chart.',
+      'Time of flight, HD and execution only use complete routines, so an interrupted routine does not pull them down.',
+      'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
+      'The link in your address bar opens this athlete, so you can bookmark it or send it on.'
+    ]
   }
 };

@@ -35,7 +35,14 @@ function eq(name, got, want) {
   eq('slim event: same qualification results', sum(slim), sum(full));
   eq('slim event: same competitions read', slim.coverage.map(c => c.title + c.athletes + (c.note || '')), full.coverage.map(c => c.title + c.athletes + (c.note || '')));
   const finals = models[0].Stages[Object.keys(models[0].Stages).find(k => models[0].Stages[k].Kind === 3)];
-  eq('slim event: finals have no groups', W.slimEvent(models[0]).Stages[Object.keys(models[0].Stages).find(k => models[0].Stages[k].Kind === 3)].Groups, []);
+  const fk = Object.keys(models[0].Stages).find(k => models[0].Stages[k].Kind === 3);
+  eq('slim event: finals kept (athlete dashboard)', W.slimEvent(models[0]).Stages[fk].Groups, models[0].Stages[fk].Groups);
+  const fr = { State: 3, SubState: 0, NElements: 10, DifficultyT_G: 60, MarkTTT_G: 50000, TimeTMS_G: 15000, Displacement_G: 950, ETotalT_G: 170, Rank_G: 2, Junk: 1 };
+  const one = { Event: { Title: 'x' }, Competitions: { 1: { ID: 1, Title: 'T', Stages: [1, 2] } }, Stages: { 1: { ID: 1, Kind: 8, Groups: [1] }, 2: { ID: 2, Kind: 5, Groups: [2] } },
+    Groups: { 1: { Performances: [1] }, 2: { Performances: [2] } }, Performances: { 1: { Athletes: [1], Frames: [1] }, 2: { Athletes: [1], Frames: [2] } }, Frames: { 1: fr, 2: fr }, Athletes: { 1: { GivenName: 'A' } } };
+  const so = W.slimEvent(one);
+  eq('slim event: HD, E and rank kept', [so.Frames[1].Displacement_G, so.Frames[1].ETotalT_G, so.Frames[1].Rank_G, so.Frames[1].Junk], [950, 170, 2, undefined]);
+  eq('slim event: team rounds dropped', [so.Stages[2].Groups, !!so.Frames[2]], [[], false]);
   eq('slim event: smaller', JSON.stringify(W.slimEvent(models[0])).length < JSON.stringify(models[0]).length, true);
   void finals;
 
@@ -69,6 +76,11 @@ function eq(name, got, want) {
   W.applyOp(d, { op: 'defaults', agcYear: 2027, events: [{ id: 'aaaaaaaa-0000-4000-8000-000000002026' }, { id: 'cccccccc-0000-4000-8000-000000002026', details: 1 }] }, t);
   eq('defaults: details-only events kept', d.defaults.events.map(e => e.details), [false, true]);
   eq('defaults: log says details only', /cccccccc-0000-4000-8000-000000002026 \(details only\)/.test(d.log[0].text), true);
+  eq('athlete defaults', W.applyOp(d, { op: 'athleteDefaults', by: 'Jed', events: [{ id: 'aaaaaaaa-0000-4000-8000-000000002026', name: 'AUS National Clubs 2026', begin: '2026-09-17', host: 'Australia' }, { id: 'bad' }] }, t), '');
+  eq('athlete defaults: stored', [d.athleteDefaults.events.map(e => e.name + '/' + e.host), d.athleteDefaults.by], [['AUS National Clubs 2026/Australia'], 'Jed']);
+  eq('athlete defaults: AGC defaults untouched', d.defaults.agcYear, 2027);
+  eq('athlete defaults: logged', /^Athlete dashboard events \(1\)/.test(d.log[0].text), true);
+  eq('athlete defaults: need an event', W.applyOp(d, { op: 'athleteDefaults', events: [] }, t), 'Choose at least one event.');
   eq('defaults: need an event', W.applyOp(d, { op: 'defaults', agcYear: 2027, events: [] }, t), 'Choose at least one event.');
   eq('defaults: need a sensible year', W.applyOp(d, { op: 'defaults', agcYear: 27, events: [{ id: 'aaaaaaaa-0000-4000-8000-000000002026' }] }, t), 'AGC year looks wrong.');
   eq('long names cut short', (W.applyOp(d, { op: 'merge', by: 'x'.repeat(99), item: { key: 'k'.repeat(500), others: ['o'] } }, t), [d.merges[d.merges.length - 1].by.length, d.merges[d.merges.length - 1].key.length]), [40, 120]);
