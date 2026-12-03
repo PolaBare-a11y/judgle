@@ -317,9 +317,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       const hana = await d.$eval('.qa-person:has-text("Hana Guess")', e => e.textContent);
       check('qualify: details-only event fills year of birth (Hana: Youth U15, born 2013)', /TRP Youth U15/.test(hana) && /born 2013/.test(hana) && /from AUS Australian Championships 2026/.test(hana), hana.slice(0, 200));
       check('qualify: details-only event adds no athletes (19: the shared Ivy merge applies)', await d.textContent('#countPeople') === '19', await d.textContent('#countPeople'));
-      check('qualify: details-only event labelled in the events list', /AUS Australian Championships 2026[\s\S]*Details only/.test(await d.textContent('#coverageEvents')), await d.textContent('#coverageEvents'));
-      await d.click('#btnEvents'); await d.click('[data-details="cccccccc-0000-4000-8000-000000002026"]');
-      check('qualify: Scores / Details only switch, kept in the link', !/details=/.test(d.url()) && await d.$eval('[data-details="cccccccc-0000-4000-8000-000000002026"]', e => e.textContent) === 'Scores', d.url());
+      check('qualify: details-only event labelled in the events list', /AUS Australian Championships 2026Before the qualifying period: details only/.test(await d.textContent('#coverageEvents')), await d.textContent('#coverageEvents'));
+      await d.click('#btnEvents');
+      check('qualify: an event before the qualifying period is locked to Details only', await d.$eval('[data-details="cccccccc-0000-4000-8000-000000002026"]', e => e.disabled && e.textContent === 'Details only'), 'not locked');
+      const ncc = '[data-details="aaaaaaaa-0000-4000-8000-000000002026"]';
+      await d.click(ncc);
+      check('qualify: Scores / Details only switch, kept in the link', /details=[^&]*aaaaaaaa/.test(d.url()) && await d.$eval(ncc, e => e.textContent) === 'Details only', d.url());
+      await d.click(ncc);
+      check('qualify: and back to Scores', !/details=[^&]*aaaaaaaa/.test(d.url()) && await d.$eval(ncc, e => e.textContent) === 'Scores', d.url());
       await d.close(); }
     const m = await qc.newPage(); await m.setViewportSize({ width: 390, height: 844 }); await m.goto(qurl); await m.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
     const over = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -65,6 +65,10 @@ eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
   eq('details: two Ola Boths there -> not used', dp('Ola Both')[0][2], 2016);
   eq('details: gender differs -> not used, noted', dp('Zoe Smith')[0][4], 'swapped,details-gender');
   const plain = Q.analyse(models, { agcYear: 2027 });
+  // An event before the qualifying period counts as details only, even if marked for scores
+  const early = Q.analyse(models.concat(D), { agcYear: 2027, scoresFrom: '2026-09-17', meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'Australia' }] });
+  eq('before the qualifying period: details only, whatever it is marked', [early.events.map(e => e.details + '/' + e.early).join(), early.rows.length, early.people.find(p => p.name === 'Hana Guess').yob],
+    ['false/false,false/false,true/true', plain.rows.length, 2013]);
   eq('details: no scores counted', dr.rows.length, plain.rows.length);
   eq('details: no competitions in the coverage', dr.coverage.length, plain.coverage.length);
   eq('details: event listed as details only', dr.events.map(e => e.details), [false, false, true]);

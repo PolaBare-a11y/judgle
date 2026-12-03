@@ -95,13 +95,19 @@
     }).join('');
   }
 
+  // Start of the qualifying period: events before it can only be used for details (year of birth, gender).
+  function scoresFrom() { return Q.qualifyingFrom(S.events || [], +$('agcYear').value || 2027); }
+  function isEarly(e) { return !!(e.begin && e.begin < scoresFrom().date); }
   function renderPicked() {
     setTimeout(renderDefault, 0);
     $('selected').innerHTML = S.picked.length ? S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
       var st = S.models[e.id] ? ' qa-loaded' : '';
+      if (isEarly(e)) e.details = true;
+      var early = isEarly(e), from = scoresFrom();
       return '<span class="qa-chip' + st + (e.details ? ' qa-details' : '') + '">' + esc(e.name) + (e.begin ? ' <small>' + esc(e.begin.slice(0, 4)) + '</small>' : '') +
-        '<button type="button" class="qa-mode" data-details="' + esc(e.id) + '" aria-pressed="' + !!e.details + '" title="' +
-          (e.details ? 'Details only: year of birth and gender, no scores. Tap to count its scores.' : 'Scores count. Tap to use for year of birth and gender only.') + '">' +
+        '<button type="button" class="qa-mode" data-details="' + esc(e.id) + '" aria-pressed="' + !!e.details + '"' + (early ? ' disabled' : '') + ' title="' +
+          (early ? 'Before ' + (from.name || 'the qualifying period') + ': can only be used for year of birth and gender.'
+            : e.details ? 'Details only: year of birth and gender, no scores. Tap to count its scores.' : 'Scores count. Tap to use for year of birth and gender only.') + '">' +
           (e.details ? 'Details only' : 'Scores') + '</button>' +
         '<button type="button" data-remove="' + esc(e.id) + '" aria-label="Remove ' + esc(e.name) + '">&times;</button></span>';
     }).join('') : '<span class="ig-muted">No events chosen yet. Start with National Clubs Carnival, then add the state qualifying events.</span>';
@@ -126,7 +132,7 @@
     renderPicked(); renderEvents();
   }
   function toggleDetails(id) {
-    S.picked.forEach(function (e) { if (e.id === id) e.details = !e.details; });
+    S.picked.forEach(function (e) { if (e.id === id && !isEarly(e)) e.details = !e.details; });
     renderPicked();
   }
 
@@ -195,7 +201,7 @@
   }
   function analyse() {
     if (!S.last) return;   // nothing checked yet (e.g. default events saved from the picker)
-    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges,
+    S.result = Q.analyse(S.last.models, { agcYear: S.last.year, meta: S.last.meta, merges: S.merges, scoresFrom: Q.qualifyingFrom(S.events || [], S.last.year).date,
       notSame: S.notSame.map(function (n) { return [n.a, n.b]; }) });
     var hosts = {};
     S.result.people.forEach(function (p) { p.hosts.forEach(function (h) { hosts[h] = 1; }); });
@@ -414,7 +420,7 @@
     $('coverageEvents').innerHTML = res.events.map(function (ev) {
       var src = S.sources[ev.id];
       return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' +
-        esc([ev.details ? 'Details only (year of birth, gender)' : '', ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
+        esc([ev.early ? 'Before the qualifying period: details only (year of birth, gender)' : ev.details ? 'Details only (year of birth, gender)' : '', ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
         (S.shared && src === 'saved' ? '<button type="button" class="ig-btn" data-refresh="' + esc(ev.id) + '" title="Fetch the results again (e.g. after a late correction)">Refresh copy</button>' : '') + '</div>';
     }).join('');
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +

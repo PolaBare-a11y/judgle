@@ -466,10 +466,14 @@
     models.forEach(function (M, i) {
       var meta = (opts.meta || [])[i];
       var e = readEvent(M, opts.fallbackYear, meta);
+      // Events before the qualifying period (opts.scoresFrom, 'YYYY-MM-DD') can't count for scores: details only.
+      var start = String((M.Event || {}).StartDate || '').slice(0, 10);
+      var early = !!(opts.scoresFrom && start && start < opts.scoresFrom);
+      if (early) meta = Object.assign({}, meta, { details: true, early: true });
       // Details-only events give year of birth and gender, never scores.
       if (meta && meta.details) detailRecords = detailRecords.concat(e.records);
       else { records = records.concat(e.records); coverage = coverage.concat(e.coverage); }
-      events.push({ id: meta && meta.id, title: e.title, year: e.year, host: meta && meta.host || null, records: e.records.length, details: !!(meta && meta.details) });
+      events.push({ id: meta && meta.id, title: e.title, year: e.year, host: meta && meta.host || null, records: e.records.length, details: !!(meta && meta.details), early: early });
     });
     var people = applyMerges(matchAthletes(records), opts.merges), rows = [];
     applyDetails(people, detailRecords, agcYear);
