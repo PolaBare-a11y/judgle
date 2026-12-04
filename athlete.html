@@ -98,9 +98,22 @@
         <div id="editorPicker" class="hidden">
           <h3 class="qa-sub">Events for everyone</h3>
           <div id="selected" class="qa-selected"></div>
-          <label class="ig-label" for="eventSearch">Search trampoline events (any country), or paste a Sporttech link or event ID</label>
+          <div class="at-ev-filters">
+            <div class="ig-seg" role="group" aria-label="Where" id="evWhere">
+              <button type="button" data-where="aus" class="on">Australian</button>
+              <button type="button" data-where="overseas">Overseas</button>
+              <button type="button" data-where="all">All</button>
+            </div>
+            <select id="evHost" class="ig-select" aria-label="Host">
+              <option value="all">All Australian hosts</option>
+              <option value="Australia">Gymnastics Australia</option>
+              <option>ACT</option><option>NSW</option><option>QLD</option><option>SA</option><option>TAS</option><option>VIC</option><option>WA</option>
+            </select>
+          </div>
+          <label class="ig-label" for="eventSearch">Search trampoline events, or paste a Sporttech link or event ID</label>
           <input id="eventSearch" class="ig-input" type="search" autocomplete="off" placeholder="e.g. National Clubs, World Cup">
           <ul id="eventList" class="ig-event-list qa-event-list"></ul>
+          <p id="eventListNote" class="ig-muted at-list-note"></p>
           <div class="qa-run">
             <span class="ig-muted" id="pickedCount"></span>
             <button class="ig-btn ig-primary" type="button" id="btnSaveEvents" disabled>Save for everyone</button>

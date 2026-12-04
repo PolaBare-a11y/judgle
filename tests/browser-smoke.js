@@ -37,6 +37,10 @@ function sporttech(req, res, u, query) {
     const host = (id, n, b, org) => { list.event[id] = { event_id: id, en_name: n, sport: 'Trampoline', begin_date: b, end_date: b, organizations: [{ organization_id: org, participation: 'host' }] }; };
     host('aaaaaaaa-0000-4000-8000-000000002026', 'AUS National Clubs Carnival 2026', '2026-12-05T00:00:00Z', '105858c4-1527-43a8-72f9-d20fe14b4d33');
     host('bbbbbbbb-0000-4000-8000-000000002027', 'QLD State Championships 2027', '2027-03-14T00:00:00Z', '4ec42269-1454-4213-5b13-d3c1414e0def');
+    // Athlete Dashboard events: QLD, Gymnastics Australia and an overseas host
+    host('a1a1a1a1-0000-4000-8000-000000002025', 'QLD State Championships 2025', '2025-08-10T00:00:00Z', '4ec42269-1454-4213-5b13-d3c1414e0def');
+    host('a2a2a2a2-0000-4000-8000-000000002026', 'AUS National Clubs 2026', '2026-06-20T00:00:00Z', '105858c4-1527-43a8-72f9-d20fe14b4d33');
+    host('a3a3a3a3-0000-4000-8000-000000002026', 'World Cup Overseas 2026', '2026-11-20T00:00:00Z', '99999999-0000-4000-8000-0000000000ff');
     return send(list);
   }
   if (u === '/sporttech/api/events/') return fs.createReadStream(path.join(__dirname, 'fixtures', 'sporttech-events.json')).pipe(res);
@@ -412,6 +416,21 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const dk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
     check('athlete: DMT athlete opens on DMT (finals kept): total, DD, best single pass', /DMT/.test(await p.textContent('#discSeg')) && dk === 'Final total|DD|Single pass', dk);
     check('athlete: link opens the athlete', /athlete=dee/.test(p.url()), p.url());
+    // Editor event picker filters
+    await p.evaluate(() => localStorage.setItem('judgle_qualify_editor', JSON.stringify({ password: 'jump', name: 'Tester' })));
+    await p.reload(); await p.click('#eventsCard summary');
+    await p.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
+    const evNames = async () => p.$$eval('#eventList .ig-event-name', e => e.map(x => x.textContent));
+    const ausList = await evNames();
+    check('athlete picker: Australian events by default', ausList.includes('✓AUS National Clubs 2026') && ausList.includes('✓QLD State Championships 2025') && !ausList.some(n => /World Cup Overseas/.test(n)), ausList.join('|'));
+    await p.selectOption('#evHost', 'QLD');
+    const qldMeta = await p.$$eval('#eventList .ig-event-meta', e => e.map(x => x.textContent));
+    check('athlete picker: host filter', qldMeta.length > 0 && qldMeta.every(m => / · QLD$/.test(m)) && (await evNames()).includes('✓QLD State Championships 2025'), qldMeta.join('|'));
+    await p.click('#evWhere [data-where="overseas"]');
+    const ov = await evNames();
+    check('athlete picker: Overseas only (host list hidden)', ov.includes('✓World Cup Overseas 2026') && !ov.some(n => /AUS National Clubs|QLD State/.test(n)) && await p.$eval('#evHost', e => e.classList.contains('hidden')), ov.join('|'));
+    await p.reload(); await p.click('#eventsCard summary'); await p.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
+    check('athlete picker: filter remembered', await p.$eval('#evWhere .on', b => b.getAttribute('data-where')) === 'overseas', 'not kept');
     await p.close();
     const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1 })); } catch (e) {} });
