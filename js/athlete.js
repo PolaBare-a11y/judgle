@@ -480,9 +480,8 @@
         m.points.forEach(function (p) {
           // Final rounds sit a little right of the qualification dots of the same competition, so neither hides the other.
           var nudge = !m.metric.perEvent && p.record.phase === 'F' ? ({ 7: 14, 4: 14, 5: 21 }[p.record.stageKind] || 7) : 0;
-          // World Cup / World Championships: a red ring behind the dot (the dot keeps its series colour).
-          if (p.record.event.world) svgEl('circle', { cx: x(p.date) + nudge, cy: y(p.value), r: 7.5, class: 'at-world' }, g);
-          var el = marker(g, id, x(p.date) + nudge, y(p.value), p.record.phase === 'F' && !m.metric.perEvent, p.old ? ' at-pt-old' : '');
+          // World Cup / World Championships: a red border on the dot (it keeps its series colour inside).
+          var el = marker(g, id, x(p.date) + nudge, y(p.value), p.record.phase === 'F' && !m.metric.perEvent, (p.old ? ' at-pt-old' : '') + (p.record.event.world ? ' at-world' : ''));
           el.setAttribute('data-date', p.date); plotted.push(p.date);
         });
         // Personal best: a star above it (with its value on one-series panels)
@@ -710,9 +709,8 @@
         if (ev.length > 1) svgEl('path', { d: ev.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: 'at-line at-c' + ci + '-line' }, g);
         l.pts.forEach(function (p) {
           var nudge = !l.m.metric.perEvent && p.record.phase === 'F' ? 7 : 0, cx = x(p.date) + nudge, cy = y(p.value);
-          if (p.record.event.world) svgEl('circle', { cx: cx, cy: cy, r: 7.5, class: 'at-world' }, g);
           var holder = svgEl('g', {}, g);
-          holder.innerHTML = shapeSvg(ci, cx.toFixed(1), cy.toFixed(1), 'at-pt at-c' + ci + (p.record.phase === 'F' && !l.m.metric.perEvent ? '-hollow' : '-fill') + (p.old ? ' at-pt-old' : ''));
+          holder.innerHTML = shapeSvg(ci, cx.toFixed(1), cy.toFixed(1), 'at-pt at-c' + ci + (p.record.phase === 'F' && !l.m.metric.perEvent ? '-hollow' : '-fill') + (p.old ? ' at-pt-old' : '') + (p.record.event.world ? ' at-world' : ''));
           holder.firstChild.setAttribute('data-date', p.date);
           plotted.push(p.date);
         });
