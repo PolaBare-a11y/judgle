@@ -104,7 +104,7 @@
     var key = S.person ? S.person.key : new URLSearchParams(location.search).get('athlete') || null;
     var p = key && (S.result.people.filter(function (x) { return x.key === key; })[0] ||
       S.result.people.filter(function (x) { return (x.mergedFrom || []).some(function (m) { return m.key === key; }); })[0]);
-    if (!S.vs.length && !S.person) S.vs = (new URLSearchParams(location.search).get('vs') || '').split(',').filter(Boolean).slice(0, 2);
+    if (!S.vs.length && !S.person) S.vs = (new URLSearchParams(location.search).get('vs') || '').split(',').filter(Boolean).slice(0, 5);
     S.vs = S.vs.map(function (k) { var q = personByKey(k); return q ? q.key : k; });
     if (p) { if (!S.person) S.listOpen = false; choose(p, true); }
   }
@@ -358,7 +358,7 @@
     $('chartToggles').innerHTML = panelsFor(D).map(function (x) {
       var id = x.panel.id;
       return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(x.short) + '</label>';
-    }).join('') + (S.cmp && S.disc === 'TRP' ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score line">' + CMP_SCORE.TRP.map(function (o) {
+    }).join('') + (S.cmp && S.disc === 'TRP' ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score line">' + cmpScoreOptions().map(function (o) {
       return '<button type="button" data-cmp-score="' + o[0] + '"' + (S.cmpScore === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</span>' :
       hasTotal ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score shows">' +
       '<button type="button" data-score="routines"' + (scoreMode() === 'routines' ? ' class="on"' : '') + '>Routines</button>' +
@@ -571,7 +571,10 @@
 
   /* ---------- compare (up to 3 athletes: this one plus 2) ----------
      Each athlete has a colour slot (validated palette) and a dot shape, so they're told apart without colour too. */
-  var CMP_MAX = 3, CMP_SHAPE = ['circle', 'square', 'diamond'];
+  // Up to 6 athletes: 3 validated colours, solid for the first three and dashed for the next three, each with its
+  // own dot shape and a name label, so no two athletes rely on colour alone.
+  var CMP_MAX = 6, CMP_SHAPE = ['circle', 'square', 'diamond', 'triangle', 'tridown', 'pentagon'];
+  function col(i) { return i % 3; }
   function compareSet() {
     return everyone().slice(0, CMP_MAX).map(function (p, i) { return { p: p, i: i, D: A.dashboard(p, S.disc, S.phase) }; });
   }
@@ -579,10 +582,17 @@
     r = r || 4;
     var sh = CMP_SHAPE[i] || 'circle';
     if (sh === 'square') return '<rect x="' + (cx - r + .5) + '" y="' + (cy - r + .5) + '" width="' + (2 * r - 1) + '" height="' + (2 * r - 1) + '" rx="1" class="' + cls + '"/>';
+    if (sh === 'triangle') return '<path d="M' + cx + ' ' + (cy - r - 1) + 'L' + (cx + r + 1) + ' ' + (cy + r) + 'L' + (cx - r - 1) + ' ' + (cy + r) + 'Z" class="' + cls + '"/>';
+    if (sh === 'tridown') return '<path d="M' + cx + ' ' + (cy + r + 1) + 'L' + (cx + r + 1) + ' ' + (cy - r) + 'L' + (cx - r - 1) + ' ' + (cy - r) + 'Z" class="' + cls + '"/>';
+    if (sh === 'pentagon') { var pts = []; for (var k = 0; k < 5; k++) { var a = -Math.PI / 2 + k * 2 * Math.PI / 5; pts.push((+cx + (r + 1) * Math.cos(a)).toFixed(1) + ' ' + (+cy + (r + 1) * Math.sin(a)).toFixed(1)); } return '<path d="M' + pts.join('L') + 'Z" class="' + cls + '"/>'; }
     if (sh === 'diamond') return '<path d="M' + cx + ' ' + (cy - r - 1) + 'L' + (cx + r + 1) + ' ' + cy + 'L' + cx + ' ' + (cy + r + 1) + 'L' + (cx - r - 1) + ' ' + cy + 'Z" class="' + cls + '"/>';
     return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" class="' + cls + '"/>';
   }
-  function keySvg(i) { return '<svg class="at-ckey" viewBox="0 0 12 12" aria-hidden="true">' + shapeSvg(i, 6, 6, 'at-c' + i + '-fill', 4) + '</svg>'; }
+  // Legend key: a short line (solid / dashed) with the athlete's dot shape on it.
+  function keySvg(i) {
+    return '<svg class="at-ckey" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6H21" class="at-line at-c' + col(i) + '-line' + (i >= 3 ? ' at-dashed' : '') + '"/>' +
+      shapeSvg(i, 11, 6, 'at-c' + col(i) + '-fill', 3.5) + '</svg>';
+  }
   function firstName(p) { return p.given || p.name.split(' ')[0]; }
   function renderCompareBar(cmp) {
     var on = cmp.length > 1;
@@ -591,8 +601,10 @@
     $('btnCompare').disabled = cmp.length >= CMP_MAX;
     $('compareChips').innerHTML = on ? cmp.map(function (c) {
       var noDisc = !c.D.records.length;
-      return '<span class="at-chip-ath' + (noDisc ? ' at-dim' : '') + '">' + keySvg(c.i) + '<button type="button" class="qa-link" data-cmp-open="' + esc(c.p.key) + '" title="Open this athlete">' + esc(c.p.name) + '</button>' +
+      var foc = S.cmpFocus === c.p.key;
+      return '<span class="at-chip-ath' + (noDisc ? ' at-dim' : '') + (foc ? ' at-focus' : '') + '"><button type="button" class="at-chip-focus" data-cmp-focus="' + esc(c.p.key) + '" aria-pressed="' + foc + '" title="Highlight on the chart">' + keySvg(c.i) + ' ' + esc(c.p.name) + '</button>' +
         (noDisc ? ' <small>no ' + S.disc + ' results</small>' : '') +
+        '<button type="button" class="at-chip-x" data-cmp-open="' + esc(c.p.key) + '" title="Open ' + esc(c.p.name) + ' on their own" aria-label="Open ' + esc(c.p.name) + '">&#8599;</button>' +
         (c.i ? '<button type="button" class="at-chip-x" data-cmp-remove="' + esc(c.p.key) + '" aria-label="Remove ' + esc(c.p.name) + '">&times;</button>' : '') + '</span>';
     }).join('') + '<button type="button" class="qa-link at-cmp-end" id="btnCompareEnd">End compare</button>' : '';
   }
@@ -619,7 +631,7 @@
     if (everyone().length >= CMP_MAX || S.vs.indexOf(k) > -1 || (S.person && S.person.key === k)) return;
     S.vs.push(k); $('compareAdd').classList.add('hidden'); setUrl(); renderDash();
   }
-  function removeCompare(k) { S.vs = S.vs.filter(function (x) { return x !== k; }); setUrl(); renderDash(); }
+  function removeCompare(k) { S.vs = S.vs.filter(function (x) { return x !== k; }); if (S.cmpFocus === k) S.cmpFocus = null; setUrl(); renderDash(); }
 
   // Head-to-head table: a row per number, a column per athlete; the leader of each row is marked.
   function renderCompareTable(cmp) {
@@ -652,6 +664,14 @@
 
   // Compare chart: one line per athlete for each panel's main number (score panel: R2, F, R1 or Q total).
   var CMP_SCORE = { TRP: [['r2', 'R2 / Q1'], ['fin', 'F'], ['r1', 'R1'], ['total', 'Q total']] };
+  // Score lines with results for at least one of the athletes (in these rounds); the chosen one falls back if empty.
+  function cmpScoreOptions() {
+    var opts = CMP_SCORE.TRP.filter(function (o) {
+      return (S.cmp || []).some(function (c) { return c.D.metrics.some(function (m) { return m.metric.id === o[0] && m.points.length; }); });
+    });
+    if (opts.length && !opts.some(function (o) { return o[0] === S.cmpScore; })) S.cmpScore = opts[0][0];
+    return opts;
+  }
   function cmpSeriesId(P) {
     if (P.id === 'score') return S.cmpScore;
     return P.series[0];
@@ -704,26 +724,34 @@
       }
       var ends = [];
       X.lines.forEach(function (l) {
-        var ci = l.c.i, counted = l.pts.filter(function (p) { return !p.old; });
-        var ev = perEvent(counted);
-        if (ev.length > 1) svgEl('path', { d: ev.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: 'at-line at-c' + ci + '-line' }, g);
+        var ci = l.c.i, cc = col(ci), counted = l.pts.filter(function (p) { return !p.old; }), older = l.pts.filter(function (p) { return p.old; });
+        var ev = perEvent(counted), evOld = perEvent(older);
+        function line(list, cls) {
+          if (list.length < 2) return;
+          svgEl('path', { d: list.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls, 'data-ath': ci }, g);
+        }
+        line(evOld, 'at-line at-line-old');   // HD before the rule change: faded, not joined to the counted line
+        line(ev, 'at-line at-c' + cc + '-line' + (ci >= 3 ? ' at-dashed' : ''));
         l.pts.forEach(function (p) {
           var nudge = !l.m.metric.perEvent && p.record.phase === 'F' ? 7 : 0, cx = x(p.date) + nudge, cy = y(p.value);
           var holder = svgEl('g', {}, g);
-          holder.innerHTML = shapeSvg(ci, cx.toFixed(1), cy.toFixed(1), 'at-pt at-c' + ci + (p.record.phase === 'F' && !l.m.metric.perEvent ? '-hollow' : '-fill') + (p.old ? ' at-pt-old' : '') + (p.record.event.world ? ' at-world' : ''));
+          holder.setAttribute('data-ath', ci);
+          holder.innerHTML = shapeSvg(ci, cx.toFixed(1), cy.toFixed(1), 'at-pt at-c' + cc + (p.record.phase === 'F' && !l.m.metric.perEvent ? '-hollow' : '-fill') + (p.old ? ' at-pt-old' : '') + (p.record.event.world ? ' at-world' : ''));
           holder.firstChild.setAttribute('data-date', p.date);
           plotted.push(p.date);
         });
-        if (ev.length) ends.push({ ci: ci, y: y(ev[ev.length - 1].value), x: x(ev[ev.length - 1].date), name: firstName(l.c.p) });
+        var lastEv = ev.length ? ev : evOld;
+        if (lastEv.length) ends.push({ ci: ci, y: y(lastEv[lastEv.length - 1].value), x: x(lastEv[lastEv.length - 1].date), name: firstName(l.c.p) });
       });
       // Direct labels at each line's last point, nudged apart.
       ends.sort(function (a, b) { return a.y - b.y; });
       for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 12) ends[k].y = ends[k - 1].y + 12;
-      ends.forEach(function (e) { svgEl('text', { x: Math.min(e.x + 10, W - R + 4), y: e.y + 3, class: 'at-end-label' }, g).textContent = e.name; });
+      ends.forEach(function (e) { svgEl('text', { x: Math.min(e.x + 10, W - R + 4), y: e.y + 3, class: 'at-end-label', 'data-ath': e.ci }, g).textContent = e.name; });
     });
     timeTicks(lo, hi, Math.max(2, Math.floor((W - L - R) / 80))).forEach(function (tk) {
       svgEl('text', { x: L + (tk.t - lo) / (hi - lo) * (W - L - R), y: H - 6, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
     });
+    applyFocus(svg, cmp);
     var cross = svgEl('line', { x1: 0, x2: 0, y1: TOP - 4, y2: H - AX, class: 'at-cross hidden' }, svg);
     var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
     var uniq = plotted.filter(function (d, k) { return plotted.indexOf(d) === k; });
@@ -740,6 +768,11 @@
     hit.addEventListener('pointermove', at);
     hit.addEventListener('pointerdown', at);
     hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+  }
+  // Highlight one athlete (from their chip): everyone else's lines, dots and labels fade.
+  function applyFocus(svg, cmp) {
+    var fi = -1; cmp.forEach(function (c) { if (c.p.key === S.cmpFocus) fi = c.i; });
+    Array.prototype.forEach.call(svg.querySelectorAll('[data-ath]'), function (el) { el.classList.toggle('at-faded', fi > -1 && +el.getAttribute('data-ath') !== fi); });
   }
   function compareTip(date, cmp, at) {
     var html = '<strong>' + esc(dateText(date)) + '</strong>';
@@ -1017,8 +1050,12 @@
     $('compareSearch').addEventListener('input', renderCompareList);
     $('compareSearch').addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('compareAdd').classList.add('hidden'); renderCompareBar(compareSet()); } });
     $('compareBar').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-cmp-add],[data-cmp-remove],[data-cmp-open],#btnCompareEnd'); if (!b) return;
-      if (b.id === 'btnCompareEnd') { S.vs = []; setUrl(); renderDash(); return; }
+      var b = e.target.closest('[data-cmp-add],[data-cmp-remove],[data-cmp-open],[data-cmp-focus],#btnCompareEnd'); if (!b) return;
+      if (b.id === 'btnCompareEnd') { S.vs = []; S.cmpFocus = null; setUrl(); renderDash(); return; }
+      if (b.hasAttribute('data-cmp-focus')) {
+        var k = b.getAttribute('data-cmp-focus'); S.cmpFocus = S.cmpFocus === k ? null : k;
+        renderCompareBar(S.cmp); var sv = $('chart').querySelector('svg'); if (sv) applyFocus(sv, S.cmp); return;
+      }
       if (b.hasAttribute('data-cmp-add')) addCompare(b.getAttribute('data-cmp-add'));
       else if (b.hasAttribute('data-cmp-remove')) removeCompare(b.getAttribute('data-cmp-remove'));
       else { var q = personByKey(b.getAttribute('data-cmp-open')); if (q && q !== S.person) { S.vs = []; choose(q); } }

@@ -200,3 +200,12 @@ main { max-width: 1100px; }
   #compareTable td .ig-muted { font-size: .68rem; }
   .at-cmp-end { margin-left: 0; }
 }
+
+/* Compare: up to 6 athletes, focus */
+.at-ckey { width: 22px; height: 12px; }
+.at-ckey .at-line { stroke-width: 2; }
+.at-chip-focus { background: none; border: 0; color: var(--text-main); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+.at-chip-ath.at-focus { border-color: var(--fig-blue); background: var(--fig-blue-bg); }
+.at-chart svg .at-faded { opacity: .15; }
+.at-pt-old.at-c0-fill, .at-pt-old.at-c1-fill, .at-pt-old.at-c2-fill { fill: var(--text-muted); }
+.at-pt-old.at-c0-hollow, .at-pt-old.at-c1-hollow, .at-pt-old.at-c2-hollow { stroke: var(--text-muted); }

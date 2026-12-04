@@ -449,6 +449,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('compare: R2 / Senior Q1 row with both athletes (Sam 56.000 leads)', /2nd routine \/ Senior: Q1/.test(h2h) && /56\.000▲/.test(h2h.replace(/\s+/g, '')), h2h);
     check('compare: a line label per athlete on the chart', (await p.$$eval('.at-end-label', e => e.map(x => x.textContent))).some(n => n === 'Sam'), await p.$$eval('.at-end-label', e => e.map(x => x.textContent).join(',')));
     check('compare: link keeps the athletes', /vs=sam/.test(p.url()), p.url());
+    await p.click('.at-chip-focus[data-cmp-focus^="sam"]'); await p.waitForTimeout(100);
+    check('compare: tapping a name highlights that athlete (others faded)', (await p.$$eval('#chart [data-ath="0"].at-faded', e => e.length)) > 0 && (await p.$$eval('#chart [data-ath="1"].at-faded', e => e.length)) === 0, 'no fade');
+    await p.click('.at-chip-focus[data-cmp-focus^="sam"]');
+    check('compare: Q phase score options are only those with results (no F)', (await p.$$eval('[data-cmp-score]', e => e.map(b => b.textContent).join(','))) === 'R2 / Q1,R1,Q total', await p.$$eval('[data-cmp-score]', e => e.map(b => b.textContent).join(',')));
+    await p.click('#btnCompare'); await p.fill('#compareSearch', 'dee'); await p.click('#compareList [data-cmp-add]'); await p.waitForTimeout(150);
+    await p.click('#btnCompare'); await p.check('#showOverseas'); await p.fill('#compareSearch', 'olga'); await p.click('#compareList [data-cmp-add]'); await p.waitForTimeout(150); await p.uncheck('#showOverseas');
+    check('compare: more than three athletes (4 chips, 4th dashed)', (await p.$$eval('.at-chip-ath', e => e.length)) === 4 && (await p.$$eval('.at-chip-ath:nth-child(4) .at-ckey .at-dashed', e => e.length)) === 1, await p.textContent('#compareChips'));
+    await p.click('.at-chip-ath:nth-child(4) [data-cmp-remove]'); await p.click('.at-chip-ath:nth-child(3) [data-cmp-remove]'); await p.waitForTimeout(100);
     await p.click('[data-phase="QF"]'); await p.click('[data-cmp-score="fin"]');
     check('compare: score line switch (F)', /Routine score: F/.test(await p.$eval('.at-ptitle', e => e.textContent)), await p.$eval('.at-ptitle', e => e.textContent));
     await p.reload(); await p.waitForSelector('#compareTable th', { timeout: 6000 }).catch(() => {});
