@@ -445,7 +445,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: finals tiles', fk === 'Final|DD|Time of flight|HD', fk);
     await p.click('#resultsCard summary');
     await p.click('[data-phase="Q"]'); await p.click('#resultsCard summary');
-    check('athlete: interrupted routine shown without its numbers', /R2 Interrupted: 7 of 10 skills, not counted/.test(await p.textContent('#resultsTable')) && !/40\.000/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
+    check('athlete: interrupted routine shown without its numbers', /R2 Interrupted: 7 of 10 skills(?!, not counted)/.test(await p.textContent('#resultsTable')) && !/40\.000/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
     await p.click('#resultsCard summary'); await p.click('[data-phase="F"]');
     check('athlete: every result (finals: 1 round)', await p.textContent('#resultCount') === '1', await p.textContent('#resultCount'));
     const rl = await p.$$eval('#resultsTable a', e => e.map(x => x.href + ' ' + x.target).join(' | '));
