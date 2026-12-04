@@ -295,7 +295,7 @@
   PANELS.TUM = PANELS.DMT;
   // Series colour slot (validated categorical palette, css/athlete.css) and legend names.
   var SLOT = { r1: 's1', r2: 's2', fin: 's3', sen: 's2', total: 's2', complete: 's2', skills: 's3' };
-  var LEGEND = { r1: '1st', r2: '2nd', fin: 'Final', sen: 'Senior routines', complete: 'Routines', skills: 'Skills' };
+  var LEGEND = { r1: 'R1', r2: 'R2', fin: 'F', sen: 'Senior routines', complete: 'Routines', skills: 'Skills' };
   var DEFAULT_ON = { score: 1, total: 1, dd: 1, tof: 1, hd: 1, pass: 1, completion: 1 };
   function panelOf(metricId) {
     var hit = (PANELS[S.disc] || []).filter(function (p) { return p.series.indexOf(metricId) > -1 || (p.alt && p.alt.series.indexOf(metricId) > -1); })[0];
@@ -434,7 +434,7 @@
           svgEl('path', { d: ev.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls }, g);
         }
         path(m.points.filter(function (p) { return p.old; }), 'at-line at-line-old');
-        path(counted, 'at-line at-' + slot + (id === 'r1' || id === 'skills' ? ' at-dashed' : ''));
+        path(counted, 'at-line at-' + slot + (id === 'skills' ? ' at-dashed' : ''));
         m.points.forEach(function (p) {
           var el = marker(g, id, x(p.date), y(p.value), p.record.phase === 'F' && !m.metric.perEvent, p.old ? ' at-pt-old' : '');
           el.setAttribute('data-date', p.date); plotted.push(p.date);
@@ -461,7 +461,8 @@
       if (!best || bd > 40) return hide();
       cross.setAttribute('x1', x(best)); cross.setAttribute('x2', x(best)); cross.classList.remove('hidden');
       Array.prototype.forEach.call(svg.querySelectorAll('.at-pt'), function (c) { c.classList.toggle('at-pt-hot', c.getAttribute('data-date') === best); });
-      showTip(best, panels, x(best) / W);
+      var card = $('chartTip').parentNode.getBoundingClientRect();
+      showTip(best, panels, { x: r.left - card.left + x(best) * (r.width / W), y: ev.clientY - card.top, top: r.top - card.top, bottom: r.bottom - card.top, width: card.width });
     }
     function hide() {
       cross.classList.add('hidden'); $('chartTip').classList.add('hidden');
@@ -491,10 +492,9 @@
   // Tooltip: each round of the competition, one line per routine / pass with its numbers together.
   function routineName(r, x) {
     if (r.disc !== 'TRP') return 'Pass ' + x.n;
-    if (r.phase === 'F') return r.senior ? 'Final (Senior)' : 'Final';
-    return (x.n === 1 ? '1st' : x.n === 2 ? '2nd' : 'Routine ' + x.n) + (r.senior ? ' (Senior)' : '');
+    return r.phase === 'F' ? 'F' : 'R' + x.n;
   }
-  function showTip(date, panels, frac) {
+  function showTip(date, panels, at) {
     var recs = S.dash.records.filter(function (r) { return r.event.date === date; });
     var html = '<strong>' + esc(dateText(date)) + '</strong>';
     var byEvent = {};
@@ -514,7 +514,13 @@
       }
     });
     var tip = $('chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
-    tip.classList.toggle('at-tip-left', frac > 0.55);
+    // Beside the crosshair on the side with more room, level with the pointer, so it covers other dates rather than
+    // the one being read. On phones it sits at the bottom of the card (css).
+    if (window.innerWidth <= 600) { tip.style.left = tip.style.top = ''; return; }
+    var tw = tip.offsetWidth, th = tip.offsetHeight, gap = 14;
+    var left = at.x + gap + tw <= at.width - 8 ? at.x + gap : Math.max(8, at.x - gap - tw);
+    var top = Math.min(Math.max(at.top, at.y - th / 2), Math.max(at.top, at.bottom - th));
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
   }
 
   /* ---------- same athlete? (merges shared with AGC Qualification) ---------- */

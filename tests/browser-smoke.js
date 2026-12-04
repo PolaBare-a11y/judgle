@@ -397,7 +397,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: levels in one line (passed, competed, next)', /^ALP passedLevel 6CompetedLevel 7NextLevel 758\.0 \/ DD 7\.26A marks met/.test(lv), lv);
     check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 93\.000 \/ DD 6\.0/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
     check('athlete: score chart has a Routines / Q total switch and a Completion chart', !!(await p.$('[data-score="total"]')) && !!(await p.$('[data-show="completion"]')), 'switch or completion missing');
-    check('athlete: routine score chart has 1st and 2nd routine lines with a legend', /^Routine score1st2nd/.test(await p.$eval('.at-panel', g => g.textContent)), await p.$eval('.at-panel', g => g.textContent));
+    check('athlete: routine score chart has 1st and 2nd routine lines with a legend', /^Routine scoreR1R2/.test(await p.$eval('.at-panel', g => g.textContent)), await p.$eval('.at-panel', g => g.textContent));
     await p.click('[data-score="total"]');
     check('athlete: Q total switch shows the total', /^Qualification total/.test(await p.$eval('.at-ptitle', e => e.textContent)), await p.$eval('.at-ptitle', e => e.textContent));
     await p.click('[data-score="routines"]');
@@ -423,13 +423,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const box = await p.$eval('#chart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.right - 20, y: r.top + 80 }; });
     await p.mouse.move(box.x, box.y); await p.waitForTimeout(100);
     const tip = await p.textContent('#chartTip');
-    check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /2nd 50\.000 · DD 7\.0 · ToF 15\.200 · HD 8\.70 · E 16\.5/.test(tip) && /Completed 2 of 2 routines/.test(tip), tip);
+    const tipBox = await p.$eval('#chartTip', e => { const t = e.getBoundingClientRect(), c = document.querySelector('.at-cross').getBoundingClientRect(); return t.right <= c.left + 1 || t.left >= c.right - 1; });
+    check('athlete: tooltip sits beside the crosshair, not over it', tipBox, 'overlaps');
+    check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /R2 50\.000 · DD 7\.0 · ToF 15\.200 · HD 8\.70 · E 16\.5/.test(tip) && /Completed 2 of 2 routines/.test(tip), tip);
     await p.click('[data-phase="F"]');
     const fk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent.replace(/ since.*/, '')).join('|'));
     check('athlete: finals tiles', fk === 'Final|DD|Time of flight|HD', fk);
     await p.click('#resultsCard summary');
     await p.click('[data-phase="Q"]'); await p.click('#resultsCard summary');
-    check('athlete: interrupted routine shown without its numbers', /2nd\s*Interrupted: 7 of 10 skills, not counted|R2 Interrupted: 7 of 10 skills, not counted/.test(await p.textContent('#resultsTable')) && !/40\.000/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
+    check('athlete: interrupted routine shown without its numbers', /R2 Interrupted: 7 of 10 skills, not counted/.test(await p.textContent('#resultsTable')) && !/40\.000/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
     await p.click('#resultsCard summary'); await p.click('[data-phase="F"]');
     check('athlete: every result (finals: 1 round)', await p.textContent('#resultCount') === '1', await p.textContent('#resultCount'));
     const rl = await p.$$eval('#resultsTable a', e => e.map(x => x.href + ' ' + x.target).join(' | '));
