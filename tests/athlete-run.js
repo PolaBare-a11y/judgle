@@ -26,14 +26,13 @@ eq('disciplines', [ava.discs, dee.discs], [['TRP'], ['DMT']]);
 
 // TRP qualification
 const aq = A.dashboard(ava, 'TRP', 'Q');
-eq('TRP Q tiles', aq.metrics.map(m => m.metric.id), ['total', 'r1', 'vol', 'dd', 'tof', 'hd', 'e', 'complete']);
+eq('TRP Q metrics', aq.metrics.map(m => m.metric.id), ['r2', 'r1', 'total', 'dd', 'tof', 'hd', 'e', 'complete', 'skills']);
 eq('TRP Q total: complete routines only (interrupted 2026 round left out)', pick(aq, 'total').points.map(p => p.value), [93000, 96000]);
 eq('TRP Q total: best / 12-month avg / latest', sumv(aq, 'total'), [96000, 96000, 96000]);
-eq('TRP Q total not offered on the chart', pick(aq, 'total').metric.chart, false);
 eq('TRP Q 1st routine', sumv(aq, 'r1'), [46000, 45500, 46000]);
-eq('TRP voluntary: interrupted routine not counted', pick(aq, 'vol').points.map(p => p.value), [49000, 50000]);
-eq('TRP Q voluntary label', pick(aq, 'vol').label, 'Voluntary routine');
-eq('TRP DD: voluntary routine only (1st routine and interrupted routine ignored)', pick(aq, 'dd').points.map(p => p.value), [60, 70]);
+eq('TRP 2nd routine: interrupted routine not counted', pick(aq, 'r2').points.map(p => p.value), [49000, 50000]);
+eq('TRP 2nd routine label', pick(aq, 'r2').label, '2nd routine');
+eq('TRP DD: 2nd routine only (1st routine and interrupted routine ignored)', pick(aq, 'dd').points.map(p => p.value), [60, 70]);
 eq('TRP ToF: complete routines only', pick(aq, 'tof').points.map(p => p.value), [14000, 14500, 14800, 15000, 15200]);
 eq('TRP average window: 12 months to the latest result', pick(aq, 'total').summary.from, '2025-11-20');
 // HD: harsher from National Clubs 2026 (17 Sep), so only the overseas event counts
@@ -41,27 +40,29 @@ const hd = pick(aq, 'hd');
 eq('HD: older results kept for the chart but marked', hd.points.map(p => p.old), [true, true, true, false, false]);
 eq('HD: best / avg / latest from Sep 2026 only (latest = better routine of the latest round)', sumv(aq, 'hd'), [880, 875, 880]);
 eq('trend arrow: latest vs average (one total in 12 months: no arrow)', [pick(aq, 'total').trend, pick(aq, 'tof').trend], [0, 1]);
-eq('completion per round', pick(aq, 'complete').points.map(p => p.value), [100, 50, 100]);
+eq('routine completion per competition', pick(aq, 'complete').points.map(p => p.value), [100, 50, 100]);
+eq('skill completion per competition (17 of 20 skills = 85%)', pick(aq, 'skills').points.map(p => p.value), [100, 85, 100]);
+eq('completion: both rounds of a competition together', pick(A.dashboard(ava, 'TRP', 'QF'), 'complete').points.map(p => p.records.length), [2, 1, 1]);
 eq('fmt pct', A.fmt('pct', 50), '50%');
 
 // Finals and both
 const af = A.dashboard(ava, 'TRP', 'F');
-eq('TRP F tiles', af.metrics.map(m => m.metric.id), ['vol', 'dd', 'tof', 'hd', 'e', 'complete']);
-eq('TRP F label', pick(af, 'vol').label, 'Final routine');
-eq('TRP F routine', sumv(af, 'vol'), [49500, 49500, 49500]);
+eq('TRP F metrics', af.metrics.map(m => m.metric.id), ['fin', 'dd', 'tof', 'hd', 'e', 'complete', 'skills']);
+eq('TRP F label', pick(af, 'fin').label, 'Final');
+eq('TRP F routine', sumv(af, 'fin'), [49500, 49500, 49500]);
 const ab = A.dashboard(ava, 'TRP', 'QF');
-eq('TRP Q+F voluntary: 2nd routines and finals together', pick(ab, 'vol').points.map(p => p.value), [49000, 49500, 50000]);
-eq('TRP Q+F label', pick(ab, 'vol').label, 'Voluntary routine');
+eq('TRP Q+F: 1st, 2nd and Final as separate series', ['r1', 'r2', 'fin'].map(id => pick(ab, id).points.map(p => p.value)), [[44000, 45000, 46000], [49000, 50000], [49500]]);
+eq('TRP Q+F DD: 2nd routines and finals', pick(ab, 'dd').points.map(p => p.value), [60, 62, 70]);
 
 // Senior: both routines voluntary, no total or 1st routine
 const sq = A.dashboard(sam, 'TRP', 'Q');
-eq('Senior tiles', sq.metrics.map(m => m.metric.id), ['vol', 'dd', 'tof', 'hd', 'e', 'complete']);
-eq('Senior best routine', pick(sq, 'vol').summary.best.value, 56000);
-eq('Senior: the better routine only, with its DD', [pick(sq, 'vol').points.map(p => p.value), pick(sq, 'dd').points.map(p => p.value)], [[56000], [145]]);
+eq('Senior metrics', sq.metrics.map(m => m.metric.id), ['sen', 'dd', 'tof', 'hd', 'e', 'complete', 'skills']);
+eq('Senior best routine', pick(sq, 'sen').summary.best.value, 56000);
+eq('Senior: every routine on one series, with its DD', [pick(sq, 'sen').points.map(p => p.value), pick(sq, 'dd').points.map(p => p.value)], [[55000, 56000], [140, 145]]);
 
 // DMT
 const dq = A.dashboard(dee, 'DMT', 'Q');
-eq('DMT Q tiles', dq.metrics.map(m => m.metric.id), ['total', 'dd', 'pass', 'passDd', 'e', 'complete']);
+eq('DMT Q metrics', dq.metrics.map(m => m.metric.id), ['total', 'dd', 'pass', 'passDd', 'e', 'complete', 'skills']);
 eq('DMT Q total: DNS round has no total', pick(dq, 'total').points.map(p => p.value), [44500]);
 eq('DMT best single pass', pick(dq, 'pass').summary.best.value, 23500);
 eq('DMT single pass DD', pick(dq, 'passDd').points.map(p => p.value), [30, 34, 40]);
@@ -116,7 +117,7 @@ const teamEv = { Event: { Title: 'AUS Australian Championships 2024', StartDate:
   Athletes: { 1: { GivenName: 'Brock', Surname: 'Batty', Representing: 'Sky Club', DateOfBirth: '2004-01-01' } },
   Frames: { 1: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 57160, DifficultyT_G: 140 }, 2: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 58120, DifficultyT_G: 150 } } };
 const tr = A.readEvent(teamEv, {}).records[0], tv = A.values(tr);
-eq('team: voluntary is the better routine, no total or 1st routine', [tr.team, tv.vol.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [58120], undefined, undefined, [150]]);
+eq('team: each routine a Senior routine, no total or 1st routine', [tr.team, tv.sen.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [57160, 58120], undefined, undefined, [140, 150]]);
 
 // Virtual selection activities: "Troy F_VSA3" -> Troy, state not used as a club
 const Q = require('../js/qualify-rules.js');

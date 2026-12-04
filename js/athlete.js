@@ -218,16 +218,19 @@
   var TREND_TEXT = { 1: 'above avg', '-1': 'below avg', 0: 'about avg' };
   var ARROW = { 1: '<span class="at-up">&#9650;</span>', '-1': '<span class="at-down">&#9660;</span>', 0: '<span class="at-flat">&#9644;</span>' };
   // Headline numbers: the main score, DD, and ToF + HD (TRP) or the best single pass (DMT / TUM).
+  // TRP main score: the 2nd routine (Final in finals), or for an athlete now in Senior format, their best routine.
   function headline(D) {
     var by = {}; D.metrics.forEach(function (m) { by[m.metric.id] = m; });
-    // TRP: the voluntary routine (like for like from Levels to Senior); DMT / TUM: the round total.
-    var main = S.disc === 'TRP' ? by.vol || by.total : by.total || by.pass, out = [];
+    var last = D.records[D.records.length - 1], out = [], main;
+    if (S.disc === 'TRP') main = (last && last.senior && by.sen) || by.r2 || by.fin || by.sen;
+    else main = by.total || by.pass;
     if (main) out.push([main]);
     if (by.dd) out.push([by.dd]);
     if (S.disc === 'TRP') { var t = [by.tof, by.hd].filter(Boolean); if (t.length) out.push(t); }
     else if (by.pass && main !== by.pass) out.push([by.pass]);
     return out;
   }
+  var TILE_LABEL = { sen: 'Best routine' };
   // One value per competition (event): the average of its results (both routines, qualification and finals...).
   function perEvent(list) {
     var out = [];
@@ -254,14 +257,15 @@
     if (!s) return '<div class="at-kpi-part"><small>' + esc(m.metric.short) + '</small><strong class="at-dim">-</strong><span class="at-sub">None since ' + monthText(m.metric.ruleFrom) + '</span></div>';
     var tip = 'Best ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
       (s.n > 2 && u === 'score' ? ' (spread ±' + A.fmt(u, s.sd) + ')' : '') + ' · latest ' + A.fmt(u, s.latest.value) + ' on ' + dateText(s.latest.date);
-    return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
+    return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(TILE_LABEL[m.metric.id] || m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
       '<strong>' + A.fmt(u, s.best.value) + '</strong>' +
+      '<span class="at-sub at-pb">&#9733; PB ' + esc(dateText(s.best.date)) + '</span>' +
       '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + (s.n > 1 ? ARROW[m.trend] + ' ' + TREND_TEXT[m.trend] : '') + '</span>' + sparkline(m) + '</div>';
   }
   function renderKpis(D) {
     var heads = headline(D);
     $('kpis').innerHTML = heads.map(function (group) {
-      var ids = group.map(function (m) { return m.metric.id; });
+      var ids = group.map(function (m) { return panelOf(m.metric.id); }).filter(Boolean);
       return '<button type="button" class="at-kpi' + (group.length > 1 ? ' at-kpi-pair' : '') + (ids.some(isOn) ? ' on' : '') + '" data-metric="' + ids.join(',') + '">' +
         group.map(kpiPart).join('') + '</button>';
     }).join('') || '<p class="ig-muted">No results in these rounds.</p>';
@@ -275,15 +279,50 @@
     }).join('');
   }
 
-  /* ---------- chart (small multiples sharing a time axis) ---------- */
-  var DEFAULT_ON = { total: 1, vol: 1, dd: 1, tof: 1, hd: 1, pass: 1, complete: 1 };
-  function chartable(m) { return m.metric.chart !== false; }
+  /* ---------- chart (small multiples sharing a time axis) ----------
+     Each panel holds one or more series (TRP routine score: 1st, 2nd, Final and Senior routines on one panel). */
+  var PANELS = {
+    TRP: [
+      { id: 'score', label: 'Routine score', short: 'Score', series: ['r1', 'r2', 'fin', 'sen'], alt: { label: 'Qualification total', series: ['total'] } },
+      { id: 'dd', series: ['dd'] }, { id: 'tof', series: ['tof'] }, { id: 'hd', series: ['hd'] }, { id: 'e', series: ['e'] },
+      { id: 'completion', label: 'Completion', short: 'Completion', series: ['complete', 'skills'] }
+    ],
+    DMT: [
+      { id: 'total', series: ['total'] }, { id: 'dd', series: ['dd'] }, { id: 'pass', series: ['pass'] }, { id: 'passDd', series: ['passDd'] },
+      { id: 'e', series: ['e'] }, { id: 'completion', label: 'Completion', short: 'Completion', series: ['complete', 'skills'] }
+    ]
+  };
+  PANELS.TUM = PANELS.DMT;
+  // Series colour slot (validated categorical palette, css/athlete.css) and legend names.
+  var SLOT = { r1: 's1', r2: 's2', fin: 's3', sen: 's2', total: 's2', complete: 's2', skills: 's3' };
+  var LEGEND = { r1: '1st', r2: '2nd', fin: 'Final', sen: 'Senior', complete: 'Routines', skills: 'Skills' };
+  var DEFAULT_ON = { score: 1, total: 1, dd: 1, tof: 1, hd: 1, pass: 1, completion: 1 };
+  function panelOf(metricId) {
+    var hit = (PANELS[S.disc] || []).filter(function (p) { return p.series.indexOf(metricId) > -1 || (p.alt && p.alt.series.indexOf(metricId) > -1); })[0];
+    return hit ? hit.id : null;
+  }
   function isOn(id) { return S.show[id] == null ? !!DEFAULT_ON[id] : S.show[id]; }
+  function scoreMode() { return S.show.scoreMode === 'total' ? 'total' : 'routines'; }
+  // Panels with their series' data for this dashboard: [{ panel, label, series: [dashboard metric] }]
+  function panelsFor(D) {
+    var by = {}; D.metrics.forEach(function (m) { by[m.metric.id] = m; });
+    return (PANELS[S.disc] || []).map(function (p) {
+      var useAlt = p.alt && scoreMode() === 'total' && by[p.alt.series[0]];
+      var ids = useAlt ? p.alt.series : p.series;
+      var series = ids.map(function (id) { return by[id]; }).filter(function (m) { return m && m.points.length; });
+      var label = useAlt ? p.alt.label : p.label || (series[0] && series[0].label) || '';
+      return { panel: p, label: label, short: p.short || (series[0] && series[0].metric.short) || p.id, series: series };
+    }).filter(function (x) { return x.series.length; });
+  }
   function renderToggles(D) {
-    $('chartToggles').innerHTML = D.metrics.filter(chartable).map(function (m) {
-      var id = m.metric.id;
-      return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(m.metric.short) + '</label>';
-    }).join('');
+    var by = {}; D.metrics.forEach(function (m) { by[m.metric.id] = m; });
+    var hasTotal = S.disc === 'TRP' && by.total && by.total.points.length;
+    $('chartToggles').innerHTML = panelsFor(D).map(function (x) {
+      var id = x.panel.id;
+      return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(x.short) + '</label>';
+    }).join('') + (hasTotal ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score shows">' +
+      '<button type="button" data-score="routines"' + (scoreMode() === 'routines' ? ' class="on"' : '') + '>Routines</button>' +
+      '<button type="button" data-score="total"' + (scoreMode() === 'total' ? ' class="on"' : '') + '>Q total</button></span>' : '');
     Array.prototype.forEach.call(document.querySelectorAll('.at-kpi[data-metric]'), function (b) { b.classList.toggle('on', b.getAttribute('data-metric').split(',').some(isOn)); });
   }
   function toggle(id, on) {
@@ -339,74 +378,79 @@
     D = Object.assign({}, D, { records: shown, metrics: D.metrics.map(function (m) {
       return Object.assign({}, m, { points: m.points.filter(function (p) { return inRange(p.date, rg); }) });
     }) });
-    var panels = D.metrics.filter(function (m) { return chartable(m) && isOn(m.metric.id) && m.points.length; });
+    var panels = panelsFor(D).filter(function (x) { return isOn(x.panel.id); });
     if (!shown.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No results in this period.</p>'; return; }
     if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
-    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = 84, GAP = 30, TOP = 20, AX = 24;
+    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = 84, GAP = 34, TOP = 22, AX = 24;
     var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
     var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Results over time' }, box);
-    // Time axis: every round shown in these rounds.
     var dates = D.records.map(function (r) { return t(r.event.date); }).filter(isFinite);
     var lo = Math.min.apply(null, dates), hi = Math.max.apply(null, dates);
     if (hi - lo < 60 * 864e5) { lo -= 30 * 864e5; hi += 30 * 864e5; }
     var pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
     var x = function (d) { return L + (t(d) - lo) / (hi - lo) * (W - L - R); };
-    var plotted = [];   // { date, x }
-    panels.forEach(function (m, i) {
-      var y0 = TOP + i * (PH + GAP), u = m.metric.unit;
-      var vals = m.points.map(function (p) { return p.value; });
+    var plotted = [];
+    panels.forEach(function (P, i) {
+      var y0 = TOP + i * (PH + GAP), first = P.series[0], u = first.metric.unit, ruleFrom = first.metric.ruleFrom;
+      var vals = []; P.series.forEach(function (m) { m.points.forEach(function (p) { vals.push(p.value); }); });
       var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
-      if (vmax === vmin) { vmin -= (A.fmt(u, 1) === '0.001' ? 500 : 5); vmax += (A.fmt(u, 1) === '0.001' ? 500 : 5); }
-      var vp = (vmax - vmin) * 0.12; vmin -= vp; vmax += vp;
+      if (vmax === vmin) { vmin -= (u === 'score' || u === 'tof' ? 500 : 5); vmax += (u === 'score' || u === 'tof' ? 500 : 5); }
+      var vp = (vmax - vmin) * 0.14; vmin -= vp; vmax += vp;
       if (u === 'pct') { vp = 10; vmin = -10; vmax = 110; }   // completion: always 0-100%
       var y = function (v) { return y0 + PH - (v - vmin) / (vmax - vmin) * PH; };
       var g = svgEl('g', { class: 'at-panel' }, svg);
-      svgEl('text', { x: L, y: y0 - 7, class: 'at-ptitle' }, g).textContent = m.label + (m.metric.ruleFrom ? ' (counted from ' + monthText(m.metric.ruleFrom) + ')' : '');
+      var title = svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g);
+      title.textContent = P.label + (ruleFrom ? ' (counted from ' + monthText(ruleFrom) + ')' : '');
+      // Legend for panels with more than one series: marker + name, after the title.
+      if (P.series.length > 1) {
+        var lx = L + title.getComputedTextLength() + 18;
+        P.series.forEach(function (m) {
+          var id = m.metric.id;
+          marker(g, id, lx + 4, y0 - 13, false, '');
+          var tx = svgEl('text', { x: lx + 12, y: y0 - 9, class: 'at-legend-text' }, g); tx.textContent = LEGEND[id] || m.metric.short;
+          lx += 12 + tx.getComputedTextLength() + 14;
+        });
+      }
       [vmin + vp, (vmin + vmax) / 2, vmax - vp].forEach(function (v) {
         svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'at-grid' }, g);
         svgEl('text', { x: L - 6, y: y(v) + 3, class: 'at-ytick' }, g).textContent = A.fmt(u, v);
       });
-      // Rule change marker (HD)
-      if (m.metric.ruleFrom && t(m.metric.ruleFrom) > lo && t(m.metric.ruleFrom) < hi) {
-        var rx = x(m.metric.ruleFrom);
+      if (ruleFrom && t(ruleFrom) > lo && t(ruleFrom) < hi) {
+        var rx = x(ruleFrom), right = rx > W - R - 80;
         svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
-        var right = rx > W - R - 80;
         svgEl('text', { x: right ? rx - 6 : rx + 6, y: y0 + PH - 4, class: 'at-rule-text', 'text-anchor': right ? 'end' : 'start' }, g).textContent = 'New HD rules';
       }
-      // 12-month average across its window
-      var s = m.summary;
-      var counted = m.points.filter(function (p) { return !p.old; });
-      if (s && s.n > 1 && counted.length && t(s.to) >= lo) {
-        var ax1 = x(s.from && t(s.from) > lo ? s.from : counted[0].date), ax2 = x(t(s.to) > hi ? counted[counted.length - 1].date : s.to);
-        svgEl('line', { x1: ax1, x2: Math.max(ax2, ax1 + 8), y1: y(s.avg), y2: y(s.avg), class: 'at-avg' }, g);
-      }
-      // Line through the counted points (one value per round: its best), faded line through older ones.
-      // Line through each competition's average; every result still gets its dot.
-      function path(list, cls) {
-        var byRec = perEvent(list);
-        if (byRec.length < 2) return;
-        svgEl('path', { d: byRec.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls }, g);
-      }
-      path(m.points.filter(function (p) { return p.old; }), 'at-line at-line-old');
-      path(m.points.filter(function (p) { return !p.old; }), 'at-line');
-      m.points.forEach(function (p) {
-        var c = svgEl('circle', { cx: x(p.date), cy: y(p.value), r: 4, class: 'at-pt ' + (p.record.phase === 'F' ? 'at-pt-f' : 'at-pt-q') + (p.old ? ' at-pt-old' : '') + (s && p === s.best ? ' at-pt-best' : '') }, g);
-        c.setAttribute('data-date', p.date);
-        plotted.push(p.date);
+      P.series.forEach(function (m) {
+        var id = m.metric.id, s = m.summary, slot = SLOT[id] || 's2';
+        var counted = m.points.filter(function (p) { return !p.old; });
+        // 12-month average (one-series panels only, to keep shared panels readable)
+        if (P.series.length === 1 && s && s.n > 1 && counted.length && t(s.to) >= lo) {
+          var ax1 = x(s.from && t(s.from) > lo ? s.from : counted[0].date), ax2 = x(t(s.to) > hi ? counted[counted.length - 1].date : s.to);
+          svgEl('line', { x1: ax1, x2: Math.max(ax2, ax1 + 8), y1: y(s.avg), y2: y(s.avg), class: 'at-avg' }, g);
+        }
+        // Line through each competition's average; every result still gets its dot.
+        function path(list, cls) {
+          var ev = perEvent(list); if (ev.length < 2) return;
+          svgEl('path', { d: ev.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls }, g);
+        }
+        path(m.points.filter(function (p) { return p.old; }), 'at-line at-line-old');
+        path(counted, 'at-line at-' + slot + (id === 'r1' || id === 'skills' ? ' at-dashed' : ''));
+        m.points.forEach(function (p) {
+          var el = marker(g, id, x(p.date), y(p.value), p.record.phase === 'F' && !m.metric.perEvent, p.old ? ' at-pt-old' : '');
+          el.setAttribute('data-date', p.date); plotted.push(p.date);
+        });
+        // Personal best: a star above it (with its value on one-series panels)
+        if (s && inRange(s.best.date, rg) && u !== 'pct') {
+          var bx = x(s.best.date), by = y(s.best.value), end = bx > W - R - 50;
+          svgEl('text', { x: Math.min(bx, W - R - 2), y: by - 8, class: 'at-pb-mark' + (P.series.length > 1 ? ' at-' + slot + '-text' : ''), 'text-anchor': end ? 'end' : 'middle' }, g).textContent =
+            '\u2605' + (P.series.length === 1 ? ' ' + A.fmt(u, s.best.value) : '');
+        }
       });
-      // Direct label on the best counted point
-      if (s && u !== 'pct' && inRange(s.best.date, rg)) {
-        var bx = x(s.best.date), by = y(s.best.value);
-        svgEl('text', { x: Math.min(bx, W - R - 4), y: by - 8, class: 'at-best-label', 'text-anchor': bx > W - R - 40 ? 'end' : 'middle' }, g).textContent = A.fmt(u, s.best.value);
-      }
     });
-    // Time axis labels
     var yAx = H - 6, ticks = timeTicks(lo, hi, Math.max(2, Math.floor((W - L - R) / 80)));
     ticks.forEach(function (tk) {
-      var tx = L + (tk.t - lo) / (hi - lo) * (W - L - R);
-      svgEl('text', { x: tx, y: yAx, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
+      svgEl('text', { x: L + (tk.t - lo) / (hi - lo) * (W - L - R), y: yAx, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
     });
-    // Crosshair + tooltip
     var cross = svgEl('line', { x1: 0, x2: 0, y1: TOP - 4, y2: H - AX, class: 'at-cross hidden' }, svg);
     var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
     var uniq = plotted.filter(function (d, k) { return plotted.indexOf(d) === k; });
@@ -427,6 +471,12 @@
     hit.addEventListener('pointerdown', at);
     hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
   }
+  // A data mark: 1st routine a square, everything else a circle; finals hollow; colour by series.
+  function marker(g, id, cx, cy, hollow, extra) {
+    var cls = 'at-pt at-' + (SLOT[id] || 's2') + (hollow ? ' at-pt-f' : ' at-pt-q') + (extra || '');
+    if (id === 'r1') return svgEl('rect', { x: cx - 3.5, y: cy - 3.5, width: 7, height: 7, rx: 1, class: cls }, g);
+    return svgEl('circle', { cx: cx, cy: cy, r: 4, class: cls }, g);
+  }
   function timeTicks(lo, hi, max) {
     var months = (hi - lo) / (30.4 * 864e5), steps = [1, 2, 3, 6, 12, 24], step = steps.filter(function (s) { return months / s <= max; })[0] || 24;
     var d = new Date(lo); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
@@ -438,25 +488,34 @@
     }
     return out;
   }
+  // Tooltip: each round of the competition, one line per routine / pass with its numbers together.
+  function routineName(r, x) {
+    if (r.disc !== 'TRP') return 'Pass ' + x.n;
+    if (r.phase === 'F') return r.senior ? 'Final (Senior)' : 'Final';
+    return (x.n === 1 ? '1st' : x.n === 2 ? '2nd' : 'Routine ' + x.n) + (r.senior ? ' (Senior)' : '');
+  }
   function showTip(date, panels, frac) {
     var recs = S.dash.records.filter(function (r) { return r.event.date === date; });
     var html = '<strong>' + esc(dateText(date)) + '</strong>';
     var byEvent = {};
     recs.forEach(function (r) { (byEvent[r.event.title] = byEvent[r.event.title] || []).push(r); });
+    var showDone = panels.some(function (P) { return P.panel.id === 'completion'; });
     Object.keys(byEvent).forEach(function (title) {
       html += '<div class="at-tip-ev">' + esc(title) + '</div>';
       byEvent[title].forEach(function (r) {
-        var v = A.values(r);
-        html += '<div class="at-tip-round">' + esc(r.comp.title) + ' · ' + esc(r.stage) + '</div><div class="at-tip-vals">' + panels.map(function (m) {
-          var list = v[m.metric.id]; if (!list) return '';
-          return '<span>' + esc(m.metric.short) + ' <b>' + list.map(function (x) { return A.fmt(m.metric.unit, x.value); }).join(' / ') + '</b></span>';
-        }).join('') + '</div>';
+        html += '<div class="at-tip-round">' + esc(r.comp.title) + ' · ' + esc(r.stage) + '</div>' +
+          (r.routines.length ? r.routines.map(function (x) {
+            return '<div class="at-tip-row"><span class="at-tip-name">' + esc(routineName(r, x)) + '</span> ' + routineText(r.disc, x) + '</div>';
+          }).join('') : '<div class="at-tip-row ig-muted">Did not start</div>');
       });
+      if (showDone) {
+        var c = A.completion(byEvent[title]);
+        html += '<div class="at-tip-row at-tip-done">Completed <b>' + c.done + ' of ' + c.started + '</b> ' + (S.disc === 'TRP' ? 'routines' : 'passes') + ' · <b>' + c.skills + ' of ' + c.due + '</b> skills</div>';
+      }
     });
     var tip = $('chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
     tip.classList.toggle('at-tip-left', frac > 0.55);
   }
-
 
   /* ---------- same athlete? (merges shared with AGC Qualification) ---------- */
   function personLabel(p) { return p.name + ' (' + [p.yob ? 'born ' + p.yob : 'no year of birth', p.clubs.join(' / ') || p.nations.join(' / ')].filter(Boolean).join(', ') + ')'; }
@@ -519,7 +578,7 @@
 
   /* ---------- every result ---------- */
   function routineText(disc, x) {
-    var parts = [A.fmt('score', x.mark)];
+    var parts = ['<b>' + A.fmt('score', x.mark) + '</b>'];
     if (x.dd) parts.push('DD ' + A.fmt('dd', x.dd));
     if (disc === 'TRP') {
       if (x.tof) parts.push('ToF ' + A.fmt('tof', x.tof));
@@ -724,6 +783,10 @@
       var b = e.target.closest('[data-metric]'); if (!b) return;
       var ids = b.getAttribute('data-metric').split(','), on = !ids.some(isOn);
       ids.forEach(function (id) { S.show[id] = on; }); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
+    });
+    $('chartToggles').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-score]'); if (!b) return;
+      S.show.scoreMode = b.getAttribute('data-score'); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
     });
     $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) drawChart(S.dash); }, 150); });

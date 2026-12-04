@@ -73,12 +73,12 @@ main { max-width: 1100px; }
 .at-ytick, .at-xtick { font-size: 10px; fill: var(--text-sub); font-variant-numeric: tabular-nums; }
 .at-ytick { text-anchor: end; }
 .at-grid { stroke: var(--border-col); stroke-width: 1; }
-.at-line { fill: none; stroke: var(--fig-blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.at-line { fill: none; stroke: var(--at-s2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .at-line-old { stroke: var(--text-muted); stroke-dasharray: 3 3; }
 .at-avg { stroke: var(--text-sub); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .at-pt { stroke-width: 2; }
-.at-pt-q { fill: var(--fig-blue); stroke: var(--surface-2); }
-.at-pt-f { fill: var(--surface-2); stroke: var(--fig-blue); }
+.at-pt-q { fill: var(--at-s2); stroke: var(--surface-2); }
+.at-pt-f { fill: var(--surface-2); stroke: var(--at-s2); }
 .at-pt-old.at-pt-q { fill: var(--text-muted); }
 .at-pt-old.at-pt-f { stroke: var(--text-muted); }
 .at-pt-hot { r: 6; }
@@ -139,3 +139,25 @@ main { max-width: 1100px; }
   .at-range { width: 100%; overflow-x: auto; scrollbar-width: none; }
   .at-range button { flex: 1 0 auto; padding-left: 9px; padding-right: 9px; font-size: .74rem; }
 }
+
+/* Series colours: validated categorical slots (dataviz validator: dark and light, all pairs pass).
+   s1 1st routine (also square, dashed), s2 2nd / Senior / single series, s3 Final (also hollow). */
+.at-chart-card { --at-s1: #e76624; --at-s2: #338ced; --at-s3: #00a888; }
+[data-theme="light"] .at-chart-card { --at-s1: #d4581a; --at-s2: #257de0; --at-s3: #00937a; }
+[data-theme="mono"] .at-chart-card { --at-s1: #9e9eae; --at-s2: #f2f2f7; --at-s3: #c4c4cf; }
+.at-line.at-s1 { stroke: var(--at-s1); } .at-line.at-s2 { stroke: var(--at-s2); } .at-line.at-s3 { stroke: var(--at-s3); }
+.at-line.at-dashed { stroke-dasharray: 6 4; }
+.at-pt-q.at-s1 { fill: var(--at-s1); } .at-pt-q.at-s3 { fill: var(--at-s3); }
+.at-pt-f.at-s1 { stroke: var(--at-s1); } .at-pt-f.at-s3 { stroke: var(--at-s3); }
+.at-pt-old.at-pt-q { fill: var(--text-muted); } .at-pt-old.at-pt-f { stroke: var(--text-muted); }
+.at-legend-text { font-size: 11px; fill: var(--text-sub); }
+.at-pb-mark { font-size: 10px; font-weight: 700; fill: var(--text-main); font-variant-numeric: tabular-nums; }
+.at-s1-text { fill: var(--at-s1); } .at-s2-text { fill: var(--at-s2); } .at-s3-text { fill: var(--at-s3); }
+.at-score-mode { margin-left: 6px; }
+.at-score-mode button { font-size: .74rem; padding: 3px 9px; }
+.at-kpi .at-pb { color: var(--text-sub); }
+
+.at-tip-row { font-variant-numeric: tabular-nums; color: var(--text-sub); }
+.at-tip-row b { color: var(--text-main); }
+.at-tip-name { display: inline-block; min-width: 3.2em; color: var(--text-main); font-weight: 600; }
+.at-tip-done { margin-top: 3px; }
