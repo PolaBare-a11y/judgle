@@ -49,6 +49,17 @@
       <p id="listNote" class="ig-muted at-list-note"></p>
     </section>
 
+    <!-- Club view: a club's athletes side by side -->
+    <section id="clubCard" class="ig-card at-club hidden" aria-label="Club view">
+      <div class="at-club-head">
+        <h2 id="clubTitle"></h2>
+        <div class="ig-seg" role="group" aria-label="Discipline" id="clubDisc"></div>
+      </div>
+      <p class="ig-muted at-club-note">Qualification results · best in 12 months (to each athlete's latest) · tap a heading to sort, a name to open, or tick up to 6 to compare.</p>
+      <div class="ig-table-wrap"><table id="clubTable"></table></div>
+      <div class="qa-run"><span class="ig-muted" id="clubPicked"></span><button type="button" class="ig-btn ig-primary" id="btnClubCompare" disabled>Compare</button></div>
+    </section>
+
     <!-- Dashboard -->
     <div id="dash" class="hidden">
       <section class="at-hero">
@@ -127,6 +138,7 @@
     <details class="ig-card" id="eventsCard">
       <summary>Events loaded (<span id="eventCount">0</span>)</summary>
       <p class="ig-muted" id="eventsNote"></p>
+      <p class="ig-muted" id="deviceNote"></p>
       <div class="ig-table-wrap"><table id="eventsTable"></table></div>
       <div id="editorBox" class="at-editor">
         <p class="ig-muted" id="sharedStatus"></p>
@@ -181,6 +193,8 @@
         <li><strong>Men's and women's marks</strong> (from Level 6-8 up) follow the competition name or athlete record. With no gender recorded, the women's mark is used and the tile says to check.</li>
         <li>Not checked: the routine content requirements (compulsory skills, repeats, 1st routine requirements) and sanctioned-event rules.</li>
         <li><strong>Scores are as published</strong> on Sporttech (international events include time of flight in the mark).</li>
+        <li><strong>Club view</strong>: choose a club (with no athlete open) to see its athletes in a table: ALP level passed, highest level competed, and best 2nd routine / Senior Q1 (or round total), DD, time of flight or best pass, and completion in qualification over the 12 months to each athlete's latest result. Tick up to six to compare them.</li>
+        <li><strong>Quick loading</strong>: finished events are kept on this device after the first visit, so only new or still-running events are downloaded (Events loaded shows how many, with a button to clear them).</li>
         <li><strong>Same athlete</strong> across events: matched as on AGC Qualification (name and year of birth, club spellings joined), using the same shared merges and "not the same" decisions. At overseas events the country is not treated as a club. Same athlete? lists records with the same or a similar name to merge.</li>
         <li><strong>Virtual selection activities</strong>: the code after the given name ("Troy F_VSA3") is taken off and the state isn't used as a club, so those results join the athlete's others (by year of birth, or the only athlete with that name).</li>
         <li><strong>Team competitions</strong>: each routine is read on its own, never as a total. Sporttech copies an athlete's individual routines into the team qualification, so a team result that repeats routines already counted is left out. Team finals count as finals (F).</li>

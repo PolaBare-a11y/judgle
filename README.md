@@ -75,6 +75,9 @@ HD, execution; DMT / TUM: round total and DD, best single pass and its DD, execu
 
 - Events are chosen by an editor (Events loaded → Editor sign-in, the AGC Qualification password) and load for everyone; users
   don't pick events. `athlete.html?events=<id>,<id>` tries events without saving them.
+- Compare up to 6 athletes (head-to-head table, a line each, shareable link); choose a club for the club view (sortable
+  table, tick athletes to compare). Finished events are kept in the browser (IndexedDB) so return visits load quickly:
+  bump `CACHE_V` in `js/athlete.js` with the worker's `SLIM_VERSION`.
 - Athletes are matched exactly as on AGC Qualification and its shared merges apply. At overseas events the country isn't a club.
 - HD counts from `HD_RULE_FROM` (17 September 2026, AUS National Clubs: harsher deductions); earlier HD is faded on the chart.
 - ALP level passed: the highest badged level whose marks (GA TRP Australian Levels Program 2025 and Beyond, V1) are met in any

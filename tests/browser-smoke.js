@@ -371,6 +371,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
         { id: 'a3a3a3a3-0000-4000-8000-000000002026', name: 'World Cup Overseas 2026', begin: '2026-11-20', host: 'Other' }] }) })).status);
     check('athlete: editor saves the events for everyone', saved === 200, saved);
     await p.reload(); await p.waitForFunction(() => /3 events loaded/.test(document.getElementById('statusText').textContent), null, { timeout: 6000 }).catch(() => {});
+    await p.reload(); await p.waitForFunction(() => /events loaded/.test(document.getElementById('statusText').textContent), null, { timeout: 6000 }).catch(() => {});
+    check('athlete: finished events load from this device on return', /3 events loaded \(3 from this device\)/.test(await p.textContent('#statusText')), await p.textContent('#statusText'));
     const list = async () => p.$$eval('.at-item-name', e => e.map(x => x.textContent).join('|'));
     check('athlete: lists Australian athletes (overseas-only hidden)', await list() === 'Ava Arc|Dee Mini|Sam Senior', await list());
     await p.check('#showOverseas');
@@ -380,7 +382,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: Overseas adds them', await list() === 'Ava Arc|Dee Mini|Olga Over|Sam Senior', await list());
     await p.uncheck('#showOverseas');
     await p.selectOption('#clubFilter', { label: 'Kingborough Gymsports' });
-    check('athlete: club filter (club spellings joined)', await list() === 'Dee Mini|Sam Senior', await list());
+    const clubNames = async () => p.$$eval('#clubTable .at-club-name', e => e.map(x => x.textContent).join('|'));
+    check('club view: shown for a chosen club, list hidden', !(await p.$eval('#clubCard', e => e.classList.contains('hidden'))) && await p.$eval('#athleteList', e => e.classList.contains('hidden')), 'no club view');
+    check('club view: disciplines of the club (club spellings joined)', (await p.$$eval('#clubDisc button', e => e.map(b => b.textContent).join(','))) === 'TRP,DMT' && await clubNames() === 'Sam Senior', await clubNames());
+    check('club view: ALP level and best Q1 columns', /Level 9/.test(await p.textContent('#clubTable')) && /56\.000/.test(await p.textContent('#clubTable')), await p.textContent('#clubTable'));
+    await p.click('[data-club-disc="DMT"]');
+    check('club view: discipline switch', await clubNames() === 'Dee Mini' && /45\.000|44\.500/.test(await p.textContent('#clubTable')), await p.textContent('#clubTable'));
+    await p.click('[data-club-sort="name"]');
+    check('club view: sort by heading', /Athlete ▲/.test(await p.textContent('#clubTable')), await p.textContent('#clubTable tr'));
+    await p.fill('#athleteSearch', 'dee');
+    check('athlete: club filter with search lists (club spellings joined)', await list() === 'Dee Mini', await list());
+    await p.fill('#athleteSearch', '');
     await p.selectOption('#clubFilter', 'all'); await p.fill('#athleteSearch', 'ava');
     check('athlete: search', await list() === 'Ava Arc', await list());
     await p.click('.at-item:has-text("Ava Arc")'); await p.waitForTimeout(300);

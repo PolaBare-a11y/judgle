@@ -31,11 +31,11 @@
   var S = {
     defaults: null, shared: false, editor: null, merges: [],
     events: [],            // [{ id, name, begin, host }] to load
-    models: {}, failed: {}, result: null,
+    models: {}, failed: {}, fromDevice: {}, result: null,
     person: null, disc: 'TRP', phase: 'Q', search: '', club: 'all', overseas: false, listOpen: true,
     show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
     range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
-    vs: [], cmpScore: 'r2',            // compare: other athletes' keys (up to 2), score line shown
+    vs: [], cmpScore: 'r2', clubDisc: null, clubSort: { col: 'score', dir: -1 }, clubPick: [],            // compare: other athletes' keys (up to 2), score line shown
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: []             // editor: Sporttech event list, events being chosen
   };
@@ -62,6 +62,38 @@
       S.shared = true; S.merges = d.merges || []; S.notSame = d.notSame || []; S.defaults = d.athleteDefaults || null;
     }, function () { S.shared = false; S.merges = []; S.notSame = []; S.defaults = null; });
   }
+  /* Finished events are kept on this device (IndexedDB), so return visits only download new or live events.
+     CACHE_V follows the proxy's event copy version (worker.js SLIM_VERSION): bump both together. */
+  var CACHE_V = 'v3', idb = null;
+  function idbOpen() {
+    if (idb) return idb;
+    idb = new Promise(function (resolve) {
+      try {
+        var rq = indexedDB.open('judgle-athlete', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('events'); };
+        rq.onsuccess = function () { resolve(rq.result); };
+        rq.onerror = rq.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return idb;
+  }
+  function idbDo(mode, fn) {
+    return idbOpen().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction('events', mode), rq = fn(tx.objectStore('events'));
+          tx.oncomplete = function () { resolve(rq && rq.result); };
+          tx.onerror = tx.onabort = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+  function idbGet(id) { return idbDo('readonly', function (st) { return st.get(id); }); }
+  function idbPut(id, model) { return idbDo('readwrite', function (st) { return st.put({ v: CACHE_V, at: Date.now(), model: model }, id); }); }
+  function idbCount() { return idbDo('readonly', function (st) { return st.count(); }); }
+  function idbClear() { return idbDo('readwrite', function (st) { return st.clear(); }); }
+
   function loadModel(e) {
     if (S.models[e.id]) return Promise.resolve(S.models[e.id]);
     function whole() {
@@ -70,10 +102,23 @@
         return r.json();
       });
     }
-    return fetch(base + '/qualify/event/' + e.id).then(function (r) { return r.ok ? r.json() : whole(); }, whole)
-      .then(function (m) { S.models[e.id] = m; return m; });
+    function download() {
+      return fetch(base + '/qualify/event/' + e.id).then(function (r) {
+        if (!r.ok) return whole();
+        var src = r.headers.get('X-Qualify-Source') || '';
+        return r.json().then(function (m) {
+          // Only finished events (the proxy's saved copies) are kept; a live event is downloaded again next time.
+          if (src === 'saved' || src === 'saved-now') return idbPut(e.id, m).then(function () { return m; });
+          return m;
+        });
+      }, whole);
+    }
+    return idbGet(e.id).then(function (hit) {
+      if (hit && hit.v === CACHE_V && hit.model) { S.fromDevice[e.id] = 1; return hit.model; }
+      return download();
+    }).then(function (m) { S.models[e.id] = m; return m; });
   }
-  // Events load a few at a time; the list fills in as they arrive.
+  // Events load several at a time; the list fills in as they arrive.
   function loadAll() {
     var list = S.events.slice(), done = 0, i = 0, failed = [];
     if (!list.length) { status('No events', 'err'); return Promise.resolve(); }
@@ -83,13 +128,15 @@
       var e = list[i++];
       return loadModel(e).catch(function (err) { failed.push(err.message); S.failed[e.id] = err.message; }).then(function () {
         done++; status('Loading ' + done + ' of ' + list.length + ' events...', 'wait');
-        if (done % 4 === 0) analyse();
+        if (done % 8 === 0) analyse();
         return next();
       });
     }
-    return Promise.all([next(), next(), next()]).then(function () {
+    return Promise.all([next(), next(), next(), next()]).then(function () {
       analyse();
-      status(done - failed.length + ' event' + (done - failed.length === 1 ? '' : 's') + ' loaded' + (failed.length ? ' · ' + failed.length + ' failed' : ''), failed.length ? 'err' : 'ok');
+      var n = done - failed.length, dev = Object.keys(S.fromDevice).length;
+      status(n + ' event' + (n === 1 ? '' : 's') + ' loaded' + (dev ? ' (' + dev + ' from this device)' : '') + (failed.length ? ' · ' + failed.length + ' failed' : ''), failed.length ? 'err' : 'ok');
+      renderEvents();
     });
   }
   function analyse() {
@@ -136,7 +183,8 @@
   function renderList() {
     if (!S.result) return;
     var all = S.result.people.filter(matches), shown = all.slice(0, LIST_MAX);
-    var open = S.listOpen || !S.person;
+    var open = (S.listOpen || !S.person) && !(S.club !== 'all' && !S.person && !S.search);
+    renderClub();
     $('athleteList').classList.toggle('hidden', !open);
     $('listNote').classList.toggle('hidden', !open);
     if (!open) return;
@@ -149,6 +197,61 @@
     }).join('');
     $('listNote').textContent = !S.result.people.length ? 'No athletes yet.' : all.length > shown.length ? 'Showing ' + shown.length + ' of ' + all.length + ': type a name to narrow.' :
       all.length ? all.length + ' athlete' + (all.length === 1 ? '' : 's') : 'No athletes match.';
+  }
+
+
+  /* ---------- club view (a club chosen, no athlete open) ---------- */
+  var CLUB_COLS = {
+    TRP: [['score', 'R2 / Q1', 'r2'], ['dd', 'DD', 'dd'], ['tof', 'ToF', 'tof'], ['complete', 'Completed', 'complete']],
+    DMT: [['score', 'Total', 'total'], ['dd', 'DD', 'dd'], ['pass', 'Best pass', 'pass'], ['complete', 'Completed', 'complete']]
+  };
+  CLUB_COLS.TUM = CLUB_COLS.DMT;
+  function clubPeople() {
+    return S.result.people.filter(function (p) { return p.clubs.some(function (c) { return Q.normClub(c) === S.club; }); });
+  }
+  function renderClub() {
+    var show = !!S.result && S.club !== 'all' && !S.person && !S.search;
+    $('clubCard').classList.toggle('hidden', !show);
+    if (!show) return;
+    var people = clubPeople(), discs = Q.DISC_ORDER.filter(function (d) { return people.some(function (p) { return p.discs.indexOf(d) > -1; }); });
+    if (!discs.length) { $('clubTable').innerHTML = '<tr><td class="ig-muted">No results for this club.</td></tr>'; return; }
+    if (discs.indexOf(S.clubDisc) < 0) S.clubDisc = discs.map(function (d) { return [d, people.filter(function (p) { return p.discs.indexOf(d) > -1; }).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    var disc = S.clubDisc, cols = CLUB_COLS[disc];
+    $('clubTitle').textContent = $('clubFilter').selectedOptions[0] ? $('clubFilter').selectedOptions[0].textContent : 'Club';
+    $('clubDisc').innerHTML = discs.map(function (d) { return '<button type="button" data-club-disc="' + d + '"' + (d === disc ? ' class="on"' : '') + '>' + d + '</button>'; }).join('');
+    var rows = people.filter(function (p) { return p.discs.indexOf(disc) > -1; }).map(function (p) {
+      var D = A.dashboard(p, disc, 'Q'), by = {};
+      D.metrics.forEach(function (m) { by[m.metric.id] = m; });
+      var last = p.records.filter(function (r) { return r.disc === disc; }).map(function (r) { return r.event.date; }).sort().pop() || '';
+      var row = { p: p, D: D, last: last, passed: D.passed.badged, competed: D.competed.level, vals: {} };
+      cols.forEach(function (c) { var m = by[c[2]]; row.vals[c[0]] = m && m.summary ? { v: m.summary.recent.value, u: m.metric.unit, trend: m.summary.n > 1 ? m.trend : null } : null; });
+      return row;
+    });
+    var sc = S.clubSort, dir = sc.dir;
+    function key(r) {
+      if (sc.col === 'name') return Q.normName(r.p.surname + ' ' + r.p.given);
+      if (sc.col === 'passed') return r.passed ? A.levelRank(r.passed.code) : -1;
+      if (sc.col === 'competed') return r.competed ? r.competed.rank : -1;
+      if (sc.col === 'last') return r.last;
+      var v = r.vals[sc.col]; return v ? v.v : -Infinity;
+    }
+    rows.sort(function (a, b) { var x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || Q.byName(a.p, b.p); });
+    function th(col, label) { return '<th><button type="button" class="at-sort' + (sc.col === col ? ' on' : '') + '" data-club-sort="' + col + '">' + label + (sc.col === col ? (dir < 0 ? ' &#9660;' : ' &#9650;') : '') + '</button></th>'; }
+    $('clubTable').innerHTML = '<tr><th></th>' + th('name', 'Athlete') + th('passed', 'ALP passed') + th('competed', 'Competed') +
+      cols.map(function (c) { return th(c[0], c[1]); }).join('') + th('last', 'Latest') + '</tr>' +
+      rows.map(function (r) {
+        var on = S.clubPick.indexOf(r.p.key) > -1;
+        return '<tr' + (on ? ' class="at-picked"' : '') + '><td><input type="checkbox" data-club-pick="' + esc(r.p.key) + '"' + (on ? ' checked' : '') + ' aria-label="Compare ' + esc(r.p.name) + '"></td>' +
+          '<td><button type="button" class="qa-link at-club-name" data-club-open="' + esc(r.p.key) + '">' + esc(r.p.name) + '</button>' + (r.p.yob ? '<br><span class="ig-muted">born ' + r.p.yob + '</span>' : '') + '</td>' +
+          '<td>' + (r.passed ? 'Level ' + esc(r.passed.code) : '<span class="ig-muted">-</span>') + '</td>' +
+          '<td>' + (r.competed ? esc(r.competed.label) : '<span class="ig-muted">-</span>') + '</td>' +
+          cols.map(function (c) { var v = r.vals[c[0]]; return '<td>' + (v ? A.fmt(v.u, v.v) + (v.trend != null ? ' ' + ARROW[v.trend] : '') : '<span class="ig-muted">-</span>') + '</td>'; }).join('') +
+          '<td>' + (r.last ? esc(monthText(r.last)) : '') + '</td></tr>';
+      }).join('');
+    S.clubPick = S.clubPick.filter(function (k) { return rows.some(function (r) { return r.p.key === k; }); });
+    $('clubPicked').textContent = rows.length + ' athlete' + (rows.length === 1 ? '' : 's') + (S.clubPick.length ? ' · ' + S.clubPick.length + ' ticked' : '');
+    $('btnClubCompare').disabled = S.clubPick.length < 2;
+    $('btnClubCompare').textContent = S.clubPick.length > 1 ? 'Compare ' + S.clubPick.length : 'Compare';
   }
 
   /* ---------- dashboard ---------- */
@@ -890,6 +993,9 @@
   /* ---------- events (and editors choosing them) ---------- */
   function renderEvents() {
     $('eventCount').textContent = S.events.length;
+    idbCount().then(function (n) {
+      $('deviceNote').innerHTML = n ? n + ' finished event' + (n === 1 ? ' is' : 's are') + ' kept on this device for quick loading. <button type="button" class="qa-link" id="btnClearDevice">Clear them</button>' : '';
+    });
     $('eventsNote').textContent = S.shared ? (S.defaults ? 'Chosen' + (S.defaults.by ? ' by ' + S.defaults.by : '') + (S.defaults.at ? ', ' + dateText(S.defaults.at.slice(0, 10)) : '') + '.' : 'No events chosen yet.')
       : 'Shared storage is not set up on the proxy: open the page with ?events=<id>,<id> to choose events.';
     var counts = {};
@@ -1052,6 +1158,24 @@
       if (p) choose(p);
     });
     $('btnCloseAthlete').addEventListener('click', closeAthlete);
+    $('clubCard').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-club-disc],[data-club-sort],[data-club-open],#btnClubCompare'); if (!b) return;
+      if (b.hasAttribute('data-club-disc')) { S.clubDisc = b.getAttribute('data-club-disc'); renderClub(); }
+      else if (b.hasAttribute('data-club-sort')) {
+        var col = b.getAttribute('data-club-sort');
+        S.clubSort = { col: col, dir: S.clubSort.col === col ? -S.clubSort.dir : (col === 'name' ? 1 : -1) }; renderClub();
+      } else if (b.hasAttribute('data-club-open')) { var q = personByKey(b.getAttribute('data-club-open')); if (q) { S.disc = S.clubDisc; S.vs = []; choose(q); } }
+      else if (b.id === 'btnClubCompare' && S.clubPick.length > 1) {
+        var main = personByKey(S.clubPick[0]); if (!main) return;
+        S.disc = S.clubDisc; S.phase = 'Q'; S.vs = S.clubPick.slice(1, 6); choose(main); setUrl(); renderDash();
+      }
+    });
+    $('clubCard').addEventListener('change', function (e) {
+      var k = e.target.getAttribute('data-club-pick'); if (!k) return;
+      if (e.target.checked) { if (S.clubPick.length >= 6) { e.target.checked = false; return; } S.clubPick.push(k); }
+      else S.clubPick = S.clubPick.filter(function (x) { return x !== k; });
+      renderClub();
+    });
     $('btnCompare').addEventListener('click', openCompareAdd);
     $('compareSearch').addEventListener('input', renderCompareList);
     $('compareSearch').addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('compareAdd').classList.add('hidden'); renderCompareBar(compareSet()); } });
@@ -1093,6 +1217,10 @@
     $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) redraw(); }, 150); });
 
+    $('deviceNote').addEventListener('click', function (e) {
+      if (e.target.id !== 'btnClearDevice') return;
+      idbClear().then(function () { S.fromDevice = {}; renderEvents(); });
+    });
     $('editorBox').addEventListener('click', function (e) {
       if (e.target.id === 'btnSignIn') signIn().then(openPicker, function () {});
       if (e.target.id === 'btnSignOut') { S.editor = null; lsSet(LS.editor, null); renderEvents(); }

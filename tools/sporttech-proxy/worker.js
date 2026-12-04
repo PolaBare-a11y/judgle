@@ -28,7 +28,8 @@ const Q_EVENT = new RegExp('^/qualify/event/(' + UUID + ')(/refresh)?$');
 
 const FULL_QUERY = ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']
   .map(function (x) { return 'fetch_' + x + '=true'; }).join('&');
-const SLIM_VERSION = 'v3';                 // change when slimEvent keeps different fields (old copies are then ignored)
+const SLIM_VERSION = 'v3';                 // change when slimEvent keeps different fields (old copies are then ignored);
+                                           // also bump CACHE_V in js/athlete.js (copies kept in the browser)
                                            // v3: team rounds kept too (team finals on the athlete dashboard)
                                            // v2: every round (finals too), HD, execution and rank, for athlete.html
 const FINISHED_DAYS = 3;                   // an event's copy is kept this many days after it ends
