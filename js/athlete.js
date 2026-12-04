@@ -345,9 +345,9 @@
 
   // One levels line: passed · competed · next, with small notes (A level, international division, completion, gender).
   function renderLevels(D) {
-    // The ALP is Australian: no levels card for an overseas athlete.
-    $('levelRow').classList.toggle('hidden', !S.person.australian);
-    if (!S.person.australian) { $('levelRow').innerHTML = ''; return; }
+    // The ALP is Australian: no levels card for an overseas athlete, or a visiting nation's athlete at Australian events.
+    $('levelRow').classList.toggle('hidden', !S.person.alp);
+    if (!S.person.alp) { $('levelRow').innerHTML = ''; return; }
     var c = D.competed, P = D.passed, b = P.badged, g = S.person.gender === 'M' ? 'M' : 'W';
     var parts = ['<span class="at-lv-main"><small>ALP passed</small><strong class="' + (b && c.level && A.levelRank(b.code) >= c.level.rank ? 'at-good' : '') + '">' +
       (b ? 'Level ' + esc(b.code) : 'None yet') + '</strong></span>'];

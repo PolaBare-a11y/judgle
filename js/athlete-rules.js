@@ -452,6 +452,13 @@
   // Everything together. models: Sporttech event models; opts: { meta: [{ id, host }], merges }
   // A state team rather than a club: "QLD", "Team NSW", "Queensland State Team", "Gymnastics Victoria", "Gymnastics Australia".
   var STATE_TEAM = /^(?:(?:team|gymnastics)\s+)?(?:qld|nsw|vic|sa|wa|tas|act|nt|aus|queensland|new south wales|victoria|south australia|western australia|tasmania|australian capital territory|northern territory|australia)(?:\s+(?:state\s+)?(?:team|squad|gymnastics|trampoline|program))?$/i;
+  // Another nation entered at an Australian event ("NZL", "New Zealand", "Team Japan"): not an ALP athlete.
+  var NOCS = 'AIN ALG ARG ARM AUT AZE BEL BLR BRA BUL CAN CHI CHN COL CRO CZE DEN ESP EST FIJ FIN FRA GBR GEO GER GRE HKG HUN INA IND IRL ISR ITA JPN KAZ KOR LAT LTU MAS MDA MEX NAM NED NOR NZL PER PHI POL POR PUR ROU RSA RUS SGP SLO SRB SUI SVK SWE THA TJK TPE TUR UKR USA UZB VEN VIE WG1 WG2'.split(' ');
+  var NATION_NAME = /^(?:(?:team|gymnastics)\s+)?(?:new zealand|japan|china|canada|great britain|united kingdom|england|scotland|wales|united states(?: of america)?|singapore|hong kong(?: china)?|malaysia|thailand|south africa|fiji|philippines|korea|chinese taipei|indonesia|india|france|germany|netherlands|belgium|switzerland|portugal|spain|italy|denmark|sweden|norway|finland|ireland)(?:\s+(?:team|gymnastics|trampoline))?$/i;
+  function isOtherNation(club) {
+    var c = String(club || '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return NOCS.indexOf(c.toUpperCase().replace(/\d+$/, '')) > -1 && /^[A-Z]{3}\d?$/.test(c) || NATION_NAME.test(c);
+  }
   function isStateTeam(club) { return STATE_TEAM.test(String(club || '').replace(/\./g, '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim()); }
 
   function analyse(models, opts) {
@@ -479,6 +486,8 @@
       p.nations = []; p.records.forEach(function (r) { if (r.athlete.nation && p.nations.indexOf(r.athlete.nation) < 0) p.nations.push(r.athlete.nation); });
       // Australian: competed at an Australian event (or the host isn't known).
       p.australian = p.records.some(function (r) { return !r.event.overseas; });
+      // ALP applies to athletes entered by an Australian club or state at an Australian event (not a visiting nation).
+      p.alp = p.records.some(function (r) { return !r.event.overseas && !isOtherNation(r.athlete.club); });
       p.latest = p.records.length ? p.records[p.records.length - 1].event.date : '';
       // Gender: from the athlete record or competition names, when they agree (or the merge kept one).
       var gs = {}; p.records.forEach(function (r) { var g = r.athlete.gender || r.compGender; if (g) gs[g] = 1; });
@@ -507,7 +516,7 @@
   var API = {
     HD_RULE_FROM: HD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
-    highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam,
+    highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam, isOtherNation: isOtherNation,
     fmt: fmt, metricLabel: metricLabel, monthsBefore: monthsBefore, byDate: byDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

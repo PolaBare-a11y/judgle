@@ -196,6 +196,8 @@ eq('state teams', ['QLD', 'Team NSW', 'Queensland State Team', 'Gymnastics Victo
   eq('club shown: latest, not the state team', c && c.club, 'New Club');
 }
 
+eq('visiting nations', ['NZL', 'New Zealand', 'Team Japan', 'GBR', 'QLD', 'AUS', 'Sunshine Coast Trampoline', 'SCT', 'Victoria'].map(A.isOtherNation), [true, true, true, true, false, false, false, false, false]);
+
 // Results books (data/events, converted from the FIG PDFs by tools/results-books/convert.py)
 {
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'data', 'events');
