@@ -88,6 +88,15 @@ HD, execution; DMT / TUM: round total and DD, best single pass and its DD, execu
   Needs the proxy worker's v2 event copies (finals, HD, execution): redeploy `worker.js` after updating.
   Test events are built by `tests/fixtures/make-athlete-fixture.js`.
 
+### Results books (data/events)
+World Championships / World Age Group results that aren't on Sporttech are converted from the FIG results-book PDFs:
+
+    python3 tools/results-books/convert.py book.pdf --id <new uuid> --title "<event title>" --start YYYY-MM-DD --end YYYY-MM-DD
+
+It writes `data/events/<id>.json` (Sporttech-shaped) and adds it to `data/events/index.json`; editors then tick it under
+the Results books chip in the event picker. Needs pdfplumber. Reads Swiss Timing books (World Championships) and the WAGC
+layout. Skills done aren't in the books, so complete routines are estimated (see the script's header).
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).

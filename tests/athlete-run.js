@@ -184,6 +184,24 @@ eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc'
 eq('World Cup / World Championships marked', ['FIG Trampoline World Cup Baku 2026', '2025 Trampoline World Championships', 'World Age Group Competitions 2025', 'AUS National Clubs 2026'].map(t => A.WORLD_EVENT.test(t)), [true, true, false, false]);
 eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.event.title), ['World Cup Overseas 2026']);
 
+// Results books (data/events, converted from the FIG PDFs by tools/results-books/convert.py)
+{
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'data', 'events');
+  const idx = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const bm = idx.map(e => JSON.parse(fs.readFileSync(path.join(dir, e.id + '.json'), 'utf8')));
+  const br = A.analyse(bm, { meta: idx.map(e => ({ id: e.id, host: 'Other' })) });
+  const who = n => br.people.find(p => p.name === n);
+  const marks = (p, t) => p.records.filter(r => r.comp.title === t).map(r => r.routines.map(x => x.mark));
+  eq('book: Worlds Q and Q2 routines (Batty)', marks(who('Brock Batty'), 'Senior Men TRP'), [[60200, 61720, 59650]]);
+  eq('book: year of birth from the entry list', [who('Brock Batty').yob, who('Katerina Goranova').yob], [2007, 2014]);
+  eq('book: nation, not club', who('Brock Batty').nations, ['AUS']);
+  eq('book: short routine estimated incomplete', who('Nicolas Diaz Ballas').records.filter(r => r.disc === 'TRP')[0].routines.map(x => x.complete), [true, false]);
+  eq('book: DMT team final kept as F', who('Nicolas Diaz Ballas').records.filter(r => r.team).map(r => [r.phase, r.routines[0].mark]), [['F', 28600]]);
+  eq('book: WAGC age group read as Youth U13', who('Katerina Goranova').records[0].source.div, 'Y13');
+  eq('book: WAGC finals (Izvekava 50.880)', who('Emiliya Izvekava').records.filter(r => r.phase === 'F').map(r => r.routines[0].mark), [50880]);
+  eq('book: Worlds flagged as a world event', who('Brock Batty').records[0].event.world, true);
+}
+
 // Formatting
 eq('fmt', [A.fmt('score', 49500), A.fmt('dd', 75), A.fmt('tof', 15200), A.fmt('hd', 870), A.fmt('e', 165)], ['49.500', '7.5', '15.200', '8.70', '16.5']);
 

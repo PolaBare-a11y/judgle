@@ -37,13 +37,15 @@
     range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
     vs: [], cmpScore: 'r2', clubDisc: null, clubSort: { col: 'score', dir: -1 }, clubPick: [],            // compare: other athletes' keys (up to 2), score line shown
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
-    list: null, picked: []             // editor: Sporttech event list, events being chosen
+    list: null, picked: [], books: []             // editor: Sporttech event list, events being chosen
   };
 
   // Links to Sporttech (new tab), as on AGC Qualification.
   function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
-  function eventUrl(id, disc) { return Q.sporttechUrl(id, null, disc); }
-  function roundUrl(r) { return r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : eventUrl(r.event.id, r.disc); }
+  // Results-book events (converted from FIG results-book PDFs, data/events/) aren't on Sporttech: no link.
+  function isBook(id) { return S.books.some(function (b) { return b.id === id; }); }
+  function eventUrl(id, disc) { return isBook(id) ? null : Q.sporttechUrl(id, null, disc); }
+  function roundUrl(r) { return isBook(r.event.id) ? null : r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : eventUrl(r.event.id, r.disc); }
 
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {
@@ -54,6 +56,12 @@
   function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 
   /* ---------- loading ---------- */
+  // Results books: World Championships / World Age Group results converted from the FIG PDFs (tools/results-books).
+  function loadBooks() {
+    return fetch('data/events/index.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      S.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true }; });
+    }, function () { S.books = []; });
+  }
   function loadDecisions() {
     return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('no shared storage');
@@ -96,6 +104,10 @@
 
   function loadModel(e) {
     if (S.models[e.id]) return Promise.resolve(S.models[e.id]);
+    if (isBook(e.id)) return fetch('data/events/' + e.id + '.json').then(function (r) {
+      if (!r.ok) throw new Error((e.name || e.id) + ': results book not found');
+      return r.json();
+    }).then(function (m) { S.models[e.id] = m; return m; });
     function whole() {
       return fetch(base + '/events/' + e.id + '/ovs/api/event?' + Q.QUERY).then(function (r) {
         if (!r.ok) throw new Error((e.name || e.id) + ': Sporttech replied ' + r.status);
@@ -1001,7 +1013,7 @@
     var counts = {};
     if (S.result) S.result.records.forEach(function (r) { counts[r.event.id] = (counts[r.event.id] || 0) + 1; });
     $('eventsTable').innerHTML = S.events.length ? '<tr><th>Date</th><th>Event</th><th>Host</th><th>Results</th></tr>' + S.events.slice().sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); }).map(function (e) {
-      return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + link(e.name || e.id, eventUrl(e.id)) + '</td><td>' + esc(e.host === 'Other' ? 'Overseas' : e.host || '') + '</td><td>' +
+      return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + link(e.name || e.id, eventUrl(e.id)) + '</td><td>' + esc((e.host === 'Other' ? 'Overseas' : e.host || '') + (isBook(e.id) ? ' · results book' : '')) + '</td><td>' +
         (S.failed[e.id] ? '<span class="qa-warn">Failed</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
     }).join('') : '';
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
@@ -1061,9 +1073,10 @@
     ['clubs', 'Clubs', /\bclubs?\b|invitational|carnival|^(?!.*world).*\bcup\b/i],
     ['worldcup', 'World Cup', /world\s*cup/i],
     ['worlds', 'World Champs', /world\s*(championships|champs)|\bworlds\b/i],
-    ['agegroup', 'Age Group', /age[\s-]*group|\bwagc\b/i]
+    ['agegroup', 'Age Group', /age[\s-]*group|\bwagc\b/i],
+    ['book', 'Results books', null]
   ];
-  function evTypes(e) { return EV_TYPES.filter(function (t) { return t[2].test(e.name || ''); }).map(function (t) { return t[0]; }); }
+  function evTypes(e) { return EV_TYPES.filter(function (t) { return t[2] ? t[2].test(e.name || '') : !!e.book; }).map(function (t) { return t[0]; }); }
   function evFinished(e, today) { return (e.end || e.begin || '') < today; }
   function evFilterOk(e, today) {
     var h = hostOf(e), f = S.evFilter;
@@ -1081,7 +1094,7 @@
     $('evHost').classList.toggle('hidden', S.evFilter.where !== 'aus');   // host only narrows Australian events
     $('evFinished').checked = S.evFilter.finished;
     if (S.list) {
-      var years = {}; S.list.forEach(function (e) { if (e.begin) years[e.begin.slice(0, 4)] = 1; });
+      var years = {}; allEvents().forEach(function (e) { if (e.begin) years[e.begin.slice(0, 4)] = 1; });
       $('evYear').innerHTML = '<option value="all">Any year</option>' + Object.keys(years).sort().reverse().map(function (y) { return '<option value="' + y + '">' + y + ' onwards</option>'; }).join('');
     }
     $('evYear').value = S.evFilter.year; if ($('evYear').value !== S.evFilter.year) { S.evFilter.year = 'all'; $('evYear').value = 'all'; }
@@ -1091,15 +1104,16 @@
     }).join('');
   }
   function setEvFilter(k, v) { S.evFilter[k] = v; lsSet(LS.evFilter, S.evFilter); renderEvFilters(); renderEventList(); }
+  function allEvents() { return (S.list || []).concat(S.books.filter(function (b) { return !(S.list || []).some(function (e) { return e.id === b.id; }); })); }
   function isPicked(id) { return S.picked.some(function (e) { return e.id === id; }); }
   function renderEventList() {
     if (!S.list) return;
     if ($('evYear').options.length < 2) renderEvFilters();   // years appear once the list has loaded
     var q = $('eventSearch').value.trim(), pasted = Q.parseEventId(q), today = new Date().toISOString().slice(0, 10), items;
-    if (pasted) items = [S.list.filter(function (e) { return e.id === pasted; })[0] || { id: pasted, name: 'Event ' + pasted, begin: '', hosts: [] }];
+    if (pasted) items = [allEvents().filter(function (e) { return e.id === pasted; })[0] || { id: pasted, name: 'Event ' + pasted, begin: '', hosts: [] }];
     else {
       var words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      var all = S.list.filter(function (e) { return evFilterOk(e, today) && words.every(function (w) { return e.name.toLowerCase().indexOf(w) > -1; }); })
+      var all = allEvents().filter(function (e) { return evFilterOk(e, today) && words.every(function (w) { return e.name.toLowerCase().indexOf(w) > -1; }); })
         .sort(function (a, b) { return b.begin.localeCompare(a.begin); });
       items = all.slice(0, EV_MAX);
     }
@@ -1107,7 +1121,7 @@
     $('eventList').innerHTML = items.map(function (e) {
       var h = hostOf(e);
       return '<li><button type="button" class="ig-event' + (isPicked(e.id) ? ' qa-on' : '') + '" data-pick="' + esc(e.id) + '"><span class="ig-event-name"><span class="qa-tick">' + (isPicked(e.id) ? '&#10003;' : '') + '</span>' +
-        esc(e.name) + '</span><span class="ig-event-meta">' + esc([dateText(e.begin), h === 'Other' ? 'Overseas' : h === 'Australia' ? 'Gymnastics Australia' : h].filter(Boolean).join(' · ')) + '</span></button></li>';
+        esc(e.name) + '</span><span class="ig-event-meta">' + esc([dateText(e.begin), e.book ? 'Results book' : '', h === 'Other' ? 'Overseas' : h === 'Australia' ? 'Gymnastics Australia' : h].filter(Boolean).join(' · ')) + '</span></button></li>';
     }).join('') || '<li class="ig-muted">No events match.</li>';
   }
   function renderPicked() {
@@ -1121,7 +1135,7 @@
   function pick(id) {
     if (isPicked(id)) S.picked = S.picked.filter(function (e) { return e.id !== id; });
     else {
-      var known = (S.list || []).filter(function (x) { return x.id === id; })[0], e = known || { id: id, name: 'Event ' + id, begin: '', hosts: [] };
+      var known = allEvents().filter(function (x) { return x.id === id; })[0], e = known || { id: id, name: 'Event ' + id, begin: '', hosts: [] };
       S.picked.push({ id: e.id, name: e.name, begin: e.begin, host: known ? hostOf(e) : '' });
     }
     renderPicked(); renderEventList();
@@ -1247,7 +1261,7 @@
     }
     // A link with ?events= wins (e.g. to try events before saving them); otherwise the events editors chose.
     var ids = (params.get('events') || '').split(',').map(Q.parseEventId).filter(Boolean);
-    loadDecisions().then(function () {
+    Promise.all([loadDecisions(), loadBooks()]).then(function () {
       S.events = ids.length ? ids.map(function (id) { return { id: id, name: 'Event ' + id, begin: '', host: params.get('host') || null }; }) : (S.defaults ? S.defaults.events.slice() : []);
       renderEvents();
       if (S.editor && S.shared) openPicker();
