@@ -2,7 +2,10 @@
 """Results-book converter: World Gymnastics results-book PDFs -> event files the Athlete Dashboard loads like Sporttech events.
 
 Usage:
-  python3 tools/results-books/convert.py <book.pdf> --id <uuid> --title "<event title>" --start YYYY-MM-DD [--end YYYY-MM-DD]
+  python3 tools/results-books/convert.py <book.pdf> --id <uuid> --title "<event title>" --start YYYY-MM-DD [--end YYYY-MM-DD] [--fig <FIG event id>]
+
+The FIG event ID (for the link to the event page on gymnastics.sport) is read from the file name as downloaded from FIG
+("17772-ResultsbookMedia_1.pdf") when --fig isn't given.
 
 Writes data/events/<uuid>.json (same shape as the proxy's saved Sporttech copies: Event, Competitions, Stages, Groups,
 Performances, Frames, Athletes) and adds the event to data/events/index.json.
@@ -14,8 +17,8 @@ Two layouts are read:
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
 Results books don't give the number of skills done, so it is estimated: a trampoline routine counts as complete with HD
-of 7.0 or more and a time of flight at least 88% of the athlete's best in that book; otherwise skills ~ HD (one point of
-HD per skill). A double mini pass counts as complete with E of 12.0 or more (else 1 skill), a tumbling pass with E of
+of 8.0 or more and a time of flight no more than 1.5 s below the athlete's best in that book; otherwise skills ~ HD (one
+point of HD per skill). A double mini pass counts as complete with E of 12.0 or more (else 1 skill), a tumbling pass with E of
 13.5 or more (else about 8 x E / 18 skills).
 
 Needs pdfplumber.
@@ -183,7 +186,7 @@ def estimate_elements(model):
                 disc_of[pid] = c['Discipline']
                 for fid in p['Frames']:
                     f = model['Frames'][fid]
-                    if c['Discipline'] == 0 and f.get('SubState') == 0 and f.get('Displacement_G', 0) >= 700:
+                    if c['Discipline'] == 0 and f.get('SubState') == 0 and f.get('Displacement_G', 0) >= 800:
                         a = p['Athletes'][0]
                         best_t[a] = max(best_t.get(a, 0), f['TimeTMS_G'])
     for pid, p in model['Performances'].items():
@@ -194,7 +197,7 @@ def estimate_elements(model):
                 continue
             if disc == 0:
                 h, t, ref = f.get('Displacement_G', 0), f['TimeTMS_G'], best_t.get(p['Athletes'][0], 0)
-                f['NElements'] = 10 if h >= 700 and (not ref or t >= 0.88 * ref) else max(1, min(9, round(h / 100)))
+                f['NElements'] = 10 if h >= 800 and (not ref or t >= ref - 1500) else max(1, min(9, round(h / 100)))
             elif disc == 2:
                 f['NElements'] = 2 if f['ETotalT_G'] >= 120 else 1
             else:
@@ -349,7 +352,10 @@ def main():
     ap.add_argument('--title', required=True)
     ap.add_argument('--start', required=True)
     ap.add_argument('--end')
+    ap.add_argument('--fig', help='FIG event ID (default: from the file name)')
     a = ap.parse_args()
+    fm = re.search(r'(\d{4,6})-Resultsbook', os.path.basename(a.pdf), re.I)
+    fig = a.fig or (fm.group(1) if fm else None)
     with pdfplumber.open(a.pdf) as pdf:
         pages = [(p.extract_text() or '') for p in pdf.pages]
     entries = read_entries(pages)
@@ -365,7 +371,7 @@ def main():
         json.dump(book.m, f, separators=(',', ':'), ensure_ascii=False)
     idx_path = os.path.join(OUT, 'index.json')
     idx = json.load(open(idx_path)) if os.path.exists(idx_path) else []
-    idx = [e for e in idx if e['id'] != a.id] + [{'id': a.id, 'name': a.title, 'begin': a.start, 'end': a.end or a.start, 'host': 'Other', 'source': 'results book'}]
+    idx = [e for e in idx if e['id'] != a.id] + [{'id': a.id, 'name': a.title, 'begin': a.start, 'end': a.end or a.start, 'host': 'Other', 'source': 'results book', 'fig': fig}]
     idx.sort(key=lambda e: e['begin'], reverse=True)
     with open(idx_path, 'w') as f:
         json.dump(idx, f, indent=1, ensure_ascii=False)

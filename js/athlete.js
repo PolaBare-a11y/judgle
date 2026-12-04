@@ -42,10 +42,13 @@
 
   // Links to Sporttech (new tab), as on AGC Qualification.
   function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
-  // Results-book events (converted from FIG results-book PDFs, data/events/) aren't on Sporttech: no link.
-  function isBook(id) { return S.books.some(function (b) { return b.id === id; }); }
-  function eventUrl(id, disc) { return isBook(id) ? null : Q.sporttechUrl(id, null, disc); }
-  function roundUrl(r) { return isBook(r.event.id) ? null : r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : eventUrl(r.event.id, r.disc); }
+  // Results-book events (converted from FIG results-book PDFs, data/events/) aren't on Sporttech: they link to the
+  // event's page on gymnastics.sport (results book under its documents).
+  function book(id) { return S.books.filter(function (b) { return b.id === id; })[0] || null; }
+  function isBook(id) { return !!book(id); }
+  function figUrl(b) { return b && b.fig ? 'https://www.gymnastics.sport/site/events/detail.php?id=' + encodeURIComponent(b.fig) + '&type=sport#loaded' : null; }
+  function eventUrl(id, disc) { return isBook(id) ? figUrl(book(id)) : Q.sporttechUrl(id, null, disc); }
+  function roundUrl(r) { return isBook(r.event.id) ? eventUrl(r.event.id) : r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : eventUrl(r.event.id, r.disc); }
 
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {
@@ -59,7 +62,7 @@
   // Results books: World Championships / World Age Group results converted from the FIG PDFs (tools/results-books).
   function loadBooks() {
     return fetch('data/events/index.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
-      S.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true }; });
+      S.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true, fig: e.fig || null }; });
     }, function () { S.books = []; });
   }
   function loadDecisions() {
