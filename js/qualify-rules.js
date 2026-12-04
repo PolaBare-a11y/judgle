@@ -189,8 +189,7 @@
         records.push({
           event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: String(ev.StartDate || '').slice(0, 10), host: meta.host || null },
           comp: { id: comp.ID, title: comp.Title, stageId: qStages[0] == null ? null : qStages[0] }, disc: cs.disc, source: cs.source, compGender: cs.gender,
-          athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
-            club: clubName(a.Representing), clubEntered: a.Representing || '', yob: readYob(a), gender: readGender(a) },
+          athlete: readAthlete(a, aid),
           candidates: candidates(cs.disc, cs.source, fr, single)
         });
       });
@@ -210,6 +209,20 @@
   // Name words in any order, so "French Matthew" (surname typed as the given name) matches "Matthew French".
   function nameKey(name) { return normName(name).split(' ').sort().join(' '); }
 
+  // Virtual selection activity entries carry a code after the given name ("Troy F_VSA3": the letter marks the round,
+  // the number the activity). Taken off so these results join the athlete's others; their Representing is the state,
+  // not a club, so it isn't used.
+  var VSA_TAG = /\s+[A-Za-z0-9]?_?VSA[\s_-]*\d*\s*$/i;
+  // Sporttech athlete -> { given, surname, name, club, clubEntered, yob, gender, vsa }
+  function readAthlete(a, aid) {
+    a = a || {};
+    var given = String(a.GivenName || '').trim(), surname = String(a.Surname || '').trim(), vsa = '';
+    var m = given.match(VSA_TAG);
+    if (m) { vsa = m[0].trim(); given = given.slice(0, m.index).trim(); }
+    return { given: given, surname: surname, name: (given + ' ' + surname).trim() || '#' + aid,
+      club: vsa ? '' : clubName(a.Representing), clubEntered: a.Representing || '', yob: readYob(a), gender: readGender(a), vsa: vsa };
+  }
+
   function matchAthletes(records) {
     var byName = {}, people = [];
     records.forEach(function (r) { var k = nameKey(r.athlete.name); (byName[k] = byName[k] || []).push(r); });
@@ -221,9 +234,11 @@
         if (!b) buckets.push(b = { yob: r.athlete.yob, clubs: {}, records: [] });
         add(b, r);
       });
-      rs.filter(function (r) { return !r.athlete.yob; }).forEach(function (r) {
+      // Records with a club first, so a record with neither can join them.
+      rs.filter(function (r) { return !r.athlete.yob; }).sort(function (x, y) { return !x.athlete.club - !y.athlete.club; }).forEach(function (r) {
         var c = normClub(r.athlete.club);
-        var hits = buckets.filter(function (x) { return x.clubs[c] !== undefined; });
+        // No club either (e.g. virtual selection entries): the only athlete with that name, if there is just one.
+        var hits = c ? buckets.filter(function (x) { return x.clubs[c] !== undefined; }) : buckets.filter(function (x) { return x.yob || x.club; });
         if (hits.length === 1) return add(hits[0], r);
         if (hits.length > 1) unsure = true;
         var b = buckets.filter(function (x) { return !x.yob && x.club === c; })[0];
@@ -560,7 +575,7 @@
 
   var API = {
     sporttechUrl: sporttechUrl,
-    normClub: normClub, clubName: clubName, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
+    normClub: normClub, clubName: clubName, readAthlete: readAthlete, flagSameNames: flagSameNames, flagNearNames: flagNearNames, pairKey: pairKey, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,

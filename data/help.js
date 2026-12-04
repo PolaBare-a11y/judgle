@@ -327,7 +327,7 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
-      'HD deductions are harsher from November 2026, so HD only counts from then; earlier HD is faded on the chart.',
+      'HD deductions are harsher from AUS National Clubs 2026 (September 2026), so HD only counts from then; earlier HD is faded on the chart.',
       'Time of flight, HD and execution only use complete routines, so an interrupted routine does not pull them down.',
       'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
       'The link in your address bar opens this athlete, so you can bookmark it or send it on.'

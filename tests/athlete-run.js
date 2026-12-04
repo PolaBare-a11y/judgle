@@ -36,10 +36,10 @@ eq('TRP Q voluntary label', pick(aq, 'vol').label, 'Voluntary routine');
 eq('TRP DD: voluntary routine only (1st routine and interrupted routine ignored)', pick(aq, 'dd').points.map(p => p.value), [60, 70]);
 eq('TRP ToF: complete routines only', pick(aq, 'tof').points.map(p => p.value), [14000, 14500, 14800, 15000, 15200]);
 eq('TRP average window: 12 months to the latest result', pick(aq, 'total').summary.from, '2025-11-20');
-// HD: harsher from November 2026, so only the overseas event counts
+// HD: harsher from National Clubs 2026 (17 Sep), so only the overseas event counts
 const hd = pick(aq, 'hd');
 eq('HD: older results kept for the chart but marked', hd.points.map(p => p.old), [true, true, true, false, false]);
-eq('HD: best / avg / latest from Nov 2026 only (latest = better routine of the latest round)', sumv(aq, 'hd'), [880, 875, 880]);
+eq('HD: best / avg / latest from Sep 2026 only (latest = better routine of the latest round)', sumv(aq, 'hd'), [880, 875, 880]);
 eq('trend arrow: latest vs average (one total in 12 months: no arrow)', [pick(aq, 'total').trend, pick(aq, 'tof').trend], [0, 1]);
 eq('completion per round', pick(aq, 'complete').points.map(p => p.value), [100, 50, 100]);
 eq('fmt pct', A.fmt('pct', 50), '50%');
@@ -109,6 +109,34 @@ const fxA = { Event: { Title: 'A', StartDate: '2026-02-01' }, Competitions: { 1:
 const ra = A.readEvent(fxA, {}).records[0];
 eq('Level 7A read from the name', [ra.source.label, A.recordLevel(ra).code], ['Level 7A', '7A']);
 eq('7A met shows as a note above the badged level', (() => { const p = A.levelPassed([ra], 'TRP', null); return [p.badged.code, p.a.code]; })(), ['7', '7A']);
+
+// Team competitions: each routine on its own (the better one is the voluntary), never a total
+const teamEv = { Event: { Title: 'AUS Australian Championships 2024', StartDate: '2024-05-18', UUID: 't' }, Competitions: { 1: { ID: 1, Title: 'International TEAM TRP Male', Discipline: 0, Stages: [1, 2] } },
+  Stages: { 1: { ID: 1, Kind: 0, Groups: [1] }, 2: { ID: 2, Kind: 5, Groups: [] } }, Groups: { 1: { Performances: [1] } }, Performances: { 1: { Athletes: [1], Frames: [1, 2] } },
+  Athletes: { 1: { GivenName: 'Brock', Surname: 'Batty', Representing: 'Sky Club', DateOfBirth: '2004-01-01' } },
+  Frames: { 1: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 57160, DifficultyT_G: 140 }, 2: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 58120, DifficultyT_G: 150 } } };
+const tr = A.readEvent(teamEv, {}).records[0], tv = A.values(tr);
+eq('team: voluntary is the better routine, no total or 1st routine', [tr.team, tv.vol.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [58120], undefined, undefined, [150]]);
+
+// Virtual selection activities: "Troy F_VSA3" -> Troy, state not used as a club
+const Q = require('../js/qualify-rules.js');
+const vsa = Q.readAthlete({ GivenName: 'Troy F_VSA3', Surname: 'Smith', Representing: 'Queensland' }, 1);
+eq('VSA: code taken off the given name, state not a club', [vsa.given, vsa.name, vsa.club, vsa.vsa], ['Troy', 'Troy Smith', '', 'F_VSA3']);
+eq('VSA: other spellings', ['Troy Q_VSA1', 'Troy  VSA2', 'Troy_VSA', 'Troy'].map(g => Q.readAthlete({ GivenName: g, Surname: 'S' }).given), ['Troy', 'Troy', 'Troy_VSA', 'Troy']);
+const rec = (given, club, yob, date) => ({ athlete: Object.assign(Q.readAthlete({ GivenName: given, Surname: 'Smith', Representing: club }), { yob: yob }), event: { date: date, year: +date.slice(0, 4) } });
+let ppl = Q.matchAthletes([rec('Troy Q_VSA3', 'Queensland', null, '2026-06-09'), rec('Troy', 'Sky Club', null, '2026-05-01')]);
+eq('VSA results join the athlete (no year of birth: the only Troy Smith)', ppl.map(p => p.name + ' ' + p.records.length + ' ' + p.clubs.join('/')), ['Troy Smith 2 Sky Club']);
+ppl = Q.matchAthletes([rec('Troy F_VSA3', 'Queensland', 2010, '2026-06-09'), rec('Troy', 'Sky Club', 2010, '2026-05-01')]);
+eq('VSA results join by year of birth', ppl.map(p => p.records.length), [2]);
+ppl = Q.matchAthletes([rec('Troy F_VSA3', 'Queensland', null, '2026-06-09'), rec('Troy', 'Sky Club', null, '2026-05-01'), rec('Troy', 'Other Club', null, '2026-05-02')]);
+eq('VSA results with two Troy Smiths: kept apart and flagged', [ppl.length, ppl.every(p => p.flags.some(f => f.code === 'same-name'))], [3, true]);
+// Possible duplicates flagged on the dashboard
+const dup = A.analyse(models.concat([{ Event: { Title: 'Dup', StartDate: '2026-09-01', UUID: 'd' }, Competitions: { 1: { ID: 1, Title: 'Level 7 Girls TRP', Discipline: 0, Stages: [1] } },
+  Stages: { 1: { ID: 1, Kind: 0, Groups: [1] } }, Groups: { 1: { Performances: [1] } }, Performances: { 1: { Athletes: [1], Frames: [1] } },
+  Athletes: { 1: { GivenName: 'Eva', Surname: 'Arc', Representing: 'Sky Club', DateOfBirth: '2012-01-01' } }, Frames: { 1: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 30000 } } }]),
+  { meta: meta.concat([{ id: 'd', host: 'QLD' }]) });
+eq('dashboard flags similar names (Ava / Eva Arc)', dup.people.find(p => p.name === 'Ava Arc').flags.filter(f => f.code === 'near-name').map(f => f.other), ['eva arc|2012']);
+eq('not the same: flag gone', A.analyse(models.concat([]), { meta: meta, notSame: [['ava arc|2012', 'eva arc|2012']] }).people.find(p => p.name === 'Ava Arc').flags.length, 0);
 
 // Formatting
 eq('fmt', [A.fmt('score', 49500), A.fmt('dd', 75), A.fmt('tof', 15200), A.fmt('hd', 870), A.fmt('e', 165)], ['49.500', '7.5', '15.200', '8.70', '16.5']);

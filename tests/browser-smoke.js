@@ -374,6 +374,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const list = async () => p.$$eval('.at-item-name', e => e.map(x => x.textContent).join('|'));
     check('athlete: lists Australian athletes (overseas-only hidden)', await list() === 'Ava Arc|Dee Mini|Sam Senior', await list());
     await p.check('#showOverseas');
+    await p.check('#showDupes');
+    check('athlete: Possible duplicates filter (none in the test events)', await list() === '', await list());
+    await p.uncheck('#showDupes');
     check('athlete: Overseas adds them', await list() === 'Ava Arc|Dee Mini|Olga Over|Sam Senior', await list());
     await p.uncheck('#showOverseas');
     await p.selectOption('#clubFilter', { label: 'Kingborough Gymsports' });
@@ -386,7 +389,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: three headline tiles (voluntary routine, DD, ToF + HD)', kpis === 'Voluntary routine|DD|Time of flight+HD', kpis);
     const total = await p.$eval('.at-kpi[data-metric="tof,hd"]', e => e.textContent);
     check('athlete: tile shows best and latest against the average', /^Time of flight15\.200Latest 15\.200 ▲ above avg/.test(total), total);
-    check('athlete: tiles have a trend line (not HD: one round since November 2026)', (await p.$$eval('.at-kpi .at-spark', e => e.length)) === 3, await p.$$eval('.at-kpi .at-spark', e => e.length));
+    check('athlete: tiles have a trend line (not HD: one round since September 2026)', (await p.$$eval('.at-kpi .at-spark', e => e.length)) === 3, await p.$$eval('.at-kpi .at-spark', e => e.length));
     await p.click('#moreCard summary');
     const more = await p.$$eval('#moreTable tr', e => e.slice(1).map(r => r.cells[0].textContent.replace(/ \(since.*/, '') + ' ' + r.cells[2].textContent).join('|'));
     check('athlete: All numbers table lists every number with its average', /^Qualification total 96\.000\|1st routine 45\.500\|Voluntary routine 50\.000\|DD 7\.0\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8\|Completion 75%$/.test(more), more);
@@ -447,6 +450,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const upcoming = async () => (await evNames()).some(n => /QLD State Championships 2027/.test(n));
     const before = await upcoming(); await p.uncheck('#evFinished'); const after = await upcoming();
     check('athlete picker: Finished only hides upcoming events', !before && after, before + '/' + after);
+    // Same athlete? merge from the dashboard (shared with AGC Qualification), then undo
+    p.on('dialog', d => d.accept());
+    await p.fill('#athleteSearch', 'sam'); await p.click('.at-item:has-text("Sam Senior")'); await p.waitForTimeout(200);
+    await p.click('#mergeCard summary'); await p.fill('#mergeSearch', 'olga');
+    check('athlete merge: search finds another record', (await p.$$('#mergeFound [data-merge]')).length === 1, await p.textContent('#mergeFound'));
+    await p.click('#mergeFound [data-merge]'); await p.waitForTimeout(500);
+    check('athlete merge: records joined (Olga into Sam: Sam has the year of birth and more results? both do; Sam kept)', /Olga Over/.test(await p.textContent('#mergeDone')) && await p.textContent('#athName') === 'Sam Senior', await p.textContent('#mergeDone'));
+    const sh = await p.evaluate(async () => (await (await fetch('/sporttech/qualify/decisions')).json()).merges.map(m => m.key + '<' + m.others.join(',')));
+    check('athlete merge: saved to the shared decisions', sh.includes('sam senior|2000<olga over|2012'), sh.join(' '));
+    await p.click('#mergeDone [data-unmerge]'); await p.waitForTimeout(500);
+    check('athlete merge: undo', (await p.textContent('#mergeDone')) === '', await p.textContent('#mergeDone'));
     await p.click('#evWhere [data-where="overseas"]');
     await p.reload(); await p.click('#eventsCard summary'); await p.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
     check('athlete picker: filter remembered', await p.$eval('#evWhere .on', b => b.getAttribute('data-where')) === 'overseas', 'not kept');

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Athlete Dashboard - Judgle</title>
-  <meta name="jg-footer" content="Read from published Sporttech results. Scores as published; HD from November 2026 uses the harsher deductions.">
+  <meta name="jg-footer" content="Read from published Sporttech results. Scores as published; HD from AUS National Clubs 2026 (17 September) uses the harsher deductions.">
   <meta name="jg-help" content="athlete">
   <link rel="manifest" href="site.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
@@ -43,6 +43,7 @@
         <input id="athleteSearch" class="ig-input" type="search" autocomplete="off" placeholder="Search athletes" aria-label="Search athletes" disabled>
         <select id="clubFilter" class="ig-select" aria-label="Club"><option value="all">All clubs</option></select>
         <label class="ig-check at-overseas" for="showOverseas" title="Athletes who have only competed at overseas events"><input type="checkbox" id="showOverseas"> Overseas</label>
+        <label class="ig-check at-overseas" for="showDupes" title="Athletes with the same or a similar name as another"><input type="checkbox" id="showDupes"> Possible duplicates</label>
       </div>
       <ul id="athleteList" class="at-list" role="listbox" aria-label="Athletes"></ul>
       <p id="listNote" class="ig-muted at-list-note"></p>
@@ -81,8 +82,18 @@
         <div id="chart" class="at-chart"></div>
         <div id="chartTip" class="at-tip hidden" role="status"></div>
         <p class="at-legend ig-muted"><span class="at-key at-key-q"></span> Qualification <span class="at-key at-key-f"></span> Final
-          <span class="at-key at-key-avg"></span> 12-month average <span class="at-key at-key-old"></span> HD before the November 2026 change (not counted)</p>
+          <span class="at-key at-key-avg"></span> 12-month average <span class="at-key at-key-old"></span> HD before the September 2026 change (not counted)</p>
       </section>
+
+      <details class="ig-card at-merge" id="mergeCard">
+        <summary>Same athlete? <span id="mergeBadge" class="qa-badge hidden"></span></summary>
+        <p class="ig-muted at-merge-note">Records the same athlete may have under another name or club. Merging here also applies on AGC Qualification (and merges made there apply here). Needs the editor password.</p>
+        <div id="mergeMatches"></div>
+        <div id="mergeDone"></div>
+        <label class="ig-label" for="mergeSearch">Find another record of this athlete</label>
+        <input id="mergeSearch" class="ig-input" type="search" autocomplete="off" placeholder="Type a name">
+        <div id="mergeFound"></div>
+      </details>
 
       <details class="ig-card" id="resultsCard">
         <summary>Every result (<span id="resultCount">0</span>)</summary>
@@ -132,7 +143,7 @@
         <li>Each tile shows the <strong>best</strong>, the latest and whether it's above or below the 12-month average, with a small line of every counted result. Hover or press and hold a tile for the dates and average; All numbers lists every number. <strong>Best</strong> is the highest result; <strong>Average</strong> covers the 12 months up to the athlete's latest result; <strong>Latest</strong> is the latest round (the better routine when it had two). The arrow compares latest with average.</li>
         <li><strong>Complete routines only</strong>: every number (scores, DD, time of flight, HD, execution) comes from routines or passes with every element, so an interrupted routine doesn't drag them down. <strong>Completion</strong> tracks how many were complete, round by round.</li>
         <li><strong>Trampoline voluntary routine</strong>, like for like from Levels to Senior: the 2nd routine in Levels and Youth / Junior qualification, the better routine in Senior and Levels 8-10 qualification (two voluntaries), and the final routine. <strong>DD</strong> is that routine's DD. The qualification total (1st + 2nd routine) and 1st routine are in All numbers but not on the chart, as they don't compare across to Senior.</li>
-        <li><strong>HD</strong> deductions are harsher from November 2026. Earlier HD is shown faded on the chart but isn't used for best, average or latest.</li>
+        <li><strong>HD</strong> deductions are harsher from AUS National Clubs 2026 (17 September 2026). Earlier HD is shown faded on the chart but isn't used for best, average or latest.</li>
         <li><strong>Double mini and tumbling</strong>: round total and DD (both passes), plus the best single pass and its DD. Final 1 and Final 2 are separate rounds.</li>
         <li><strong>Chart</strong>: a dot for every result, with the line through each competition's average (for example both routines' time of flight, or qualification and final under Both).</li>
         <li><strong>Completion</strong>: routines or passes with every element, out of those started (DNS not counted).</li>
@@ -142,7 +153,9 @@
         <li><strong>Men's and women's marks</strong> (from Level 6-8 up) follow the competition name or athlete record. With no gender recorded, the women's mark is used and the tile says to check.</li>
         <li>Not checked: the routine content requirements (compulsory skills, repeats, 1st routine requirements) and sanctioned-event rules.</li>
         <li><strong>Scores are as published</strong> on Sporttech (international events include time of flight in the mark).</li>
-        <li><strong>Same athlete</strong> across events: matched as on AGC Qualification (name and year of birth, club spellings joined), using the same shared merges. At overseas events the country is not treated as a club.</li>
+        <li><strong>Same athlete</strong> across events: matched as on AGC Qualification (name and year of birth, club spellings joined), using the same shared merges and "not the same" decisions. At overseas events the country is not treated as a club. Same athlete? lists records with the same or a similar name to merge.</li>
+        <li><strong>Virtual selection activities</strong>: the code after the given name ("Troy F_VSA3") is taken off and the state isn't used as a club, so those results join the athlete's others (by year of birth, or the only athlete with that name).</li>
+        <li><strong>Team competitions</strong>: each routine is read on its own (the better one counts as the voluntary), never as a total.</li>
       </ul>
     </details>
   </main>

@@ -21,7 +21,7 @@
   'use strict';
   var Q = root.QualifyRules || (typeof require === 'function' ? require('./qualify-rules.js') : null);
 
-  var HD_RULE_FROM = '2026-11-01';
+  var HD_RULE_FROM = '2026-09-17';   // AUS National Clubs 2026, the first event with the harsher HD deductions
   var AVG_MONTHS = 12;
 
   /* ALP pass marks, as written in the ALP (points). Each level: [code, [[format, where, marks], ...]] - any one alternative passes.
@@ -153,6 +153,7 @@
       var cov = { event: ev.Title || '', title: comp.Title, disc: cs.disc, source: cs.source, athletes: 0 };
       coverage.push(cov);
       if (['TRP', 'DMT', 'TUM'].indexOf(cs.disc) < 0) { cov.note = cs.note; return; }
+      var team = /\bteams?\b/i.test(comp.Title || '');
       var rounds = {};   // 'Q' or stage id -> { kind, byAthlete, order }
       (comp.Stages || []).forEach(function (sid) {
         var st = stages[sid]; if (!st) return;
@@ -188,15 +189,17 @@
               elements: n(f.NElements), complete: n(f.NElements) >= ELEMENTS[cs.disc], rank: f.Rank_G == null ? null : f.Rank_G });
           });
           if (!seen[aid]) { seen[aid] = 1; cov.athletes++; }
-          var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep);
+          var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep), who = Q.readAthlete(a, aid);
+          if (nation) { who.club = ''; who.nation = rep; } else who.nation = '';
           records.push({
             event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas },
             comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
             phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', stageId: rd.stageId, single: single,
-            // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP).
-            senior: !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
-            athlete: { given: a.GivenName || '', surname: a.Surname || '', name: ((a.GivenName || '') + ' ' + (a.Surname || '')).trim() || '#' + aid,
-              club: nation ? '' : Q.clubName(rep), clubEntered: rep, nation: nation ? rep : '', yob: Q.readYob(a), gender: Q.readGender(a) },
+            // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP). Team
+            // competitions ("International TEAM TRP Male") are read the same way: each routine on its own, no total.
+            senior: team || !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
+            team: team,
+            athlete: who,
             routines: routines,
             frames: fr.length
           });
@@ -256,7 +259,7 @@
   }
 
   // Every point for one metric: [{ date, value, record, routine, old }] in date order.
-  // old: before the metric's rule change (HD before November 2026): shown, but not in best / average / latest.
+  // old: before the metric's rule change (HD before AUS National Clubs 2026): shown, but not in best / average / latest.
   function points(records, metric, phase) {
     var out = [];
     records.filter(function (r) { return phaseOk(r, phase); }).slice().sort(byDate).forEach(function (r) {
@@ -403,6 +406,9 @@
       events.push({ id: meta.id, title: e.title, date: e.date, host: meta.host || null, records: e.records.length });
     });
     var people = Q.applyMerges(Q.matchAthletes(records), opts.merges);
+    // Possible duplicates, as on AGC Qualification (pairs marked "not the same" are left out).
+    var notSame = {}; (opts.notSame || []).forEach(function (pr) { notSame[Q.pairKey(pr[0], pr[1])] = 1; });
+    Q.flagSameNames(people, notSame); Q.flagNearNames(people, notSame);
     people.forEach(function (p) {
       p.records.sort(byDate);
       p.discs = Q.DISC_ORDER.filter(function (d) { return p.records.some(function (r) { return r.disc === d; }); });

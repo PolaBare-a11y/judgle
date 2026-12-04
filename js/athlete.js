@@ -57,8 +57,8 @@
       if (!r.ok) throw new Error('no shared storage');
       return r.json();
     }).then(function (d) {
-      S.shared = true; S.merges = d.merges || []; S.defaults = d.athleteDefaults || null;
-    }, function () { S.shared = false; S.merges = []; S.defaults = null; });
+      S.shared = true; S.merges = d.merges || []; S.notSame = d.notSame || []; S.defaults = d.athleteDefaults || null;
+    }, function () { S.shared = false; S.merges = []; S.notSame = []; S.defaults = null; });
   }
   function loadModel(e) {
     if (S.models[e.id]) return Promise.resolve(S.models[e.id]);
@@ -92,14 +92,16 @@
   }
   function analyse() {
     var ok = S.events.filter(function (e) { return S.models[e.id]; });
-    S.result = A.analyse(ok.map(function (e) { return S.models[e.id]; }), { meta: ok.map(function (e) { return { id: e.id, host: e.host || null }; }), merges: S.merges });
+    S.result = A.analyse(ok.map(function (e) { return S.models[e.id]; }), { meta: ok.map(function (e) { return { id: e.id, host: e.host || null }; }), merges: S.merges,
+      notSame: (S.notSame || []).map(function (n) { return [n.a, n.b]; }) });
     var people = S.result.people.filter(function (p) { return p.australian; }).length;
     $('headSub').textContent = people + ' athletes · ' + ok.length + ' events' + (S.result.events.length ? ' · ' + monthText(S.result.events[0].date) + ' to ' + monthText(S.result.events[S.result.events.length - 1].date) : '');
     $('athleteSearch').disabled = false;
     clubOptions(); renderList(); renderEvents();
     // Re-find the chosen athlete in the new result (records change as events arrive).
     var key = S.person ? S.person.key : new URLSearchParams(location.search).get('athlete') || null;
-    var p = key && S.result.people.filter(function (x) { return x.key === key; })[0];
+    var p = key && (S.result.people.filter(function (x) { return x.key === key; })[0] ||
+      S.result.people.filter(function (x) { return (x.mergedFrom || []).some(function (m) { return m.key === key; }); })[0]);
     if (p) { if (!S.person) S.listOpen = false; choose(p, true); }
   }
 
@@ -116,8 +118,10 @@
       return '<option value="' + esc(k) + '"' + (k === S.club ? ' selected' : '') + '>' + esc(clubs[k]) + '</option>';
     }).join('');
   }
+  function isDupe(p) { return p.flags.some(function (f) { return f.code === 'same-name' || f.code === 'near-name'; }); }
   function matches(p) {
     if (!S.overseas && !p.australian) return false;
+    if (S.dupes && !isDupe(p)) return false;
     if (S.club !== 'all' && !p.clubs.some(function (c) { return Q.normClub(c) === S.club; })) return false;
     if (S.search) {
       var hay = Q.normName(p.name) + ' ' + p.clubs.join(' ').toLowerCase() + ' ' + p.nations.join(' ').toLowerCase();
@@ -135,7 +139,7 @@
     $('athleteList').innerHTML = shown.map(function (p) {
       var on = S.person && S.person.key === p.key;
       return '<li><button type="button" class="at-item' + (on ? ' on' : '') + '" data-key="' + esc(p.key) + '" role="option" aria-selected="' + on + '">' +
-        '<span class="at-item-name">' + esc(p.name) + '</span>' +
+        '<span class="at-item-name">' + esc(p.name) + (isDupe(p) ? ' <span class="at-dupe" title="Same or similar name as another athlete">?</span>' : '') + '</span>' +
         '<span class="at-item-meta">' + esc([p.clubs[0] || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="at-item-discs">' + p.discs.map(function (d) { return '<span class="qa-badge">' + d + '</span>'; }).join('') + '</span></button></li>';
     }).join('');
@@ -181,7 +185,7 @@
     if (!p.records.some(function (r) { return r.disc === S.disc && (S.phase === 'QF' || r.phase === S.phase); })) { S.phase = 'QF'; return renderDash(); }
     var D = A.dashboard(p, S.disc, S.phase);
     S.dash = D;
-    renderLevels(D); renderKpis(D); renderToggles(D); drawChart(D); renderResults(D);
+    renderLevels(D); renderKpis(D); renderToggles(D); drawChart(D); renderResults(D); renderMerge();
   }
 
   var FORMAT = { prelim: 'preliminary', vol2: '2nd routine', best: 'best routine' };
@@ -413,6 +417,66 @@
     tip.classList.toggle('at-tip-left', frac > 0.55);
   }
 
+
+  /* ---------- same athlete? (merges shared with AGC Qualification) ---------- */
+  function personLabel(p) { return p.name + ' (' + [p.yob ? 'born ' + p.yob : 'no year of birth', p.clubs.join(' / ') || p.nations.join(' / ')].filter(Boolean).join(', ') + ')'; }
+  function byKey(k) { return S.result.people.filter(function (x) { return x.key === k; })[0]; }
+  function candRow(q, why) {
+    var last = q.records[q.records.length - 1];
+    return '<div class="qa-merge-item"><div><strong>' + esc(personLabel(q)) + '</strong><br><span class="ig-muted">' + esc((why ? why + ' · ' : '') + q.records.length + ' result' + (q.records.length === 1 ? '' : 's') +
+      (last ? ' · latest ' + last.event.title : '') + ' · ' + q.discs.join(', ')) + '</span></div><div class="at-merge-btns">' +
+      '<button type="button" class="ig-btn ig-primary" data-merge="' + esc(q.key) + '">Merge</button>' +
+      (why ? '<button type="button" class="ig-btn" data-notsame="' + esc(q.key) + '">Not the same</button>' : '') + '</div></div>';
+  }
+  function renderMerge() {
+    var p = S.person; if (!p || !S.result) return;
+    var seen = {}, rows = [];
+    p.flags.forEach(function (f) {
+      if ((f.code !== 'same-name' && f.code !== 'near-name') || !f.other || seen[f.other]) return;
+      var q = byKey(f.other); if (!q) return;
+      seen[f.other] = 1; rows.push(candRow(q, f.code === 'same-name' ? 'Same name' : 'Similar name'));
+    });
+    $('mergeMatches').innerHTML = rows.length ? '<h3 class="qa-sub">Possible matches</h3>' + rows.join('') : '<p class="ig-muted">No other records with the same or a similar name.</p>';
+    var badge = $('mergeBadge'); badge.textContent = rows.length + ' possible'; badge.classList.toggle('hidden', !rows.length);
+    $('mergeCard').classList.toggle('at-merge-flag', rows.length > 0);
+    var merged = (p.mergedFrom || []).map(function (m) {
+      var item = (S.merges || []).filter(function (x) { return x.key === p.key && (x.others || []).indexOf(m.key) > -1; })[0];
+      return '<div class="qa-merge-item"><div><strong>' + esc(m.name) + '</strong><br><span class="ig-muted">' + esc([m.yob ? 'born ' + m.yob : '', (m.clubs || []).join(' / ')].filter(Boolean).join(', ') +
+        (item && item.by ? ' · merged by ' + item.by : '')) + '</span></div>' + (item ? '<button type="button" class="ig-btn" data-unmerge="' + esc(item.id) + '">Undo</button>' : '') + '</div>';
+    });
+    $('mergeDone').innerHTML = merged.length ? '<h3 class="qa-sub">Merged into this athlete</h3>' + merged.join('') : '';
+    renderMergeFound();
+  }
+  function renderMergeFound() {
+    var q = Q.normName($('mergeSearch').value.trim()), p = S.person;
+    if (!q || !p) { $('mergeFound').innerHTML = ''; return; }
+    var words = q.split(' ');
+    var hits = S.result.people.filter(function (x) {
+      if (x === p) return false;
+      var hay = Q.normName(x.name) + ' ' + x.clubs.join(' ').toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) > -1; });
+    }).slice(0, 12);
+    $('mergeFound').innerHTML = hits.length ? hits.map(function (x) { return candRow(x, ''); }).join('') : '<p class="ig-muted">No athletes match.</p>';
+  }
+  // Keeps the details (name, year of birth, clubs) of the record with a year of birth, else the one with more results.
+  function keepFirst(a, b) { return (!!b.yob - !!a.yob) || (b.records.length - a.records.length); }
+  function decide(body) {
+    if (!S.shared) { alert('Merging needs the shared storage on the proxy.'); return Promise.resolve(); }
+    return signIn().then(function () { return post('/qualify/decisions', Object.assign({ by: S.editor.name || '' }, body)); }).then(function (d) {
+      S.merges = d.merges || []; S.notSame = d.notSame || []; analyse();
+    }, function (e) { if (!e || !e.cancelled) alert('Could not save: ' + (e && e.message || e)); });
+  }
+  function mergeWith(otherKey) {
+    var p = S.person, q = byKey(otherKey); if (!p || !q) return;
+    var pair = [p, q].sort(keepFirst), keep = pair[0], other = pair[1];
+    if (!confirm('Merge ' + personLabel(other) + ' into ' + personLabel(keep) + '?\n\nThis also applies on AGC Qualification.')) return;
+    decide({ op: 'merge', item: { key: keep.key, others: [other.key], label: personLabel(keep), otherLabels: [personLabel(other)] } });
+  }
+  function notSameAs(otherKey) {
+    var p = S.person, q = byKey(otherKey); if (!p || !q) return;
+    decide({ op: 'notsame', item: { a: p.key, b: q.key, labelA: personLabel(p), labelB: personLabel(q) } });
+  }
+
   /* ---------- every result ---------- */
   function routineText(disc, x) {
     var parts = [A.fmt('score', x.mark)];
@@ -431,7 +495,7 @@
     $('resultsTable').innerHTML = '<tr><th>Date</th><th>Event</th><th>Competition</th><th>Round</th><th>' + (S.disc === 'TRP' ? 'Routines' : 'Passes') + '</th></tr>' +
       recs.map(function (r) {
         var lv = A.recordLevel(r);
-        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) +
+        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) + (r.team ? ' <span class="qa-badge">Team</span>' : '') +
           (lv ? '<br><span class="ig-muted">' + esc(lv.label) + '</span>' : '') + '</td><td>' + link(r.stage, roundUrl(r)) + '</td><td>' +
           (r.routines.length ? r.routines.map(function (x) { return '<div><span class="ig-muted">' + (S.disc === 'TRP' ? 'R' : 'P') + x.n + '</span> ' + routineText(S.disc, x) + '</div>'; }).join('') : '<span class="ig-muted">Did not start</span>') +
           '</td></tr>';
@@ -595,6 +659,7 @@
       if (e.key === 'Escape' && S.person) { S.listOpen = false; renderList(); this.blur(); }
     });
     $('clubFilter').addEventListener('change', function () { S.club = this.value; S.listOpen = true; renderList(); });
+    $('showDupes').addEventListener('change', function () { S.dupes = this.checked; S.listOpen = true; renderList(); });
     $('showOverseas').addEventListener('change', function () { S.overseas = this.checked; S.listOpen = true; clubOptions(); renderList(); });
     $('athleteList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-key]'); if (!b) return;
@@ -602,6 +667,13 @@
       if (p) choose(p);
     });
     $('btnCloseAthlete').addEventListener('click', closeAthlete);
+    $('mergeSearch').addEventListener('input', renderMergeFound);
+    $('mergeCard').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-merge],[data-notsame],[data-unmerge]'); if (!b) return;
+      if (b.hasAttribute('data-merge')) mergeWith(b.getAttribute('data-merge'));
+      else if (b.hasAttribute('data-notsame')) notSameAs(b.getAttribute('data-notsame'));
+      else decide({ op: 'unmerge', id: b.getAttribute('data-unmerge') });
+    });
     $('discSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-disc]'); if (b) { S.disc = b.getAttribute('data-disc'); renderDash(); } });
     $('phaseSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-phase]'); if (b && !b.disabled) { S.phase = b.getAttribute('data-phase'); renderDash(); } });
     // A tile shows or hides its numbers on the chart (a ToF + HD tile both together).
