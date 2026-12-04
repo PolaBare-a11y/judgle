@@ -218,11 +218,19 @@
             senior: team || (cs.disc === 'TRP' && !cs.source) || !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
             team: team,
             athlete: who,
-            routines: routines,
+            routines: routines, aid: aid,
             frames: fr.length
           });
         });
       });
+    });
+    // Team competitions repeat the individual routines (same frames copied into the team round): leave out a team
+    // record whose routines are all already in one of the athlete's individual rounds at this event.
+    function sig(x) { return x.mark + '/' + x.dd + '/' + x.elements; }
+    var own = {};
+    records.forEach(function (r) { if (!r.team) r.routines.forEach(function (x) { own[r.aid + '|' + r.disc + '|' + sig(x)] = 1; }); });
+    records = records.filter(function (r) {
+      return !r.team || !r.routines.length || !r.routines.every(function (x) { return own[r.aid + '|' + r.disc + '|' + sig(x)]; });
     });
     return { records: records, coverage: coverage, title: ev.Title || '', date: date };
   }

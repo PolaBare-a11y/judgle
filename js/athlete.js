@@ -436,7 +436,9 @@
         path(m.points.filter(function (p) { return p.old; }), 'at-line at-line-old');
         path(counted, 'at-line at-' + slot + (id === 'skills' ? ' at-dashed' : ''));
         m.points.forEach(function (p) {
-          var el = marker(g, id, x(p.date), y(p.value), p.record.phase === 'F' && !m.metric.perEvent, p.old ? ' at-pt-old' : '');
+          // Final rounds sit a little right of the qualification dots of the same competition, so neither hides the other.
+          var nudge = !m.metric.perEvent && p.record.phase === 'F' ? (p.record.stageKind === 7 ? 14 : 7) : 0;
+          var el = marker(g, id, x(p.date) + nudge, y(p.value), p.record.phase === 'F' && !m.metric.perEvent, p.old ? ' at-pt-old' : '');
           el.setAttribute('data-date', p.date); plotted.push(p.date);
         });
         // Personal best: a star above it (with its value on one-series panels)

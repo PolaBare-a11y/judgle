@@ -128,6 +128,12 @@ const teamEv = { Event: { Title: 'AUS Australian Championships 2024', StartDate:
   Athletes: { 1: { GivenName: 'Brock', Surname: 'Batty', Representing: 'Sky Club', DateOfBirth: '2004-01-01' } },
   Frames: { 1: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 57160, DifficultyT_G: 140 }, 2: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 58120, DifficultyT_G: 150 } } };
 const tr = A.readEvent(teamEv, {}).records[0], tv = A.values(tr);
+// Team round copying the individual routines is left out; a team-only result is kept
+const dupEv = JSON.parse(JSON.stringify(teamEv));
+dupEv.Competitions[2] = { ID: 2, Title: 'Senior TRP Male', Discipline: 0, Stages: [3] };
+dupEv.Stages[3] = { ID: 3, Kind: 0, Groups: [3] }; dupEv.Groups[3] = { Performances: [3] }; dupEv.Performances[3] = { Athletes: [1], Frames: [5, 6] };
+dupEv.Frames[5] = dupEv.Frames[1]; dupEv.Frames[6] = dupEv.Frames[2];
+eq('team copy of the individual routines dropped', A.readEvent(dupEv, {}).records.map(r => r.comp.title), ['Senior TRP Male']);
 eq('team: each routine a Senior routine, no total or 1st routine', [tr.team, tv.sen.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [57160, 58120], undefined, undefined, [140, 150]]);
 
 // Senior written other ways, and trampoline competitions with no level or age group: never a total
