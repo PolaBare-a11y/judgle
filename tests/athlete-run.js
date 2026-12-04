@@ -191,8 +191,12 @@ eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.ev
   const bm = idx.map(e => JSON.parse(fs.readFileSync(path.join(dir, e.id + '.json'), 'utf8')));
   const br = A.analyse(bm, { meta: idx.map(e => ({ id: e.id, host: 'Other' })) });
   const who = n => br.people.find(p => p.name === n);
-  const marks = (p, t) => p.records.filter(r => r.comp.title === t).map(r => r.routines.map(x => x.mark));
-  eq('book: Worlds Q and Q2 routines (Batty)', marks(who('Brock Batty'), 'Senior Men TRP'), [[60200, 61720, 59650]]);
+  const marks = (p, t, ev) => p.records.filter(r => r.comp.title === t && (!ev || ev.test(r.event.title))).map(r => r.routines.map(x => x.mark));
+  eq('book: Worlds Q and Q2 routines (Batty)', marks(who('Brock Batty'), 'Senior Men TRP', /World Championships 2025/), [[60200, 61720, 59650]]);
+  const skills = (n, ev) => who(n).records.filter(r => ev.test(r.event.title)).map(r => r.routines.map(x => x.elements));
+  eq('book: Arosa skills counted from the deductions (Batty Q 7, 10, Q2 10)', skills('Brock Batty', /Arosa/)[0], [7, 10, 10]);
+  eq('book: GymResult skills from # (Batty Riccione Q 9, 10, Q2 10)', skills('Brock Batty', /Riccione/)[0], [9, 10, 10]);
+  eq('book: GymResult neutral athlete keeps her year of birth (Lebedeva)', who('Iana Lebedeva').yob, 2001);
   eq('book: year of birth from the entry list', [who('Brock Batty').yob, who('Katerina Goranova').yob], [2007, 2014]);
   eq('book: nation, not club', who('Brock Batty').nations, ['AUS']);
   eq('book: short routine estimated incomplete', who('Nicolas Diaz Ballas').records.filter(r => r.disc === 'TRP')[0].routines.map(x => x.complete), [true, false]);

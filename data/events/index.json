@@ -1,5 +1,41 @@
 [
  {
+  "id": "b0000000-2026-4000-8000-000000000039",
+  "name": "39th Trampoline & Tumbling World Championships Nanjing 2026",
+  "begin": "2026-11-04",
+  "end": "2026-11-08",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18189"
+ },
+ {
+  "id": "b0000000-2026-4000-8000-000000018302",
+  "name": "FIG Trampoline World Cup Riccione 2026",
+  "begin": "2026-10-02",
+  "end": "2026-10-04",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18302"
+ },
+ {
+  "id": "b0000000-2026-4000-8000-000000018300",
+  "name": "FIG Trampoline World Cup Arosa 2026 (53rd Nissen Cup)",
+  "begin": "2026-06-25",
+  "end": "2026-06-27",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18300"
+ },
+ {
+  "id": "b0000000-2026-4000-8000-000000018495",
+  "name": "53rd Nissen Cup 2026 Junior Competition, Arosa",
+  "begin": "2026-06-25",
+  "end": "2026-06-27",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18495"
+ },
+ {
   "id": "b0000000-2025-4000-8000-000000000002",
   "name": "2nd FIG Trampoline Gymnastics Junior World Championships 2025",
   "begin": "2025-11-14",

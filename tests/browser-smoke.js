@@ -499,14 +499,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#evWhere [data-where="all"]');
     await p.click('#evTypes [data-type="worldcup"]');
     const wc = await evNames();
-    check('athlete picker: event type chips (World Cup)', wc.length === 1 && wc[0] === '✓World Cup Overseas 2026', wc.join('|'));
+    check('athlete picker: event type chips (World Cup)', wc.includes('✓World Cup Overseas 2026') && wc.every(n => /World Cup/.test(n)), wc.join('|'));
     await p.click('#evTypes [data-type="worldcup"]'); await p.click('#evTypes [data-type="state"]');
     const st = await evNames();
     check('athlete picker: State chip', st.includes('✓QLD State Championships 2025') && !st.some(n => /World Cup|National Clubs/.test(n)), st.join('|'));
     await p.click('#evTypes [data-type="state"]');
     await p.click('#evTypes [data-type="book"]');
     const bk = await evNames(), bkMeta = await p.$$eval('#eventList .ig-event-meta', e => e.map(x => x.textContent));
-    check('athlete picker: Results books chip lists the converted World Champs / Junior Worlds / WAGC books', bk.length === 3 && bk.some(n => /Junior World Championships/.test(n)) && bk.some(n => /38th .*World Championships 2025/.test(n)) && bk.some(n => /World Age Group/.test(n)) && bkMeta.every(m => /Results book/.test(m)), bk.join('|') + ' / ' + bkMeta.join('|'));
+    check('athlete picker: Results books chip lists the converted World Champs / Junior Worlds / WAGC books', bk.length === 7 && bk.some(n => /Junior World Championships/.test(n)) && bk.some(n => /38th .*World Championships 2025/.test(n)) && bk.some(n => /Riccione/.test(n)) && bk.some(n => /World Age Group/.test(n)) && bkMeta.every(m => /Results book/.test(m)), bk.join('|') + ' / ' + bkMeta.join('|'));
     await p.click('#evTypes [data-type="book"]');
     const yrs = await p.$$eval('#evYear option', o => o.map(x => x.value));
     check('athlete picker: years from the list', yrs[0] === 'all' && yrs.includes('2025'), yrs.join(','));

@@ -14,6 +14,9 @@ Two layouts are read:
   * Swiss Timing books (World Championships): "Men's Trampoline / Qualification / Results" pages, athlete names "SURNAME Given".
   * WAGC books (World Age Group Competitions, and the Junior World Championships, "Juniors" = Junior U17): pages with "__Marker__" lines and "Results: Age Group 1 Individual Women ..."
     titles, athlete names "Given SURNAME".
+  * Arosa (Nissen Cup) books: "Individual Women - Qualification" tables with each skill's deductions (S1..S9, L), so the
+    skills done are counted, not estimated.
+  * GymResult books (e.g. Riccione World Cup): "INDIVIDUAL #1 total # E H D ToF" lines, with the skills done (#).
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
 Results books don't give the number of skills done, so it is estimated: a trampoline routine counts as complete with HD
@@ -129,8 +132,8 @@ class Book:
             self.stage_by[key] = sid
         return self.stage_by[key]
 
-    def athlete(self, entries, noc, given, sur, gender):
-        e = find_entry(entries, noc, given, sur, gender)
+    def athlete(self, entries, noc, given, sur, gender, yob=None):
+        e = find_entry(entries, noc, given, sur, gender) or ({'given': given, 'surname': sur, 'yob': yob, 'dob': None} if yob else None)
         if e:
             given, sur = e['given'] or given, e['surname']
         key = (noc, fold(given), fold(sur))
@@ -193,7 +196,7 @@ def estimate_elements(model):
         disc = disc_of.get(pid)
         for fid in p['Frames']:
             f = model['Frames'][fid]
-            if f.get('SubState'):
+            if f.get('SubState') or 'NElements' in f:      # dns, or the book gives the skills done
                 continue
             if disc == 0:
                 h, t, ref = f.get('Displacement_G', 0), f['TimeTMS_G'], best_t.get(p['Athletes'][0], 0)
@@ -239,17 +242,20 @@ def swiss_timing(pages, book, entries, division='Senior'):
                     fr = frame(disc, float(nums[0]), float(nums[1]), mark=float(nums[-1])) if len(nums) >= 3 else frame(disc, dns=True)
                 if ex.group(1) == '1st':
                     pending = [fr]
-                elif cur:
+                elif cur and len(cur[1]) < 2:
                     cur[1].append(fr)
                 continue
-            m = re.match(r'^(\d+|-|DNS|DNF)\s+(.+?)\s+([A-Z]{3})\b\s*(.*)$', l)
-            if not m:
+            # Athlete line: [rank] NAME NOC [group] numbers. The rank is left off for an athlete who didn't start
+            # ("ZUREK Sandra POL 3 DNS"); the NOC is the first token that is a real NOC ("del SER Carlos ESP").
+            pre = re.match(r'^(?:(=?\d+|-|DNS|DNF)\s+)?(.*)$', l)
+            toks = pre.group(2).split(' ')
+            k = next((k for k in range(1, len(toks)) if toks[k] in nocs), None)
+            if k is None or not re.match(r'^[A-Za-z]', toks[0]):
                 continue
-            if m.group(3) not in nocs:
-                continue
-            given, sur = split_name(m.group(2), True)
-            aid = book.athlete(entries, m.group(3), given, sur, gender)
-            rest = re.findall(NUM, m.group(4))
+            name, noc, after = ' '.join(toks[:k]), toks[k], ' '.join(toks[k + 1:])
+            given, sur = split_name(name, True)
+            aid = book.athlete(entries, noc, given, sur, gender)
+            rest = re.findall(NUM, after)
             if pending:
                 frames = pending
                 pending = []
@@ -346,6 +352,129 @@ def rename_wagc(book, entries, cur, more):
         cur[5] = new
 
 
+# ---------- Arosa (Nissen Cup) ----------
+AROSA_CAT = {'individual': 'Senior', 'ag2': 'Youth U15', 'ag1': 'Youth U13', 'junior': 'Junior U17'}
+AROSA_ROUND = {'Qualification': (0, 'Qualification'), 'Qualification 2': (6, 'Qualification 2'), 'Final': (3, 'Final')}
+
+
+def arosa(pages, book):
+    sec = None              # (sid, gender) of the results table being read; tables run on over pages
+    cur = None
+    for t in pages:
+        for l in (x.strip() for x in t.split('\n')):
+            h = re.match(r'^(Individual|AG\d|Junior|Synchro)\s+(Women|Men|Girls|Boys)(?:\s+[\d-]+)?\s+-\s+(Qualification 2|Qualification|Final)(:.*)?$', l)
+            if h:
+                sec = cur = None
+                if h.group(4) or h.group(1) == 'Synchro':
+                    continue                            # start lists, judges panels; synchro
+                gender = 'F' if h.group(2) in ('Women', 'Girls') else 'M'
+                kind, rname = AROSA_ROUND[h.group(3)]
+                cid = book.comp('%s %s TRP' % (AROSA_CAT[h.group(1).lower()], 'Women' if gender == 'F' else 'Men'), 0)
+                sec = (book.stage(cid, kind, rname), gender)
+                continue
+            if re.search(r'Medallists|Starting Order|Judges Panel', l):
+                sec = cur = None
+            if not sec:
+                continue
+            a = re.match(r'^(\d+)\s+(\d+)\s+(.+?)\s+([A-Z]{3})\s+(\d{4})\s*(.*)$', l)
+            if a:
+                fr = arosa_routine(a.group(6).split(), True)
+                if fr is None:
+                    cur = None
+                    continue
+                given, sur = split_name(a.group(3), True)
+                aid = book.athlete([], a.group(4), given, sur, sec[1], int(a.group(5)))
+                cur = [fr]
+                book.perform(sec[0], aid, cur)
+            elif cur is not None and re.match(r'^[-\d. ]+$', l) and len(cur) < 2:
+                fr = arosa_routine(l.split(), False)
+                if fr:
+                    cur.append(fr)
+
+
+def arosa_routine(toks, first):
+    """S1..Sn L E D HD ToF [P] Total [Score]: the deductions count the skills done."""
+    if first:
+        toks = toks[:-1]                     # cumulative score
+    if len(toks) < 6:
+        return None
+    total = float(toks[-1])
+    pen = 0.0
+    rest = toks[:-1]
+    if rest[-1].startswith('-'):
+        pen = float(rest[-1]); rest = rest[:-1]
+    e, d, hd, tof = map(float, rest[-4:])
+    if abs(e + d + hd + tof + pen - total) > 0.02:
+        print('  check: %s' % ' '.join(toks), file=sys.stderr)
+    fr = frame(0, d, e, tof, hd, mark=total)
+    # S1..S9 + L: L is the 10th skill's deduction with the landing, so a full routine has 10 values; a routine
+    # stopped after n skills has n values plus the landing.
+    nd = len(rest) - 4
+    fr['NElements'] = 10 if nd >= 10 else max(0, nd - 1)
+    return fr
+
+
+# ---------- GymResult (e.g. Riccione World Cup) ----------
+GR_ROUND = {'Q1': (0, 'Qualification'), 'Q2': (6, 'Qualification 2'), 'Final': (3, 'Final')}
+
+
+def gymresult(pages, book):
+    # Entry list: NOC codes for the country names on the results pages, and year of birth by name.
+    names, people = {}, []
+    for t in pages:
+        if 'ENTRY LIST BY NOC' not in t:
+            continue
+        noc = None
+        for l in t.split('\n'):
+            m = re.match(r'^([A-Z]{2,3}\d?) ([A-Z][A-Z\'. ]+\d?)$', l.strip())
+            if m and m.group(1) != 'NOC':
+                noc = m.group(1); names[gr_country(m.group(2))] = noc
+                continue
+            m = re.match(r'^(.+?) (MEN|WOMEN) [A-Z ]+? (\d+)(?: (\d{4}))? [A-Z]+$', l.strip())
+            if m and noc:
+                people.append({'noc': noc, 'name': fold(m.group(1)), 'gender': 'M' if m.group(2) == 'MEN' else 'F', 'yob': int(m.group(4)) if m.group(4) else None})
+    for t in pages:
+        lines = [l.strip() for l in t.split('\n')]
+        hd = next((l for l in lines[:3] if re.search(r'World Cup (Women|Men) (Q1|Q2|Final)$', l, re.I)), None)
+        if not hd or 'TOTAL # E H D' not in t:
+            continue                               # synchro pages say "Syncro Women"
+        m = re.search(r'(Women|Men) (Q1|Q2|Final)$', hd, re.I)
+        gender = 'F' if m.group(1).lower() == 'women' else 'M'
+        kind, rname = GR_ROUND[m.group(2).upper() if m.group(2).lower() != 'final' else 'Final']
+        cid = book.comp('Senior %s TRP' % ('Women' if gender == 'F' else 'Men'), 0)
+        sid = book.stage(cid, kind, rname)
+        cur = None
+        for i, l in enumerate(lines):
+            a = re.match(r'^(?:Q|R\d)?\s*\d+\s*(.+?) TOTAL$', l)
+            if a and i + 1 < len(lines):
+                c = re.match(r'^(.+?) [\d,]+$', lines[i + 1])
+                noc = names.get(gr_country(c.group(1))) if c else None
+                if not noc:
+                    print('  no NOC for: %s / %s' % (l, lines[i + 1]), file=sys.stderr)
+                    cur = None
+                    continue
+                given, sur = split_name(a.group(1), True)
+                key = fold(sur + ' ' + given)
+                e = next((p for p in people if p['noc'] == noc and (p['name'] == key or p['name'] == fold(given + ' ' + sur))), None)
+                aid = book.athlete([], noc, given, sur, gender, e and e['yob'])
+                cur = []
+                book.perform(sid, aid, cur)
+                continue
+            r = re.match(r'^INDIVIDUAL #\d ([\d,]+)(?: (\d+) ([\d,]+) ([\d,]+) ([\d,]+) ([\d,]+))?', l)
+            if r and cur is not None:
+                v = lambda x: float(x.replace(',', '.'))
+                if not r.group(2):
+                    cur.append(frame(0, dns=True))
+                    continue
+                fr = frame(0, v(r.group(5)), v(r.group(3)), v(r.group(6)), v(r.group(4)), mark=v(r.group(1)))
+                fr['NElements'] = int(r.group(2))
+                cur.append(fr)
+
+
+def gr_country(s):
+    return re.sub(r'GYMNASTICS', 'GYMASTICS', fold(s).upper().strip())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('pdf')
@@ -361,7 +490,11 @@ def main():
         pages = [(p.extract_text() or '') for p in pdf.pages]
     entries = read_entries(pages)
     book = Book(a.title, a.start, a.end, a.id)
-    if any('__Marker__' in t for t in pages):
+    if any('Powered by GymResult' in t for t in pages):
+        gymresult(pages, book)
+    elif any(re.search(r'Rank FIG ID Last Name First Name NOC Year S1', t) for t in pages):
+        arosa(pages, book)
+    elif any('__Marker__' in t for t in pages):
         wagc(pages, book, entries)
     else:
         swiss_timing(pages, book, entries)
