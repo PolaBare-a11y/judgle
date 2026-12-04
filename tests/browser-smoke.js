@@ -404,7 +404,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: tiles have a trend line (not HD: one round since September 2026)', (await p.$$eval('.at-kpi .at-spark', e => e.length)) === 3, await p.$$eval('.at-kpi .at-spark', e => e.length));
     await p.click('#moreCard summary');
     const more = await p.$$eval('#moreTable tr', e => e.slice(1).map(r => r.cells[0].textContent.replace(/ \(since.*/, '') + ' ' + r.cells[2].textContent).join('|'));
-    check('athlete: All numbers table lists every number with its average', /^2nd routine 50\.000\|1st routine 45\.500\|Qualification total 96\.000\|DD 7\.0\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8\|Routines completed 75%\|Skills completed 93%$/.test(more), more);
+    check('athlete: All numbers table lists every number with its average (Both by default)', /^2nd routine 50\.000\|1st routine 45\.500\|Final 49\.500\|Qualification total 96\.000\|DD 7\.0\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8\|Routines completed 75%\|Skills completed 93%$/.test(more), more);
     const lv = await p.textContent('#levelRow');
     check('athlete: levels in one line (passed, competed, next)', /^ALP passedLevel 6CompetedLevel 7NextLevel 758\.0 \/ DD 7\.26A marks met/.test(lv), lv);
     check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 93\.000 \/ DD 6\.0/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
@@ -421,7 +421,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete chart: 12 months by default (from Nov 2025)', await p.$eval('#rangeSeg .on', b => b.getAttribute('data-range')) === '12m' && (await p.$$eval('.at-pt-old', e => e.length)) === 1, await xt());
     check('athlete chart: Since level button names the level', await p.textContent('#rangeLevel') === 'Since Level 7', await p.textContent('#rangeLevel'));
     await p.click('#rangeSeg [data-range="all"]');
-    check('athlete: HD rule change marked on the chart (All)', (await p.$$eval('.at-rule', e => e.length)) === 1 && (await p.$$eval('.at-pt-old', e => e.length)) === 3, await p.$$eval('.at-pt-old', e => e.length));
+    const rules = await p.$$eval('.at-rule-text', e => e.map(x => x.textContent).join('|'));
+    check('athlete: HD rule change marked on the chart (All; the 2025 DD line is before these results)', (await p.$$eval('.at-rule', e => e.length)) === 1 && rules === 'New HD rules' && (await p.$$eval('.at-pt-old', e => e.length)) === 4, rules + ' ' + (await p.$$eval('.at-pt-old', e => e.length)));
     await p.click('#rangeSeg [data-range="custom"]');
     check('athlete chart: Custom shows date boxes filled with the athlete\'s span', !(await p.$eval('#rangeCustom', e => e.classList.contains('hidden'))) && await p.inputValue('#rangeFrom') === '2025-08-10' && await p.inputValue('#rangeTo') === '2026-11-20', await p.inputValue('#rangeFrom'));
     await p.fill('#rangeTo', '2026-07-01'); await p.dispatchEvent('#rangeTo', 'change');

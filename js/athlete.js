@@ -32,7 +32,7 @@
     defaults: null, shared: false, editor: null, merges: [],
     events: [],            // [{ id, name, begin, host }] to load
     models: {}, failed: {}, fromDevice: {}, result: null,
-    person: null, disc: 'TRP', phase: 'Q', search: '', club: 'all', overseas: false, listOpen: true,
+    person: null, disc: 'TRP', phase: 'QF', search: '', club: 'all', overseas: false, listOpen: true,
     show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
     range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
     vs: [], cmpScore: 'r2', clubDisc: null, clubSort: { col: 'score', dir: -1 }, clubPick: [],            // compare: other athletes' keys (up to 2), score line shown
@@ -345,6 +345,9 @@
 
   // One levels line: passed · competed · next, with small notes (A level, international division, completion, gender).
   function renderLevels(D) {
+    // The ALP is Australian: no levels card for an overseas athlete.
+    $('levelRow').classList.toggle('hidden', !S.person.australian);
+    if (!S.person.australian) { $('levelRow').innerHTML = ''; return; }
     var c = D.competed, P = D.passed, b = P.badged, g = S.person.gender === 'M' ? 'M' : 'W';
     var parts = ['<span class="at-lv-main"><small>ALP passed</small><strong class="' + (b && c.level && A.levelRank(b.code) >= c.level.rank ? 'at-good' : '') + '">' +
       (b ? 'Level ' + esc(b.code) : 'None yet') + '</strong></span>'];
@@ -451,6 +454,16 @@
     ]
   };
   PANELS.TUM = PANELS.DMT;
+  // Dashed date lines that only mark a change (the numbers are tracked across them as before).
+  var MARKS = { 'TRP:dd': [{ date: '2025-01-01', text: 'New DD values (2025)' }] };
+  function drawMarks(g, key, x, t, lo, hi, y0, PH, W, R) {
+    (MARKS[key] || []).forEach(function (mk) {
+      if (!(t(mk.date) > lo && t(mk.date) < hi)) return;
+      var rx = x(mk.date), right = rx > W - R - 110;
+      svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
+      svgEl('text', { x: right ? rx - 6 : rx + 6, y: y0 + PH - 4, class: 'at-rule-text', 'text-anchor': right ? 'end' : 'start' }, g).textContent = mk.text;
+    });
+  }
   // Series colour slot (validated categorical palette, css/athlete.css) and legend names.
   var SLOT = { r1: 's1', r2: 's2', fin: 's3', total: 's2', complete: 's2', skills: 's3' };
   var LEGEND = { r1: 'R1', r2: 'R2', fin: 'F', complete: 'Routines', skills: 'Skills' };
@@ -588,6 +601,7 @@
         svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
         svgEl('text', { x: right ? rx - 6 : rx + 6, y: y0 + PH - 4, class: 'at-rule-text', 'text-anchor': right ? 'end' : 'start' }, g).textContent = 'New HD rules';
       }
+      drawMarks(g, S.disc + ':' + P.id, x, t, lo, hi, y0, PH, W, R);
       P.series.forEach(function (m) {
         var id = m.metric.id, s = m.summary, slot = SLOT[id] || 's2';
         var counted = m.points.filter(function (p) { return !p.old; });
@@ -848,6 +862,7 @@
         var rx = x(ruleFrom);
         svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
       }
+      drawMarks(g, S.disc + ':' + X.def.id, x, t, lo, hi, y0, PH, W, R);
       var ends = [];
       X.lines.forEach(function (l) {
         var ci = l.c.i, cc = col(ci), counted = l.pts.filter(function (p) { return !p.old; }), older = l.pts.filter(function (p) { return p.old; });
@@ -1186,7 +1201,7 @@
       } else if (b.hasAttribute('data-club-open')) { var q = personByKey(b.getAttribute('data-club-open')); if (q) { S.disc = S.clubDisc; S.vs = []; choose(q); } }
       else if (b.id === 'btnClubCompare' && S.clubPick.length > 1) {
         var main = personByKey(S.clubPick[0]); if (!main) return;
-        S.disc = S.clubDisc; S.phase = 'Q'; S.vs = S.clubPick.slice(1, 6); choose(main); setUrl(); renderDash();
+        S.disc = S.clubDisc; S.phase = 'QF'; S.vs = S.clubPick.slice(1, 6); choose(main); setUrl(); renderDash();
       }
     });
     $('clubCard').addEventListener('change', function (e) {
