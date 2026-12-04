@@ -412,6 +412,12 @@
   function setRange(k, v) { S.range[k] = v; lsSet(LS.range, S.range); if (S.dash) { renderRange(S.dash); redraw(); } }
   function inRange(d, rg) { return (!rg.from || d >= rg.from) && (!rg.to || d <= rg.to); }
 
+  // Fewer charts ticked: each one gets taller (more room to read the lines).
+  function panelHeight(n) {
+    var phone = window.innerWidth <= 600;
+    var h = { 1: 240, 2: 170, 3: 130, 4: 105 }[n] || 88;
+    return phone ? Math.min(h, n === 1 ? 190 : n === 2 ? 140 : h) : h;
+  }
   function drawChart(D) {
     var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
     var rg = chartRange(D);
@@ -422,7 +428,7 @@
     var panels = panelsFor(D).filter(function (x) { return isOn(x.panel.id); });
     if (!shown.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No results in this period.</p>'; return; }
     if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
-    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = 84, GAP = 34, TOP = 22, AX = 24;
+    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = panelHeight(panels.length), GAP = 34, TOP = 22, AX = 24;
     var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
     var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Results over time' }, box);
     var dates = D.records.map(function (r) { return t(r.event.date); }).filter(isFinite);
@@ -695,7 +701,7 @@
       return { P: P, id: id, def: def, label: label, lines: lines };
     }).filter(function (x) { return x.def && x.lines.some(function (l) { return l.pts.length; }); });
     if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
-    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 64, PH = 90, GAP = 34, TOP = 22, AX = 24;
+    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 64, PH = panelHeight(panels.length), GAP = 34, TOP = 22, AX = 24;
     var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
     var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Athletes compared over time' }, box);
     var dates = shown.map(function (r) { return t(r.event.date); }).filter(isFinite);

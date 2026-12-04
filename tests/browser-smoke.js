@@ -419,6 +419,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#rangeSeg [data-range="all"]');
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.waitForTimeout(100);
     check('athlete: tapping a tile hides its numbers on the chart (ToF and HD together)', (await p.$$eval('.at-ptitle', e => e.length)) === 3, await p.$$eval('.at-ptitle', e => e.length));
+    check('athlete: fewer charts are taller', (await p.$eval('#chart svg', e => +e.getAttribute('height'))) > 22 + 3 * 120, await p.$eval('#chart svg', e => e.getAttribute('height')));
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.check('[data-show="e"]'); await p.waitForTimeout(100);
     check('athlete: chart ticks add a number', (await p.$$eval('.at-ptitle', e => e.length)) === 6, await p.$$eval('.at-ptitle', e => e.length));
     const box = await p.$eval('#chart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.right - 20, y: r.top + 80 }; });
