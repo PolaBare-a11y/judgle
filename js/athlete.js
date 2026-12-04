@@ -34,7 +34,7 @@
     models: {}, failed: {}, result: null,
     person: null, disc: 'TRP', phase: 'Q', search: '', club: 'all', overseas: false, listOpen: true,
     show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
-    evFilter: Object.assign({ where: 'aus', host: 'all' }, lsGet(LS.evFilter, {})),   // editor event picker filters
+    evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: []             // editor: Sporttech event list, events being chosen
   };
 
@@ -478,26 +478,52 @@
     var h = IR.australianHost(e); if (h) return h;
     return e.hosts && e.hosts.length ? 'Other' : IR.isAustralianEvent(e.name) ? '' : 'Other';
   }
-  function evFilterOk(e) {
+  // Event types, read from the event name (an event can be more than one). Ticking none shows every event.
+  var EV_TYPES = [
+    ['nationals', 'Nationals', /\bnationals?\b(?!\s+clubs?)|australian championships|\bnational championships/i],
+    ['state', 'State', /\bstate\b|\b(QLD|NSW|VIC|SA|WA|TAS|ACT|NT)\b.*\b(championships|champs)\b/i],
+    ['clubs', 'Clubs', /\bclubs?\b|invitational|carnival|^(?!.*world).*\bcup\b/i],
+    ['worldcup', 'World Cup', /world\s*cup/i],
+    ['worlds', 'World Champs', /world\s*(championships|champs)|\bworlds\b/i],
+    ['agegroup', 'Age Group', /age[\s-]*group|\bwagc\b/i]
+  ];
+  function evTypes(e) { return EV_TYPES.filter(function (t) { return t[2].test(e.name || ''); }).map(function (t) { return t[0]; }); }
+  function evFinished(e, today) { return (e.end || e.begin || '') < today; }
+  function evFilterOk(e, today) {
     var h = hostOf(e), f = S.evFilter;
+    if (f.finished && !evFinished(e, today)) return false;
+    if (f.year !== 'all' && (e.begin || '').slice(0, 4) < f.year) return false;
+    if (f.types.length) { var ts = evTypes(e); if (!f.types.some(function (t) { return ts.indexOf(t) > -1; })) return false; }
     if (f.where === 'aus' && h === 'Other') return false;
     if (f.where === 'overseas' && h !== 'Other') return false;
-    if (f.where !== 'overseas' && f.host !== 'all' && h !== f.host) return false;
+    if (f.where === 'aus' && f.host !== 'all' && h !== f.host) return false;
     return true;
   }
   function renderEvFilters() {
     Array.prototype.forEach.call(document.querySelectorAll('#evWhere [data-where]'), function (b) { b.classList.toggle('on', b.getAttribute('data-where') === S.evFilter.where); });
     $('evHost').value = S.evFilter.host;
-    $('evHost').classList.toggle('hidden', S.evFilter.where === 'overseas');
+    $('evHost').classList.toggle('hidden', S.evFilter.where !== 'aus');   // host only narrows Australian events
+    $('evFinished').checked = S.evFilter.finished;
+    if (S.list) {
+      var years = {}; S.list.forEach(function (e) { if (e.begin) years[e.begin.slice(0, 4)] = 1; });
+      $('evYear').innerHTML = '<option value="all">Any year</option>' + Object.keys(years).sort().reverse().map(function (y) { return '<option value="' + y + '">' + y + ' onwards</option>'; }).join('');
+    }
+    $('evYear').value = S.evFilter.year; if ($('evYear').value !== S.evFilter.year) { S.evFilter.year = 'all'; $('evYear').value = 'all'; }
+    $('evTypes').innerHTML = EV_TYPES.map(function (t) {
+      var on = S.evFilter.types.indexOf(t[0]) > -1;
+      return '<button type="button" class="at-chip' + (on ? ' on' : '') + '" data-type="' + t[0] + '" aria-pressed="' + on + '">' + t[1] + '</button>';
+    }).join('');
   }
+  function setEvFilter(k, v) { S.evFilter[k] = v; lsSet(LS.evFilter, S.evFilter); renderEvFilters(); renderEventList(); }
   function isPicked(id) { return S.picked.some(function (e) { return e.id === id; }); }
   function renderEventList() {
     if (!S.list) return;
+    if ($('evYear').options.length < 2) renderEvFilters();   // years appear once the list has loaded
     var q = $('eventSearch').value.trim(), pasted = Q.parseEventId(q), today = new Date().toISOString().slice(0, 10), items;
     if (pasted) items = [S.list.filter(function (e) { return e.id === pasted; })[0] || { id: pasted, name: 'Event ' + pasted, begin: '', hosts: [] }];
     else {
       var words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      var all = S.list.filter(function (e) { return e.begin <= today && evFilterOk(e) && words.every(function (w) { return e.name.toLowerCase().indexOf(w) > -1; }); })
+      var all = S.list.filter(function (e) { return evFilterOk(e, today) && words.every(function (w) { return e.name.toLowerCase().indexOf(w) > -1; }); })
         .sort(function (a, b) { return b.begin.localeCompare(a.begin); });
       items = all.slice(0, EV_MAX);
     }
@@ -570,11 +596,16 @@
       if (e.target.id === 'btnSignOut') { S.editor = null; lsSet(LS.editor, null); renderEvents(); }
     });
     $('eventSearch').addEventListener('input', renderEventList);
-    $('evWhere').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-where]'); if (!b) return;
-      S.evFilter.where = b.getAttribute('data-where'); lsSet(LS.evFilter, S.evFilter); renderEvFilters(); renderEventList();
+    $('evWhere').addEventListener('click', function (e) { var b = e.target.closest('[data-where]'); if (b) setEvFilter('where', b.getAttribute('data-where')); });
+    $('evHost').addEventListener('change', function () { setEvFilter('host', this.value); });
+    $('evYear').addEventListener('change', function () { setEvFilter('year', this.value); });
+    $('evFinished').addEventListener('change', function () { setEvFilter('finished', this.checked); });
+    $('evTypes').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-type]'); if (!b) return;
+      var t = b.getAttribute('data-type'), ts = S.evFilter.types.slice(), i = ts.indexOf(t);
+      if (i > -1) ts.splice(i, 1); else ts.push(t);
+      setEvFilter('types', ts);
     });
-    $('evHost').addEventListener('change', function () { S.evFilter.host = this.value; lsSet(LS.evFilter, S.evFilter); renderEventList(); });
     renderEvFilters();
     $('eventList').addEventListener('click', function (e) { var b = e.target.closest('[data-pick]'); if (b) pick(b.getAttribute('data-pick')); });
     $('selected').addEventListener('click', function (e) { var b = e.target.closest('[data-unpick]'); if (b) pick(b.getAttribute('data-unpick')); });
