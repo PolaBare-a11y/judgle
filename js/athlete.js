@@ -414,7 +414,7 @@
           var id = m.metric.id;
           marker(g, id, lx + 4, y0 - 13, false, '');
           var tx = svgEl('text', { x: lx + 12, y: y0 - 9, class: 'at-legend-text' }, g);
-          tx.textContent = (LEGEND[id] || m.metric.short) + (id === 'r2' && m.points.some(function (p) { return p.record.senior; }) ? ' (Senior: best)' : '');
+          tx.textContent = (LEGEND[id] || m.metric.short) + (id === 'r2' && m.points.some(function (p) { return p.record.senior; }) ? ' / Senior: Q1' : '');
           lx += 12 + tx.getComputedTextLength() + 14;
         });
       }
