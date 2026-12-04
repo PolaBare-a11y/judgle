@@ -456,8 +456,9 @@
   var NOCS = 'AIN ALG ARG ARM AUT AZE BEL BLR BRA BUL CAN CHI CHN COL CRO CZE DEN ESP EST FIJ FIN FRA GBR GEO GER GRE HKG HUN INA IND IRL ISR ITA JPN KAZ KOR LAT LTU MAS MDA MEX NAM NED NOR NZL PER PHI POL POR PUR ROU RSA RUS SGP SLO SRB SUI SVK SWE THA TJK TPE TUR UKR USA UZB VEN VIE WG1 WG2'.split(' ');
   var NATION_NAME = /^(?:(?:team|gymnastics)\s+)?(?:new zealand|japan|china|canada|great britain|united kingdom|england|scotland|wales|united states(?: of america)?|singapore|hong kong(?: china)?|malaysia|thailand|south africa|fiji|philippines|korea|chinese taipei|indonesia|india|france|germany|netherlands|belgium|switzerland|portugal|spain|italy|denmark|sweden|norway|finland|ireland)(?:\s+(?:team|gymnastics|trampoline))?$/i;
   function isOtherNation(club) {
-    var c = String(club || '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    return NOCS.indexOf(c.toUpperCase().replace(/\d+$/, '')) > -1 && /^[A-Z]{3}\d?$/.test(c) || NATION_NAME.test(c);
+    var c = String(club || '').replace(/\./g, '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    // Short forms too ("NZ" as well as "NZL"); not two-letter state codes like SA, WA or NT.
+    return NOCS.indexOf(c.toUpperCase().replace(/\d+$/, '')) > -1 && /^[A-Z]{3}\d?$/.test(c) || /^(?:NZ|UK|US)$/.test(c) || NATION_NAME.test(c);
   }
   function isStateTeam(club) { return STATE_TEAM.test(String(club || '').replace(/\./g, '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim()); }
 
