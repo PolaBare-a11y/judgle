@@ -130,6 +130,13 @@ const teamEv = { Event: { Title: 'AUS Australian Championships 2024', StartDate:
 const tr = A.readEvent(teamEv, {}).records[0], tv = A.values(tr);
 eq('team: each routine a Senior routine, no total or 1st routine', [tr.team, tv.sen.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [57160, 58120], undefined, undefined, [140, 150]]);
 
+// Senior written other ways, and trampoline competitions with no level or age group: never a total
+const Q2 = require('../js/qualify-rules.js');
+eq('Sen / Elite read as Senior (Open not: can be a mixed category)', ['TRP Sen Women', 'Elite Women TRP', 'Open Men TRP'].map(t => (Q2.competitionSource({ Title: t, Discipline: 0 }).source || {}).div), ['SEN', 'SEN', undefined]);
+const unk = JSON.parse(JSON.stringify(teamEv)); unk.Competitions[1].Title = 'Invitational Men TRP';
+const ur = A.readEvent(unk, {}).records[0];
+eq('unknown TRP competition: Senior format (each routine, no total)', [ur.senior, A.values(ur).total, A.values(ur).sen.length], [true, undefined, 2]);
+
 // Virtual selection activities: "Troy F_VSA3" -> Troy, state not used as a club
 const Q = require('../js/qualify-rules.js');
 const vsa = Q.readAthlete({ GivenName: 'Troy F_VSA3', Surname: 'Smith', Representing: 'Queensland' }, 1);

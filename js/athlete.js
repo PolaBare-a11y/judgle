@@ -295,7 +295,7 @@
   PANELS.TUM = PANELS.DMT;
   // Series colour slot (validated categorical palette, css/athlete.css) and legend names.
   var SLOT = { r1: 's1', r2: 's2', fin: 's3', sen: 's2', total: 's2', complete: 's2', skills: 's3' };
-  var LEGEND = { r1: '1st', r2: '2nd', fin: 'Final', sen: 'Senior', complete: 'Routines', skills: 'Skills' };
+  var LEGEND = { r1: '1st', r2: '2nd', fin: 'Final', sen: 'Senior routines', complete: 'Routines', skills: 'Skills' };
   var DEFAULT_ON = { score: 1, total: 1, dd: 1, tof: 1, hd: 1, pass: 1, completion: 1 };
   function panelOf(metricId) {
     var hit = (PANELS[S.disc] || []).filter(function (p) { return p.series.indexOf(metricId) > -1 || (p.alt && p.alt.series.indexOf(metricId) > -1); })[0];

@@ -213,7 +213,9 @@
             phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', stageId: rd.stageId, single: single,
             // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP). Team
             // competitions ("International TEAM TRP Male") are read the same way: each routine on its own, no total.
-            senior: team || !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
+            // A trampoline competition with no level or age group in its name is read as Senior format too, so two
+            // routines are never added into a total by guesswork.
+            senior: team || (cs.disc === 'TRP' && !cs.source) || !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
             team: team,
             athlete: who,
             routines: routines,

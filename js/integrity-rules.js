@@ -43,7 +43,8 @@
   var LEVEL_WORDS = ['level', 'lvl', 'lv', 'l', 'national', 'nat', 'n'];
   var FEMALE_WORDS = ['f', 'female', 'females', 'women', 'womens', 'woman', 'w', 'girls', 'girl', 'ladies', 'wag'];
   var MALE_WORDS = ['m', 'male', 'males', 'men', 'mens', 'man', 'boys', 'boy', 'mag'];
-  var SENIOR = /\bsenior|\bsnr\b|\bseniors\b/;
+  // Senior, also written Snr, Sen or Elite ("TRP Sen Women"). "Open" is left unread: it can mean a mixed category.
+  var SENIOR = /\bsenior|\bsnr\b|\bseniors\b|\bsen\b|\belite\b/;
 
   // Sporttech stage kinds. Minimum DD applies in Qualification (Q1) only.
   var STAGE_NAMES = { 0: 'Qualification', 1: 'Quarter-final', 2: 'Semi-final', 3: 'Final', 4: 'Team semi-final',
