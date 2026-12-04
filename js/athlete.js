@@ -157,6 +157,15 @@
     renderDash();
     if (!quiet) $('dash').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  function closeAthlete() {
+    S.person = null; S.dash = null; S.listOpen = true;
+    $('dash').classList.add('hidden');
+    lsSet(LS.last, '');
+    var url = new URL(location.href); url.searchParams.delete('athlete'); history.replaceState(null, '', url);
+    renderList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('athleteSearch').focus();
+  }
   function renderDash() {
     var p = S.person; if (!p) return;
     $('athName').textContent = p.name;
@@ -206,17 +215,27 @@
   // Headline numbers: the main score, DD, and ToF + HD (TRP) or the best single pass (DMT / TUM).
   function headline(D) {
     var by = {}; D.metrics.forEach(function (m) { by[m.metric.id] = m; });
-    var main = by.total || by.vol, out = [];
+    // TRP: the voluntary routine (like for like from Levels to Senior); DMT / TUM: the round total.
+    var main = S.disc === 'TRP' ? by.vol || by.total : by.total || by.pass, out = [];
     if (main) out.push([main]);
     if (by.dd) out.push([by.dd]);
     if (S.disc === 'TRP') { var t = [by.tof, by.hd].filter(Boolean); if (t.length) out.push(t); }
-    else if (by.pass) out.push([by.pass]);
+    else if (by.pass && main !== by.pass) out.push([by.pass]);
     return out;
   }
-  // Small trend line of the counted values (one per round: its best).
+  // One value per competition (event): the average of its results (both routines, qualification and finals...).
+  function perEvent(list) {
+    var out = [];
+    list.forEach(function (p) {
+      var l = out[out.length - 1];
+      if (l && l.event === p.record.event.id && l.date === p.date) { l.sum += p.value; l.n++; l.value = l.sum / l.n; }
+      else out.push({ event: p.record.event.id, date: p.date, sum: p.value, n: 1, value: p.value });
+    });
+    return out;
+  }
+  // Small trend line of the counted values (line through each competition's average).
   function sparkline(m) {
-    var pts = [];
-    m.points.forEach(function (p) { if (p.old) return; var l = pts[pts.length - 1]; if (l && l.record === p.record) l.v = Math.max(l.v, p.value); else pts.push({ record: p.record, v: p.value }); });
+    var pts = perEvent(m.points.filter(function (p) { return !p.old; })).map(function (p) { return { v: p.value }; });
     if (pts.length < 2) return '';
     var W = 120, H = 28, lo = Math.min.apply(null, pts.map(function (p) { return p.v; })), hi = Math.max.apply(null, pts.map(function (p) { return p.v; }));
     if (hi === lo) { hi += 1; lo -= 1; }
@@ -232,7 +251,7 @@
       (s.n > 2 && u === 'score' ? ' (spread ±' + A.fmt(u, s.sd) + ')' : '') + ' · latest ' + A.fmt(u, s.latest.value) + ' on ' + dateText(s.latest.date);
     return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
       '<strong>' + A.fmt(u, s.best.value) + '</strong>' +
-      '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + ARROW[m.trend] + ' ' + TREND_TEXT[m.trend] + '</span>' + sparkline(m) + '</div>';
+      '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + (s.n > 1 ? ARROW[m.trend] + ' ' + TREND_TEXT[m.trend] : '') + '</span>' + sparkline(m) + '</div>';
   }
   function renderKpis(D) {
     var heads = headline(D);
@@ -247,15 +266,16 @@
       var s = m.summary, u = m.metric.unit;
       if (!s) return '<tr class="ig-dim"><td>' + esc(m.label) + '</td><td colspan="5">None since ' + monthText(m.metric.ruleFrom) + '</td></tr>';
       return '<tr><td>' + esc(m.label) + (m.metric.ruleFrom ? ' <span class="ig-muted">(since ' + monthText(m.metric.ruleFrom) + ')</span>' : '') + '</td><td><b>' + A.fmt(u, s.best.value) + '</b><br><span class="ig-muted">' + esc(monthText(s.best.date)) + '</span></td>' +
-        '<td>' + A.fmt(u, s.avg) + (s.n > 2 && u === 'score' ? '<br><span class="ig-muted">±' + A.fmt(u, s.sd) + '</span>' : '') + '</td><td>' + A.fmt(u, s.latest.value) + '</td><td>' + ARROW[m.trend] + '</td><td>' + s.n + '</td></tr>';
+        '<td>' + A.fmt(u, s.avg) + (s.n > 2 && u === 'score' ? '<br><span class="ig-muted">±' + A.fmt(u, s.sd) + '</span>' : '') + '</td><td>' + A.fmt(u, s.latest.value) + '</td><td>' + (s.n > 1 ? ARROW[m.trend] : '') + '</td><td>' + s.n + '</td></tr>';
     }).join('');
   }
 
   /* ---------- chart (small multiples sharing a time axis) ---------- */
-  var DEFAULT_ON = { total: 1, vol: 1, dd: 1, tof: 1, hd: 1, pass: 1 };
+  var DEFAULT_ON = { total: 1, vol: 1, dd: 1, tof: 1, hd: 1, pass: 1, complete: 1 };
+  function chartable(m) { return m.metric.chart !== false; }
   function isOn(id) { return S.show[id] == null ? !!DEFAULT_ON[id] : S.show[id]; }
   function renderToggles(D) {
-    $('chartToggles').innerHTML = D.metrics.map(function (m) {
+    $('chartToggles').innerHTML = D.metrics.filter(chartable).map(function (m) {
       var id = m.metric.id;
       return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(m.metric.short) + '</label>';
     }).join('');
@@ -277,7 +297,7 @@
 
   function drawChart(D) {
     var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
-    var panels = D.metrics.filter(function (m) { return isOn(m.metric.id) && m.points.length; });
+    var panels = D.metrics.filter(function (m) { return chartable(m) && isOn(m.metric.id) && m.points.length; });
     if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
     var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = 84, GAP = 30, TOP = 20, AX = 24;
     var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
@@ -295,6 +315,7 @@
       var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
       if (vmax === vmin) { vmin -= (A.fmt(u, 1) === '0.001' ? 500 : 5); vmax += (A.fmt(u, 1) === '0.001' ? 500 : 5); }
       var vp = (vmax - vmin) * 0.12; vmin -= vp; vmax += vp;
+      if (u === 'pct') { vp = 10; vmin = -10; vmax = 110; }   // completion: always 0-100%
       var y = function (v) { return y0 + PH - (v - vmin) / (vmax - vmin) * PH; };
       var g = svgEl('g', { class: 'at-panel' }, svg);
       svgEl('text', { x: L, y: y0 - 7, class: 'at-ptitle' }, g).textContent = m.label + (m.metric.ruleFrom ? ' (counted from ' + monthText(m.metric.ruleFrom) + ')' : '');
@@ -316,9 +337,9 @@
         svgEl('line', { x1: ax1, x2: Math.max(ax2, ax1 + 8), y1: y(s.avg), y2: y(s.avg), class: 'at-avg' }, g);
       }
       // Line through the counted points (one value per round: its best), faded line through older ones.
+      // Line through each competition's average; every result still gets its dot.
       function path(list, cls) {
-        var byRec = [];
-        list.forEach(function (p) { var last = byRec[byRec.length - 1]; if (last && last.record === p.record) { if (p.value > last.value) last.value = p.value; } else byRec.push({ record: p.record, date: p.date, value: p.value }); });
+        var byRec = perEvent(list);
         if (byRec.length < 2) return;
         svgEl('path', { d: byRec.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls }, g);
       }
@@ -330,7 +351,7 @@
         plotted.push(p.date);
       });
       // Direct label on the best counted point
-      if (s) {
+      if (s && u !== 'pct') {
         var bx = x(s.best.date), by = y(s.best.value);
         svgEl('text', { x: Math.min(bx, W - R - 4), y: by - 8, class: 'at-best-label', 'text-anchor': bx > W - R - 40 ? 'end' : 'middle' }, g).textContent = A.fmt(u, s.best.value);
       }
@@ -580,6 +601,7 @@
       var p = S.result.people.filter(function (x) { return x.key === b.getAttribute('data-key'); })[0];
       if (p) choose(p);
     });
+    $('btnCloseAthlete').addEventListener('click', closeAthlete);
     $('discSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-disc]'); if (b) { S.disc = b.getAttribute('data-disc'); renderDash(); } });
     $('phaseSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-phase]'); if (b && !b.disabled) { S.phase = b.getAttribute('data-phase'); renderDash(); } });
     // A tile shows or hides its numbers on the chart (a ToF + HD tile both together).

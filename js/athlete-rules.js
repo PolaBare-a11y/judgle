@@ -91,7 +91,8 @@
   var INTL_LEVEL = { Y13: '5A', Y15: '6A', JU17: '7', J17: '7A', SEN: '8' };
   // Level code -> order ('7' < '7A' < '8').
   function levelRank(code) { var m = String(code || '').match(/^(\d+)(A?)$/); return m ? +m[1] * 2 + (m[2] ? 1 : 0) : -1; }
-  function levelLabel(code) { return 'Level ' + code; }
+  // Senior (international stream) is grouped as Levels 8-10.
+  function levelLabel(code, div) { return div === 'SEN' ? 'Level 8-10' : 'Level ' + code; }
 
   var ELEMENTS = { TRP: 10, DMT: 2, TUM: 8 };          // a complete routine / pass
   var Q_KINDS = [0, 6], F_KINDS = [1, 2, 3, 7, 8];       // team rounds (4, 5) are not used
@@ -104,20 +105,22 @@
   // Metrics, in tile / chart order. unit: how the raw number is shown. phases: which rounds give it.
   var METRICS = {
     TRP: [
-      { id: 'total', label: 'Qualification total', short: 'Q total', unit: 'score', phases: 'Q', note: '1st + 2nd routine' },
+      { id: 'total', label: 'Qualification total', short: 'Q total', unit: 'score', phases: 'Q', note: '1st + 2nd routine', chart: false },
       { id: 'r1', label: '1st routine', short: 'R1', unit: 'score', phases: 'Q' },
-      { id: 'vol', label: { Q: '2nd routine', F: 'Final routine', QF: 'Voluntary routine' }, short: 'Vol', unit: 'score', phases: 'QF', note: 'Senior and Levels 8-10: each routine' },
-      { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: 'voluntary routines only' },
+      { id: 'vol', label: { Q: 'Voluntary routine', F: 'Final routine', QF: 'Voluntary routine' }, short: 'Vol', unit: 'score', phases: 'QF', note: '2nd routine; Senior and Levels 8-10: better routine; finals' },
+      { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: 'of the voluntary routine' },
       { id: 'tof', label: 'Time of flight', short: 'ToF', unit: 'tof', phases: 'QF', note: 'complete routines' },
       { id: 'hd', label: 'HD', short: 'HD', unit: 'hd', phases: 'QF', note: 'complete routines', ruleFrom: HD_RULE_FROM },
-      { id: 'e', label: 'Execution', short: 'E', unit: 'e', phases: 'QF', note: 'complete routines' }
+      { id: 'e', label: 'Execution', short: 'E', unit: 'e', phases: 'QF', note: 'complete routines' },
+      { id: 'complete', label: 'Completion', short: 'Completed', unit: 'pct', phases: 'QF', note: 'routines with all 10 skills' }
     ],
     DMT: [
       { id: 'total', label: { Q: 'Qualification total', F: 'Final total', QF: 'Round total' }, short: 'Total', unit: 'score', phases: 'QF', note: 'both passes' },
       { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: 'both passes' },
       { id: 'pass', label: 'Single pass', short: 'Pass', unit: 'score', phases: 'QF' },
       { id: 'passDd', label: 'Single pass DD', short: 'Pass DD', unit: 'dd', phases: 'QF' },
-      { id: 'e', label: 'Execution (pass)', short: 'E', unit: 'e', phases: 'QF', note: 'complete passes' }
+      { id: 'e', label: 'Execution (pass)', short: 'E', unit: 'e', phases: 'QF', note: 'complete passes' },
+      { id: 'complete', label: 'Completion', short: 'Completed', unit: 'pct', phases: 'QF', note: 'passes with every element' }
     ]
   };
   METRICS.TUM = METRICS.DMT;
@@ -127,10 +130,11 @@
     if (v == null || !isFinite(v)) return '-';
     if (unit === 'score' || unit === 'tof') return (v / 1000).toFixed(3);
     if (unit === 'hd') return (v / 100).toFixed(2);
+    if (unit === 'pct') return Math.round(v) + '%';
     return (v / 10).toFixed(1);
   }
   // Size of a "real" change for the trend arrow, in raw units.
-  var STEP = { score: 100, tof: 50, hd: 5, dd: 1, e: 1 };
+  var STEP = { score: 100, tof: 50, hd: 5, dd: 1, e: 1, pct: 5 };
 
   // One Sporttech event -> one record per athlete, competition and round (qualification rounds together).
   // meta: { id, host } (host: 'Australia', a state, 'Other' for overseas events, or null when not known)
@@ -210,32 +214,36 @@
   }
 
   // The numbers one record gives: { metricId: [{ value, routine }] }
+  // Only complete routines / passes give numbers (an interrupted one would drag them down); completion tracks the rest.
+  // TRP voluntary routine, like for like across levels and age groups: the 2nd routine in Levels and Youth / Junior
+  // qualification, the better routine in Senior-format qualification (Senior, Levels 8-10), and the final routine.
   function values(r) {
-    var out = {}, rs = r.routines;
+    var out = {}, rs = r.routines, ok = rs.filter(function (x) { return x.complete; });
     function add(id, v, routine) { (out[id] = out[id] || []).push({ value: v, routine: routine }); }
-    function byN(k) { return rs.filter(function (x) { return x.n === k; })[0]; }
+    function byN(k) { return ok.filter(function (x) { return x.n === k; })[0]; }
+    function best(list) { return list.reduce(function (m, x) { return !m || x.mark > m.mark ? x : m; }, null); }
+    if (rs.length) add('complete', Math.round(ok.length / rs.length * 1000) / 10, null);
     if (r.disc === 'TRP') {
-      var vol;
-      if (r.phase === 'F') vol = rs.slice(0, 1);
-      else if (r.senior) vol = rs.filter(function (x) { return x.n <= 2; });
-      else if (r.single) vol = rs.filter(function (x) { return x.n === 1; });
+      var vol = null;
+      if (r.phase === 'F') vol = byN(rs.length ? rs[0].n : 1);
+      else if (r.senior) vol = best(ok.filter(function (x) { return x.n <= 2; }));
+      else if (r.single) vol = byN(1);
       else {
         var r1 = byN(1), r2 = byN(2);
-        vol = r2 ? [r2] : [];
+        vol = r2 || null;
         if (r1) add('r1', r1.mark, 1);
         if (r1 && r2) add('total', r1.mark + r2.mark, null);
       }
-      vol.forEach(function (x) { add('vol', x.mark, x.n); if (x.dd) add('dd', x.dd, x.n); });
-      rs.forEach(function (x) {
-        if (!x.complete) return;
+      if (vol) { add('vol', vol.mark, vol.n); if (vol.dd) add('dd', vol.dd, vol.n); }
+      ok.forEach(function (x) {
         if (x.tof) add('tof', x.tof, x.n);
         if (x.hd) add('hd', x.hd, x.n);
         if (x.e) add('e', x.e, x.n);
       });
     } else {
-      var pair = rs.filter(function (x) { return x.n <= 2; });
-      if (pair.length === 2) { add('total', pair[0].mark + pair[1].mark, null); add('dd', pair[0].dd + pair[1].dd, null); }
-      pair.forEach(function (x) { add('pass', x.mark, x.n); add('passDd', x.dd, x.n); if (x.complete && x.e) add('e', x.e, x.n); });
+      var pair = rs.filter(function (x) { return x.n <= 2; }), done = pair.filter(function (x) { return x.complete; });
+      if (pair.length === 2 && done.length === 2) { add('total', pair[0].mark + pair[1].mark, null); add('dd', pair[0].dd + pair[1].dd, null); }
+      done.forEach(function (x) { add('pass', x.mark, x.n); add('passDd', x.dd, x.n); if (x.e) add('e', x.e, x.n); });
     }
     return out;
   }
@@ -310,7 +318,7 @@
       if (r.disc !== disc) return;
       var l = recordLevel(r); if (!l) return;
       var rank = levelRank(l.code);
-      if (l.code && (!best || rank > best.rank || (rank === best.rank && r.event.date > best.date))) best = { code: l.code, rank: rank, label: levelLabel(l.code), from: l.div ? l.label : null, date: r.event.date, record: r };
+      if (l.code && (!best || rank > best.rank || (rank === best.rank && r.event.date > best.date))) best = { code: l.code, rank: rank, label: levelLabel(l.code, l.div), from: l.div ? l.label : null, date: r.event.date, record: r };
       if (l.div) { var o = Q.DIV[l.div].order; if (!div || o < div.order) div = { order: o, label: l.label, record: r }; }
     });
     return { level: best, div: div };

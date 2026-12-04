@@ -26,43 +26,48 @@ eq('disciplines', [ava.discs, dee.discs], [['TRP'], ['DMT']]);
 
 // TRP qualification
 const aq = A.dashboard(ava, 'TRP', 'Q');
-eq('TRP Q tiles', aq.metrics.map(m => m.metric.id), ['total', 'r1', 'vol', 'dd', 'tof', 'hd', 'e']);
-eq('TRP Q total: best / 12-month avg / latest', sumv(aq, 'total'), [96000, 90500, 96000]);
+eq('TRP Q tiles', aq.metrics.map(m => m.metric.id), ['total', 'r1', 'vol', 'dd', 'tof', 'hd', 'e', 'complete']);
+eq('TRP Q total: complete routines only (interrupted 2026 round left out)', pick(aq, 'total').points.map(p => p.value), [93000, 96000]);
+eq('TRP Q total: best / 12-month avg / latest', sumv(aq, 'total'), [96000, 96000, 96000]);
+eq('TRP Q total not offered on the chart', pick(aq, 'total').metric.chart, false);
 eq('TRP Q 1st routine', sumv(aq, 'r1'), [46000, 45500, 46000]);
-eq('TRP Q 2nd routine (interrupted one still counts as a score)', sumv(aq, 'vol'), [50000, 45000, 50000]);
-eq('TRP Q 2nd routine label', pick(aq, 'vol').label, '2nd routine');
-eq('TRP DD: 1st routine DD ignored', pick(aq, 'dd').points.map(p => p.value), [60, 75, 70]);
+eq('TRP voluntary: interrupted routine not counted', pick(aq, 'vol').points.map(p => p.value), [49000, 50000]);
+eq('TRP Q voluntary label', pick(aq, 'vol').label, 'Voluntary routine');
+eq('TRP DD: voluntary routine only (1st routine and interrupted routine ignored)', pick(aq, 'dd').points.map(p => p.value), [60, 70]);
 eq('TRP ToF: complete routines only', pick(aq, 'tof').points.map(p => p.value), [14000, 14500, 14800, 15000, 15200]);
 eq('TRP average window: 12 months to the latest result', pick(aq, 'total').summary.from, '2025-11-20');
 // HD: harsher from November 2026, so only the overseas event counts
 const hd = pick(aq, 'hd');
 eq('HD: older results kept for the chart but marked', hd.points.map(p => p.old), [true, true, true, false, false]);
 eq('HD: best / avg / latest from Nov 2026 only (latest = better routine of the latest round)', sumv(aq, 'hd'), [880, 875, 880]);
-eq('trend arrow: latest vs average', [pick(aq, 'total').trend, pick(aq, 'tof').trend], [1, 1]);
+eq('trend arrow: latest vs average (one total in 12 months: no arrow)', [pick(aq, 'total').trend, pick(aq, 'tof').trend], [0, 1]);
+eq('completion per round', pick(aq, 'complete').points.map(p => p.value), [100, 50, 100]);
+eq('fmt pct', A.fmt('pct', 50), '50%');
 
 // Finals and both
 const af = A.dashboard(ava, 'TRP', 'F');
-eq('TRP F tiles', af.metrics.map(m => m.metric.id), ['vol', 'dd', 'tof', 'hd', 'e']);
+eq('TRP F tiles', af.metrics.map(m => m.metric.id), ['vol', 'dd', 'tof', 'hd', 'e', 'complete']);
 eq('TRP F label', pick(af, 'vol').label, 'Final routine');
 eq('TRP F routine', sumv(af, 'vol'), [49500, 49500, 49500]);
 const ab = A.dashboard(ava, 'TRP', 'QF');
-eq('TRP Q+F voluntary: 2nd routines and finals together', pick(ab, 'vol').points.map(p => p.value), [49000, 49500, 40000, 50000]);
+eq('TRP Q+F voluntary: 2nd routines and finals together', pick(ab, 'vol').points.map(p => p.value), [49000, 49500, 50000]);
 eq('TRP Q+F label', pick(ab, 'vol').label, 'Voluntary routine');
 
 // Senior: both routines voluntary, no total or 1st routine
 const sq = A.dashboard(sam, 'TRP', 'Q');
-eq('Senior tiles', sq.metrics.map(m => m.metric.id), ['vol', 'dd', 'tof', 'hd', 'e']);
+eq('Senior tiles', sq.metrics.map(m => m.metric.id), ['vol', 'dd', 'tof', 'hd', 'e', 'complete']);
 eq('Senior best routine', pick(sq, 'vol').summary.best.value, 56000);
-eq('Senior DD from both routines', pick(sq, 'dd').points.map(p => p.value), [140, 145]);
+eq('Senior: the better routine only, with its DD', [pick(sq, 'vol').points.map(p => p.value), pick(sq, 'dd').points.map(p => p.value)], [[56000], [145]]);
 
 // DMT
 const dq = A.dashboard(dee, 'DMT', 'Q');
-eq('DMT Q tiles', dq.metrics.map(m => m.metric.id), ['total', 'dd', 'pass', 'passDd', 'e']);
+eq('DMT Q tiles', dq.metrics.map(m => m.metric.id), ['total', 'dd', 'pass', 'passDd', 'e', 'complete']);
 eq('DMT Q total: DNS round has no total', pick(dq, 'total').points.map(p => p.value), [44500]);
 eq('DMT best single pass', pick(dq, 'pass').summary.best.value, 23500);
 eq('DMT single pass DD', pick(dq, 'passDd').points.map(p => p.value), [30, 34, 40]);
 const df = A.dashboard(dee, 'DMT', 'F');
-eq('DMT finals: Final 1 and Final 2 each a round', pick(df, 'total').points.map(p => p.record.stage + ' ' + p.value), ['Final 1 45000', 'Final 2 44000']);
+eq('DMT finals: Final 1 and Final 2 each a round (Final 2 had an incomplete pass)', pick(df, 'total').points.map(p => p.record.stage + ' ' + p.value), ['Final 1 45000']);
+eq('DMT finals: complete passes only', pick(df, 'pass').points.map(p => p.value), [22600, 22400, 23000]);
 eq('DMT finals label', pick(df, 'total').label, 'Final total');
 
 // Consistency: routines completed out of routines started
@@ -73,7 +78,7 @@ eq('consistency DMT finals: one pass incomplete', [df.consistency.all.done, df.c
 // Levels
 eq('highest level competed: Youth U15 counts as Level 6A, below Level 7', [aq.competed.level.code, aq.competed.level.label], ['7', 'Level 7']);
 eq('highest international stream division', aq.competed.div.label, 'Youth U15');
-eq('Senior counts as Level 8', A.dashboard(sam, 'TRP', 'Q').competed.level.code, '8');
+eq('Senior counts as Level 8, shown as Level 8-10', [A.dashboard(sam, 'TRP', 'Q').competed.level.code, A.dashboard(sam, 'TRP', 'Q').competed.level.label], ['8', 'Level 8-10']);
 // Ava (girls' competitions): Level 6 2025 prelim 44.000 + 49.000 = 93.000, R2 DD 6.0 -> meets L6 (56.5 / 6.0)... and above?
 //   L6A needs 57.0 / 6.5: DD 6.0 short. Level 7 2026: R2 interrupted 40.000, DD 7.5: vol2 needs 32.0 -> L7 women met.
 //   Overseas Youth U15: R2 50.000 - ToF 15.200 = 34.800 ExToF, DD 7.0 -> vol2 L6A (31.0 / 6.5) met, L7 needs 7.2.

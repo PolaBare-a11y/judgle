@@ -17,7 +17,8 @@ main { max-width: 1100px; }
 .at-list-note { margin: 8px 0 0; }
 
 /* Hero */
-.at-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 20px; flex-wrap: wrap; margin: 6px 0 14px; }
+.at-hero { position: relative; padding-right: 44px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 20px; flex-wrap: wrap; margin: 6px 0 14px; }
+.at-close { position: absolute; top: 0; right: 0; width: 34px; height: 34px; font-size: 1.2rem; line-height: 1; }
 .at-who h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }
 .at-who p { margin: 3px 0 0; }
 .at-controls { display: flex; gap: 8px; flex-wrap: wrap; }

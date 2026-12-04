@@ -51,6 +51,7 @@
     <!-- Dashboard -->
     <div id="dash" class="hidden">
       <section class="at-hero">
+        <button type="button" class="ig-btn ig-icon at-close" id="btnCloseAthlete" title="Close this athlete" aria-label="Close this athlete">&times;</button>
         <div class="at-who">
           <h2 id="athName"></h2>
           <p id="athMeta" class="ig-muted"></p>
@@ -129,13 +130,13 @@
       <summary>How the numbers are worked out</summary>
       <ul class="ig-rules">
         <li>Each tile shows the <strong>best</strong>, the latest and whether it's above or below the 12-month average, with a small line of every counted result. Hover or press and hold a tile for the dates and average; All numbers lists every number. <strong>Best</strong> is the highest result; <strong>Average</strong> covers the 12 months up to the athlete's latest result; <strong>Latest</strong> is the latest round (the better routine when it had two). The arrow compares latest with average.</li>
-        <li><strong>Trampoline qualification</strong>: total (1st + 2nd routine), 1st routine and 2nd routine. Senior events have two voluntary routines, so each counts as a voluntary routine and there's no total. With one routine per athlete, routine 1 is the voluntary.</li>
-        <li><strong>DD</strong>: voluntary routines only (the 1st routine's DD is ignored). <strong>Time of flight, HD and execution</strong>: every complete routine (all 10 skills), so an interrupted routine doesn't drag them down.</li>
+        <li><strong>Complete routines only</strong>: every number (scores, DD, time of flight, HD, execution) comes from routines or passes with every element, so an interrupted routine doesn't drag them down. <strong>Completion</strong> tracks how many were complete, round by round.</li>
+        <li><strong>Trampoline voluntary routine</strong>, like for like from Levels to Senior: the 2nd routine in Levels and Youth / Junior qualification, the better routine in Senior and Levels 8-10 qualification (two voluntaries), and the final routine. <strong>DD</strong> is that routine's DD. The qualification total (1st + 2nd routine) and 1st routine are in All numbers but not on the chart, as they don't compare across to Senior.</li>
         <li><strong>HD</strong> deductions are harsher from November 2026. Earlier HD is shown faded on the chart but isn't used for best, average or latest.</li>
         <li><strong>Double mini and tumbling</strong>: round total and DD (both passes), plus the best single pass and its DD. Final 1 and Final 2 are separate rounds.</li>
-        <li><strong>Finals</strong> (trampoline): the final routine. <strong>Both</strong> puts qualification 2nd routines, senior routines and final routines together as voluntary routines.</li>
+        <li><strong>Chart</strong>: a dot for every result, with the line through each competition's average (for example both routines' time of flight, or qualification and final under Both).</li>
         <li><strong>Completion</strong>: routines or passes with every element, out of those started (DNS not counted).</li>
-        <li><strong>Highest level competed</strong>: Levels competitions by their level (A levels included); international stream divisions count as the ALP's 1st routine equivalents: Youth U13 = 5A, Youth U15 = 6A, Junior U17 = 7, Junior U22 / 17+ = 7A, Senior = 8.</li>
+        <li><strong>Highest level competed</strong>: Levels competitions by their level (A levels included); international stream divisions count as the ALP's 1st routine equivalents: Youth U13 = 5A, Youth U15 = 6A, Junior U17 = 7, Junior U22 / 17+ = 7A, Senior = Levels 8-10 (shown as Level 8-10).</li>
         <li><strong>ALP level passed</strong> (GA TRP Australian Levels Program 2025 and Beyond, V1): the highest badged level whose marks are met in any Levels or international stream qualification round (one result can pass several levels). A higher A level met is shown as a note. Finals don't count.</li>
         <li><strong>ALP trampoline</strong>: preliminary (1st + 2nd routine, 2nd routine DD) or 2nd routine alone, without time of flight (taken off international marks). Levels 8-10 and Senior rounds: the better routine; Levels 8-10 from Youth / Junior rounds: the 2nd routine. Level 7A uses the lower preliminary in Youth / U17 rounds. <strong>Double mini and tumbling</strong>: both passes and combined DD; tumbling uses the short-track marks in Levels rounds and the 8-skill marks in international stream rounds.</li>
         <li><strong>Men's and women's marks</strong> (from Level 6-8 up) follow the competition name or athlete record. With no gender recorded, the women's mark is used and the tile says to check.</li>

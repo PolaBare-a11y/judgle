@@ -383,16 +383,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('.at-item:has-text("Ava Arc")'); await p.waitForTimeout(300);
     check('athlete: picking shows the dashboard and folds the list', await p.textContent('#athName') === 'Ava Arc' && await p.$eval('#athleteList', e => e.classList.contains('hidden')), await p.textContent('#athName'));
     const kpis = await p.$$eval('.at-kpi', e => e.map(x => Array.from(x.querySelectorAll('small')).map(s => s.textContent.replace(/ since.*/, '')).join('+')).join('|'));
-    check('athlete: three headline tiles (main score, DD, ToF + HD)', kpis === 'Qualification total|DD|Time of flight+HD', kpis);
-    const total = await p.$eval('.at-kpi[data-metric="total"]', e => e.textContent);
-    check('athlete: tile shows best and latest against the average', /^Qualification total96\.000Latest 96\.000 ▲ above avg$/.test(total), total);
+    check('athlete: three headline tiles (voluntary routine, DD, ToF + HD)', kpis === 'Voluntary routine|DD|Time of flight+HD', kpis);
+    const total = await p.$eval('.at-kpi[data-metric="tof,hd"]', e => e.textContent);
+    check('athlete: tile shows best and latest against the average', /^Time of flight15\.200Latest 15\.200 ▲ above avg/.test(total), total);
     check('athlete: tiles have a trend line (not HD: one round since November 2026)', (await p.$$eval('.at-kpi .at-spark', e => e.length)) === 3, await p.$$eval('.at-kpi .at-spark', e => e.length));
     await p.click('#moreCard summary');
     const more = await p.$$eval('#moreTable tr', e => e.slice(1).map(r => r.cells[0].textContent.replace(/ \(since.*/, '') + ' ' + r.cells[2].textContent).join('|'));
-    check('athlete: All numbers table lists every number with its average', /^Qualification total 90\.500\|1st routine 45\.500\|2nd routine 45\.000\|DD 7\.3\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8$/.test(more), more);
+    check('athlete: All numbers table lists every number with its average', /^Qualification total 96\.000\|1st routine 45\.500\|Voluntary routine 50\.000\|DD 7\.0\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8\|Completion 75%$/.test(more), more);
     const lv = await p.textContent('#levelRow');
     check('athlete: levels in one line (passed, competed, next)', /^ALP passedLevel 7CompetedLevel 7NextLevel 834\.0 \/ DD 9\.0/.test(lv), lv);
     check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 85\.000 \/ DD 7\.5/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
+    check('athlete: TRP Q total is not a chart option', !(await p.$('[data-show="total"]')) && !!(await p.$('[data-show="complete"]')), 'total offered or completion missing');
     check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('.at-ptitle', e => e.length)) === 5, await p.$$eval('.at-ptitle', e => e.length));
     check('athlete: HD rule change marked on the chart', (await p.$$eval('.at-rule', e => e.length)) === 1 && (await p.$$eval('.at-pt-old', e => e.length)) === 3, await p.$$eval('.at-pt-old', e => e.length));
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.waitForTimeout(100);
@@ -402,7 +403,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const box = await p.$eval('#chart svg', e => { const r = e.getBoundingClientRect(); return { x: r.right - 20, y: r.top + 80 }; });
     await p.mouse.move(box.x, box.y); await p.waitForTimeout(100);
     const tip = await p.textContent('#chartTip');
-    check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /Q total 96\.000/.test(tip), tip);
+    check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /Vol 50\.000/.test(tip) && /Completed 100%/.test(tip), tip);
     await p.click('[data-phase="F"]');
     const fk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent.replace(/ since.*/, '')).join('|'));
     check('athlete: finals tiles', fk === 'Final routine|DD|Time of flight|HD', fk);
@@ -416,6 +417,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const dk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
     check('athlete: DMT athlete opens on DMT (finals kept): total, DD, best single pass', /DMT/.test(await p.textContent('#discSeg')) && dk === 'Final total|DD|Single pass', dk);
     check('athlete: link opens the athlete', /athlete=dee/.test(p.url()), p.url());
+    await p.click('#btnCloseAthlete');
+    check('athlete: close button returns to the list', await p.$eval('#dash', e => e.classList.contains('hidden')) && !/athlete=/.test(p.url()) && (await p.$$('.at-item')).length > 0, p.url());
     // Editor event picker filters
     await p.evaluate(() => localStorage.setItem('judgle_qualify_editor', JSON.stringify({ password: 'jump', name: 'Tester' })));
     await p.reload(); await p.click('#eventsCard summary');
