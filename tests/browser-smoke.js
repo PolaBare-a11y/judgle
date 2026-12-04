@@ -506,7 +506,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#evTypes [data-type="state"]');
     await p.click('#evTypes [data-type="book"]');
     const bk = await evNames(), bkMeta = await p.$$eval('#eventList .ig-event-meta', e => e.map(x => x.textContent));
-    check('athlete picker: Results books chip lists the converted World Champs / WAGC books', bk.length === 2 && bk.some(n => /World Championships 2025/.test(n)) && bk.some(n => /World Age Group/.test(n)) && bkMeta.every(m => /Results book/.test(m)), bk.join('|') + ' / ' + bkMeta.join('|'));
+    check('athlete picker: Results books chip lists the converted World Champs / Junior Worlds / WAGC books', bk.length === 3 && bk.some(n => /Junior World Championships/.test(n)) && bk.some(n => /38th .*World Championships 2025/.test(n)) && bk.some(n => /World Age Group/.test(n)) && bkMeta.every(m => /Results book/.test(m)), bk.join('|') + ' / ' + bkMeta.join('|'));
     await p.click('#evTypes [data-type="book"]');
     const yrs = await p.$$eval('#evYear option', o => o.map(x => x.value));
     check('athlete picker: years from the list', yrs[0] === 'all' && yrs.includes('2025'), yrs.join(','));

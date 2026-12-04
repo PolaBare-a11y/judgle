@@ -199,6 +199,7 @@ eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.ev
   eq('book: DMT team final kept as F', who('Nicolas Diaz Ballas').records.filter(r => r.team).map(r => [r.phase, r.routines[0].mark]), [['F', 28600]]);
   eq('book: WAGC age group read as Youth U13', who('Katerina Goranova').records[0].source.div, 'Y13');
   eq('book: WAGC finals (Izvekava 50.880)', who('Emiliya Izvekava').records.filter(r => r.phase === 'F').map(r => r.routines[0].mark), [50880]);
+  eq('book: Junior Worlds read as Junior U17, two-line surname joined', [who('Xoey Butterworth Pascoe').records[0].source.div, who('Xoey Butterworth Pascoe').yob], ['JU17', 2009]);
   eq('book: Worlds flagged as a world event', who('Brock Batty').records[0].event.world, true);
 }
 

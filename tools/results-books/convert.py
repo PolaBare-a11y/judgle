@@ -12,7 +12,7 @@ Performances, Frames, Athletes) and adds the event to data/events/index.json.
 
 Two layouts are read:
   * Swiss Timing books (World Championships): "Men's Trampoline / Qualification / Results" pages, athlete names "SURNAME Given".
-  * WAGC books (World Age Group Competitions): pages with "__Marker__" lines and "Results: Age Group 1 Individual Women ..."
+  * WAGC books (World Age Group Competitions, and the Junior World Championships, "Juniors" = Junior U17): pages with "__Marker__" lines and "Results: Age Group 1 Individual Women ..."
     titles, athlete names "Given SURNAME".
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
@@ -34,7 +34,7 @@ NUM = r'-?\d+\.\d{3}'
 DISC = {'trampoline': 0, 'tra': 0, 'double mini': 2, 'double mini trampoline': 2, 'dmt': 2, 'tumbling': 3, 'tum': 3}
 DISC_TAG = {0: 'TRP', 2: 'DMT', 3: 'TUM'}
 # WAGC age groups -> the Australian international stream names competitionSource reads
-AGE_GROUP = {'Age Group 1': 'Youth U13', 'Age Group 2': 'Youth U15', 'Age Group 3': 'Junior 17+'}
+AGE_GROUP = {'Age Group 1': 'Youth U13', 'Age Group 2': 'Youth U15', 'Age Group 3': 'Junior 17+', 'Juniors': 'Junior U17'}
 MONTHS = {m: i + 1 for i, m in enumerate(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'])}
 
 
@@ -273,7 +273,7 @@ def wagc(pages, book, entries):
         tl = next((l for l in lines if l.startswith('Results: ')), None)
         if not tl:
             continue
-        m = re.match(r'^Results: (Age Group \d) Individual (Men|Women) (Trampoline|Double Mini Trampoline|Tumbling)$', tl)
+        m = re.match(r'^Results: (Age Group \d|Juniors) Individual (Men|Women) (Trampoline|Double Mini Trampoline|Tumbling)$', tl)
         if not m:
             continue                                     # synchro pages
         rnd = lines[lines.index(tl) - 1]
@@ -330,7 +330,8 @@ def flush_wagc(book, entries, cur):
 def rename_wagc(book, entries, cur, more):
     """The surname was on the next line: re-point the performance to the right athlete."""
     name, frames, noc, gender, sid, aid = cur
-    given, sur = split_name(name + ' ' + more, False)
+    cur[0] = name = name + ' ' + more          # a long surname can wrap over two lines ("BUTTERWORTH" / "PASCOE")
+    given, sur = split_name(name, False)
     new = book.athlete(entries, noc, given, sur, gender)
     if new != aid:
         for pid, p in book.m['Performances'].items():
