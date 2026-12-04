@@ -164,7 +164,7 @@ main { max-width: 1100px; }
 /* World event: red border on the dot itself */
 .at-pt.at-world, .at-chart svg .at-world { stroke: var(--fig-red) !important; stroke-width: 2 !important; }
 .at-key-world { width: 8px; height: 8px; border: 2px solid var(--fig-red); background: var(--fig-blue); }
-.at-world-tag { font-size: .68rem; font-weight: 700; color: var(--fig-red); border: 1px solid var(--fig-red); border-radius: 999px; padding: 0 6px; vertical-align: 1px; }
+.at-world-tag { font-size: .68rem; font-weight: 700; color: var(--fig-red); border: 1px solid var(--fig-red); border-radius: 999px; padding: 0 6px; vertical-align: 1px; white-space: nowrap; }
 
 /* Compare */
 .at-compare-btn { margin-top: 6px; font-size: .78rem; padding: 4px 10px; }

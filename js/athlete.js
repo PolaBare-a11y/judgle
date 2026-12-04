@@ -670,7 +670,7 @@
     recs.forEach(function (r) { (byEvent[r.event.title] = byEvent[r.event.title] || []).push(r); });
     var showDone = panels.some(function (P) { return P.panel.id === 'completion'; });
     Object.keys(byEvent).forEach(function (title) {
-      html += '<div class="at-tip-ev">' + esc(title) + (byEvent[title][0].event.world ? ' <span class="at-world-tag">World event</span>' : '') + '</div>';
+      html += '<div class="at-tip-ev">' + esc(title) + (byEvent[title][0].event.world ? ' <span class="at-world-tag" title="World Cup or World Championships">WGYM</span>' : '') + '</div>';
       byEvent[title].forEach(function (r) {
         html += '<div class="at-tip-round">' + esc(r.comp.title) + ' · ' + esc(r.stage) + '</div>' +
           (r.routines.length ? r.routines.map(function (x) {
@@ -903,7 +903,7 @@
     cmp.forEach(function (c) {
       var recs = c.D.records.filter(function (r) { return r.event.date === date; });
       if (!recs.length) return;
-      html += '<div class="at-tip-ev">' + keySvg(c.i) + ' ' + esc(c.p.name) + '</div><div class="at-tip-round">' + esc(recs[0].event.title) + (recs[0].event.world ? ' <span class="at-world-tag">World event</span>' : '') + '</div>';
+      html += '<div class="at-tip-ev">' + keySvg(c.i) + ' ' + esc(c.p.name) + '</div><div class="at-tip-round">' + esc(recs[0].event.title) + (recs[0].event.world ? ' <span class="at-world-tag" title="World Cup or World Championships">WGYM</span>' : '') + '</div>';
       recs.forEach(function (r) {
         html += '<div class="at-tip-round">' + esc(r.comp.title) + ' · ' + esc(r.stage) + '</div>' +
           (r.routines.length ? r.routines.map(function (x) { return '<div class="at-tip-row"><span class="at-tip-name">' + esc(routineName(r, x)) + '</span> ' + routineText(r.disc, x) + '</div>'; }).join('') : '<div class="at-tip-row ig-muted">Did not start</div>');
@@ -998,7 +998,7 @@
     $('resultsTable').innerHTML = '<tr><th>Date</th><th>Event</th><th>Competition</th><th>Round</th><th>' + (S.disc === 'TRP' ? 'Routines' : 'Passes') + '</th></tr>' +
       recs.map(function (r) {
         var lv = A.recordLevel(r);
-        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.world ? ' <span class="at-world-tag">World event</span>' : r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) + (r.team ? ' <span class="qa-badge">Team</span>' : '') +
+        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.world ? ' <span class="at-world-tag" title="World Cup or World Championships">WGYM</span>' : r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) + (r.team ? ' <span class="qa-badge">Team</span>' : '') +
           (lv ? '<br><span class="ig-muted">' + esc(lv.label) + '</span>' : '') + '</td><td>' + link(r.stage, roundUrl(r)) + '</td><td>' +
           (r.routines.length ? r.routines.map(function (x) { return '<div><span class="ig-muted">' + (S.disc === 'TRP' ? 'R' : 'P') + x.n + '</span> ' + routineText(S.disc, x) + '</div>'; }).join('') : '<span class="ig-muted">Did not start</span>') +
           '</td></tr>';
