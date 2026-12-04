@@ -255,11 +255,11 @@
   function kpiPart(m) {
     var s = m.summary, u = m.metric.unit;
     if (!s) return '<div class="at-kpi-part"><small>' + esc(m.metric.short) + '</small><strong class="at-dim">-</strong><span class="at-sub">None since ' + monthText(m.metric.ruleFrom) + '</span></div>';
-    var tip = 'Best ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
+    var tip = 'Best in 12 months ' + A.fmt(u, s.recent.value) + ' on ' + dateText(s.recent.date) + ' · PB ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
       (s.n > 2 && u === 'score' ? ' (spread ±' + A.fmt(u, s.sd) + ')' : '') + ' · latest ' + A.fmt(u, s.latest.value) + ' on ' + dateText(s.latest.date);
     return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(TILE_LABEL[m.metric.id] || m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
-      '<strong>' + A.fmt(u, s.best.value) + '</strong>' +
-      '<span class="at-sub at-pb">&#9733; PB ' + esc(dateText(s.best.date)) + '</span>' +
+      '<strong>' + A.fmt(u, s.recent.value) + '</strong>' +
+      '<span class="at-sub at-pb">' + (s.best === s.recent ? '&#9733; PB, ' + esc(dateText(s.best.date)) : '&#9733; PB ' + A.fmt(u, s.best.value) + ' (' + esc(monthText(s.best.date)) + ')') + '</span>' +
       '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + (s.n > 1 ? ARROW[m.trend] + ' ' + TREND_TEXT[m.trend] : '') + '</span>' + sparkline(m) + '</div>';
   }
   function renderKpis(D) {
@@ -271,11 +271,11 @@
     }).join('') || '<p class="ig-muted">No results in these rounds.</p>';
     // Every number, as a compact table
     $('moreCount').textContent = D.metrics.length;
-    $('moreTable').innerHTML = '<tr><th>Number</th><th>Best</th><th>Avg (12 mo)</th><th>Latest</th><th></th><th>Rounds</th></tr>' + D.metrics.map(function (m) {
+    $('moreTable').innerHTML = '<tr><th>Number</th><th>Best (12 mo)</th><th>Avg (12 mo)</th><th>Latest</th><th></th><th>Rounds</th><th>PB</th></tr>' + D.metrics.map(function (m) {
       var s = m.summary, u = m.metric.unit;
-      if (!s) return '<tr class="ig-dim"><td>' + esc(m.label) + '</td><td colspan="5">None since ' + monthText(m.metric.ruleFrom) + '</td></tr>';
-      return '<tr><td>' + esc(m.label) + (m.metric.ruleFrom ? ' <span class="ig-muted">(since ' + monthText(m.metric.ruleFrom) + ')</span>' : '') + '</td><td><b>' + A.fmt(u, s.best.value) + '</b><br><span class="ig-muted">' + esc(monthText(s.best.date)) + '</span></td>' +
-        '<td>' + A.fmt(u, s.avg) + (s.n > 2 && u === 'score' ? '<br><span class="ig-muted">±' + A.fmt(u, s.sd) + '</span>' : '') + '</td><td>' + A.fmt(u, s.latest.value) + '</td><td>' + (s.n > 1 ? ARROW[m.trend] : '') + '</td><td>' + s.n + '</td></tr>';
+      if (!s) return '<tr class="ig-dim"><td>' + esc(m.label) + '</td><td colspan="6">None since ' + monthText(m.metric.ruleFrom) + '</td></tr>';
+      return '<tr><td>' + esc(m.label) + (m.metric.ruleFrom ? ' <span class="ig-muted">(since ' + monthText(m.metric.ruleFrom) + ')</span>' : '') + '</td><td><b>' + A.fmt(u, s.recent.value) + '</b><br><span class="ig-muted">' + esc(monthText(s.recent.date)) + '</span></td>' +
+        '<td>' + A.fmt(u, s.avg) + (s.n > 2 && u === 'score' ? '<br><span class="ig-muted">±' + A.fmt(u, s.sd) + '</span>' : '') + '</td><td>' + A.fmt(u, s.latest.value) + '</td><td>' + (s.n > 1 ? ARROW[m.trend] : '') + '</td><td>' + s.n + '</td><td>' + A.fmt(u, s.best.value) + '<br><span class="ig-muted">' + esc(monthText(s.best.date)) + '</span></td></tr>';
     }).join('');
   }
 

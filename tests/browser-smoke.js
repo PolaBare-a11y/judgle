@@ -388,7 +388,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const kpis = await p.$$eval('.at-kpi', e => e.map(x => Array.from(x.querySelectorAll('small')).map(s => s.textContent.replace(/ since.*/, '')).join('+')).join('|'));
     check('athlete: three headline tiles (2nd routine, DD, ToF + HD)', kpis === '2nd routine|DD|Time of flight+HD', kpis);
     const total = await p.$eval('.at-kpi[data-metric="tof,hd"]', e => e.textContent);
-    check('athlete: tile shows best and latest against the average', /^Time of flight15\.200★ PB Nov 20, 2026Latest 15\.200 ▲ above avg/.test(total), total);
+    check('athlete: tile shows best and latest against the average', /^Time of flight15\.200★ PB, Nov 20, 2026Latest 15\.200 ▲ above avg/.test(total), total);
     check('athlete: tiles have a trend line (not HD: one round since September 2026)', (await p.$$eval('.at-kpi .at-spark', e => e.length)) === 3, await p.$$eval('.at-kpi .at-spark', e => e.length));
     await p.click('#moreCard summary');
     const more = await p.$$eval('#moreTable tr', e => e.slice(1).map(r => r.cells[0].textContent.replace(/ \(since.*/, '') + ' ' + r.cells[2].textContent).join('|'));

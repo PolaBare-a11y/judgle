@@ -30,6 +30,8 @@ eq('TRP Q metrics', aq.metrics.map(m => m.metric.id), ['r2', 'r1', 'total', 'dd'
 eq('TRP Q total: complete routines only (interrupted 2026 round left out)', pick(aq, 'total').points.map(p => p.value), [93000, 96000]);
 eq('TRP Q total: best / 12-month avg / latest', sumv(aq, 'total'), [96000, 96000, 96000]);
 eq('TRP Q 1st routine', sumv(aq, 'r1'), [46000, 45500, 46000]);
+const sm = A.summary([{ date: '2021-05-12', value: 67900 }, { date: '2026-03-01', value: 64000 }, { date: '2026-09-01', value: 65000 }]);
+eq('tile: best in 12 months, PB kept separately', [sm.recent.value, sm.recent.date, sm.best.value, sm.best.date, sm.n], [65000, '2026-09-01', 67900, '2021-05-12', 2]);
 eq('TRP 2nd routine: interrupted routine not counted', pick(aq, 'r2').points.map(p => p.value), [49000, 50000]);
 eq('TRP 2nd routine label', pick(aq, 'r2').label, '2nd routine');
 eq('TRP DD: 2nd routine only (1st routine and interrupted routine ignored)', pick(aq, 'dd').points.map(p => p.value), [60, 70]);

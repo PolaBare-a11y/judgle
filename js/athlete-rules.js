@@ -312,7 +312,9 @@
     var win = use.filter(function (p) { return !from || p.date > from; });
     var avg = win.reduce(function (s, p) { return s + p.value; }, 0) / win.length;
     var sd = Math.sqrt(win.reduce(function (s, p) { return s + Math.pow(p.value - avg, 2); }, 0) / win.length);
-    return { best: best, latest: latestP, avg: avg, sd: sd, n: win.length, from: from, to: latestDate, count: use.length };
+    // recent: best in the 12-month window (the tile's headline); best: personal best of every result (PB).
+    var recent = win.reduce(function (b, p) { return !b || p.value > b.value ? p : b; }, null);
+    return { best: best, recent: recent, latest: latestP, avg: avg, sd: sd, n: win.length, from: from, to: latestDate, count: use.length };
   }
   function trend(unit, s) {
     if (!s || s.n < 2) return 0;
