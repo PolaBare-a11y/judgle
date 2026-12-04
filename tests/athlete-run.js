@@ -175,6 +175,10 @@ eq('not the same: flag gone', A.analyse(models.concat([]), { meta: meta, notSame
 const old = JSON.parse(JSON.stringify(models[0])); old.Event.StartDate = '2021-05-12T08:00:00+10:00'; old.Event.UUID = 'old';
 const withOld = A.analyse(models.concat([old]), { meta: meta.concat([{ id: 'old', host: 'QLD' }]) });
 eq('DMT results before 2022 left out', withOld.people.find(p => p.name === 'Dee Mini').records.length, dee.records.length);
+const early22 = JSON.parse(JSON.stringify(models[0])); early22.Event.StartDate = '2022-04-02T08:00:00+10:00'; early22.Event.UUID = 'e22';
+const agc22 = JSON.parse(JSON.stringify(models[0])); agc22.Event.StartDate = '2022-05-12T08:00:00+10:00'; agc22.Event.UUID = 'agc22';
+const w22 = A.analyse(models.concat([early22, agc22]), { meta: meta.concat([{ id: 'e22', host: 'ACT' }, { id: 'agc22', host: 'Australia' }]) });
+eq('DMT: April 2022 left out, AGC May 2022 counted', w22.people.find(p => p.name === 'Dee Mini').records.filter(r => /^2022/.test(r.event.date)).map(r => r.event.date).filter((d, i, a) => a.indexOf(d) === i), ['2022-05-12']);
 eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc').records.length, ava.records.length + 2);
 
 // Formatting
