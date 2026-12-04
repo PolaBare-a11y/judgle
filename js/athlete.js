@@ -425,6 +425,7 @@
       return '<button type="button" class="at-kpi' + (group.length > 1 ? ' at-kpi-pair' : '') + (ids.some(isOn) ? ' on' : '') + '" data-metric="' + ids.join(',') + '">' +
         group.map(kpiPart).join('') + '</button>';
     }).join('') || '<p class="ig-muted">No results in these rounds.</p>';
+    $('kpisHead').classList.toggle('hidden', !heads.length);
     // Every number, as a compact table
     $('moreCount').textContent = D.metrics.length;
     $('moreTable').innerHTML = '<tr><th>Number</th><th>Best (12 mo)</th><th>Avg (12 mo)</th><th>Latest</th><th></th><th>Rounds</th><th>PB</th></tr>' + D.metrics.map(function (m) {

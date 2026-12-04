@@ -37,6 +37,7 @@ main { max-width: 1100px; }
 .at-note { font-size: .72rem; font-weight: 600; color: var(--fig-blue); background: var(--fig-blue-bg); border-radius: 999px; padding: 1px 7px; }
 .at-warn-text { color: var(--fig-orange); }
 
+.at-kpis-head { margin: 0 0 4px; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--text-muted); }
 .at-kpis { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 10px; margin-bottom: 10px; }
 .at-kpi { background: var(--surface-2); border: 1px solid var(--border-col); border-top: 3px solid var(--border-col); border-radius: 12px; padding: 10px 12px;
   display: flex; gap: 16px; min-width: 0; text-align: left; color: var(--text-main); font: inherit; cursor: pointer; }
