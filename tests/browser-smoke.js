@@ -394,8 +394,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const more = await p.$$eval('#moreTable tr', e => e.slice(1).map(r => r.cells[0].textContent.replace(/ \(since.*/, '') + ' ' + r.cells[2].textContent).join('|'));
     check('athlete: All numbers table lists every number with its average', /^2nd routine 50\.000\|1st routine 45\.500\|Qualification total 96\.000\|DD 7\.0\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8\|Routines completed 75%\|Skills completed 93%$/.test(more), more);
     const lv = await p.textContent('#levelRow');
-    check('athlete: levels in one line (passed, competed, next)', /^ALP passedLevel 7CompetedLevel 7NextLevel 834\.0 \/ DD 9\.0/.test(lv), lv);
-    check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 85\.000 \/ DD 7\.5/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
+    check('athlete: levels in one line (passed, competed, next)', /^ALP passedLevel 6CompetedLevel 7NextLevel 758\.0 \/ DD 7\.26A marks met/.test(lv), lv);
+    check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 93\.000 \/ DD 6\.0/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
     check('athlete: score chart has a Routines / Q total switch and a Completion chart', !!(await p.$('[data-score="total"]')) && !!(await p.$('[data-show="completion"]')), 'switch or completion missing');
     check('athlete: routine score chart has 1st and 2nd routine lines with a legend', /^Routine score1st2nd/.test(await p.$eval('.at-panel', g => g.textContent)), await p.$eval('.at-panel', g => g.textContent));
     await p.click('[data-score="total"]');
@@ -428,6 +428,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const fk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent.replace(/ since.*/, '')).join('|'));
     check('athlete: finals tiles', fk === 'Final|DD|Time of flight|HD', fk);
     await p.click('#resultsCard summary');
+    await p.click('[data-phase="Q"]'); await p.click('#resultsCard summary');
+    check('athlete: interrupted routine shown without its numbers', /2nd\s*Interrupted: 7 of 10 skills, not counted|R2 Interrupted: 7 of 10 skills, not counted/.test(await p.textContent('#resultsTable')) && !/40\.000/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
+    await p.click('#resultsCard summary'); await p.click('[data-phase="F"]');
     check('athlete: every result (finals: 1 round)', await p.textContent('#resultCount') === '1', await p.textContent('#resultCount'));
     const rl = await p.$$eval('#resultsTable a', e => e.map(x => x.href + ' ' + x.target).join(' | '));
     check('athlete: event and round link to Sporttech in a new tab', /^https:\/\/sporttech\.io\/events\/a1a1a1a1-0000-4000-8000-000000002025\/ovs\/event\/TRA _blank \| https:\/\/sporttech\.io\/events\/a1a1a1a1-0000-4000-8000-000000002025\/ovs\/stages\/\d+ _blank$/.test(rl), rl);

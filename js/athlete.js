@@ -577,7 +577,9 @@
   }
 
   /* ---------- every result ---------- */
+  // Numbers for complete routines / passes only; an interrupted one just says so.
   function routineText(disc, x) {
+    if (!x.complete) return '<span class="at-interrupted">Interrupted: ' + x.elements + ' of ' + (x.need || A.ELEMENTS[disc]) + ' skills, not counted</span>';
     var parts = ['<b>' + A.fmt('score', x.mark) + '</b>'];
     if (x.dd) parts.push('DD ' + A.fmt('dd', x.dd));
     if (disc === 'TRP') {
@@ -585,7 +587,6 @@
       if (x.hd) parts.push('HD ' + A.fmt('hd', x.hd));
     }
     if (x.e) parts.push('E ' + A.fmt('e', x.e));
-    if (!x.complete) parts.push('<span class="qa-warn">' + x.elements + ' el</span>');
     return parts.join(' · ');
   }
   function renderResults(D) {

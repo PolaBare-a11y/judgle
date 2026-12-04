@@ -181,6 +181,14 @@
         });
       });
       var seen = {};
+      // Skills a complete routine / pass has in this competition: TRP 10, DMT 2; TUM 8, or fewer for short-track
+      // Levels passes (5 skills): the most any athlete did here.
+      var need = ELEMENTS[cs.disc];
+      if (cs.disc === 'TUM') {
+        var most = 0;
+        Object.keys(rounds).forEach(function (k) { Object.keys(rounds[k].byAthlete).forEach(function (aid) { rounds[k].byAthlete[aid].forEach(function (f) { if (usable(f)) most = Math.max(most, n(f.NElements)); }); }); });
+        if (most > 0 && most < need) need = most;
+      }
       // Qualification 2 after Qualification: put Q frames in that order (as qualify-rules does).
       Object.keys(rounds).forEach(function (key) {
         var rd = rounds[key];
@@ -194,7 +202,7 @@
           fr.forEach(function (f, i) {
             if (!usable(f)) return;
             routines.push({ n: i + 1, mark: n(f.MarkTTT_G), dd: n(f.DifficultyT_G), tof: n(f.TimeTMS_G), hd: n(f.Displacement_G), e: n(f.ETotalT_G),
-              elements: n(f.NElements), complete: n(f.NElements) >= ELEMENTS[cs.disc], rank: f.Rank_G == null ? null : f.Rank_G });
+              elements: n(f.NElements), need: need, complete: n(f.NElements) >= need, rank: f.Rank_G == null ? null : f.Rank_G });
           });
           if (!seen[aid]) { seen[aid] = 1; cov.athletes++; }
           var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep), who = Q.readAthlete(a, aid);
@@ -261,8 +269,10 @@
   function completion(records) {
     var c = { started: 0, done: 0, skills: 0, due: 0 };
     records.forEach(function (r) {
-      var need = ELEMENTS[r.disc] || 10;
-      r.routines.forEach(function (x) { c.started++; if (x.complete) c.done++; c.due += need; c.skills += Math.min(x.elements, need); });
+      r.routines.forEach(function (x) {
+        var need = x.need || ELEMENTS[r.disc] || 10;
+        c.started++; if (x.complete) c.done++; c.due += need; c.skills += Math.min(x.elements, need);
+      });
     });
     c.routines = c.started ? c.done / c.started * 100 : null;
     c.skillRate = c.due ? c.skills / c.due * 100 : null;
@@ -360,7 +370,8 @@
   // What one qualification round gives for the ALP: { prelim: [score, dd], vol2: [..], best: [..] } in thousandths / tenths,
   // and the kinds of round it is ('senior', 'junior', 'youth', 'levelsU22', 'levels', 'intl').
   function alpRound(r) {
-    var intl = !!(r.source && r.source.kind === 'intl'), rs = r.routines, out = {}, kinds = { any: 1 };
+    // Complete routines / passes only (an interrupted routine doesn't pass a level).
+    var intl = !!(r.source && r.source.kind === 'intl'), rs = r.routines.filter(function (x) { return x.complete; }), out = {}, kinds = { any: 1 };
     function by(k) { return rs.filter(function (x) { return x.n === k; })[0]; }
     if (r.disc === 'TRP') {
       var ex = function (x) { return x.mark - (intl ? x.tof : 0); };

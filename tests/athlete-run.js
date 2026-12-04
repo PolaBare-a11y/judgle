@@ -86,8 +86,8 @@ eq('Senior counts as Level 8, shown as Level 8-10', [A.dashboard(sam, 'TRP', 'Q'
 //   L6A needs 57.0 / 6.5: DD 6.0 short. Level 7 2026: R2 interrupted 40.000, DD 7.5: vol2 needs 32.0 -> L7 women met.
 //   Overseas Youth U15: R2 50.000 - ToF 15.200 = 34.800 ExToF, DD 7.0 -> vol2 L6A (31.0 / 6.5) met, L7 needs 7.2.
 const ap = aq.passed;
-eq('ALP: Level 7 passed (prelim 85.000 / 7.5 at Level 7, women\'s mark)', [ap.badged.code, ap.badged.record.comp.title, ap.badged.hit.format], ['7', 'Level 7 Girls TRP', 'prelim']);
-eq('ALP: 7A not met (no A note)', ap.a, null);
+eq('ALP: interrupted routine can\'t pass (Level 7 round had one): Level 6 from 2025', [ap.badged.code, ap.badged.record.comp.title, ap.badged.hit.format], ['6', 'Level 6 Girls TRP', 'prelim']);
+eq('ALP: 6A met overseas (complete routines, 65.800 / 7.0 without ToF), shown as a note', [ap.a.code, ap.a.record.event.title], ['6A', 'World Cup Overseas 2026']);
 eq('ALP: gender from the competition name, no check needed', ap.genderCheck, false);
 eq('ALP: international marks have time of flight taken off', A.alpRound(ava.records.find(r => r.event.overseas)).values.vol2, [34800, 70]);
 eq('ALP: Senior Men best routine without ToF (56.000 - 17.200 = 38.800, DD 14.5): Level 9 and 9A (10 needs 39.0)',
@@ -98,6 +98,15 @@ eq('ALP DMT: Level 7 (Girls competition: women\'s mark)', [dp.badged.code, dp.ge
 eq('ALP DMT: finals not used', A.dashboard(dee, 'DMT', 'F').passed.badged.record.phase, 'Q');
 eq('next badged level', A.nextLevel('TRP', '7')[0], '8');
 eq('level order', ['10A', '7', '7A', '2', '10'].sort((a, b) => A.levelRank(a) - A.levelRank(b)), ['2', '7', '7A', '10', '10A']);
+// Skills for a complete pass: TUM short track (5 skills) vs 8 skill, read from the competition
+const tumEv = (els) => ({ Event: { Title: 'T', StartDate: '2026-02-01', UUID: 'tu' }, Competitions: { 1: { ID: 1, Title: 'Level 5 TUM Girls', Discipline: 3, Stages: [1] } },
+  Stages: { 1: { ID: 1, Kind: 0, Groups: [1] } }, Groups: { 1: { Performances: [1, 2] } }, Performances: { 1: { Athletes: [1], Frames: [1, 2] }, 2: { Athletes: [2], Frames: [3, 4] } },
+  Athletes: { 1: { GivenName: 'A', Surname: 'One' }, 2: { GivenName: 'B', Surname: 'Two' } },
+  Frames: { 1: { State: 3, SubState: 0, NElements: els[0], MarkTTT_G: 19000 }, 2: { State: 3, SubState: 0, NElements: els[1], MarkTTT_G: 19000 }, 3: { State: 3, SubState: 0, NElements: els[2], MarkTTT_G: 19000 }, 4: { State: 3, SubState: 0, NElements: els[3], MarkTTT_G: 19000 } } });
+eq('TUM short track: 5 skills is complete', A.readEvent(tumEv([5, 5, 5, 3]), {}).records.map(r => r.routines.map(x => x.complete)), [[true, true], [true, false]]);
+eq('TUM 8 skill: 5 skills is interrupted', A.readEvent(tumEv([8, 8, 8, 5]), {}).records.map(r => r.routines.map(x => x.complete)), [[true, true], [true, false]]);
+eq('TUM skills completed uses the competition\'s pass length (18 of 20)', A.completion(A.readEvent(tumEv([5, 5, 5, 3]), {}).records).skillRate, 90);
+
 // A levels from the competition name, and TUM short track vs 8 skill
 const mk = (title, disc, src, frames, gender) => ({ disc, phase: 'Q', source: src, compGender: gender || null, senior: false, single: false, athlete: {}, event: { date: '2026-01-01' }, comp: { title },
   routines: frames.map((f, i) => ({ n: i + 1, mark: f[0], dd: f[1], tof: f[2] || 0, complete: true })) });
