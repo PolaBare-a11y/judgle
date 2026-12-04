@@ -139,6 +139,12 @@ const dup = A.analyse(models.concat([{ Event: { Title: 'Dup', StartDate: '2026-0
 eq('dashboard flags similar names (Ava / Eva Arc)', dup.people.find(p => p.name === 'Ava Arc').flags.filter(f => f.code === 'near-name').map(f => f.other), ['eva arc|2012']);
 eq('not the same: flag gone', A.analyse(models.concat([]), { meta: meta, notSame: [['ava arc|2012', 'eva arc|2012']] }).people.find(p => p.name === 'Ava Arc').flags.length, 0);
 
+// DMT / TUM before 2022 (one counting E score then) not used; TRP kept
+const old = JSON.parse(JSON.stringify(models[0])); old.Event.StartDate = '2021-05-12T08:00:00+10:00'; old.Event.UUID = 'old';
+const withOld = A.analyse(models.concat([old]), { meta: meta.concat([{ id: 'old', host: 'QLD' }]) });
+eq('DMT results before 2022 left out', withOld.people.find(p => p.name === 'Dee Mini').records.length, dee.records.length);
+eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc').records.length, ava.records.length + 2);
+
 // Formatting
 eq('fmt', [A.fmt('score', 49500), A.fmt('dd', 75), A.fmt('tof', 15200), A.fmt('hd', 870), A.fmt('e', 165)], ['49.500', '7.5', '15.200', '8.70', '16.5']);
 

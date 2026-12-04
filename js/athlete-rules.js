@@ -21,6 +21,9 @@
   'use strict';
   var Q = root.QualifyRules || (typeof require === 'function' ? require('./qualify-rules.js') : null);
 
+  // Results before these dates aren't used: DMT and TUM changed to two counting E scores in 2022, so older marks
+  // don't compare.
+  var DISC_FROM = { DMT: '2022-01-01', TUM: '2022-01-01' };
   var HD_RULE_FROM = '2026-09-17';   // AUS National Clubs 2026, the first event with the harsher HD deductions
   var AVG_MONTHS = 12;
 
@@ -427,6 +430,7 @@
     models.forEach(function (M, i) {
       var meta = (opts.meta || [])[i] || {};
       var e = readEvent(M, meta);
+      e.records = e.records.filter(function (r) { return !DISC_FROM[r.disc] || !r.event.date || r.event.date >= DISC_FROM[r.disc]; });
       records = records.concat(e.records); coverage = coverage.concat(e.coverage);
       events.push({ id: meta.id, title: e.title, date: e.date, host: meta.host || null, records: e.records.length });
     });
@@ -467,7 +471,7 @@
   }
 
   var API = {
-    HD_RULE_FROM: HD_RULE_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
+    HD_RULE_FROM: HD_RULE_FROM, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard,
     fmt: fmt, metricLabel: metricLabel, monthsBefore: monthsBefore, byDate: byDate
