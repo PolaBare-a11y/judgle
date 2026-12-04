@@ -450,6 +450,10 @@
   }
 
   // Everything together. models: Sporttech event models; opts: { meta: [{ id, host }], merges }
+  // A state team rather than a club: "QLD", "Team NSW", "Queensland State Team", "Gymnastics Victoria", "Gymnastics Australia".
+  var STATE_TEAM = /^(?:(?:team|gymnastics)\s+)?(?:qld|nsw|vic|sa|wa|tas|act|nt|aus|queensland|new south wales|victoria|south australia|western australia|tasmania|australian capital territory|northern territory|australia)(?:\s+(?:state\s+)?(?:team|squad|gymnastics|trampoline|program))?$/i;
+  function isStateTeam(club) { return STATE_TEAM.test(String(club || '').replace(/\./g, '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim()); }
+
   function analyse(models, opts) {
     opts = opts || {};
     var records = [], coverage = [], events = [];
@@ -468,6 +472,10 @@
       p.records.sort(byDate);
       p.discs = Q.DISC_ORDER.filter(function (d) { return p.records.some(function (r) { return r.disc === d; }); });
       p.clubs = p.clubs.filter(Boolean);
+      // The club shown with the name: the latest result's club, skipping state teams (and VSA entries, which have none).
+      var real = p.records.filter(function (r) { return r.athlete.club && !isStateTeam(r.athlete.club); });
+      var any = p.records.filter(function (r) { return r.athlete.club; });
+      p.club = real.length ? real[real.length - 1].athlete.club : any.length ? any[any.length - 1].athlete.club : (p.clubs[0] || '');
       p.nations = []; p.records.forEach(function (r) { if (r.athlete.nation && p.nations.indexOf(r.athlete.nation) < 0) p.nations.push(r.athlete.nation); });
       // Australian: competed at an Australian event (or the host isn't known).
       p.australian = p.records.some(function (r) { return !r.event.overseas; });
@@ -499,7 +507,7 @@
   var API = {
     HD_RULE_FROM: HD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
-    highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard,
+    highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam,
     fmt: fmt, metricLabel: metricLabel, monthsBefore: monthsBefore, byDate: byDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

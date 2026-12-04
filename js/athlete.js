@@ -207,7 +207,7 @@
       var on = S.person && S.person.key === p.key;
       return '<li><button type="button" class="at-item' + (on ? ' on' : '') + '" data-key="' + esc(p.key) + '" role="option" aria-selected="' + on + '">' +
         '<span class="at-item-name">' + esc(p.name) + (isDupe(p) ? ' <span class="at-dupe" title="Same or similar name as another athlete">?</span>' : '') + '</span>' +
-        '<span class="at-item-meta">' + esc([p.clubs[0] || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="at-item-meta">' + esc([p.club || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="at-item-discs">' + p.discs.map(function (d) { return '<span class="qa-badge">' + d + '</span>'; }).join('') + '</span></button></li>';
     }).join('');
     $('listNote').textContent = !S.result.people.length ? 'No athletes yet.' : all.length > shown.length ? 'Showing ' + shown.length + ' of ' + all.length + ': type a name to narrow.' :
@@ -309,8 +309,9 @@
   function renderDash() {
     var p = S.person; if (!p) return;
     $('athName').textContent = p.name;
-    var where = p.clubs.length ? p.clubs.join(' / ') : '';
-    $('athMeta').textContent = [where, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · ');
+    // One club: the latest result's, not a state team (every club the athlete has competed for is on hover).
+    $('athMeta').textContent = [p.club, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · ');
+    $('athMeta').title = p.clubs.length > 1 ? 'Clubs: ' + p.clubs.join(' / ') : '';
     var discs = p.discs.slice();
     S.vs.forEach(function (k) { var q = personByKey(k); if (q) q.discs.forEach(function (d) { if (discs.indexOf(d) < 0) discs.push(d); }); });
     discs = Q.DISC_ORDER.filter(function (d) { return discs.indexOf(d) > -1; });
@@ -744,7 +745,7 @@
     }).slice(0, 30);
     $('compareList').innerHTML = hits.map(function (p) {
       return '<li><button type="button" class="at-item" data-cmp-add="' + esc(p.key) + '"><span class="at-item-name">' + esc(p.name) + '</span>' +
-        '<span class="at-item-meta">' + esc([p.clubs[0] || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="at-item-meta">' + esc([p.club || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="at-item-discs">' + p.discs.map(function (d) { return '<span class="qa-badge">' + d + '</span>'; }).join('') + '</span></button></li>';
     }).join('') || '<li class="ig-muted">No athletes match.</li>';
   }

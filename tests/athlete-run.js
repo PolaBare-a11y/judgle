@@ -184,6 +184,18 @@ eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc'
 eq('World Cup / World Championships marked', ['FIG Trampoline World Cup Baku 2026', '2025 Trampoline World Championships', 'World Age Group Competitions 2025', 'AUS National Clubs 2026'].map(t => A.WORLD_EVENT.test(t)), [true, true, false, false]);
 eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.event.title), ['World Cup Overseas 2026']);
 
+// The club shown with the name skips state teams
+eq('state teams', ['QLD', 'Team NSW', 'Queensland State Team', 'Gymnastics Victoria', 'W.A.', 'Australia', 'Sunshine Coast Trampoline', 'Victorian Gymnastics Academy'].map(A.isStateTeam), [true, true, true, true, true, true, false, false]);
+{
+  const ev = (date, club) => ({ Event: { Title: 'Ev ' + date, StartDate: date + 'T00:00:00Z', UUID: date }, Competitions: { 1: { ID: 1, Title: 'Level 7 Women TRP', Discipline: 0, Stages: [1] } },
+    Stages: { 1: { ID: 1, Kind: 0, Groups: [1] } }, Groups: { 1: { Performances: [1] } }, Performances: { 1: { Athletes: [1], Frames: [1] } },
+    Frames: { 1: { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 40000, DifficultyT_G: 20, TimeTMS_G: 14000, ETotalT_G: 160 } },
+    Athletes: { 1: { GivenName: 'Clara', Surname: 'Clubtest', Representing: club, Sex: 'female', DateOfBirth: '2010-01-01T00:00:00Z' } } });
+  const r = A.analyse([ev('2025-03-01', 'Old Club'), ev('2025-08-01', 'New Club'), ev('2025-10-01', 'QLD')], { meta: [{ host: 'QLD' }, { host: 'QLD' }, { host: 'QLD' }] });
+  const c = r.people.find(p => p.name === 'Clara Clubtest');
+  eq('club shown: latest, not the state team', c && c.club, 'New Club');
+}
+
 // Results books (data/events, converted from the FIG PDFs by tools/results-books/convert.py)
 {
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'data', 'events');
