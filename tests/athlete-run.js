@@ -181,6 +181,9 @@ const w22 = A.analyse(models.concat([early22, agc22]), { meta: meta.concat([{ id
 eq('DMT: April 2022 left out, AGC May 2022 counted', w22.people.find(p => p.name === 'Dee Mini').records.filter(r => /^2022/.test(r.event.date)).map(r => r.event.date).filter((d, i, a) => a.indexOf(d) === i), ['2022-05-12']);
 eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc').records.length, ava.records.length + 2);
 
+eq('World Cup / World Championships marked', ['FIG Trampoline World Cup Baku 2026', '2025 Trampoline World Championships', 'World Age Group Competitions 2025', 'AUS National Clubs 2026'].map(t => A.WORLD_EVENT.test(t)), [true, true, false, false]);
+eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.event.title), ['World Cup Overseas 2026']);
+
 // Formatting
 eq('fmt', [A.fmt('score', 49500), A.fmt('dd', 75), A.fmt('tof', 15200), A.fmt('hd', 870), A.fmt('e', 165)], ['49.500', '7.5', '15.200', '8.70', '16.5']);
 

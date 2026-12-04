@@ -401,6 +401,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-score="total"]');
     check('athlete: Q total switch shows the total', /^Qualification total/.test(await p.$eval('.at-ptitle', e => e.textContent)), await p.$eval('.at-ptitle', e => e.textContent));
     await p.click('[data-score="routines"]');
+    check('athlete: World Cup dots ringed in red', (await p.$$eval('.at-world', e => e.length)) > 0, 'no ring');
     check('athlete: personal best starred', (await p.$$eval('.at-pb-mark', e => e.length)) > 0, 'no PB');
     check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('.at-ptitle', e => e.length)) === 5, await p.$$eval('.at-ptitle', e => e.length));
     // Time period: 12 months (default) drops the 2025 event; All shows it

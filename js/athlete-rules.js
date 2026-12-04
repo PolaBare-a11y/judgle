@@ -24,7 +24,9 @@
   // Results before these dates aren't used: DMT and TUM moved to two counting E scores from the 2022 Australian
   // Championships (11-25 May 2022), so older marks don't compare.
   var DISC_FROM = { DMT: '2022-05-11', TUM: '2022-05-11' };
-  var HD_RULE_FROM = '2026-09-17';   // AUS National Clubs 2026, the first event with the harsher HD deductions
+  var HD_RULE_FROM = '2026-09-17';
+  // World Cups and World Championships (a potentially harsher judging panel): marked on the chart.
+  var WORLD_EVENT = /world\s*cup|world\s*(championships|champs)\b|\bworlds\b/i;   // AUS National Clubs 2026, the first event with the harsher HD deductions
   var AVG_MONTHS = 12;
 
   /* ALP pass marks, as written in the ALP (points). Each level: [code, [[format, where, marks], ...]] - any one alternative passes.
@@ -208,7 +210,7 @@
           var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep), who = Q.readAthlete(a, aid);
           if (nation) { who.club = ''; who.nation = rep; } else who.nation = '';
           records.push({
-            event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas },
+            event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas, world: WORLD_EVENT.test(ev.Title || '') },
             comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
             phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', stageId: rd.stageId, single: single,
             // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP). Team
@@ -495,7 +497,7 @@
   }
 
   var API = {
-    HD_RULE_FROM: HD_RULE_FROM, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
+    HD_RULE_FROM: HD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard,
     fmt: fmt, metricLabel: metricLabel, monthsBefore: monthsBefore, byDate: byDate

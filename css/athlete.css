@@ -161,3 +161,6 @@ main { max-width: 1100px; }
 .at-tip-done { margin-top: 3px; }
 .at-interrupted { color: var(--fig-orange); font-style: italic; }
 .at-kpi .at-pb { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%; }
+.at-world { fill: none; stroke: var(--fig-red); stroke-width: 2; }
+.at-key-world { width: 10px; height: 10px; border: 2px solid var(--fig-red); background: transparent; }
+.at-world-tag { font-size: .68rem; font-weight: 700; color: var(--fig-red); border: 1px solid var(--fig-red); border-radius: 999px; padding: 0 6px; vertical-align: 1px; }
