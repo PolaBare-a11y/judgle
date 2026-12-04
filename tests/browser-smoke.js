@@ -398,7 +398,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 85\.000 \/ DD 7\.5/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
     check('athlete: TRP Q total is not a chart option', !(await p.$('[data-show="total"]')) && !!(await p.$('[data-show="complete"]')), 'total offered or completion missing');
     check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('.at-ptitle', e => e.length)) === 5, await p.$$eval('.at-ptitle', e => e.length));
-    check('athlete: HD rule change marked on the chart', (await p.$$eval('.at-rule', e => e.length)) === 1 && (await p.$$eval('.at-pt-old', e => e.length)) === 3, await p.$$eval('.at-pt-old', e => e.length));
+    // Time period: 12 months (default) drops the 2025 event; All shows it
+    const xt = async () => p.$$eval('.at-xtick', e => e.map(x => x.textContent).join(' '));
+    check('athlete chart: 12 months by default (from Nov 2025)', await p.$eval('#rangeSeg .on', b => b.getAttribute('data-range')) === '12m' && (await p.$$eval('.at-pt-old', e => e.length)) === 1, await xt());
+    check('athlete chart: Since level button names the level', await p.textContent('#rangeLevel') === 'Since Level 7', await p.textContent('#rangeLevel'));
+    await p.click('#rangeSeg [data-range="all"]');
+    check('athlete: HD rule change marked on the chart (All)', (await p.$$eval('.at-rule', e => e.length)) === 1 && (await p.$$eval('.at-pt-old', e => e.length)) === 3, await p.$$eval('.at-pt-old', e => e.length));
+    await p.click('#rangeSeg [data-range="custom"]');
+    check('athlete chart: Custom shows date boxes filled with the athlete\'s span', !(await p.$eval('#rangeCustom', e => e.classList.contains('hidden'))) && await p.inputValue('#rangeFrom') === '2025-08-10' && await p.inputValue('#rangeTo') === '2026-11-20', await p.inputValue('#rangeFrom'));
+    await p.fill('#rangeTo', '2026-07-01'); await p.dispatchEvent('#rangeTo', 'change');
+    check('athlete chart: custom range drops later results', !(await p.$$eval('.at-pt', e => e.some(c => c.getAttribute('data-date') === '2026-11-20'))), 'Nov 2026 still shown');
+    await p.click('#rangeSeg [data-range="level"]');
+    check('athlete chart: Since Level 7 starts at the first Level 7 event', (await p.$$eval('.at-pt', e => [...new Set(e.map(c => c.getAttribute('data-date')))].sort().join(','))) === '2026-06-20,2026-11-20', await p.$$eval('.at-pt', e => [...new Set(e.map(c => c.getAttribute('data-date')))].join(',')));
+    await p.click('#rangeSeg [data-range="all"]');
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.waitForTimeout(100);
     check('athlete: tapping a tile hides its numbers on the chart (ToF and HD together)', (await p.$$eval('.at-ptitle', e => e.length)) === 3, await p.$$eval('.at-ptitle', e => e.length));
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.check('[data-show="e"]'); await p.waitForTimeout(100);

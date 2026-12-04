@@ -77,8 +77,19 @@
       <section class="ig-card at-chart-card">
         <div class="at-chart-head">
           <h2>Over time</h2>
-          <div id="chartToggles" class="at-toggles" role="group" aria-label="Show on the chart"></div>
+          <div class="ig-seg at-range" role="group" aria-label="Time period" id="rangeSeg">
+            <button type="button" data-range="12m">12 months</button>
+            <button type="button" data-range="2y">2 years</button>
+            <button type="button" data-range="all">All</button>
+            <button type="button" data-range="level" id="rangeLevel">Since level</button>
+            <button type="button" data-range="custom">Custom</button>
+          </div>
         </div>
+        <div id="rangeCustom" class="at-range-custom hidden">
+          <label class="ig-label" for="rangeFrom">From</label><input type="date" id="rangeFrom" class="ig-input">
+          <label class="ig-label" for="rangeTo">To</label><input type="date" id="rangeTo" class="ig-input">
+        </div>
+        <div id="chartToggles" class="at-toggles" role="group" aria-label="Show on the chart"></div>
         <div id="chart" class="at-chart"></div>
         <div id="chartTip" class="at-tip hidden" role="status"></div>
         <p class="at-legend ig-muted"><span class="at-key at-key-q"></span> Qualification <span class="at-key at-key-f"></span> Final
@@ -145,6 +156,7 @@
         <li><strong>Trampoline voluntary routine</strong>, like for like from Levels to Senior: the 2nd routine in Levels and Youth / Junior qualification, the better routine in Senior and Levels 8-10 qualification (two voluntaries), and the final routine. <strong>DD</strong> is that routine's DD. The qualification total (1st + 2nd routine) and 1st routine are in All numbers but not on the chart, as they don't compare across to Senior.</li>
         <li><strong>HD</strong> deductions are harsher from AUS National Clubs 2026 (17 September 2026). Earlier HD is shown faded on the chart but isn't used for best, average or latest.</li>
         <li><strong>Double mini and tumbling</strong>: round total and DD (both passes), plus the best single pass and its DD. Final 1 and Final 2 are separate rounds.</li>
+        <li><strong>Time period</strong> (chart only; the tiles stay on 12 months): 12 months or 2 years up to the athlete's latest result, All, Since their first competition at their highest level, or Custom dates.</li>
         <li><strong>Chart</strong>: a dot for every result, with the line through each competition's average (for example both routines' time of flight, or qualification and final under Both).</li>
         <li><strong>Completion</strong>: routines or passes with every element, out of those started (DNS not counted).</li>
         <li><strong>Highest level competed</strong>: Levels competitions by their level (A levels included); international stream divisions count as the ALP's 1st routine equivalents: Youth U13 = 5A, Youth U15 = 6A, Junior U17 = 7, Junior U22 / 17+ = 7A, Senior = Levels 8-10 (shown as Level 8-10).</li>

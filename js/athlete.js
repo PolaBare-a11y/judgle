@@ -10,7 +10,7 @@
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy, editor sign-in and the Sporttech event list are shared with AGC Qualification.
-  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last', evFilter: 'judgle_athlete_event_filter' };
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last', evFilter: 'judgle_athlete_event_filter', range: 'judgle_athlete_range' };
   var LIST_MAX = 80, EV_MAX = 150;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -34,6 +34,7 @@
     models: {}, failed: {}, result: null,
     person: null, disc: 'TRP', phase: 'Q', search: '', club: 'all', overseas: false, listOpen: true,
     show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
+    range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: []             // editor: Sporttech event list, events being chosen
   };
@@ -185,7 +186,7 @@
     if (!p.records.some(function (r) { return r.disc === S.disc && (S.phase === 'QF' || r.phase === S.phase); })) { S.phase = 'QF'; return renderDash(); }
     var D = A.dashboard(p, S.disc, S.phase);
     S.dash = D;
-    renderLevels(D); renderKpis(D); renderToggles(D); drawChart(D); renderResults(D); renderMerge();
+    renderLevels(D); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderResults(D); renderMerge();
   }
 
   var FORMAT = { prelim: 'preliminary', vol2: '2nd routine', best: 'best routine' };
@@ -299,9 +300,47 @@
   }
   function t(d) { return Date.parse(d + 'T00:00:00Z'); }
 
+  /* Time period: 12 months / 2 years before the athlete's latest result (so a quiet athlete still shows their last
+     season), all, since their first competition at their highest level, or custom dates. -> { from, to } ('' = open) */
+  function sinceLevel(D) {
+    var c = D.competed.level; if (!c) return null;
+    var first = D.records.filter(function (r) { var l = A.recordLevel(r); return l && l.code && A.levelRank(l.code) === c.rank; })
+      .map(function (r) { return r.event.date; }).sort()[0];
+    return first ? { from: first, label: 'Since ' + c.label } : null;
+  }
+  function chartRange(D) {
+    var last = D.records.map(function (r) { return r.event.date; }).sort().pop() || '', r = S.range;
+    if (r.mode === '12m') return { from: A.monthsBefore(last, 12), to: '' };
+    if (r.mode === '2y') return { from: A.monthsBefore(last, 24), to: '' };
+    if (r.mode === 'level') { var lv = sinceLevel(D); return { from: lv ? lv.from : '', to: '' }; }
+    if (r.mode === 'custom') return { from: r.from || '', to: r.to || '' };
+    return { from: '', to: '' };
+  }
+  function renderRange(D) {
+    var lv = sinceLevel(D);
+    if (S.range.mode === 'level' && !lv) S.range.mode = '12m';
+    $('rangeLevel').textContent = lv ? lv.label : 'Since level';
+    $('rangeLevel').classList.toggle('hidden', !lv);
+    Array.prototype.forEach.call(document.querySelectorAll('#rangeSeg [data-range]'), function (b) { b.classList.toggle('on', b.getAttribute('data-range') === S.range.mode); });
+    $('rangeCustom').classList.toggle('hidden', S.range.mode !== 'custom');
+    if (S.range.mode === 'custom') {
+      var all = D.records.map(function (r) { return r.event.date; }).sort();
+      if (!S.range.from) S.range.from = all[0] || ''; if (!S.range.to) S.range.to = all[all.length - 1] || '';
+      $('rangeFrom').value = S.range.from; $('rangeTo').value = S.range.to;
+    }
+  }
+  function setRange(k, v) { S.range[k] = v; lsSet(LS.range, S.range); if (S.dash) { renderRange(S.dash); drawChart(S.dash); } }
+  function inRange(d, rg) { return (!rg.from || d >= rg.from) && (!rg.to || d <= rg.to); }
+
   function drawChart(D) {
     var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
+    var rg = chartRange(D);
+    var shown = D.records.filter(function (r) { return inRange(r.event.date, rg); });
+    D = Object.assign({}, D, { records: shown, metrics: D.metrics.map(function (m) {
+      return Object.assign({}, m, { points: m.points.filter(function (p) { return inRange(p.date, rg); }) });
+    }) });
     var panels = D.metrics.filter(function (m) { return chartable(m) && isOn(m.metric.id) && m.points.length; });
+    if (!shown.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No results in this period.</p>'; return; }
     if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
     var W = Math.max(280, box.clientWidth || 600), L = 52, R = 14, PH = 84, GAP = 30, TOP = 20, AX = 24;
     var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
@@ -336,8 +375,9 @@
       }
       // 12-month average across its window
       var s = m.summary;
-      if (s && s.n > 1) {
-        var ax1 = x(s.from && t(s.from) > lo ? s.from : m.points.filter(function (p) { return !p.old; })[0].date), ax2 = x(s.to);
+      var counted = m.points.filter(function (p) { return !p.old; });
+      if (s && s.n > 1 && counted.length && t(s.to) >= lo) {
+        var ax1 = x(s.from && t(s.from) > lo ? s.from : counted[0].date), ax2 = x(t(s.to) > hi ? counted[counted.length - 1].date : s.to);
         svgEl('line', { x1: ax1, x2: Math.max(ax2, ax1 + 8), y1: y(s.avg), y2: y(s.avg), class: 'at-avg' }, g);
       }
       // Line through the counted points (one value per round: its best), faded line through older ones.
@@ -355,7 +395,7 @@
         plotted.push(p.date);
       });
       // Direct label on the best counted point
-      if (s && u !== 'pct') {
+      if (s && u !== 'pct' && inRange(s.best.date, rg)) {
         var bx = x(s.best.date), by = y(s.best.value);
         svgEl('text', { x: Math.min(bx, W - R - 4), y: by - 8, class: 'at-best-label', 'text-anchor': bx > W - R - 40 ? 'end' : 'middle' }, g).textContent = A.fmt(u, s.best.value);
       }
@@ -668,6 +708,9 @@
     });
     $('btnCloseAthlete').addEventListener('click', closeAthlete);
     $('mergeSearch').addEventListener('input', renderMergeFound);
+    $('rangeSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-range]'); if (b) setRange('mode', b.getAttribute('data-range')); });
+    $('rangeFrom').addEventListener('change', function () { setRange('from', this.value); });
+    $('rangeTo').addEventListener('change', function () { setRange('to', this.value); });
     $('mergeCard').addEventListener('click', function (e) {
       var b = e.target.closest('[data-merge],[data-notsame],[data-unmerge]'); if (!b) return;
       if (b.hasAttribute('data-merge')) mergeWith(b.getAttribute('data-merge'));

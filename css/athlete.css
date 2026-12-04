@@ -127,3 +127,15 @@ main { max-width: 1100px; }
   .at-tip.at-tip-left { left: 8px; right: 8px; }
 }
 #mergeCard .qa-merge-item > div:first-child { flex: 1; min-width: 0; }
+
+/* Chart time period */
+.at-range button { font-size: .78rem; }
+.at-range-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 8px; }
+.at-range-custom .ig-label { margin: 0; }
+.at-range-custom .ig-input { width: auto; padding: 5px 8px; }
+.at-chart-card > .at-toggles { margin-bottom: 6px; }
+.at-range button { white-space: nowrap; }
+@media (max-width: 600px) {
+  .at-range { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .at-range button { flex: 1 0 auto; padding-left: 9px; padding-right: 9px; font-size: .74rem; }
+}
