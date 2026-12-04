@@ -212,13 +212,19 @@
   // Virtual selection activity entries carry a code after the given name ("Troy F_VSA3": the letter marks the round,
   // the number the activity). Taken off so these results join the athlete's others; their Representing is the state,
   // not a club, so it isn't used.
-  var VSA_TAG = /\s+[A-Za-z0-9]?_?VSA[\s_-]*\d*\s*$/i;
+  // Any VSA code, in the given name or surname, with or without a space or underscore before it: "Troy F_VSA3",
+  // "Troy_VSA2", "Q1_VSA", "VSA 3". Only whole codes (VSA then digits, _ or - to the end of the word) are taken off.
+  var VSA_TAG = /(^|[\s_])([A-Za-z0-9]{1,3}_)?VSA[\d_-]*(?=\s|$)(\s*\d+(?=\s|$))?/gi;
+  function stripVsa(s) {
+    var found = '';
+    var out = String(s || '').replace(VSA_TAG, function (m) { found = found || m.replace(/^[\s_]+/, ''); return ' '; }).replace(/\s+/g, ' ').trim();
+    return { text: out, code: found.trim() };
+  }
   // Sporttech athlete -> { given, surname, name, club, clubEntered, yob, gender, vsa }
   function readAthlete(a, aid) {
     a = a || {};
-    var given = String(a.GivenName || '').trim(), surname = String(a.Surname || '').trim(), vsa = '';
-    var m = given.match(VSA_TAG);
-    if (m) { vsa = m[0].trim(); given = given.slice(0, m.index).trim(); }
+    var g = stripVsa(a.GivenName), sn = stripVsa(a.Surname);
+    var given = g.text, surname = sn.text, vsa = g.code || sn.code;
     return { given: given, surname: surname, name: (given + ' ' + surname).trim() || '#' + aid,
       club: vsa ? '' : clubName(a.Representing), clubEntered: a.Representing || '', yob: readYob(a), gender: readGender(a), vsa: vsa };
   }

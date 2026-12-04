@@ -153,7 +153,9 @@ eq('unknown TRP competition: Senior format (better routine, no total)', [ur.seni
 const Q = require('../js/qualify-rules.js');
 const vsa = Q.readAthlete({ GivenName: 'Troy F_VSA3', Surname: 'Smith', Representing: 'Queensland' }, 1);
 eq('VSA: code taken off the given name, state not a club', [vsa.given, vsa.name, vsa.club, vsa.vsa], ['Troy', 'Troy Smith', '', 'F_VSA3']);
-eq('VSA: other spellings', ['Troy Q_VSA1', 'Troy  VSA2', 'Troy_VSA', 'Troy'].map(g => Q.readAthlete({ GivenName: g, Surname: 'S' }).given), ['Troy', 'Troy', 'Troy_VSA', 'Troy']);
+eq('VSA: other spellings', ['Troy Q_VSA1', 'Troy  VSA2', 'Troy_VSA', 'Troy_VSA3', 'Troy QF_VSA2', 'Troy VSA 3', 'Troy F_VSA3 ', 'Troy', 'Elvsa', 'Vsanna'].map(g => Q.readAthlete({ GivenName: g, Surname: 'S' }).given),
+  ['Troy', 'Troy', 'Troy', 'Troy', 'Troy', 'Troy', 'Troy', 'Troy', 'Elvsa', 'Vsanna']);
+eq('VSA: code on the surname', [Q.readAthlete({ GivenName: 'Troy', Surname: 'Smith F_VSA3' }).name, Q.readAthlete({ GivenName: 'Troy', Surname: 'Smith_VSA1' }).club], ['Troy Smith', '']);
 const rec = (given, club, yob, date) => ({ athlete: Object.assign(Q.readAthlete({ GivenName: given, Surname: 'Smith', Representing: club }), { yob: yob }), event: { date: date, year: +date.slice(0, 4) } });
 let ppl = Q.matchAthletes([rec('Troy Q_VSA3', 'Queensland', null, '2026-06-09'), rec('Troy', 'Sky Club', null, '2026-05-01')]);
 eq('VSA results join the athlete (no year of birth: the only Troy Smith)', ppl.map(p => p.name + ' ' + p.records.length + ' ' + p.clubs.join('/')), ['Troy Smith 2 Sky Club']);
