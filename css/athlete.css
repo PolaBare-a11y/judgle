@@ -164,3 +164,38 @@ main { max-width: 1100px; }
 .at-world { fill: none; stroke: var(--fig-red); stroke-width: 2; }
 .at-key-world { width: 10px; height: 10px; border: 2px solid var(--fig-red); background: transparent; }
 .at-world-tag { font-size: .68rem; font-weight: 700; color: var(--fig-red); border: 1px solid var(--fig-red); border-radius: 999px; padding: 0 6px; vertical-align: 1px; }
+
+/* Compare */
+.at-compare-btn { margin-top: 6px; font-size: .78rem; padding: 4px 10px; }
+.at-compare { padding: 10px 12px; }
+.at-chips { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.at-chip-ath { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-3); border: 1px solid var(--border-col); border-radius: 999px; padding: 4px 6px 4px 9px; font-size: .84rem; }
+.at-chip-ath .qa-link { font-weight: 600; color: var(--text-main); }
+.at-chip-ath.at-dim { opacity: .6; }
+.at-chip-x { background: none; border: 0; color: var(--text-sub); font-size: 1rem; cursor: pointer; padding: 0 4px; }
+.at-cmp-end { margin-left: auto; font-size: .78rem; }
+.at-compare-list { margin-top: 8px; max-height: 260px; }
+#compareAdd { margin-top: 8px; }
+.at-ckey { width: 12px; height: 12px; vertical-align: -1px; flex-shrink: 0; }
+.at-h2h h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.at-h2h-sub { font-size: .76rem; font-weight: 400; }
+#compareTable th { text-align: left; font-size: .8rem; vertical-align: top; white-space: nowrap; }
+#compareTable td { font-variant-numeric: tabular-nums; font-size: .82rem; vertical-align: top; }
+#compareTable td .ig-muted { font-size: .72rem; }
+#compareTable td.at-lead b { color: var(--fig-green); }
+.at-lead-mark { color: var(--fig-green); font-size: .65rem; }
+/* athlete colour slots: same validated palette as the routine lines (blue, orange, green) */
+.at-chart-card, .at-compare, .at-h2h { --at-s1: #e76624; --at-s2: #338ced; --at-s3: #00a888; }
+[data-theme="light"] .at-chart-card, [data-theme="light"] .at-compare, [data-theme="light"] .at-h2h { --at-s1: #d4581a; --at-s2: #257de0; --at-s3: #00937a; }
+[data-theme="mono"] .at-chart-card, [data-theme="mono"] .at-compare, [data-theme="mono"] .at-h2h { --at-s1: #9e9eae; --at-s2: #f2f2f7; --at-s3: #c4c4cf; }
+.at-c0-fill { fill: var(--at-s2); stroke: var(--surface-2); stroke-width: 1.5; } .at-c1-fill { fill: var(--at-s1); stroke: var(--surface-2); stroke-width: 1.5; } .at-c2-fill { fill: var(--at-s3); stroke: var(--surface-2); stroke-width: 1.5; }
+.at-c0-hollow { fill: var(--surface-2); stroke: var(--at-s2); stroke-width: 2; } .at-c1-hollow { fill: var(--surface-2); stroke: var(--at-s1); stroke-width: 2; } .at-c2-hollow { fill: var(--surface-2); stroke: var(--at-s3); stroke-width: 2; }
+.at-line.at-c0-line { stroke: var(--at-s2); } .at-line.at-c1-line { stroke: var(--at-s1); } .at-line.at-c2-line { stroke: var(--at-s3); }
+.at-end-label { font-size: 11px; font-weight: 600; fill: var(--text-main); }
+.at-tip .at-ckey { margin-right: 2px; }
+@media (max-width: 600px) {
+  #compareTable th { white-space: normal; min-width: 88px; font-size: .74rem; }
+  #compareTable td { font-size: .78rem; min-width: 92px; }
+  #compareTable td .ig-muted { font-size: .68rem; }
+  .at-cmp-end { margin-left: 0; }
+}

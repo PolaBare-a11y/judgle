@@ -439,6 +439,23 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: event and round link to Sporttech in a new tab', /^https:\/\/sporttech\.io\/events\/a1a1a1a1-0000-4000-8000-000000002025\/ovs\/event\/TRA _blank \| https:\/\/sporttech\.io\/events\/a1a1a1a1-0000-4000-8000-000000002025\/ovs\/stages\/\d+ _blank$/.test(rl), rl);
     check('athlete: ALP note links to the round passed', /\/ovs\/stages\/\d+$/.test(await p.$eval('#levelRow a', a => a.href)), 'no link');
     check('athlete: events loaded link to Sporttech', (await p.$$eval('#eventsTable a[target=_blank]', e => e.length)) === 3, await p.$$eval('#eventsTable a', e => e.length));
+    // Compare mode
+    await p.click('[data-phase="Q"]');
+    await p.click('#btnCompare'); await p.fill('#compareSearch', 'sam');
+    await p.click('#compareList [data-cmp-add]'); await p.waitForTimeout(200);
+    check('compare: two athletes in chips and the head-to-head table', (await p.$$eval('.at-chip-ath', e => e.length)) === 2 && (await p.$$eval('#compareTable tr:first-child th', e => e.length)) === 3, await p.textContent('#compareChips'));
+    check('compare: single-athlete tiles hidden', await p.$eval('#kpis', e => e.classList.contains('hidden')) && !(await p.$eval('#compareCard', e => e.classList.contains('hidden'))), 'tiles still shown');
+    const h2h = await p.textContent('#compareTable');
+    check('compare: R2 / Senior Q1 row with both athletes (Sam 56.000 leads)', /2nd routine \/ Senior: Q1/.test(h2h) && /56\.000▲/.test(h2h.replace(/\s+/g, '')), h2h);
+    check('compare: a line label per athlete on the chart', (await p.$$eval('.at-end-label', e => e.map(x => x.textContent))).some(n => n === 'Sam'), await p.$$eval('.at-end-label', e => e.map(x => x.textContent).join(',')));
+    check('compare: link keeps the athletes', /vs=sam/.test(p.url()), p.url());
+    await p.click('[data-phase="QF"]'); await p.click('[data-cmp-score="fin"]');
+    check('compare: score line switch (F)', /Routine score: F/.test(await p.$eval('.at-ptitle', e => e.textContent)), await p.$eval('.at-ptitle', e => e.textContent));
+    await p.reload(); await p.waitForSelector('#compareTable th', { timeout: 6000 }).catch(() => {});
+    check('compare: opening the link restores the comparison', (await p.$$eval('.at-chip-ath', e => e.length)) === 2, await p.textContent('#compareChips'));
+    await p.click('#btnCompareEnd'); await p.waitForTimeout(150);
+    check('compare: End compare returns to the single dashboard', !(await p.$eval('#kpis', e => e.classList.contains('hidden'))) && !/vs=/.test(p.url()), p.url());
+    await p.click('[data-phase="F"]');
     await p.fill('#athleteSearch', 'dee'); await p.click('.at-item:has-text("Dee Mini")'); await p.waitForTimeout(200);
     const dk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
     check('athlete: DMT athlete opens on DMT (finals kept): total, DD, best single pass', /DMT/.test(await p.textContent('#discSeg')) && dk === 'Final total|DD|Single pass', dk);

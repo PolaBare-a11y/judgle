@@ -323,6 +323,7 @@ window.JUDGLE_HELP = {
         ['Club list', 'Only athletes who have represented that club'], ['Overseas', 'Also list athletes who have only competed at overseas events'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
+        ['+ Compare', 'Add up to two more athletes: a head-to-head table and a line per athlete on the chart'],
         ['Editor sign-in', 'Under Events loaded: editors choose the events everyone sees (the same password as AGC Qualification)']
       ] }
     ],

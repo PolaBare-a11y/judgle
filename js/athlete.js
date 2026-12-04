@@ -35,6 +35,7 @@
     person: null, disc: 'TRP', phase: 'Q', search: '', club: 'all', overseas: false, listOpen: true,
     show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
     range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
+    vs: [], cmpScore: 'r2',            // compare: other athletes' keys (up to 2), score line shown
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: []             // editor: Sporttech event list, events being chosen
   };
@@ -103,6 +104,8 @@
     var key = S.person ? S.person.key : new URLSearchParams(location.search).get('athlete') || null;
     var p = key && (S.result.people.filter(function (x) { return x.key === key; })[0] ||
       S.result.people.filter(function (x) { return (x.mergedFrom || []).some(function (m) { return m.key === key; }); })[0]);
+    if (!S.vs.length && !S.person) S.vs = (new URLSearchParams(location.search).get('vs') || '').split(',').filter(Boolean).slice(0, 2);
+    S.vs = S.vs.map(function (k) { var q = personByKey(k); return q ? q.key : k; });
     if (p) { if (!S.person) S.listOpen = false; choose(p, true); }
   }
 
@@ -156,36 +159,65 @@
       S.listOpen = false; $('athleteSearch').value = ''; S.search = '';
       lsSet(LS.last, p.key);
     }
-    var url = new URL(location.href); url.searchParams.set('athlete', p.key); history.replaceState(null, '', url);
+    if (!quiet) S.vs = S.vs.filter(function (k) { return k !== p.key; });
+    setUrl();
     renderList();
     $('dash').classList.remove('hidden');
     renderDash();
     if (!quiet) $('dash').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  function personByKey(k) {
+    if (!S.result || !k) return null;
+    return S.result.people.filter(function (x) { return x.key === k; })[0] ||
+      S.result.people.filter(function (x) { return (x.mergedFrom || []).some(function (m) { return m.key === k; }); })[0] || null;
+  }
+  function setUrl() {
+    var url = new URL(location.href);
+    if (S.person) url.searchParams.set('athlete', S.person.key); else url.searchParams.delete('athlete');
+    if (S.vs.length) url.searchParams.set('vs', S.vs.join(',')); else url.searchParams.delete('vs');
+    history.replaceState(null, '', url);
+  }
   function closeAthlete() {
+    S.vs = [];
     S.person = null; S.dash = null; S.listOpen = true;
     $('dash').classList.add('hidden');
     lsSet(LS.last, '');
-    var url = new URL(location.href); url.searchParams.delete('athlete'); history.replaceState(null, '', url);
+    setUrl();
     renderList();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     $('athleteSearch').focus();
   }
+  function everyone() { return [S.person].concat(S.vs.map(personByKey).filter(Boolean)); }
   function renderDash() {
     var p = S.person; if (!p) return;
     $('athName').textContent = p.name;
     var where = p.clubs.length ? p.clubs.join(' / ') : '';
     $('athMeta').textContent = [where, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · ');
-    $('discSeg').innerHTML = p.discs.map(function (d) { return '<button type="button" data-disc="' + d + '"' + (d === S.disc ? ' class="on"' : '') + '>' + d + '</button>'; }).join('');
+    var discs = p.discs.slice();
+    S.vs.forEach(function (k) { var q = personByKey(k); if (q) q.discs.forEach(function (d) { if (discs.indexOf(d) < 0) discs.push(d); }); });
+    discs = Q.DISC_ORDER.filter(function (d) { return discs.indexOf(d) > -1; });
+    $('discSeg').innerHTML = discs.map(function (d) { return '<button type="button" data-disc="' + d + '"' + (d === S.disc ? ' class="on"' : '') + '>' + d + '</button>'; }).join('');
     // Phases without results are greyed.
     ['Q', 'F', 'QF'].forEach(function (ph) {
       var b = document.querySelector('[data-phase="' + ph + '"]');
-      var has = p.records.some(function (r) { return r.disc === S.disc && (ph === 'QF' || r.phase === ph); });
+      var has = everyone().some(function (q) { return q.records.some(function (r) { return r.disc === S.disc && (ph === 'QF' || r.phase === ph); }); });
       b.classList.toggle('on', ph === S.phase); b.disabled = !has;
     });
-    if (!p.records.some(function (r) { return r.disc === S.disc && (S.phase === 'QF' || r.phase === S.phase); })) { S.phase = 'QF'; return renderDash(); }
+    if (!everyone().some(function (q) { return q.records.some(function (r) { return r.disc === S.disc && (S.phase === 'QF' || r.phase === S.phase); }); })) {
+      if (S.phase === 'QF') { S.disc = p.discs[0]; } S.phase = 'QF'; return renderDash();
+    }
     var D = A.dashboard(p, S.disc, S.phase);
     S.dash = D;
+    var cmp = compareSet();
+    renderCompareBar(cmp);
+    ['levelRow', 'kpis', 'moreCard', 'mergeCard', 'resultsCard'].forEach(function (id) { $(id).classList.toggle('hidden', cmp.length > 1); });
+    $('compareCard').classList.toggle('hidden', cmp.length < 2);
+    if (cmp.length > 1) {
+      S.cmp = cmp;
+      renderCompareTable(cmp); renderToggles(D); renderRange(D); drawCompare(cmp);
+      return;
+    }
+    S.cmp = null;
     renderLevels(D); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderResults(D); renderMerge();
   }
 
@@ -326,14 +358,17 @@
     $('chartToggles').innerHTML = panelsFor(D).map(function (x) {
       var id = x.panel.id;
       return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(x.short) + '</label>';
-    }).join('') + (hasTotal ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score shows">' +
+    }).join('') + (S.cmp && S.disc === 'TRP' ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score line">' + CMP_SCORE.TRP.map(function (o) {
+      return '<button type="button" data-cmp-score="' + o[0] + '"' + (S.cmpScore === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</span>' :
+      hasTotal ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score shows">' +
       '<button type="button" data-score="routines"' + (scoreMode() === 'routines' ? ' class="on"' : '') + '>Routines</button>' +
       '<button type="button" data-score="total"' + (scoreMode() === 'total' ? ' class="on"' : '') + '>Q total</button></span>' : '');
     Array.prototype.forEach.call(document.querySelectorAll('.at-kpi[data-metric]'), function (b) { b.classList.toggle('on', b.getAttribute('data-metric').split(',').some(isOn)); });
   }
+  function redraw() { if (S.cmp) drawCompare(S.cmp); else drawChart(S.dash); }
   function toggle(id, on) {
     S.show[id] = on == null ? !isOn(id) : on; lsSet(LS.show, S.show);
-    renderToggles(S.dash); drawChart(S.dash);
+    renderToggles(S.dash); redraw();
   }
 
   var NS = 'http://www.w3.org/2000/svg';
@@ -374,7 +409,7 @@
       $('rangeFrom').value = S.range.from; $('rangeTo').value = S.range.to;
     }
   }
-  function setRange(k, v) { S.range[k] = v; lsSet(LS.range, S.range); if (S.dash) { renderRange(S.dash); drawChart(S.dash); } }
+  function setRange(k, v) { S.range[k] = v; lsSet(LS.range, S.range); if (S.dash) { renderRange(S.dash); redraw(); } }
   function inRange(d, rg) { return (!rg.from || d >= rg.from) && (!rg.to || d <= rg.to); }
 
   function drawChart(D) {
@@ -527,6 +562,202 @@
     var tip = $('chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
     // Beside the crosshair on the side with more room, level with the pointer, so it covers other dates rather than
     // the one being read. On phones it sits at the bottom of the card (css).
+    if (window.innerWidth <= 600) { tip.style.left = tip.style.top = ''; return; }
+    var tw = tip.offsetWidth, th = tip.offsetHeight, gap = 14;
+    var left = at.x + gap + tw <= at.width - 8 ? at.x + gap : Math.max(8, at.x - gap - tw);
+    var top = Math.min(Math.max(at.top, at.y - th / 2), Math.max(at.top, at.bottom - th));
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+
+
+  /* ---------- compare (up to 3 athletes: this one plus 2) ----------
+     Each athlete has a colour slot (validated palette) and a dot shape, so they're told apart without colour too. */
+  var CMP_MAX = 3, CMP_SHAPE = ['circle', 'square', 'diamond'];
+  function compareSet() {
+    return everyone().slice(0, CMP_MAX).map(function (p, i) { return { p: p, i: i, D: A.dashboard(p, S.disc, S.phase) }; });
+  }
+  function shapeSvg(i, cx, cy, cls, r) {
+    r = r || 4;
+    var sh = CMP_SHAPE[i] || 'circle';
+    if (sh === 'square') return '<rect x="' + (cx - r + .5) + '" y="' + (cy - r + .5) + '" width="' + (2 * r - 1) + '" height="' + (2 * r - 1) + '" rx="1" class="' + cls + '"/>';
+    if (sh === 'diamond') return '<path d="M' + cx + ' ' + (cy - r - 1) + 'L' + (cx + r + 1) + ' ' + cy + 'L' + cx + ' ' + (cy + r + 1) + 'L' + (cx - r - 1) + ' ' + cy + 'Z" class="' + cls + '"/>';
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" class="' + cls + '"/>';
+  }
+  function keySvg(i) { return '<svg class="at-ckey" viewBox="0 0 12 12" aria-hidden="true">' + shapeSvg(i, 6, 6, 'at-c' + i + '-fill', 4) + '</svg>'; }
+  function firstName(p) { return p.given || p.name.split(' ')[0]; }
+  function renderCompareBar(cmp) {
+    var on = cmp.length > 1;
+    $('compareBar').classList.toggle('hidden', !on && $('compareAdd').classList.contains('hidden'));
+    $('btnCompare').textContent = on ? '+ Add athlete' : '+ Compare';
+    $('btnCompare').disabled = cmp.length >= CMP_MAX;
+    $('compareChips').innerHTML = on ? cmp.map(function (c) {
+      var noDisc = !c.D.records.length;
+      return '<span class="at-chip-ath' + (noDisc ? ' at-dim' : '') + '">' + keySvg(c.i) + '<button type="button" class="qa-link" data-cmp-open="' + esc(c.p.key) + '" title="Open this athlete">' + esc(c.p.name) + '</button>' +
+        (noDisc ? ' <small>no ' + S.disc + ' results</small>' : '') +
+        (c.i ? '<button type="button" class="at-chip-x" data-cmp-remove="' + esc(c.p.key) + '" aria-label="Remove ' + esc(c.p.name) + '">&times;</button>' : '') + '</span>';
+    }).join('') + '<button type="button" class="qa-link at-cmp-end" id="btnCompareEnd">End compare</button>' : '';
+  }
+  function renderCompareList() {
+    var q = Q.normName($('compareSearch').value.trim()), taken = everyone().map(function (p) { return p.key; });
+    var words = q ? q.split(' ') : [];
+    var hits = S.result.people.filter(function (p) {
+      if (taken.indexOf(p.key) > -1 || (!S.overseas && !p.australian)) return false;
+      if (!words.length) return p.discs.indexOf(S.disc) > -1;
+      var hay = Q.normName(p.name) + ' ' + p.clubs.join(' ').toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) > -1; });
+    }).slice(0, 30);
+    $('compareList').innerHTML = hits.map(function (p) {
+      return '<li><button type="button" class="at-item" data-cmp-add="' + esc(p.key) + '"><span class="at-item-name">' + esc(p.name) + '</span>' +
+        '<span class="at-item-meta">' + esc([p.clubs[0] || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="at-item-discs">' + p.discs.map(function (d) { return '<span class="qa-badge">' + d + '</span>'; }).join('') + '</span></button></li>';
+    }).join('') || '<li class="ig-muted">No athletes match.</li>';
+  }
+  function openCompareAdd() {
+    $('compareAdd').classList.remove('hidden'); $('compareBar').classList.remove('hidden');
+    $('compareSearch').value = ''; renderCompareList(); $('compareSearch').focus();
+  }
+  function addCompare(k) {
+    if (everyone().length >= CMP_MAX || S.vs.indexOf(k) > -1 || (S.person && S.person.key === k)) return;
+    S.vs.push(k); $('compareAdd').classList.add('hidden'); setUrl(); renderDash();
+  }
+  function removeCompare(k) { S.vs = S.vs.filter(function (x) { return x !== k; }); setUrl(); renderDash(); }
+
+  // Head-to-head table: a row per number, a column per athlete; the leader of each row is marked.
+  function renderCompareTable(cmp) {
+    var ids = [], seen = {};
+    cmp.forEach(function (c) { c.D.metrics.forEach(function (m) { if (!seen[m.metric.id]) { seen[m.metric.id] = 1; ids.push(m.metric.id); } }); });
+    var order = A.METRICS[S.disc].map(function (m) { return m.id; }).filter(function (id) { return seen[id]; });
+    var head = '<tr><th></th>' + cmp.map(function (c) { return '<th>' + keySvg(c.i) + ' ' + esc(c.p.name) + '</th>'; }).join('') + '</tr>';
+    var rows = order.map(function (id) {
+      var cells = cmp.map(function (c) { return c.D.metrics.filter(function (m) { return m.metric.id === id; })[0]; });
+      var def = A.METRICS[S.disc].filter(function (m) { return m.id === id; })[0], u = def.unit;
+      var vals = cells.map(function (m) { return m && m.summary ? m.summary.recent.value : null; });
+      var top = Math.max.apply(null, vals.filter(function (v) { return v != null; }));
+      var label = cells.filter(Boolean)[0].label + (id === 'r2' && S.disc === 'TRP' ? ' / Senior: Q1' : '');
+      return '<tr><th>' + esc(label) + (def.ruleFrom ? ' <span class="ig-muted">(since ' + monthText(def.ruleFrom) + ')</span>' : '') + '</th>' + cells.map(function (m, k) {
+        if (!m || !m.summary) return '<td class="ig-muted">-</td>';
+        var su = m.summary, lead = vals.filter(function (v) { return v != null; }).length > 1 && su.recent.value === top;
+        return '<td' + (lead ? ' class="at-lead"' : '') + '><b>' + A.fmt(u, su.recent.value) + '</b>' + (lead ? ' <span class="at-lead-mark" title="Highest">&#9650;</span>' : '') +
+          '<br><span class="ig-muted">avg ' + A.fmt(u, su.avg) + ' · latest ' + A.fmt(u, su.latest.value) + '</span></td>';
+      }).join('') + '</tr>';
+    });
+    // Levels
+    rows.push('<tr><th>ALP level passed</th>' + cmp.map(function (c) { var b = c.D.passed.badged; return '<td>' + (b ? 'Level ' + esc(b.code) + (c.D.passed.a ? ' <span class="ig-muted">(' + esc(c.D.passed.a.code) + ')</span>' : '') : '<span class="ig-muted">-</span>') + '</td>'; }).join('') + '</tr>');
+    rows.push('<tr><th>Highest level competed</th>' + cmp.map(function (c) { var l = c.D.competed.level; return '<td>' + (l ? esc(l.label) : '<span class="ig-muted">-</span>') + '</td>'; }).join('') + '</tr>');
+    rows.push('<tr><th>Rounds in 12 months</th>' + cmp.map(function (c) {
+      var last = c.D.records.length ? c.D.records[c.D.records.length - 1].event.date : '', from = last ? A.monthsBefore(last, 12) : '';
+      return '<td>' + c.D.records.filter(function (r) { return r.event.date > from; }).length + (last ? ' <span class="ig-muted">· latest ' + esc(monthText(last)) + '</span>' : '') + '</td>';
+    }).join('') + '</tr>');
+    $('compareTable').innerHTML = head + rows.join('');
+  }
+
+  // Compare chart: one line per athlete for each panel's main number (score panel: R2, F, R1 or Q total).
+  var CMP_SCORE = { TRP: [['r2', 'R2 / Q1'], ['fin', 'F'], ['r1', 'R1'], ['total', 'Q total']] };
+  function cmpSeriesId(P) {
+    if (P.id === 'score') return S.cmpScore;
+    return P.series[0];
+  }
+  function drawCompare(cmp) {
+    var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
+    var all = { records: [] }; cmp.forEach(function (c) { all.records = all.records.concat(c.D.records); });
+    all.records.sort(A.byDate);
+    all.competed = cmp[0].D.competed;
+    var rg = chartRange(all);
+    var shown = all.records.filter(function (r) { return inRange(r.event.date, rg); });
+    if (!shown.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No results in this period.</p>'; return; }
+    var panels = (PANELS[S.disc] || []).filter(function (P) { return isOn(P.id); }).map(function (P) {
+      var id = cmpSeriesId(P);
+      var lines = cmp.map(function (c) {
+        var m = c.D.metrics.filter(function (x) { return x.metric.id === id; })[0];
+        return { c: c, m: m, pts: m ? m.points.filter(function (p) { return inRange(p.date, rg); }) : [] };
+      });
+      var def = A.METRICS[S.disc].filter(function (m) { return m.id === id; })[0];
+      var label = P.id === 'score' ? 'Routine score: ' + (CMP_SCORE.TRP.filter(function (x) { return x[0] === id; })[0] || [0, ''])[1] : P.id === 'completion' ? 'Routines completed' : (def ? (typeof def.label === 'string' ? def.label : A.metricLabel(def, S.phase)) : P.id);
+      return { P: P, id: id, def: def, label: label, lines: lines };
+    }).filter(function (x) { return x.def && x.lines.some(function (l) { return l.pts.length; }); });
+    if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a number above to show it.</p>'; return; }
+    var W = Math.max(280, box.clientWidth || 600), L = 52, R = 64, PH = 90, GAP = 34, TOP = 22, AX = 24;
+    var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
+    var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Athletes compared over time' }, box);
+    var dates = shown.map(function (r) { return t(r.event.date); }).filter(isFinite);
+    var lo = Math.min.apply(null, dates), hi = Math.max.apply(null, dates);
+    if (hi - lo < 60 * 864e5) { lo -= 30 * 864e5; hi += 30 * 864e5; }
+    var pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+    var x = function (d) { return L + (t(d) - lo) / (hi - lo) * (W - L - R); };
+    var plotted = [];
+    panels.forEach(function (X, i) {
+      var y0 = TOP + i * (PH + GAP), u = X.def.unit, ruleFrom = X.def.ruleFrom;
+      var vals = []; X.lines.forEach(function (l) { l.pts.forEach(function (p) { vals.push(p.value); }); });
+      var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+      if (vmax === vmin) { vmin -= (u === 'score' || u === 'tof' ? 500 : 5); vmax += (u === 'score' || u === 'tof' ? 500 : 5); }
+      var vp = (vmax - vmin) * 0.14; vmin -= vp; vmax += vp;
+      if (u === 'pct') { vp = 10; vmin = -10; vmax = 110; }
+      var y = function (v) { return y0 + PH - (v - vmin) / (vmax - vmin) * PH; };
+      var g = svgEl('g', { class: 'at-panel' }, svg);
+      svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g).textContent = X.label + (ruleFrom ? ' (counted from ' + monthText(ruleFrom) + ')' : '');
+      [vmin + vp, (vmin + vmax) / 2, vmax - vp].forEach(function (v) {
+        svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'at-grid' }, g);
+        svgEl('text', { x: L - 6, y: y(v) + 3, class: 'at-ytick' }, g).textContent = A.fmt(u, v);
+      });
+      if (ruleFrom && t(ruleFrom) > lo && t(ruleFrom) < hi) {
+        var rx = x(ruleFrom);
+        svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
+      }
+      var ends = [];
+      X.lines.forEach(function (l) {
+        var ci = l.c.i, counted = l.pts.filter(function (p) { return !p.old; });
+        var ev = perEvent(counted);
+        if (ev.length > 1) svgEl('path', { d: ev.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: 'at-line at-c' + ci + '-line' }, g);
+        l.pts.forEach(function (p) {
+          var nudge = !l.m.metric.perEvent && p.record.phase === 'F' ? 7 : 0, cx = x(p.date) + nudge, cy = y(p.value);
+          if (p.record.event.world) svgEl('circle', { cx: cx, cy: cy, r: 7.5, class: 'at-world' }, g);
+          var holder = svgEl('g', {}, g);
+          holder.innerHTML = shapeSvg(ci, cx.toFixed(1), cy.toFixed(1), 'at-pt at-c' + ci + (p.record.phase === 'F' && !l.m.metric.perEvent ? '-hollow' : '-fill') + (p.old ? ' at-pt-old' : ''));
+          holder.firstChild.setAttribute('data-date', p.date);
+          plotted.push(p.date);
+        });
+        if (ev.length) ends.push({ ci: ci, y: y(ev[ev.length - 1].value), x: x(ev[ev.length - 1].date), name: firstName(l.c.p) });
+      });
+      // Direct labels at each line's last point, nudged apart.
+      ends.sort(function (a, b) { return a.y - b.y; });
+      for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 12) ends[k].y = ends[k - 1].y + 12;
+      ends.forEach(function (e) { svgEl('text', { x: Math.min(e.x + 10, W - R + 4), y: e.y + 3, class: 'at-end-label' }, g).textContent = e.name; });
+    });
+    timeTicks(lo, hi, Math.max(2, Math.floor((W - L - R) / 80))).forEach(function (tk) {
+      svgEl('text', { x: L + (tk.t - lo) / (hi - lo) * (W - L - R), y: H - 6, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
+    });
+    var cross = svgEl('line', { x1: 0, x2: 0, y1: TOP - 4, y2: H - AX, class: 'at-cross hidden' }, svg);
+    var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
+    var uniq = plotted.filter(function (d, k) { return plotted.indexOf(d) === k; });
+    function at(ev) {
+      var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      var best = null, bd = Infinity;
+      uniq.forEach(function (d) { var dx = Math.abs(x(d) - px); if (dx < bd) { bd = dx; best = d; } });
+      if (!best || bd > 40) return hide();
+      cross.setAttribute('x1', x(best)); cross.setAttribute('x2', x(best)); cross.classList.remove('hidden');
+      var card = $('chartTip').parentNode.getBoundingClientRect();
+      compareTip(best, cmp, { x: r.left - card.left + x(best) * (r.width / W), y: ev.clientY - card.top, top: r.top - card.top, bottom: r.bottom - card.top, width: card.width });
+    }
+    function hide() { cross.classList.add('hidden'); $('chartTip').classList.add('hidden'); }
+    hit.addEventListener('pointermove', at);
+    hit.addEventListener('pointerdown', at);
+    hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+  }
+  function compareTip(date, cmp, at) {
+    var html = '<strong>' + esc(dateText(date)) + '</strong>';
+    cmp.forEach(function (c) {
+      var recs = c.D.records.filter(function (r) { return r.event.date === date; });
+      if (!recs.length) return;
+      html += '<div class="at-tip-ev">' + keySvg(c.i) + ' ' + esc(c.p.name) + '</div><div class="at-tip-round">' + esc(recs[0].event.title) + (recs[0].event.world ? ' <span class="at-world-tag">World event</span>' : '') + '</div>';
+      recs.forEach(function (r) {
+        html += '<div class="at-tip-round">' + esc(r.comp.title) + ' · ' + esc(r.stage) + '</div>' +
+          (r.routines.length ? r.routines.map(function (x) { return '<div class="at-tip-row"><span class="at-tip-name">' + esc(routineName(r, x)) + '</span> ' + routineText(r.disc, x) + '</div>'; }).join('') : '<div class="at-tip-row ig-muted">Did not start</div>');
+      });
+    });
+    placeTip(html, at);
+  }
+  function placeTip(html, at) {
+    var tip = $('chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
     if (window.innerWidth <= 600) { tip.style.left = tip.style.top = ''; return; }
     var tw = tip.offsetWidth, th = tip.offsetHeight, gap = 14;
     var left = at.x + gap + tw <= at.width - 8 ? at.x + gap : Math.max(8, at.x - gap - tw);
@@ -784,6 +1015,16 @@
       if (p) choose(p);
     });
     $('btnCloseAthlete').addEventListener('click', closeAthlete);
+    $('btnCompare').addEventListener('click', openCompareAdd);
+    $('compareSearch').addEventListener('input', renderCompareList);
+    $('compareSearch').addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('compareAdd').classList.add('hidden'); renderCompareBar(compareSet()); } });
+    $('compareBar').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cmp-add],[data-cmp-remove],[data-cmp-open],#btnCompareEnd'); if (!b) return;
+      if (b.id === 'btnCompareEnd') { S.vs = []; setUrl(); renderDash(); return; }
+      if (b.hasAttribute('data-cmp-add')) addCompare(b.getAttribute('data-cmp-add'));
+      else if (b.hasAttribute('data-cmp-remove')) removeCompare(b.getAttribute('data-cmp-remove'));
+      else { var q = personByKey(b.getAttribute('data-cmp-open')); if (q && q !== S.person) { S.vs = []; choose(q); } }
+    });
     $('mergeSearch').addEventListener('input', renderMergeFound);
     $('rangeSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-range]'); if (b) setRange('mode', b.getAttribute('data-range')); });
     $('rangeFrom').addEventListener('change', function () { setRange('from', this.value); });
@@ -803,11 +1044,13 @@
       ids.forEach(function (id) { S.show[id] = on; }); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
     });
     $('chartToggles').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-cmp-score]');
+      if (c) { S.cmpScore = c.getAttribute('data-cmp-score'); renderToggles(S.dash); drawCompare(S.cmp); return; }
       var b = e.target.closest('[data-score]'); if (!b) return;
       S.show.scoreMode = b.getAttribute('data-score'); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
     });
     $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
-    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) drawChart(S.dash); }, 150); });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) redraw(); }, 150); });
 
     $('editorBox').addEventListener('click', function (e) {
       if (e.target.id === 'btnSignIn') signIn().then(openPicker, function () {});
