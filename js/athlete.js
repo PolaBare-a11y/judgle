@@ -601,7 +601,7 @@
         svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
         svgEl('text', { x: right ? rx - 6 : rx + 6, y: y0 + PH - 4, class: 'at-rule-text', 'text-anchor': right ? 'end' : 'start' }, g).textContent = 'New HD rules';
       }
-      drawMarks(g, S.disc + ':' + P.id, x, t, lo, hi, y0, PH, W, R);
+      drawMarks(g, S.disc + ':' + P.panel.id, x, t, lo, hi, y0, PH, W, R);
       P.series.forEach(function (m) {
         var id = m.metric.id, s = m.summary, slot = SLOT[id] || 's2';
         var counted = m.points.filter(function (p) { return !p.old; });
@@ -862,7 +862,7 @@
         var rx = x(ruleFrom);
         svgEl('line', { x1: rx, x2: rx, y1: y0, y2: y0 + PH, class: 'at-rule' }, g);
       }
-      drawMarks(g, S.disc + ':' + X.def.id, x, t, lo, hi, y0, PH, W, R);
+      drawMarks(g, S.disc + ':' + X.P.id, x, t, lo, hi, y0, PH, W, R);
       var ends = [];
       X.lines.forEach(function (l) {
         var ci = l.c.i, cc = col(ci), counted = l.pts.filter(function (p) { return !p.old; }), older = l.pts.filter(function (p) { return p.old; });
