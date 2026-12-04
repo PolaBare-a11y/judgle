@@ -98,8 +98,8 @@
   function levelLabel(code, div) { return div === 'SEN' ? 'Level 8-10' : 'Level ' + code; }
 
   var ELEMENTS = { TRP: 10, DMT: 2, TUM: 8 };          // a complete routine / pass
-  var Q_KINDS = [0, 6], F_KINDS = [1, 2, 3, 7, 8];       // team rounds (4, 5) are not used
-  var STAGE_NAMES = { 0: 'Qualification', 6: 'Qualification', 1: 'Quarter-final', 2: 'Semi-final', 3: 'Final', 8: 'Final 1', 7: 'Final 2' };
+  var Q_KINDS = [0, 6], F_KINDS = [1, 2, 3, 7, 8, 4, 5];   // team semi-final (4) and team final (5) are finals too
+  var STAGE_NAMES = { 0: 'Qualification', 6: 'Qualification', 1: 'Quarter-final', 2: 'Semi-final', 3: 'Final', 8: 'Final 1', 7: 'Final 2', 4: 'Team semi-final', 5: 'Team final' };
   var CHECKED_STATES = [2, 3, 5], SKIP_SUBSTATES = [1, 5, 6, 7];   // as qualify-rules: DNS, DSQ, DQB, DNC skipped
 
   function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
@@ -113,12 +113,11 @@
   ];
   var METRICS = {
     TRP: [
-      { id: 'r2', label: '2nd routine', short: '2nd', unit: 'score', phases: 'Q', note: 'Levels, Youth and Junior qualification (one-routine events: that routine)' },
-      { id: 'r1', label: '1st routine', short: '1st', unit: 'score', phases: 'Q' },
-      { id: 'fin', label: 'Final', short: 'Final', unit: 'score', phases: 'F', note: 'Levels, Youth and Junior finals' },
-      { id: 'sen', label: 'Senior routine', short: 'Senior', unit: 'score', phases: 'QF', note: 'every routine in Senior and Levels 8-10, qualification and finals' },
+      { id: 'r2', label: '2nd routine', short: 'R2', unit: 'score', phases: 'Q', note: 'Levels, Youth and Junior qualification; Senior and Levels 8-10: the better routine (one-routine events: that routine)' },
+      { id: 'r1', label: '1st routine', short: 'R1', unit: 'score', phases: 'Q', note: 'Levels, Youth and Junior qualification' },
+      { id: 'fin', label: 'Final', short: 'F', unit: 'score', phases: 'F', note: 'every final, team finals included' },
       { id: 'total', label: 'Qualification total', short: 'Q total', unit: 'score', phases: 'Q', note: '1st + 2nd routine (not Senior)' },
-      { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: '2nd routines, finals and Senior routines' },
+      { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: '2nd routines (Senior: better routine) and finals' },
       { id: 'tof', label: 'Time of flight', short: 'ToF', unit: 'tof', phases: 'QF', note: 'complete routines' },
       { id: 'hd', label: 'HD', short: 'HD', unit: 'hd', phases: 'QF', note: 'complete routines', ruleFrom: HD_RULE_FROM },
       { id: 'e', label: 'Execution', short: 'E', unit: 'e', phases: 'QF', note: 'complete routines' }
@@ -196,6 +195,7 @@
         var single = cs.disc === 'TRP' && rd.phase === 'Q' && rd.order.length > 0 && rd.order.every(function (aid) {
           return rd.byAthlete[aid].slice(1).every(function (f) { return !f || !f.State; });
         });
+        var teamRound = team || rd.kind === 4 || rd.kind === 5;
         rd.order.forEach(function (aid) {
           var a = athletes[aid] || {}, fr = rd.byAthlete[aid];
           var routines = [];
@@ -215,8 +215,8 @@
             // competitions ("International TEAM TRP Male") are read the same way: each routine on its own, no total.
             // A trampoline competition with no level or age group in its name is read as Senior format too, so two
             // routines are never added into a total by guesswork.
-            senior: team || (cs.disc === 'TRP' && !cs.source) || !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
-            team: team,
+            senior: teamRound || (cs.disc === 'TRP' && !cs.source) || !!(cs.source && ((cs.source.kind === 'intl' && cs.source.div === 'SEN') || (cs.source.kind === 'level' && cs.source.level >= 8))),
+            team: teamRound,
             athlete: who,
             routines: routines, aid: aid,
             frames: fr.length
@@ -236,7 +236,7 @@
   }
 
   // Order in an event: qualification before finals, Final 1 before Final 2.
-  var KIND_ORDER = { 0: 0, 1: 1, 2: 2, 8: 3, 3: 4, 7: 5 };
+  var KIND_ORDER = { 0: 0, 1: 1, 2: 2, 8: 3, 3: 4, 7: 5, 4: 6, 5: 7 };
   function byDate(a, b) {
     return (a.event.date || '').localeCompare(b.event.date || '') || (a.event.title || '').localeCompare(b.event.title || '') ||
       (KIND_ORDER[a.stageKind] - KIND_ORDER[b.stageKind]) || String(a.comp.title).localeCompare(String(b.comp.title));
@@ -244,17 +244,18 @@
 
   // The numbers one record gives: { metricId: [{ value, routine }] }
   // Only complete routines / passes give numbers (an interrupted one would drag them down); completion tracks the rest.
-  // TRP routines: 1st and 2nd routine (Levels, Youth and Junior qualification; a one-routine event's routine is its
-  // 2nd / voluntary), Final (their finals), and Senior routine: every routine in Senior-format rounds (Senior, Levels
-  // 8-10, team competitions), qualification and finals alike. DD: 2nd routines, finals and Senior routines.
+  // TRP: R1 and R2 in Levels, Youth and Junior qualification (a one-routine event's routine is its R2); in Senior-format
+  // qualification (Senior, Levels 8-10, unnamed categories) the better routine goes on the R2 line, so the line runs
+  // on like for like from junior to senior; F: every final (individual and team). DD: those R2 routines and finals.
   function values(r) {
     var out = {}, rs = r.routines, ok = rs.filter(function (x) { return x.complete; });
     function add(id, v, routine) { (out[id] = out[id] || []).push({ value: v, routine: routine }); }
     function byN(k) { return ok.filter(function (x) { return x.n === k; })[0]; }
+    function best(list) { return list.reduce(function (m, x) { return !m || x.mark > m.mark ? x : m; }, null); }
     if (r.disc === 'TRP') {
       var vols = [];
-      if (r.senior) { ok.filter(function (x) { return r.phase === 'F' || x.n <= 2; }).forEach(function (x) { add('sen', x.mark, x.n); vols.push(x); }); }
-      else if (r.phase === 'F') { var f = ok[0]; if (f) { add('fin', f.mark, f.n); vols.push(f); } }
+      if (r.phase === 'F') { var f = ok[0]; if (f) { add('fin', f.mark, f.n); vols.push(f); } }
+      else if (r.senior) { var b = best(ok.filter(function (x) { return x.n <= 2; })); if (b) { add('r2', b.mark, b.n); vols.push(b); } }
       else if (r.single) { var o = byN(1); if (o) { add('r2', o.mark, 1); vols.push(o); } }
       else {
         var r1 = byN(1), r2 = byN(2);

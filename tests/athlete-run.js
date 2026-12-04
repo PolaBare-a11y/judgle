@@ -58,9 +58,8 @@ eq('TRP Q+F DD: 2nd routines and finals', pick(ab, 'dd').points.map(p => p.value
 
 // Senior: both routines voluntary, no total or 1st routine
 const sq = A.dashboard(sam, 'TRP', 'Q');
-eq('Senior metrics', sq.metrics.map(m => m.metric.id), ['sen', 'dd', 'tof', 'hd', 'e', 'complete', 'skills']);
-eq('Senior best routine', pick(sq, 'sen').summary.best.value, 56000);
-eq('Senior: every routine on one series, with its DD', [pick(sq, 'sen').points.map(p => p.value), pick(sq, 'dd').points.map(p => p.value)], [[55000, 56000], [140, 145]]);
+eq('Senior metrics (no R1 or total)', sq.metrics.map(m => m.metric.id), ['r2', 'dd', 'tof', 'hd', 'e', 'complete', 'skills']);
+eq('Senior qualification: the better routine on the R2 line, with its DD', [pick(sq, 'r2').points.map(p => p.value), pick(sq, 'dd').points.map(p => p.value)], [[56000], [145]]);
 
 // DMT
 const dq = A.dashboard(dee, 'DMT', 'Q');
@@ -134,14 +133,21 @@ dupEv.Competitions[2] = { ID: 2, Title: 'Senior TRP Male', Discipline: 0, Stages
 dupEv.Stages[3] = { ID: 3, Kind: 0, Groups: [3] }; dupEv.Groups[3] = { Performances: [3] }; dupEv.Performances[3] = { Athletes: [1], Frames: [5, 6] };
 dupEv.Frames[5] = dupEv.Frames[1]; dupEv.Frames[6] = dupEv.Frames[2];
 eq('team copy of the individual routines dropped', A.readEvent(dupEv, {}).records.map(r => r.comp.title), ['Senior TRP Male']);
-eq('team: each routine a Senior routine, no total or 1st routine', [tr.team, tv.sen.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [57160, 58120], undefined, undefined, [140, 150]]);
+eq('team qualification: the better routine, no total or 1st routine', [tr.team, tv.r2.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [58120], undefined, undefined, [150]]);
+// Team final (stage kind 5) is a final: on the F line, kept even when the team qualification is a copy
+const tf = JSON.parse(JSON.stringify(dupEv));
+tf.Stages[2] = { ID: 2, Kind: 5, Groups: [4] }; tf.Groups[4] = { Performances: [4] }; tf.Performances[4] = { Athletes: [1], Frames: [7] };
+tf.Frames[7] = { State: 3, SubState: 0, NElements: 10, MarkTTT_G: 58900, DifficultyT_G: 165 };
+const tfr = A.readEvent(tf, {}).records;
+eq('team final kept as a final (team qualification copy dropped)', tfr.map(r => r.comp.title + ' / ' + r.stage).sort(), ['International TEAM TRP Male / Team final', 'Senior TRP Male / Qualification']);
+eq('team final on the F line', A.values(tfr.find(r => r.stage === 'Team final')).fin.map(v => v.value), [58900]);
 
 // Senior written other ways, and trampoline competitions with no level or age group: never a total
 const Q2 = require('../js/qualify-rules.js');
 eq('Sen / Elite read as Senior (Open not: can be a mixed category)', ['TRP Sen Women', 'Elite Women TRP', 'Open Men TRP'].map(t => (Q2.competitionSource({ Title: t, Discipline: 0 }).source || {}).div), ['SEN', 'SEN', undefined]);
 const unk = JSON.parse(JSON.stringify(teamEv)); unk.Competitions[1].Title = 'Invitational Men TRP';
 const ur = A.readEvent(unk, {}).records[0];
-eq('unknown TRP competition: Senior format (each routine, no total)', [ur.senior, A.values(ur).total, A.values(ur).sen.length], [true, undefined, 2]);
+eq('unknown TRP competition: Senior format (better routine, no total)', [ur.senior, A.values(ur).total, A.values(ur).r2.map(v => v.value)], [true, undefined, [58120]]);
 
 // Virtual selection activities: "Troy F_VSA3" -> Troy, state not used as a club
 const Q = require('../js/qualify-rules.js');

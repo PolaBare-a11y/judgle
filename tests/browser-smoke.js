@@ -475,6 +475,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // Same athlete? merge from the dashboard (shared with AGC Qualification), then undo
     p.on('dialog', d => d.accept());
     await p.fill('#athleteSearch', 'sam'); await p.click('.at-item:has-text("Sam Senior")'); await p.waitForTimeout(200);
+    check('athlete: Senior athlete\'s score tile is their best routine', await p.$eval('.at-kpi small', e => e.textContent) === 'Best routine', await p.$eval('.at-kpi small', e => e.textContent));
     await p.click('#mergeCard summary'); await p.fill('#mergeSearch', 'olga');
     check('athlete merge: search finds another record', (await p.$$('#mergeFound [data-merge]')).length === 1, await p.textContent('#mergeFound'));
     await p.click('#mergeFound [data-merge]'); await p.waitForTimeout(500);

@@ -222,7 +222,7 @@
   function headline(D) {
     var by = {}; D.metrics.forEach(function (m) { by[m.metric.id] = m; });
     var last = D.records[D.records.length - 1], out = [], main;
-    if (S.disc === 'TRP') main = (last && last.senior && by.sen) || by.r2 || by.fin || by.sen;
+    if (S.disc === 'TRP') main = by.r2 || by.fin;
     else main = by.total || by.pass;
     if (main) out.push([main]);
     if (by.dd) out.push([by.dd]);
@@ -230,7 +230,12 @@
     else if (by.pass && main !== by.pass) out.push([by.pass]);
     return out;
   }
-  var TILE_LABEL = { sen: 'Best routine' };
+  // An athlete now in Senior format: their R2 line is the better routine of each round.
+  var TILE_LABEL = {};
+  function tileLabel(m) {
+    if (m.metric.id === 'r2' && S.dash && S.dash.records.length && S.dash.records[S.dash.records.length - 1].senior) return 'Best routine';
+    return TILE_LABEL[m.metric.id] || m.label;
+  }
   // One value per competition (event): the average of its results (both routines, qualification and finals...).
   function perEvent(list) {
     var out = [];
@@ -257,7 +262,7 @@
     if (!s) return '<div class="at-kpi-part"><small>' + esc(m.metric.short) + '</small><strong class="at-dim">-</strong><span class="at-sub">None since ' + monthText(m.metric.ruleFrom) + '</span></div>';
     var tip = 'Best in 12 months ' + A.fmt(u, s.recent.value) + ' on ' + dateText(s.recent.date) + ' · PB ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
       (s.n > 2 && u === 'score' ? ' (spread ±' + A.fmt(u, s.sd) + ')' : '') + ' · latest ' + A.fmt(u, s.latest.value) + ' on ' + dateText(s.latest.date);
-    return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(TILE_LABEL[m.metric.id] || m.label) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
+    return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(tileLabel(m)) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
       '<strong>' + A.fmt(u, s.recent.value) + '</strong>' +
       '<span class="at-sub at-pb" title="' + esc(s.best.record.event.title + ', ' + s.best.record.comp.title + ' · ' + s.best.record.stage) + '">&#9733; PB' +
         (s.best === s.recent ? '' : ' ' + A.fmt(u, s.best.value)) + ' · ' + esc(s.best.record.event.title) + ' (' + esc(monthText(s.best.date)) + ')</span>' +
@@ -284,7 +289,7 @@
      Each panel holds one or more series (TRP routine score: 1st, 2nd, Final and Senior routines on one panel). */
   var PANELS = {
     TRP: [
-      { id: 'score', label: 'Routine score', short: 'Score', series: ['r1', 'r2', 'fin', 'sen'], alt: { label: 'Qualification total', series: ['total'] } },
+      { id: 'score', label: 'Routine score', short: 'Score', series: ['r1', 'r2', 'fin'], alt: { label: 'Qualification total', series: ['total'] } },
       { id: 'dd', series: ['dd'] }, { id: 'tof', series: ['tof'] }, { id: 'hd', series: ['hd'] }, { id: 'e', series: ['e'] },
       { id: 'completion', label: 'Completion', short: 'Completion', series: ['complete', 'skills'] }
     ],
@@ -295,8 +300,8 @@
   };
   PANELS.TUM = PANELS.DMT;
   // Series colour slot (validated categorical palette, css/athlete.css) and legend names.
-  var SLOT = { r1: 's1', r2: 's2', fin: 's3', sen: 's2', total: 's2', complete: 's2', skills: 's3' };
-  var LEGEND = { r1: 'R1', r2: 'R2', fin: 'F', sen: 'Senior routines', complete: 'Routines', skills: 'Skills' };
+  var SLOT = { r1: 's1', r2: 's2', fin: 's3', total: 's2', complete: 's2', skills: 's3' };
+  var LEGEND = { r1: 'R1', r2: 'R2', fin: 'F', complete: 'Routines', skills: 'Skills' };
   var DEFAULT_ON = { score: 1, total: 1, dd: 1, tof: 1, hd: 1, pass: 1, completion: 1 };
   function panelOf(metricId) {
     var hit = (PANELS[S.disc] || []).filter(function (p) { return p.series.indexOf(metricId) > -1 || (p.alt && p.alt.series.indexOf(metricId) > -1); })[0];
@@ -408,7 +413,8 @@
         P.series.forEach(function (m) {
           var id = m.metric.id;
           marker(g, id, lx + 4, y0 - 13, false, '');
-          var tx = svgEl('text', { x: lx + 12, y: y0 - 9, class: 'at-legend-text' }, g); tx.textContent = LEGEND[id] || m.metric.short;
+          var tx = svgEl('text', { x: lx + 12, y: y0 - 9, class: 'at-legend-text' }, g);
+          tx.textContent = (LEGEND[id] || m.metric.short) + (id === 'r2' && m.points.some(function (p) { return p.record.senior; }) ? ' (Senior: best)' : '');
           lx += 12 + tx.getComputedTextLength() + 14;
         });
       }
@@ -438,7 +444,7 @@
         path(counted, 'at-line at-' + slot + (id === 'skills' ? ' at-dashed' : ''));
         m.points.forEach(function (p) {
           // Final rounds sit a little right of the qualification dots of the same competition, so neither hides the other.
-          var nudge = !m.metric.perEvent && p.record.phase === 'F' ? (p.record.stageKind === 7 ? 14 : 7) : 0;
+          var nudge = !m.metric.perEvent && p.record.phase === 'F' ? ({ 7: 14, 4: 14, 5: 21 }[p.record.stageKind] || 7) : 0;
           var el = marker(g, id, x(p.date) + nudge, y(p.value), p.record.phase === 'F' && !m.metric.perEvent, p.old ? ' at-pt-old' : '');
           el.setAttribute('data-date', p.date); plotted.push(p.date);
         });
