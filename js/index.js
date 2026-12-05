@@ -43,6 +43,18 @@
                 visible: true
             },
             {
+                id: "dd",
+                group: "practice",
+                order: 5,
+                title: "Difficulty Trainer",
+                description: "Write FIG codes and DD for generated TRA routines and DMT passes in your chosen DD range",
+                url: "dd.html",
+                icon: "fas fa-calculator",
+                badge: "Trainer",
+                theme: "green",
+                visible: true
+            },
+            {
                 id: "qira",
                 group: "practice",
                 order: 4,

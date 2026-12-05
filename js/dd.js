@@ -1,0 +1,245 @@
+/* ==========================================================================
+   DIFFICULTY TRAINER (dd.html)
+   Builds a routine (TRA) or pass (DMT) in a chosen DD range, asks for the FIG code and DD
+   of each skill, and marks the answers. Rules and generation live in js/dd-rules.js.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var D = window.DDRules;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PRESETS = {
+    TRA: [['Novice', 3, 5], ['Intermediate', 5, 8], ['Advanced', 9, 12], ['Elite', 13, 17]],
+    DMT: [['Novice', 1, 2.5], ['Intermediate', 2.5, 4.5], ['Advanced', 4.5, 7], ['Elite', 7, 11]]
+  };
+  var DEFAULT = { TRA: [5, 8], DMT: [2.5, 4.5] };
+  var PREF_KEY = 'judgle_dd_prefs';
+
+  var state = { disc: 'TRA', athlete: 'random', round: null, scored: null, checked: false };
+
+  /* ---------- Preferences ---------- */
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function savePrefs() {
+    var p = loadPrefs();
+    p.disc = state.disc; p.athlete = state.athlete; p.names = $('optNames').checked;
+    p[state.disc] = { min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
+  }
+
+  /* ---------- Setup controls ---------- */
+  function setSeg(attr, value) {
+    document.querySelectorAll('[' + attr + ']').forEach(function (b) { b.classList.toggle('on', b.getAttribute(attr) === value); });
+  }
+  function setDisc(disc, keepRange) {
+    state.disc = disc;
+    setSeg('data-disc', disc);
+    var p = loadPrefs()[disc] || {};
+    if (!keepRange) {
+      $('ddMin').value = p.min || DEFAULT[disc][0];
+      $('ddMax').value = p.max || DEFAULT[disc][1];
+      $('optRepeats').checked = !!p.repeats;
+      $('optPair').checked = !!p.pair;
+    }
+    $('rangeLabel').textContent = disc === 'TRA' ? 'Routine DD range (10 skills)' : 'Pass DD range (2 skills)';
+    $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
+    $('athleteField').classList.toggle('hidden', disc !== 'TRA');
+    syncRepeatOption();
+    var chips = $('presets'); chips.innerHTML = '';
+    PRESETS[disc].forEach(function (pr) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'dd-chip';
+      b.textContent = pr[0] + ' ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1);
+      b.addEventListener('click', function () { $('ddMin').value = pr[1]; $('ddMax').value = pr[2]; savePrefs(); });
+      chips.appendChild(b);
+    });
+  }
+  // DMT repetitions only exist across two passes (§13.1), so the option needs the pair.
+  function syncRepeatOption() {
+    var dmt = state.disc === 'DMT', usable = !dmt || $('optPair').checked;
+    $('optRepeatsText').textContent = dmt ? 'Repeats across the two passes' : 'Repeats & look-alikes';
+    $('optRepeatsWrap').classList.toggle('hidden', !usable);
+  }
+
+  function readRange() {
+    var lo = parseFloat($('ddMin').value), hi = parseFloat($('ddMax').value);
+    if (isNaN(lo)) lo = DEFAULT[state.disc][0];
+    if (isNaN(hi)) hi = DEFAULT[state.disc][1];
+    if (hi < lo) { var t = lo; lo = hi; hi = t; }
+    if (hi - lo < 0.5) hi = lo + 0.5;                 // a little room so the generator can land in range
+    $('ddMin').value = lo; $('ddMax').value = hi;
+    return [lo, hi];
+  }
+
+  /* ---------- Build a round ---------- */
+  function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
+  function build(seed, overrides) {
+    var range = readRange(), o = overrides || {};
+    var opts = {
+      disc: state.disc, min: range[0], max: range[1], seed: seed,
+      repeats: $('optRepeats').checked && !$('optRepeatsWrap').classList.contains('hidden'),
+      pair: state.disc === 'DMT' && $('optPair').checked,
+      athlete: o.athlete || (state.athlete === 'random' ? null : state.athlete)
+    };
+    state.round = D.generate(opts);
+    state.scored = D.scoreRound(state.round);
+    state.checked = false;
+    savePrefs();
+    render();
+    history.replaceState(null, '', '?' + shareQuery());
+  }
+
+  function shareQuery() {
+    var r = state.round;
+    return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
+      (r.repeats ? '&rep=1' : '') + (r.pair ? '&pair=1' : '') + (r.disc === 'TRA' ? '&ath=' + r.athlete : '');
+  }
+
+  /* ---------- Render ---------- */
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function render() {
+    var r = state.round, names = $('optNames').checked;
+    $('quiz').classList.remove('hidden');
+    $('summary').classList.add('hidden');
+    $('quizTitle').textContent = (r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass') + ' #' + r.seed;
+    $('seedInput').value = r.seed;
+    var meta = 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
+    if (r.disc === 'TRA') meta += ' · ' + r.athlete + ' athlete';
+    if (r.repeats) meta += ' · may include repeats';
+    if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';
+    $('quizMeta').textContent = meta;
+
+    var html = '', n = 0;
+    r.passes.forEach(function (pass, p) {
+      if (r.disc === 'DMT') html += '<h3 class="dd-pass">' + (r.pair ? 'Pass ' + (p + 1) : 'Pass') + '</h3>';
+      pass.forEach(function (el, i) {
+        n++;
+        var role = r.disc === 'DMT' ? (i === 0 ? 'Mounting or spotter element' : 'Dismount') : '';
+        var name = names ? D.commonName(el) : '';
+        html += '<div class="dd-skill" data-i="' + (n - 1) + '">' +
+          '<div class="dd-num">' + (r.disc === 'TRA' ? n : (i + 1)) + '</div>' +
+          '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') +
+            esc(D.describe(r.disc, el)) + (name ? ' <span class="dd-name">(' + esc(name) + ')</span>' : '') + '</div>' +
+          '<div class="dd-inputs">' +
+            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="FIG code" aria-label="FIG code for skill ' + n + '">' +
+            '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
+          '</div>' +
+          '<div class="dd-result"></div>' +
+        '</div>';
+      });
+    });
+    $('skills').innerHTML = html;
+    var inputs = $('skills').querySelectorAll('input');
+    inputs.forEach(function (inp, k) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (inputs[k + 1]) inputs[k + 1].focus(); else check(false);
+      });
+    });
+    if (inputs[0] && window.matchMedia('(pointer:fine)').matches) inputs[0].focus();
+  }
+
+  function rows() { return state.scored.reduce(function (a, p) { return a.concat(p.rows); }, []); }
+
+  /* ---------- Marking ---------- */
+  function check(revealOnly) {
+    var all = rows(), boxes = $('skills').querySelectorAll('.dd-skill'), codeOk = 0, ddOk = 0;
+    state.checked = true;
+    all.forEach(function (row, i) {
+      var box = boxes[i], codeIn = box.querySelector('.dd-code'), ddIn = box.querySelector('.dd-dd');
+      var cOk = D.codeMatches(state.round.disc, row.el, codeIn.value);
+      var typed = D.parseDD(ddIn.value), dOk = typed !== null && typed === row.dd;
+      if (cOk) codeOk++; if (dOk) ddOk++;
+      codeIn.classList.toggle('ok', !revealOnly && cOk); codeIn.classList.toggle('bad', !revealOnly && !cOk);
+      ddIn.classList.toggle('ok', !revealOnly && dOk); ddIn.classList.toggle('bad', !revealOnly && !dOk);
+      var note = '';
+      if (row.repeatOf) note = '<span class="dd-rep">Repeat of skill ' + row.repeatOf + ': DD not counted (would be ' + D.fmt(row.full) + ')</span>';
+      else if (!revealOnly && cOk && !dOk) note = explainDD(row);
+      box.querySelector('.dd-result').innerHTML =
+        '<span class="dd-ans"><b>' + esc(row.code) + '</b> · DD ' + D.fmt(row.dd) + '</span>' + note;
+    });
+    var sum = '', total = all.length;
+    if (!revealOnly) sum += '<div class="dd-score"><span>Codes <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
+    state.scored.forEach(function (p, i) {
+      var label = state.round.disc === 'TRA' ? 'Routine' : (state.round.pair ? 'Pass ' + (i + 1) : 'Pass');
+      sum += '<div class="dd-total">' + label + ' DD <b>' + D.fmt(p.total) + '</b>' +
+        (p.bonus ? ' <span class="dd-note">(skills ' + D.fmt(p.elementTotal) + ' + triple bonus ' + D.fmt(p.bonus) + ', §17.1.7)</span>' : '') + '</div>';
+    });
+    sum += '<div class="dd-actions"><button type="button" class="dd-btn dd-btn-primary" id="btnNext"><i class="fas fa-shuffle"></i> Next routine</button></div>';
+    $('summary').innerHTML = sum;
+    $('summary').classList.remove('hidden');
+    $('btnNext').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: $('quiz').offsetTop - 70, behavior: 'smooth' }); });
+  }
+
+  // A short breakdown when the code was right but the DD was not.
+  function explainDD(row) {
+    var el = row.el, disc = state.round.disc, q = el.q, n = Math.floor(q / 4);
+    var T = el.tw.reduce(function (a, b) { return a + b; }, 0), bits = [];
+    if (disc === 'TRA') {
+      bits.push('somersault ' + D.fmt(n ? [0, 5, 10, 16, 22][n] + (q - 4 * n) : q));
+      if (T) bits.push('twist ' + D.fmt(T));
+      if (el.dir === 'B' && q >= 8) bits.push('backward bonus ' + D.fmt(q >= 16 ? 3 : q >= 12 ? 2 : 1));
+      if ((el.shape === '<' || el.shape === '/') && (q >= 8 || (q >= 4 && !T))) bits.push('shape bonus ' + D.fmt(q >= 8 ? n : 1));
+      if (n === 2 && T > 4) bits.push('twist bonus ' + D.fmt(T - 4));
+      if (n === 3 && T > 2) bits.push('twist bonus ' + D.fmt((T - 2) * 2));
+    } else {
+      if (n >= 2) bits.push('(' + D.fmt(5 * n) + ' + twist ' + D.fmt(2 * T) + ') × ' + n);
+      if (n >= 2 && el.shape !== 'o') bits.push('shape bonus');
+      if (n === 1) bits.push('somersault 0.5' + (T ? ', twist ' + D.fmt(row.dd - 5) : ''));
+    }
+    return '<span class="dd-why">' + bits.join(' + ') + ' = ' + D.fmt(row.dd) + '</span>';
+  }
+
+  /* ---------- Toast and sharing ---------- */
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.classList.add('hidden'); }, 1800);
+  }
+  function share() {
+    var url = location.origin + location.pathname + '?' + shareQuery();
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { toast(url); });
+    else toast(url);
+  }
+
+  /* ---------- Start ---------- */
+  function init() {
+    var prefs = loadPrefs(), qs = new URLSearchParams(location.search);
+    state.athlete = prefs.athlete || 'random';
+    $('optNames').checked = !!prefs.names;
+    setSeg('data-ath', state.athlete);
+    setDisc(qs.get('d') === 'DMT' ? 'DMT' : qs.get('d') === 'TRA' ? 'TRA' : (prefs.disc || 'TRA'));
+
+    document.querySelectorAll('[data-disc]').forEach(function (b) {
+      b.addEventListener('click', function () { savePrefs(); setDisc(b.getAttribute('data-disc')); savePrefs(); });
+    });
+    document.querySelectorAll('[data-ath]').forEach(function (b) {
+      b.addEventListener('click', function () { state.athlete = b.getAttribute('data-ath'); setSeg('data-ath', state.athlete); savePrefs(); });
+    });
+    $('optPair').addEventListener('change', function () { syncRepeatOption(); savePrefs(); });
+    ['optRepeats', 'ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
+    $('optNames').addEventListener('change', function () { savePrefs(); if (state.round && !state.checked) render(); });
+    $('btnGenerate').addEventListener('click', function () { build(newSeed()); });
+    $('btnLoadSeed').addEventListener('click', function () {
+      var s = parseInt($('seedInput').value, 10);
+      if (s > 0) build(s); else toast('Type a routine number first');
+    });
+    $('btnCheck').addEventListener('click', function () { check(false); });
+    $('btnReveal').addEventListener('click', function () { check(true); });
+    $('btnShare').addEventListener('click', share);
+
+    // A shared link rebuilds the same routine.
+    if (qs.get('seed')) {
+      if (qs.get('min')) $('ddMin').value = qs.get('min');
+      if (qs.get('max')) $('ddMax').value = qs.get('max');
+      $('optRepeats').checked = qs.get('rep') === '1';
+      $('optPair').checked = qs.get('pair') === '1';
+      syncRepeatOption();
+      var ath = qs.get('ath');
+      build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null });
+    }
+  }
+  init();
+})();

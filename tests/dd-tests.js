@@ -1,0 +1,121 @@
+/* Difficulty Trainer tests. Expected values are copied from the FIG TRA Code of Points 2025-2028,
+   Part II C (trampoline examples) and Part II I (double mini examples). Run: node tests/dd-run.js */
+module.exports = function (D) {
+  var out = [];
+  function t(name, ok, detail) { out.push({ name: name, ok: !!ok, detail: detail || '' }); }
+  function el(q, tw, dir, shape) { return { q: q, tw: tw, dir: dir, shape: shape, from: 'feet', to: 'feet' }; }
+  function check(disc, q, tw, dir, shape, want, label) {
+    var got = D.dd(disc, el(q, tw, dir, shape));
+    t(disc + ' ' + (label || q + tw.join('') + shape + ' ' + dir) + ' = ' + want, got === Math.round(want * 10),
+      'got ' + (got / 10).toFixed(1));
+  }
+
+  /* ---------- TRA, Part II C ---------- */
+  [
+    [1, [0], 'F', 'o', 0.1], [1, [0], 'B', '/', 0.1], [1, [1], 'F', '/', 0.2], [1, [2], 'B', '/', 0.3],
+    [3, [0], 'F', '/', 0.3], [3, [1], 'F', 'o', 0.4], [3, [0], 'B', '<', 0.3], [3, [1], 'B', '/', 0.4], [3, [2], 'B', '/', 0.5],
+    [4, [0], 'F', 'o', 0.5], [4, [0], 'F', '<', 0.6], [4, [0], 'B', '/', 0.6], [4, [1], 'F', 'o', 0.6], [4, [1], 'F', '/', 0.6],
+    [4, [1], 'B', '<', 0.6], [4, [3], 'F', '/', 0.8], [4, [5], 'F', '/', 1.0], [4, [7], 'F', '/', 1.2], [4, [9], 'F', '/', 1.4],
+    [4, [2], 'B', '/', 0.7], [4, [4], 'B', '/', 0.9], [4, [6], 'B', '/', 1.1], [4, [8], 'B', '/', 1.3],
+    [5, [1], 'F', 'o', 0.7], [5, [1], 'F', '/', 0.7], [5, [3], 'F', '/', 0.9], [5, [5], 'F', '/', 1.1],
+    [5, [0], 'B', 'o', 0.6], [5, [0], 'B', '<', 0.7], [5, [2], 'B', '/', 0.8], [5, [4], 'B', '/', 1.0],
+    [7, [0], 'F', 'o', 0.8], [7, [0], 'F', '<', 0.9],
+    // doubles
+    [8, [0, 1], 'F', 'o', 1.1], [8, [0, 1], 'F', '/', 1.3], [8, [0, 3], 'F', 'o', 1.3], [8, [0, 3], 'F', '<', 1.5],
+    [8, [2, 1], 'F', 'o', 1.3], [8, [2, 3], 'F', 'o', 1.6], [8, [2, 3], 'F', '/', 1.8], [8, [0, 5], 'F', 'o', 1.6],
+    [8, [2, 5], 'F', 'o', 2.0], [8, [2, 5], 'F', '/', 2.2], [8, [0, 7], 'F', 'o', 2.0], [8, [0, 7], 'F', '<', 2.2],
+    [11, [0, 0], 'F', 'o', 1.3], [11, [0, 0], 'F', '<', 1.5],
+    [8, [0, 0], 'B', 'o', 1.1], [8, [0, 0], 'B', '/', 1.3], [8, [1, 1], 'B', 'o', 1.3], [8, [1, 1], 'B', '/', 1.5],
+    [8, [0, 2], 'B', 'o', 1.3], [8, [0, 2], 'B', '/', 1.5], [8, [3, 1], 'B', 'o', 1.5], [8, [3, 1], 'B', '<', 1.7],
+    [8, [2, 2], 'B', 'o', 1.5], [8, [2, 2], 'B', '/', 1.7], [8, [1, 3], 'B', 'o', 1.5], [8, [1, 3], 'B', '<', 1.7],
+    [8, [3, 3], 'B', 'o', 1.9], [8, [3, 3], 'B', '/', 2.1], [8, [1, 5], 'B', 'o', 1.9], [8, [1, 5], 'B', '<', 2.1],
+    [8, [3, 5], 'B', 'o', 2.3], [8, [3, 5], 'B', '<', 2.5], [8, [4, 4], 'B', '/', 2.5],
+    [8, [1, 7], 'B', 'o', 2.3], [8, [1, 7], 'B', '<', 2.5],
+    [11, [1, 0], 'B', 'o', 1.5], [11, [1, 0], 'B', '/', 1.7],
+    // triples
+    [12, [0, 0, 1], 'F', 'o', 1.7], [12, [0, 0, 1], 'F', '<', 2.0], [12, [0, 0, 3], 'F', 'o', 2.1], [12, [0, 0, 3], 'F', '<', 2.4],
+    [12, [2, 0, 1], 'F', 'o', 2.1], [12, [2, 0, 1], 'F', '<', 2.4], [12, [0, 2, 1], 'F', '<', 2.4],
+    [12, [2, 0, 3], 'F', 'o', 2.7], [12, [2, 0, 3], 'F', '<', 3.0], [12, [0, 2, 3], 'F', 'o', 2.7], [12, [2, 2, 1], 'F', '<', 3.0],
+    [12, [0, 0, 0], 'B', 'o', 1.8], [12, [0, 0, 0], 'B', '<', 2.1], [12, [0, 0, 0], 'B', '/', 2.1],
+    [12, [1, 0, 1], 'B', 'o', 2.0], [12, [1, 0, 1], 'B', '<', 2.3], [12, [1, 0, 3], 'B', 'o', 2.6], [12, [1, 0, 3], 'B', '<', 2.9],
+    [12, [1, 2, 1], 'B', 'o', 2.6], [12, [1, 2, 1], 'B', '<', 2.9], [12, [2, 2, 2], 'B', 'o', 3.2], [12, [2, 2, 2], 'B', '/', 3.5],
+    [12, [3, 0, 3], 'B', 'o', 3.2], [12, [3, 0, 3], 'B', '<', 3.5],
+    // quadruples
+    [16, [0, 0, 0, 1], 'F', 'o', 2.5], [16, [0, 0, 0, 1], 'F', '<', 2.9], [16, [0, 0, 0, 3], 'F', 'o', 3.1], [16, [0, 0, 0, 3], 'F', '<', 3.5],
+    [16, [1, 0, 0, 1], 'B', 'o', 3.1], [16, [1, 0, 0, 1], 'B', '<', 3.5], [16, [1, 0, 0, 3], 'B', 'o', 3.7], [16, [1, 0, 0, 3], 'B', '<', 4.1]
+  ].forEach(function (c) { check('TRA', c[0], c[1], c[2], c[3], c[4]); });
+  t('TRA seat drop / jumps = 0.1', D.dd('TRA', el(0, [0], 'B', 'o')) === 1);
+
+  /* ---------- DMT, Part II I ---------- */
+  [
+    [4, [0], 'F', 'o', 0.5], [4, [0], 'F', '<', 0.6], [4, [0], 'B', '/', 0.6], [4, [1], 'F', 'o', 0.7], [4, [1], 'F', '/', 0.7],
+    [4, [3], 'F', '/', 1.2], [4, [5], 'F', '/', 1.9], [4, [7], 'F', '/', 2.8],
+    [4, [2], 'B', '/', 0.9], [4, [4], 'B', '/', 1.5], [4, [6], 'B', '/', 2.3], [4, [8], 'B', '/', 3.3], [4, [10], 'B', '/', 4.5],
+    [8, [0, 1], 'F', 'o', 2.4], [8, [0, 1], 'F', '<', 2.8], [8, [0, 1], 'F', '/', 3.2], [8, [1, 0], 'F', '/', 3.2],
+    [8, [2, 1], 'F', 'o', 3.2], [8, [2, 1], 'F', '/', 4.0], [8, [0, 3], 'F', '<', 3.6], [8, [2, 3], 'F', '/', 4.8],
+    [8, [0, 5], 'F', 'o', 4.0], [8, [0, 5], 'F', '<', 4.4], [12, [0, 0, 1], 'F', 'o', 5.1], [12, [0, 0, 1], 'F', '<', 5.9],
+    [8, [0, 0], 'B', 'o', 2.0], [8, [0, 0], 'B', '<', 2.4], [8, [0, 0], 'B', '/', 2.8], [8, [1, 1], 'B', '/', 3.6],
+    [8, [2, 0], 'B', '<', 3.2], [8, [0, 2], 'B', '/', 3.6], [8, [2, 2], 'B', 'o', 3.6], [8, [2, 2], 'B', '/', 4.4],
+    [8, [1, 3], 'B', '<', 4.0], [8, [2, 4], 'B', '/', 5.2], [8, [1, 5], 'B', '<', 4.8], [8, [4, 4], 'B', 'o', 5.2], [8, [4, 4], 'B', '/', 6.0],
+    [12, [0, 0, 0], 'B', 'o', 4.5], [12, [0, 0, 0], 'B', '<', 5.3], [12, [0, 0, 0], 'B', '/', 6.1],
+    [12, [2, 0, 0], 'B', 'o', 5.7], [12, [2, 0, 0], 'B', '<', 6.5], [12, [1, 0, 1], 'B', '<', 6.5], [12, [2, 2, 2], 'B', 'o', 8.1],
+    [16, [0, 0, 0, 0], 'B', 'o', 8.0], [16, [0, 0, 0, 0], 'B', '<', 9.6]
+  ].forEach(function (c) { check('DMT', c[0], c[1], c[2], c[3], c[4]); });
+
+  /* ---------- Notation and marking ---------- */
+  function cm(disc, e, typed, want) {
+    t(disc + ' code ' + D.code(disc, e) + ' accepts "' + typed + '" = ' + want, D.codeMatches(disc, e, typed) === want);
+  }
+  cm('TRA', el(8, [0, 1], 'F', 'o'), '801o', true);
+  cm('TRA', el(8, [0, 1], 'F', 'o'), '8 01 o', true);
+  cm('TRA', el(8, [0, 1], 'F', 'o'), '8-1o', true);
+  cm('TRA', el(8, [0, 1], 'F', 'o'), '801<', false);
+  cm('TRA', el(8, [2, 0], 'B', 'o'), '802o', false);
+  cm('TRA', el(4, [2], 'B', '/'), '42/', true);
+  cm('TRA', el(4, [2], 'B', '/'), '42', true);
+  cm('TRA', el(4, [1], 'F', 'o'), '41/', false);
+  cm('DMT', el(8, [0, 1], 'F', 'o'), '8–1o', true);
+  cm('DMT', el(4, [10], 'B', '/'), '4 10', true);
+  cm('DMT', el(12, [0, 0, 0], 'B', '<'), '12---<', true);
+  t('TRA code of full-in tuck is 820o', D.code('TRA', el(8, [2, 0], 'B', 'o')) === '820o');
+  t('DMT code of half out pike is 8-1<', D.code('DMT', el(8, [0, 1], 'F', '<')) === '8-1<');
+  t('DMT code of double full has no shape', D.code('DMT', el(4, [4], 'B', '/')) === '44');
+
+  /* ---------- Repetition (TRA §14, DMT §13) ---------- */
+  function reps(disc, list) { return D.score(disc, list).rows.map(function (r) { return r.repeatOf ? 1 : 0; }).join(''); }
+  t('Repeat: same skill twice', reps('TRA', [el(8, [0, 0], 'B', '<'), el(8, [0, 0], 'B', '<')]) === '01');
+  t('Not a repeat: different shapes of a double (§14.2)', reps('TRA', [el(8, [0, 0], 'B', 'o'), el(8, [0, 0], 'B', '<')]) === '00');
+  t('Not a repeat: full in vs full out (§14.3)', reps('TRA', [el(8, [2, 0], 'B', 'o'), el(8, [0, 2], 'B', 'o')]) === '00');
+  t('Not a repeat: barani tuck vs straight (§14.5.1)', reps('TRA', [el(4, [1], 'F', 'o'), el(4, [1], 'F', '/')]) === '00');
+  t('Repeat: back full in two shapes (§14.5.2, 1 position)', reps('TRA', [el(4, [2], 'B', 'o'), el(4, [2], 'B', '/')]) === '01');
+  t('Repeated DD not counted', D.score('TRA', [el(4, [0], 'B', 'o'), el(4, [0], 'B', 'o')]).total === 5);
+  var women = [el(12, [0, 0, 0], 'B', 'o'), el(12, [0, 0, 0], 'B', '<'), el(12, [1, 0, 1], 'B', 'o'), el(12, [0, 0, 1], 'F', 'o')];
+  t('Women bonus: 4 triples = +0.6 (§17.1.7)', D.score('TRA', women, { athlete: 'female' }).bonus === 6);
+  t('Men bonus: 4 triples = 0', D.score('TRA', women, { athlete: 'male' }).bonus === 0);
+
+  /* ---------- Generator ---------- */
+  var bad = 0, outOfRange = 0;
+  for (var s = 1; s <= 60; s++) {
+    var lo = 3 + (s % 10), round = D.generate({ disc: 'TRA', min: lo, max: lo + 2, seed: s, repeats: s % 3 === 0 });
+    var seq = round.passes[0], pos = 'feet';
+    if (seq.length !== 10) bad++;
+    seq.forEach(function (e) { if (e.from !== pos) bad++; pos = e.to; });
+    if (pos !== 'feet') bad++;
+    var sc = D.scoreRound(round)[0];
+    if (sc.total < lo * 10 || sc.total > (lo + 2) * 10) outOfRange++;
+    if (s % 3 === 0 && !sc.rows.some(function (r) { return r.repeatOf; })) bad++;
+  }
+  t('TRA generator: 10 linked skills, feet to feet, repeat when asked', bad === 0, bad + ' problems');
+  t('TRA generator: totals in range (DD 3-15)', outOfRange === 0, outOfRange + ' of 60 out of range');
+  var dOut = 0;
+  for (s = 1; s <= 40; s++) {
+    var lo2 = 1 + (s % 8), rd = D.generate({ disc: 'DMT', min: lo2, max: lo2 + 1.5, seed: s, pair: s % 2 === 0, repeats: s % 4 === 0 });
+    var sr = D.scoreRound(rd);
+    sr.forEach(function (p) { if (p.total < lo2 * 10 || p.total > (lo2 + 1.5) * 10) dOut++; });
+    if (rd.pair && rd.repeats && !sr[1].rows.some(function (x) { return x.repeatOf; })) dOut++;
+  }
+  t('DMT generator: pass totals in range', dOut === 0, dOut + ' passes out of range');
+  t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
+    JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
+  return out;
+};

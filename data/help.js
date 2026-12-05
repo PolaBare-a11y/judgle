@@ -104,6 +104,37 @@ window.JUDGLE_HELP = {
     ]
   },
 
+  dd: {
+    title: 'Difficulty Trainer',
+    purpose: 'Practise FIG notation and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
+    quick: [
+      'Choose Trampoline (10 skills) or Double mini (one pass, or two with Competition pair).',
+      'Set a DD range, or tap a preset.',
+      'Tap New routine. Read each skill and type its FIG code and its DD.',
+      'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
+    ],
+    controls: [
+      { heading: 'Typing codes', items: [
+        ['Enter', 'Next box; on the last box, check answers'],
+        ['Spaces, dashes', 'Ignored: 8-1o, 8 01 o and 801o all mean the same'],
+        ['Shape', 'o tuck, < pike, / straight. Leave it off only where shape cannot change the element (e.g. 42)']
+      ] },
+      { heading: 'Options', items: [
+        ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],
+        ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1)'],
+        ['Show common names', 'Adds names like Rudy or Full in as a hint'],
+        ['Routine #', 'Every routine has a number. Load it, or Copy link, to share the same routine']
+      ] }
+    ],
+    tips: [
+      'The code does not say forward or backward, but the DD can: backward doubles and triples get a bonus on trampoline (§17.1.6.1).',
+      'Twisting doubles get extra beyond 720° of twist; twisting triples beyond 360° (§17.1.6.2-3).',
+      'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
+      'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',
+      'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
+    ]
+  },
+
   landings: {
     title: 'Landing & Outbounce Trainer',
     purpose: 'Practise ruling DMT, TUM and TRP landings, then compare your ruling with the official one and a magnified footprint view.',

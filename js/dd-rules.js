@@ -1,0 +1,352 @@
+/* ==========================================================================
+   DIFFICULTY TRAINER RULES (dd.html)
+   Difficulty (DD), FIG notation, repetition and routine generation for
+   Trampoline (TRA) and Double Mini-Trampoline (DMT).
+   Source: FIG Trampoline Gymnastics Code of Points 2025-2028
+     TRA: Part I §14 (repetition), §17.1 (difficulty), Part II B and C (principles, examples)
+     DMT: Part I DMT §3.2 (exercise), §13 (repetition), §16.1 (difficulty), Part II I (examples)
+   All maths is done in tenths (integers) so totals never drift (0.1 + 0.2 problems).
+   Classic script: in a browser it sets window.DDRules; in node it is module.exports.
+   Tests: node tests/dd-run.js
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  /* ---------- An element ----------
+     { q: quarter somersaults, tw: [half twists in each somersault phase], dir: 'F'|'B',
+       shape: 'o'|'<'|'/', from: 'feet'|'back'|'front', to: 'feet'|'back'|'front' }
+     Twist phases: one digit for anything below a double (q < 8), otherwise one per completed somersault. */
+
+  function phases(q) { return q < 8 ? 1 : Math.floor(q / 4); }
+  function halfTwists(el) { return el.tw.reduce(function (a, b) { return a + b; }, 0); }
+
+  /* ---------- TRA difficulty (§17.1, Part II B) ---------- */
+  var TRA_SOMI = { 1: 5, 2: 10, 3: 16, 4: 22 };      // completed single/double/triple/quadruple, tenths
+  function ddTRA(el) {
+    var q = el.q, n = Math.floor(q / 4), T = halfTwists(el), d = 0;
+    if (q === 0 && T === 0) return 1;                 // §17.1.2 jumps and seat drop: 0.1
+    d += n ? TRA_SOMI[n] + (q - 4 * n) : q;           // 0.1 per quarter; completed somersaults by table
+    d += T;                                           // 0.1 per half twist
+    var shaped = el.shape === '<' || el.shape === '/';
+    if (shaped && q >= 4 && q <= 7 && T === 0) d += 1;           // §17.1.4
+    if (shaped && q >= 8) d += n;                                 // §17.1.5: 0.1 per somersault
+    if (el.dir === 'B') d += q >= 16 ? 3 : q >= 12 ? 2 : q >= 8 ? 1 : 0;   // §17.1.6.1
+    if (n === 2 && T > 4) d += (T - 4);               // §17.1.6.2: beyond 720° of twist, 0.1 per half
+    if (n === 3 && T > 2) d += (T - 2) * 2;           // §17.1.6.3: beyond 360° of twist, 0.2 per half
+    if (n === 4) d += T * 2;                          // §17.1.6.4: 0.2 per half
+    return d;
+  }
+
+  /* ---------- DMT difficulty (§16.1) ---------- */
+  function dmtSingleTwist(T) {                        // §16.1.3 and §16.1.5.2, tenths
+    var d = 0;
+    for (var i = 1; i <= T; i++) d += i <= 2 ? 2 : i <= 4 ? 3 : i <= 6 ? 4 : i <= 8 ? 5 : 6;
+    return d;
+  }
+  var DMT_PIKE = { 2: 4, 3: 8, 4: 16 }, DMT_STRAIGHT = { 2: 8, 3: 16 };
+  function ddDMT(el) {
+    var n = Math.floor(el.q / 4), T = halfTwists(el);
+    if (el.q % 4) return 0;                           // §16.1.1 only elements ending on the feet
+    if (n === 0) return T ? T * 2 : 1;                // shaped jumps 0.1; twist jumps 0.2 per half
+    if (n === 1) {
+      var d = 5 + dmtSingleTwist(T);
+      if (T === 0 && (el.shape === '<' || el.shape === '/')) d += 1;   // §16.1.5.1
+      return d;
+    }
+    var v = (5 * n + 2 * T) * n;                      // §16.1.7.3-5: doubled, tripled, quadrupled
+    if (el.shape === '<') v += DMT_PIKE[n] || 0;
+    if (el.shape === '/') v += DMT_STRAIGHT[n] || 0;
+    return v;
+  }
+
+  function dd(disc, el) { return disc === 'DMT' ? ddDMT(el) : ddTRA(el); }
+
+  /* ---------- Shapes that count as different elements (TRA §14.5) ----------
+     3 = tuck, pike and straight are three different elements; 1 = one element whatever the shape. */
+  function positionsPossible(el) {
+    if (el.q >= 8) return 3;                          // multiple somersaults: one claimed shape each
+    var T = halfTwists(el);
+    if (T <= 1) return el.q >= 3 ? 3 : 1;             // §14.5.1 twist 0-180°: needs 270° somersault
+    return el.q > 5 ? 3 : 1;                          // §14.5.2 twist 360°+: needs more than 450°
+  }
+
+  /* ---------- FIG notation ---------- */
+  function code(disc, el) {
+    if (disc === 'DMT') {
+      var shp = el.q === 4 && halfTwists(el) >= 2 ? '' : el.shape;   // DMT tables leave twisting singles blank
+      var tw = el.tw.map(function (t) { return t === 0 ? '-' : String(t); }).join('');
+      return el.q + tw + shp;
+    }
+    return el.q + el.tw.join('') + el.shape;          // TRA tables always show the shape (10o, 42/)
+  }
+
+  // Compare a typed code with the answer. Spaces, case and dashes vs 0 do not matter.
+  // Where the shape does not make a different element (positionsPossible 1) the shape may be left off.
+  function normCode(s) {
+    return String(s || '').toLowerCase().replace(/\s+/g, '').replace(/[–—−\-]/g, '0')
+      .replace(/>/g, '<').replace(/\\/g, '/');
+  }
+  function codeMatches(disc, el, typed) {
+    var t = normCode(typed), c = normCode(code(disc, el));
+    if (!t) return false;
+    if (t === c) return true;
+    var bare = c.replace(/[o<\/]$/, '');
+    if (positionsPossible(el) === 1 && (t === bare || t === bare + el.shape || t === bare + 'o' ||
+        t === bare + '<' || t === bare + '/')) return true;
+    return t === c + el.shape && positionsPossible(el) === 1;
+  }
+
+  // Elements are the same (a repetition) when somersault, twist and phase match, and the shape matches
+  // where the shape makes a different element. Direction is part of the element.
+  function repKey(el) {
+    return [el.q, el.tw.join('.'), el.dir, positionsPossible(el) === 3 ? el.shape : '*', el.from, el.to].join('|');
+  }
+
+  /* ---------- Plain-English description (what the judge sees, in text mode) ---------- */
+  var FRAC = ['', '¼', '½', '¾'];
+  var MULT = ['', 'single', 'double', 'triple', 'quadruple'];
+  function somiWords(q) {
+    var n = Math.floor(q / 4), r = q % 4;
+    if (q === 1) return 'drop';
+    if (n === 0) return FRAC[r] + ' somersault';
+    if (r === 0) return MULT[n] + ' somersault';
+    return n + FRAC[r] + ' somersault';
+  }
+  function twistWords(h) {
+    if (h === 0) return 'no twist';
+    if (h === 1) return '½ twist';
+    if (h === 2) return 'full twist';
+    var w = Math.floor(h / 2), half = h % 2;
+    return (half ? w + '½' : (w === 2 ? 'double' : w === 3 ? 'triple' : w === 4 ? 'quadruple' : w + '/1')) +
+      (half ? ' twists' : ' twist');
+  }
+  var SHAPE_WORD = { o: 'tucked', '<': 'piked', '/': 'straight' };
+  var ORD = ['1st', '2nd', '3rd', '4th'];
+  function describe(disc, el) {
+    var dirW = el.dir === 'F' ? 'Forward' : 'Backward';
+    var T = halfTwists(el), parts = [];
+    if (el.q === 1) {
+      parts.push((el.dir === 'F' ? 'Front' : 'Back') + ' drop' + (T ? ' with ' + twistWords(T) : ''));
+    } else {
+      parts.push(dirW + ' ' + somiWords(el.q));
+      if (el.tw.length === 1) parts.push(twistWords(T));
+      else parts.push(el.tw.map(function (t, i) { return ORD[i] + ' somersault: ' + twistWords(t); }).join(' · '));
+      if (!(positionsPossible(el) === 1 && T >= 2)) parts.push(SHAPE_WORD[el.shape]);
+    }
+    if (el.from !== 'feet' || el.to !== 'feet') parts.push(el.from + ' to ' + el.to);
+    return parts.join(', ');
+  }
+
+  // Common names (shown only when the hint is on). Key: discipline-free code + direction.
+  var NAMES = {
+    '10B': 'Back drop', '10F': 'Front drop', '30B': '¾ back', '30F': '¾ front', '31F': 'Barani to front',
+    '31B': 'Half in ¾ front', '32B': 'Back full to front', '70F': '1¾ front',
+    '40B': 'Back somersault', '40F': 'Front somersault', '41F': 'Barani', '41B': 'Back with ½ twist',
+    '42B': 'Back full', '43F': 'Rudy', '44B': 'Double full', '45F': 'Randy', '46B': 'Triple full', '47F': 'Adolph',
+    '50B': 'Cody', '52B': 'Cody with full twist', '54B': 'Cody with double twist',
+    '50F': 'Ballout', '51F': 'Barani ballout', '53F': 'Rudy ballout', '55F': 'Randy ballout',
+    '800B': 'Double back', '800F': 'Double front', '801F': 'Half out', '803F': 'Rudy out', '805F': 'Randy out',
+    '807F': '3½ out', '821F': 'Full half', '823F': 'Full rudy', '825F': 'Full randy',
+    '811B': 'Half in half out', '802B': 'Full out (back in full out)', '820B': 'Full in', '822B': 'Full in full out',
+    '813B': 'Half in rudy out', '831B': '1½ in half out', '833B': '1½ in 1½ out', '815B': 'Half in randy out',
+    '844B': 'Double full in double full out', '824B': 'Full in double full out',
+    '12000B': 'Triple back', '12001F': 'Front front half (half out triffis)', '12003F': 'Front front rudy',
+    '12101B': 'Half front half', '12103B': 'Half front rudy', '12121B': 'Half full half (half in half out triffis)',
+    '12201F': 'Full front half', '12021F': 'Front full half', '12222B': 'Full full full', '12200B': 'Full in triple'
+  };
+  function commonName(el) { return NAMES[el.q + el.tw.join('') + el.dir] || ''; }
+
+  /* ---------- Skill library ---------- */
+  function E(q, tw, dir, shape, from, to, weight) {
+    return { q: q, tw: tw, dir: dir, shape: shape, from: from || 'feet', to: to || 'feet', w: weight || 1 };
+  }
+  var SHAPES = ['o', '<', '/'];
+  function withShapes(q, tw, dir, from, to, w, shapes) {
+    return (shapes || SHAPES).map(function (s) { return E(q, tw, dir, s, from, to, w); });
+  }
+  // Twisting direction rule used for generated skills: odd half twists = forward take-off,
+  // even (non-zero) = backward, as in the CoP example tables.
+  function twistDir(T) { return T % 2 ? 'F' : 'B'; }
+
+  var TRIPLES = [[0, 0, 0], [0, 0, 1], [0, 0, 3], [1, 0, 1], [1, 0, 3], [2, 0, 1], [0, 2, 1], [1, 2, 1],
+    [2, 0, 3], [0, 2, 3], [2, 2, 2], [3, 0, 3], [2, 2, 1], [2, 0, 0]];
+
+  function library(disc) {
+    var L = [];
+    // singles, feet to feet
+    L = L.concat(withShapes(4, [0], 'B', 'feet', 'feet', 3), withShapes(4, [0], 'F', 'feet', 'feet', 2),
+      withShapes(4, [1], 'F', 'feet', 'feet', 3));
+    // Back somersault with 1/2 twist (41, backward) is left out: it shares the barani's code and the CoP
+    // does not say plainly whether the two are a repetition.
+    [2, 3, 4, 5, 6, 7].forEach(function (h) { L.push(E(4, [h], twistDir(h), '/', 'feet', 'feet', h <= 4 ? 3 : 1.5)); });
+    if (disc === 'DMT') [8, 10].forEach(function (h) { L.push(E(4, [h], 'B', '/', 'feet', 'feet', 0.5)); });
+    // doubles: twist in each somersault 0-4 halves, at most 8 in all
+    for (var a = 0; a <= 4; a++) for (var b = 0; b <= 4; b++) {
+      var T = a + b; if (T > 8) continue;
+      var common = (a <= 2 || b <= 1) ? 2 : 0.6;
+      if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
+      L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, T > 4 ? ['o', '<', '/'] : SHAPES));
+    }
+    // triples
+    TRIPLES.forEach(function (t) {
+      var T = t[0] + t[1] + t[2];
+      L = L.concat(withShapes(12, t, T === 0 ? 'B' : twistDir(T), 'feet', 'feet', 1, ['o', '<']));
+    });
+    if (disc === 'TRA') {
+      // drops and their returns (Part II C), so lower ranges have something to use
+      L.push(E(1, [0], 'B', 'o', 'feet', 'back', 1.2), E(1, [0], 'F', 'o', 'feet', 'front', 0.8));
+      L = L.concat(withShapes(3, [0], 'B', 'feet', 'front', 0.8), withShapes(3, [0], 'F', 'feet', 'back', 0.5),
+        withShapes(3, [1], 'F', 'feet', 'front', 0.5), withShapes(7, [0], 'F', 'feet', 'back', 0.5));
+      L.push(E(3, [1], 'B', '/', 'feet', 'back', 0.4), E(3, [2], 'B', '/', 'feet', 'front', 0.4));
+      L = L.concat(withShapes(5, [0], 'F', 'back', 'feet', 1), withShapes(5, [1], 'F', 'back', 'feet', 1),
+        withShapes(5, [0], 'B', 'front', 'feet', 1));
+      L.push(E(5, [3], 'F', '/', 'back', 'feet', 0.6), E(5, [2], 'B', '/', 'front', 'feet', 0.6), E(5, [4], 'B', '/', 'front', 'feet', 0.4));
+    }
+    L.forEach(function (el) { el.dd = dd(disc, el); });
+    return L;
+  }
+
+  /* ---------- Seeded random numbers (shareable routines) ---------- */
+  function rng(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pickWeighted(list, weights, r) {
+    var sum = 0, i; for (i = 0; i < weights.length; i++) sum += weights[i];
+    var x = r() * sum;
+    for (i = 0; i < list.length; i++) { x -= weights[i]; if (x <= 0) return list[i]; }
+    return list[list.length - 1];
+  }
+  function clone(el) { return { q: el.q, tw: el.tw.slice(), dir: el.dir, shape: el.shape, from: el.from, to: el.to, dd: el.dd }; }
+
+  /* ---------- Scoring a routine or pass ----------
+     Marks repetitions (difficulty not counted) and adds the TRA routine bonus (§17.1.7). */
+  function score(disc, elements, opts) {
+    opts = opts || {};
+    var seen = {}, rows = [], total = 0, bigSomis = 0;
+    elements.forEach(function (el, i) {
+      var k = repKey(el), rep = !!seen[k], v = rep ? 0 : dd(disc, el);
+      if (!rep) seen[k] = i + 1;
+      if (!rep && el.q >= 12) bigSomis++;
+      rows.push({ el: el, code: code(disc, el), dd: v, full: dd(disc, el), repeatOf: rep ? seen[k] : 0 });
+      total += v;
+    });
+    var bonus = 0;
+    if (disc === 'TRA' && opts.athlete) {
+      var limit = opts.athlete === 'female' ? 2 : 5;      // §17.1.7: 0.3 per extra element of 1080°+
+      if (bigSomis > limit) bonus = (bigSomis - limit) * 3;
+    }
+    return { rows: rows, elementTotal: total, bonus: bonus, total: total + bonus };
+  }
+
+  /* ---------- Generator ----------
+     opts: { disc, min, max (DD, e.g. 6.0), seed, repeats (bool), pair (DMT: 2 passes), athlete }
+     TRA: 10 elements, feet to feet, each element starts where the last landed.
+     DMT: one pass (mounting/spotter element + dismount), or 2 passes with pair.
+     The range applies to the counted DD of the routine (TRA) or of each pass (DMT). */
+  function generate(opts) {
+    var disc = opts.disc === 'DMT' ? 'DMT' : 'TRA';
+    var seed = (opts.seed >>> 0) || 1, r = rng(seed);
+    var lo = Math.round(opts.min * 10), hi = Math.round(opts.max * 10);
+    var lib = library(disc);
+    var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
+    var count = disc === 'TRA' ? 10 : 2;
+    var target = (lo + hi) / 2 / count, best = null, bestGap = Infinity;
+
+    function buildOne() {
+      var seq = [], pos = 'feet';
+      for (var i = 0; i < count; i++) {
+        var last = i === count - 1;
+        var options = lib.filter(function (el) { return el.from === pos && (!last || el.to === 'feet'); });
+        var weights = options.map(function (el) {
+          var g = (el.dd - target) / Math.max(3, target * 0.45);
+          return el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
+        });
+        var el = clone(pickWeighted(options, weights, r));
+        seq.push(el); pos = el.to;
+      }
+      return seq;
+    }
+    function noAccidentalRepeats(seq) {
+      var s = {}; for (var i = 0; i < seq.length; i++) { var k = repKey(seq[i]); if (s[k]) return false; s[k] = 1; }
+      return true;
+    }
+    // A look-alike: the same skill with the twist in the other somersault, or another shape. Not a repeat.
+    function lookAlike(el) {
+      var c = clone(el);
+      if (c.tw.length === 2 && c.tw[0] !== c.tw[1]) { c.tw = [c.tw[1], c.tw[0]]; }
+      else if (positionsPossible(c) === 3) { c.shape = c.shape === 'o' ? '<' : 'o'; }
+      else return null;
+      c.dd = dd(disc, c);
+      return c;
+    }
+    function addRepeats(seq) {
+      var feet = []; seq.forEach(function (el, i) { if (el.from === 'feet' && el.to === 'feet') feet.push(i); });
+      if (feet.length < 3) return seq;
+      var a = feet[Math.floor(r() * (feet.length - 1))];
+      var later = feet.filter(function (i) { return i > a; });
+      var b = later[Math.floor(r() * later.length)];
+      seq[b] = clone(seq[a]);                                  // a real repeat
+      var spare = feet.filter(function (i) { return i !== a && i !== b; });
+      var la = lookAlike(seq[a]);
+      if (spare.length && la && r() < 0.8) seq[spare[Math.floor(r() * spare.length)]] = la;   // and a look-alike trap
+      return seq;
+    }
+    function passTotal(seq) { return score(disc, seq, { athlete: athlete }).total; }
+
+    var passes = disc === 'DMT' && opts.pair ? 2 : 1, result = [], allInRange = true;
+    for (var p = 0; p < passes; p++) {
+      best = null; bestGap = Infinity;
+      for (var attempt = 0; attempt < 4000; attempt++) {
+        var seq = buildOne();
+        if (!noAccidentalRepeats(seq)) continue;
+        if (disc === 'TRA' && opts.repeats) seq = addRepeats(seq);
+        if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
+          seq[Math.floor(r() * 2)] = clone(result[0][Math.floor(r() * 2)]);
+        }
+        var all = disc === 'DMT' ? result.reduce(function (a, s) { return a.concat(s); }, []).concat(seq) : seq;
+        if (disc === 'DMT' && p === 1 && !opts.repeats && !noAccidentalRepeats(all)) continue;
+        var t = disc === 'DMT' ? score(disc, all).total - score(disc, all.slice(0, all.length - 2)).total : passTotal(seq);
+        var gap = t < lo ? lo - t : t > hi ? t - hi : 0;
+        if (gap < bestGap) { best = seq; bestGap = gap; }
+        if (gap === 0) break;
+      }
+      result.push(best);
+      if (bestGap) allInRange = false;
+    }
+    return { disc: disc, seed: seed, athlete: athlete, passes: result, inRange: allInRange,
+      min: opts.min, max: opts.max, repeats: !!opts.repeats, pair: passes === 2 };
+  }
+
+  // Score everything in a generated round. DMT repetition runs across both passes (§13.1-13.2).
+  function scoreRound(round) {
+    if (round.disc === 'TRA') return [score('TRA', round.passes[0], { athlete: round.athlete })];
+    var all = round.passes.reduce(function (a, s) { return a.concat(s); }, []), whole = score('DMT', all);
+    return round.passes.map(function (s, p) {
+      var rows = whole.rows.slice(p * 2, p * 2 + 2);
+      var t = rows.reduce(function (a, rw) { return a + rw.dd; }, 0);
+      return { rows: rows, elementTotal: t, bonus: 0, total: t };
+    });
+  }
+
+  function fmt(tenths) { return (tenths / 10).toFixed(1); }
+  function parseDD(s) {
+    var v = parseFloat(String(s || '').replace(',', '.'));
+    return isNaN(v) ? null : Math.round(v * 10);
+  }
+
+  var API = {
+    dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
+    positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
+    library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
+    phases: phases, rng: rng
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.DDRules = API;
+})(this);
