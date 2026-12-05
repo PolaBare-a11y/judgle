@@ -91,7 +91,20 @@ module.exports = function (D) {
   t('Official code: 831/ is written 822/', D.code('TRA', el(8, [3, 1], 'B', '/')) === '822/');
   t('Official code: 841/ is written 823/', D.code('TRA', el(8, [4, 1], 'F', '/')) === '823/');
   t('Official code: 824/ is written 833/', D.code('TRA', el(8, [2, 4], 'B', '/')) === '833/');
+  t('Official code: 811/ is written 802/', D.code('TRA', el(8, [1, 1], 'B', '/')) === '802/');
   t('Official code: 802/ stays 802/', D.code('TRA', el(8, [0, 2], 'B', '/')) === '802/');
+  t('Official code: piked 811< stays 811<', D.code('TRA', el(8, [1, 1], 'B', '<')) === '811<');
+  t('Repeat: 811/ then 802/', reps('TRA', [el(8, [1, 1], 'B', '/'), el(8, [0, 2], 'B', '/')]) === '01');
+  t('Not a repeat: 811< then 802<', reps('TRA', [el(8, [1, 1], 'B', '<'), el(8, [0, 2], 'B', '<')]) === '00');
+  // shape jumps
+  ['o', '<', '^'].forEach(function (sh) {
+    var j = el(0, [0], 'N', sh);
+    t('Jump ' + sh + ': code ' + sh + ', TRA and DMT DD 0.1', D.code('TRA', j) === sh && D.dd('TRA', j) === 1 && D.dd('DMT', j) === 1);
+    cm('TRA', j, sh, true); cm('TRA', j, '0' + sh, true);
+  });
+  t('Not a repeat: tuck jump then pike jump', reps('TRA', [el(0, [0], 'N', 'o'), el(0, [0], 'N', '<')]) === '00');
+  t('Repeat: straddle jump twice', reps('TRA', [el(0, [0], 'N', '^'), el(0, [0], 'N', '^')]) === '01');
+  pc('^', [0, [0], '^']); pc('o', [0, [0], 'o']);
   t('Official code: tucked 831o stays 831o', D.code('TRA', el(8, [3, 1], 'B', 'o')) === '831o');
   cm('TRA', el(8, [2, 2], 'B', '/'), '831/', true);
   cm('TRA', el(8, [2, 2], 'B', '/'), '804/', true);
@@ -115,7 +128,12 @@ module.exports = function (D) {
     var lo = 3 + (s % 10), round = D.generate({ disc: 'TRA', min: lo, max: lo + 2, seed: s, repeats: s % 3 === 0 });
     var seq = round.passes[0], pos = 'feet';
     if (seq.length !== 10) bad++;
-    seq.forEach(function (e, k) { if (e.from !== pos) bad++; pos = e.to; if (e.dir !== (k % 2 ? 'B' : 'F')) bad++; });
+    var lastDir = 'B';
+    seq.forEach(function (e) {
+      if (e.from !== pos) bad++; pos = e.to;
+      if (e.dir !== 'N') { if (e.dir === lastDir) bad++; lastDir = e.dir; }
+      if (e.q >= 12 && e.shape === '/') bad++;                 // no straight triples
+    });
     if (pos !== 'feet') bad++;
     var sc = D.scoreRound(round)[0];
     if (sc.total < lo * 10 || sc.total > (lo + 2) * 10) outOfRange++;

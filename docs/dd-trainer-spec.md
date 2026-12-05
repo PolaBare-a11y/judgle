@@ -44,11 +44,13 @@ skill, and the page marks the answers.
 - Twist timing: tucked/piked skills twist straight (multiples: in early, out late, shaped between; singles:
   shape then open). Straight twisting flows across somersaults. Outside easy mode each twisting skill gets
   a seeded "open to twist" amount (0.35-1), the start of execution variety.
-- Straight twisting doubles of 720°+ twist have one official code (twist shared, odd half in the 2nd):
-  831/ and 804/ = 822/, 841/ = 823/, 824/ = 833/. Not applied to 802/ vs 811/, pike, or triples (to confirm).
-- TRA routines start forward and alternate F/B. DMT passes unchanged. Novice preset 3.5-5.5.
+- Straight twisting doubles have one official code (no pause, so twist placement can't be seen):
+  811/ = 802/; 831/ and 804/ = 822/; 841/ = 823/; 824/ = 833/. Tucked/piked twisters keep their placement
+  (clear pause). 1 1/2 twists in straight (801/ 803/ 812/ 821/ ...) not settled yet.
+- No straight triples (never competed). Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
+- TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
 - Next: real VSA routines from the user to replace or weight the generator.
-- Open FIG questions: notation for jumps and seat drops; whether backward 41 and the barani are a repetition.
+- Open FIG questions: notation for seat drops; whether backward 41 and the barani are a repetition.
 
 ## Build order
 1. Rules engine, tests, generator, text-only quiz (no 3D).

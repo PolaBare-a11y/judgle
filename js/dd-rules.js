@@ -64,23 +64,27 @@
   /* ---------- Shapes that count as different elements (TRA §14.5) ----------
      3 = tuck, pike and straight are three different elements; 1 = one element whatever the shape. */
   function positionsPossible(el) {
+    if (el.q === 0) return 3;                         // tuck, pike and straddle jumps are different elements
     if (el.q >= 8) return 3;                          // multiple somersaults: one claimed shape each
     var T = halfTwists(el);
     if (T <= 1) return el.q >= 3 ? 3 : 1;             // §14.5.1 twist 0-180°: needs 270° somersault
     return el.q > 5 ? 3 : 1;                          // §14.5.2 twist 360°+: needs more than 450°
   }
 
-  /* Straight twisting doubles have one official code for each amount of twist: the twist is shared
-     between the somersaults with any odd half in the second (831/ and 804/ are 822/, 841/ is 823/,
-     824/ is 833/). Applies from 2 twists (720°) up; 802/ and 811/ stay different elements. */
-  function oneCodeTwister(el) { return el.q === 8 && el.shape === '/' && halfTwists(el) >= 4; }
+  /* Straight twisting doubles have one official code for each amount of twist, because without a shape
+     there is no pause to show where the twist was. 811/ is 802/ (one twist: all in the 2nd). From two
+     twists up the twist is shared, any odd half in the 2nd: 831/ and 804/ are 822/, 841/ is 823/,
+     824/ is 833/. Tucked and piked twisters pause in the shape, so their twist placement counts.
+     1 1/2 twists (801/ ... 803/, 812/, 821/) is not settled yet and stays as written. */
+  function oneCodeTwister(el) { var T = halfTwists(el); return el.q === 8 && el.shape === '/' && (T === 2 || T >= 4); }
   function officialTw(el) {
     if (!oneCodeTwister(el)) return el.tw;
-    var T = halfTwists(el); return [Math.floor(T / 2), Math.ceil(T / 2)];
+    var T = halfTwists(el); return T === 2 ? [0, 2] : [Math.floor(T / 2), Math.ceil(T / 2)];
   }
 
   /* ---------- FIG notation ---------- */
   function code(disc, el) {
+    if (el.q === 0 && halfTwists(el) === 0) return el.shape;      // jumps: o tuck, < pike, ^ straddle
     if (disc === 'DMT') {
       var shp = el.q === 4 && halfTwists(el) >= 2 ? '' : el.shape;   // DMT tables leave twisting singles blank
       var tw = officialTw(el).map(function (t) { return t === 0 ? '-' : String(t); }).join('');
@@ -99,6 +103,7 @@
     var t = normCode(typed), c = normCode(code(disc, el));
     if (!t) return false;
     if (t === c) return true;
+    if (el.q === 0 && (t === '0' + c || t === '00' + c)) return true;
     if (oneCodeTwister(el)) {
       var p = parseCode(typed);
       if (p && p.q === 8 && p.shape === '/' && p.tw[0] + p.tw[1] === halfTwists(el)) return true;
@@ -138,6 +143,7 @@
   function describe(disc, el) {
     var dirW = el.dir === 'F' ? 'Forward' : 'Backward';
     var T = halfTwists(el), parts = [];
+    if (el.q === 0) return { o: 'Tuck jump', '<': 'Pike jump', '^': 'Straddle jump' }[el.shape] || 'Jump';
     if (el.q === 1) {
       parts.push((el.dir === 'F' ? 'Front' : 'Back') + ' drop' + (T ? ' with ' + twistWords(T) : ''));
     } else {
@@ -209,6 +215,8 @@
       var T = t[0] + t[1] + t[2];
       L = L.concat(withShapes(12, t, T === 0 ? 'B' : twistDir(T), 'feet', 'feet', 1, ['o', '<']));
     });
+    // shape jumps (§17.1.2 / DMT §16.1.2): 0.1, no direction
+    ['o', '<', '^'].forEach(function (sh) { L.push(E(0, [0], 'N', sh, 'feet', 'feet', disc === 'TRA' ? 1.2 : 0.4)); });
     if (disc === 'TRA') {
       // drops and their returns (Part II C), so lower ranges have something to use
       L.push(E(1, [0], 'B', 'o', 'feet', 'back', 1.2), E(1, [0], 'F', 'o', 'feet', 'front', 0.8));
@@ -277,18 +285,21 @@
     var target = (lo + hi) / 2 / count, best = null, bestGap = Infinity;
 
     function buildOne() {
-      var seq = [], pos = 'feet';
+      var seq = [], pos = 'feet', lastDir = 'B';
       for (var i = 0; i < count; i++) {
         var last = i === count - 1;
-        var dir = disc === 'TRA' ? (i % 2 ? 'B' : 'F') : null;   // TRA: forward first, then alternate
-        var options = lib.filter(function (el) { return el.from === pos && (!last || el.to === 'feet') && (!dir || el.dir === dir); });
+        // TRA: the first somersault is forward, then directions alternate; jumps fit anywhere
+        var dir = disc === 'TRA' ? (lastDir === 'F' ? 'B' : 'F') : null;
+        var options = lib.filter(function (el) {
+          return el.from === pos && (!last || el.to === 'feet') && (!dir || el.dir === dir || el.dir === 'N');
+        });
         if (!options.length) return null;
         var weights = options.map(function (el) {
           var g = (el.dd - target) / Math.max(3, target * 0.45);
           return el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
         });
         var el = clone(pickWeighted(options, weights, r));
-        seq.push(el); pos = el.to;
+        seq.push(el); pos = el.to; if (el.dir !== 'N') lastDir = el.dir;
       }
       return seq;
     }
@@ -359,7 +370,9 @@
   // Read a typed FIG code into { q, tw, shape }, or null. "801o", "8-1o", "8 01 o", "12001<", "410" (DMT 5/1 twist).
   function parseCode(str) {
     var t = normCode(str), shape = '';
-    if (/[o<\/]$/.test(t)) { shape = t.slice(-1); t = t.slice(0, -1); }
+    if (/[o<\/^]$/.test(t)) { shape = t.slice(-1); t = t.slice(0, -1); }
+    if (shape && /^0{0,2}$/.test(t)) return shape === '/' ? null : { q: 0, tw: [0], shape: shape };   // jumps
+    if (shape === '^') return null;
     if (!/^\d+$/.test(t)) return null;
     for (var len = 2; len >= 1; len--) {
       if (t.length <= len) continue;

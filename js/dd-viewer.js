@@ -25,17 +25,21 @@
   /* ---------- Poses (degrees). hip/sh/el: flexion forward; knee: flexion back; abd: arms out to the side;
      ankle: 0 flat foot, -80 pointed toes. ---------- */
   var P = {
-    stand:    { hip: 0,   knee: 0,   sh: 6,   el: 8,   abd: 6,  ankle: 0,   spine: 0 },
-    crouch:   { hip: 38,  knee: 62,  sh: 35,  el: 15,  abd: 4,  ankle: 0,   spine: 8 },
-    takeoff:  { hip: -4,  knee: 0,   sh: 172, el: 0,   abd: 6,  ankle: -70, spine: -4 },
-    tuck:     { hip: 140, knee: 150, sh: 42,  el: 118, abd: 48, ankle: -75, spine: 26 },
-    pike:     { hip: 132, knee: 0,   sh: 68,  el: 0,   abd: 4,  ankle: -80, spine: 14 },
-    straight: { hip: -6,  knee: 0,   sh: 12,  el: 0,   abd: 28, ankle: -80, spine: -6 },
-    twist:    { hip: 0,   knee: 0,   sh: 18,  el: 125, abd: 0,  ankle: -80, spine: 0 },
-    open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0 },
-    landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4 },
-    lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0 },
-    lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8 }
+    stand:    { hip: 0,   knee: 0,   sh: 6,   el: 8,   abd: 6,  ankle: 0,   spine: 0, hipAbd: 0 },
+    crouch:   { hip: 38,  knee: 62,  sh: 35,  el: 15,  abd: 4,  ankle: 0,   spine: 8, hipAbd: 0 },
+    takeoff:  { hip: -4,  knee: 0,   sh: 172, el: 0,   abd: 6,  ankle: -70, spine: -4, hipAbd: 0 },
+    tuck:     { hip: 140, knee: 150, sh: 42,  el: 118, abd: 48, ankle: -75, spine: 26, hipAbd: 0 },
+    pike:     { hip: 132, knee: 0,   sh: 68,  el: 0,   abd: 4,  ankle: -80, spine: 14, hipAbd: 0 },
+    straight: { hip: -6,  knee: 0,   sh: 12,  el: 0,   abd: 28, ankle: -80, spine: -6, hipAbd: 0 },
+    twist:    { hip: 0,   knee: 0,   sh: 18,  el: 125, abd: 0,  ankle: -80, spine: 0, hipAbd: 0 },
+    open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0, hipAbd: 0 },
+    landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0 },
+    lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0, hipAbd: 0 },
+    lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8, hipAbd: 0 },
+    // shape jumps: up, shape at the top, out of it to land
+    tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0 },
+    pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0 },
+    straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 }
   };
   var LIE = { back: P.lieBack, front: P.lieFront };
 
@@ -95,7 +99,7 @@
       var knee = limb(B.shin, B.limbR, skin); knee.position.y = -B.thigh; hip.add(knee);
       var ankle = new THREE.Group(); ankle.position.y = -B.shin; knee.add(ankle);
       var foot = capsule(0.04, 0.22, skin); foot.rotation.z = Math.PI / 2; foot.position.set(0.07, -0.02, 0); ankle.add(foot);
-      parts.legs.push({ hip: hip, knee: knee, ankle: ankle });
+      parts.legs.push({ hip: hip, knee: knee, ankle: ankle, side: side });
       var sh = limb(B.upper, B.limbR * 0.95, look.sex === 'male' ? skin : suit); sh.position.set(0, B.torso - 0.06, side * (B.shW + 0.02)); spine.add(sh);
       var el = limb(B.fore, B.limbR * 0.8, skin); el.position.y = -B.upper; sh.add(el);
       parts.arms.push({ sh: sh, el: el, side: side });
@@ -107,7 +111,7 @@
   function applyPose(parts, p) {
     parts.spine.rotation.z = -p.spine * DEG * 0.5;           // a little forward curl in tuck/pike
     parts.legs.forEach(function (L) {
-      L.hip.rotation.set(0, 0, p.hip * DEG);
+      L.hip.rotation.set(-L.side * p.hipAbd * DEG, 0, p.hip * DEG);
       L.knee.rotation.set(0, 0, -p.knee * DEG);
       L.ankle.rotation.set(0, 0, p.ankle * DEG);
     });
@@ -168,7 +172,7 @@
   }
 
   /* ---------- Timeline ---------- */
-  function flightTime(el) { return el.q < 4 ? 1.05 : el.q >= 12 ? 1.75 : 1.6; }
+  function flightTime(el) { return el.q === 0 ? 1.15 : el.q < 4 ? 1.05 : el.q >= 12 ? 1.75 : 1.6; }
   var COMPACT = { o: 1.9, '<': 1.2, '/': 0.25 };
 
   function makeFlight(el, yaw, parts) {
@@ -176,8 +180,10 @@
     var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0);
     var n = el.q >= 8 ? Math.floor(el.q / 4) : 1;
     var short = el.q < 4;
-    var holdA = short ? 0.18 : 0.2, relA = short ? 0.62 : 0.8, relB = short ? 0.82 : 0.93;
-    var shapeP = el.shape === 'o' ? P.tuck : el.shape === '<' ? P.pike : P.straight;
+    var jump = el.q === 0;
+    var holdA = jump ? 0.38 : short ? 0.18 : 0.2, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
+    var shapeP = jump ? ({ o: P.tuckJump, '<': P.pikeJump, '^': P.straddle }[el.shape] || P.straight)
+      : el.shape === 'o' ? P.tuck : el.shape === '<' ? P.pike : P.straight;
     var twistySingle = el.q < 8 && halfs >= 2;
     if (twistySingle) shapeP = P.straight;
     var compact = twistySingle ? 0.25 : COMPACT[el.shape] || 0.3;

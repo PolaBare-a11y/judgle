@@ -139,8 +139,9 @@ window.JUDGLE_HELP = {
       'Twisting doubles get extra beyond 720° of twist; twisting triples beyond 360° (§17.1.6.2-3).',
       'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
       'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',
-      'Straight twisting doubles of two twists or more have one official code: 831/ and 804/ are written 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right.',
-      'Trampoline routines start forward and then alternate forward and backward.',
+      'Straight twisting doubles have one official code: 811/ is written 802/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
+      'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',
+      'Trampoline routines start with a forward somersault and then alternate forward and backward. Jumps can go anywhere.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
     ]
   },

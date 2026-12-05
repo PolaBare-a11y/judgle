@@ -9,7 +9,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var PRESETS = {
-    TRA: [['Novice', 3.5, 5.5], ['Intermediate', 5, 8], ['Advanced', 9, 12], ['Elite', 13, 17]],
+    TRA: [['Novice', 2, 4], ['Intermediate', 5, 8], ['Advanced', 9, 12], ['Elite', 13, 17]],
     DMT: [['Novice', 1, 2.5], ['Intermediate', 2.5, 4.5], ['Advanced', 4.5, 7], ['Elite', 7, 11]]
   };
   var DEFAULT = { TRA: [5, 8], DMT: [2.5, 4.5] };
