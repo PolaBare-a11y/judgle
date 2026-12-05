@@ -52,7 +52,7 @@
                 icon: "fas fa-calculator",
                 badge: "Trainer",
                 theme: "green",
-                visible: true
+                visible: false   // hidden while in testing; open dd.html directly
             },
             {
                 id: "qira",
