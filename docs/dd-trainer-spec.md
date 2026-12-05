@@ -123,3 +123,19 @@ DMT:
 | `46` | 2.3 | | `12---<` | 5.3 |
 | `8--o` | 2.0 | | `12222o` | 8.1 |
 | `8--<` | 2.4 | | `16----<` | 9.6 |
+
+## Future iterations
+### Execution faults (realism)
+Add small faults that do not change the DD, so judges practise telling a fault from a shape change:
+- Pike with slightly bent knees (knee still above 135°, so still a pike). Push past 135° and it becomes a tuck,
+  which changes the DD. Mixing both kinds of cases is the teaching point.
+- Arms coming away from the body, e.g. at the kick-out. §13.6 allows up to 45° (barani, full, multiple
+  somersaults with 1/2 out) or 90° (more than a full twist, other multiple twisting somersaults).
+- Legs apart, flexed feet (§13.3), hands not below the knees in tuck or pike (§13.5), thighs not close to the body (§13.4).
+- Settings: off, light, realistic. The answer key lists which faults were shown (for awareness only; marking stays FIG code and DD).
+
+### Athlete variety
+- Random female or male figure each routine, with different body proportions.
+- Random leotard colours each routine (and shorts/singlet style for male figures).
+- If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
+- Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
