@@ -47,6 +47,11 @@ skill, and the page marks the answers.
 - Straight twisting doubles have one official code (no pause, so twist placement can't be seen):
   811/ = 802/; 831/ and 804/ = 822/; 841/ = 823/; 824/ = 833/. Tucked/piked twisters keep their placement
   (clear pause). 1 1/2 twists in straight: 803/ and 812/ = 821/ (user confirmed).
+- Trampoline: white bed with red cross and centre zone, blue end decks. The bed dips under the athlete:
+  landing speed is slowed evenly to the bottom and thrown back at the next skill's take-off speed, so
+  speed carries smoothly between skills (dip capped ~0.8 m by shortening contact on big bounces).
+- Drops (feet to back/front) go in straight and are coded 10/; outside easy mode about a third go in with
+  bent legs (seeded `bend`), the next execution fault.
 - No straight triples (never competed). Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
 - TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
 - Next: real VSA routines from the user to replace or weight the generator.

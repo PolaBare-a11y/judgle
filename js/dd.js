@@ -244,6 +244,7 @@
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
       var c = {}; for (var k in el) c[k] = el[k];
       c.open = easy ? 1 : 0.35 + 0.65 * r();
+      var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
       return c;
     });
   }

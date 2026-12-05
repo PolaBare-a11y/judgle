@@ -36,6 +36,7 @@
     landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0 },
     lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0, hipAbd: 0 },
     lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8, hipAbd: 0 },
+    dropBent: { hip: 28,  knee: 50,  sh: 30,  el: 20,  abd: 30, ankle: -45, spine: 2, hipAbd: 0 },   // poor form: legs bent into a drop
     seat:     { hip: 88,  knee: 0,   sh: -32, el: 4,   abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
     // shape jumps: up, shape at the top, out of it to land
     tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0 },
@@ -128,29 +129,50 @@
   }
 
   /* ---------- Trampoline ---------- */
+  var BED = { hx: 2.14, hz: 1.07 };
+  function bedTexture() {
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    var x = c.getContext('2d'), sx = 1024 / 4.28, sz = 512 / 2.14;
+    x.fillStyle = '#eeeeec'; x.fillRect(0, 0, 1024, 512);
+    x.strokeStyle = '#d32f2f'; x.lineWidth = 0.05 * sx;
+    x.beginPath(); x.moveTo(512 - 0.3 * sx, 256); x.lineTo(512 + 0.3 * sx, 256); x.moveTo(512, 256 - 0.3 * sz); x.lineTo(512, 256 + 0.3 * sz); x.stroke();
+    x.lineWidth = 0.03 * sx; x.strokeRect(512 - 1.075 * sx, 256 - 0.54 * sz, 2.15 * sx, 1.08 * sz);   // centre zone 2.15 x 1.08 m
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  // How much of the dip each point of the bed takes: all of it under the feet, none at the frame.
+  function bedProfile(x, z) {
+    var fx = 1 - (x / BED.hx) * (x / BED.hx), fz = 1 - (z / BED.hz) * (z / BED.hz);
+    if (fx <= 0 || fz <= 0) return 0;
+    return Math.sqrt(fx * fz) * (0.4 + 0.6 * Math.exp(-(x * x + z * z) / 0.3));
+  }
   function buildTrampoline(scene) {
     var g = new THREE.Group();
-    var bed = new THREE.Mesh(new THREE.BoxGeometry(4.28, 0.01, 2.14), new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.95 }));
+    var geo = new THREE.PlaneGeometry(BED.hx * 2, BED.hz * 2, 48, 24); geo.rotateX(-Math.PI / 2);
+    var pos = geo.attributes.position, prof = new Float32Array(pos.count);
+    for (var i = 0; i < pos.count; i++) prof[i] = bedProfile(pos.getX(i), pos.getZ(i));
+    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.9, side: THREE.DoubleSide }));
     bed.receiveShadow = true; g.add(bed);
-    var cross = new THREE.MeshBasicMaterial({ color: 0xd32f2f });
-    var c1 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.012, 0.05), cross), c2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.6), cross);
-    g.add(c1); g.add(c2);
-    // the bed's centre zone lines (2.15 m x 1.08 m)
-    var zone = new THREE.MeshBasicMaterial({ color: 0x9e9e9e });
-    [0.54, -0.54].forEach(function (z) { var l = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.011, 0.03), zone); l.position.set(0, 0, z); g.add(l); });
-    [1.075, -1.075].forEach(function (x) { var l = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.011, 1.08), zone); l.position.set(x, 0, 0); g.add(l); });
+    var lastDip = 0;
+    g.userData.setDip = function (d) {                       // d: metres the bed is pushed down under the athlete
+      if (Math.abs(d - lastDip) < 0.002) return; lastDip = d;
+      for (var i = 0; i < pos.count; i++) pos.setY(i, -d * prof[i]);
+      pos.needsUpdate = true; geo.computeVertexNormals();
+    };
     // frame pads
     var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 });
     [1.27, -1.27].forEach(function (z) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.08, 0.38), pad); m.position.set(0, -0.02, z); m.receiveShadow = true; g.add(m); });
     [2.335, -2.335].forEach(function (x) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 2.16), pad); m.position.set(x, -0.02, 0); m.receiveShadow = true; g.add(m); });
-    var steel = new THREE.MeshStandardMaterial({ color: 0x8a9099, metalness: 0.6, roughness: 0.4 });
-    [[2.4, 1.4], [2.4, -1.4], [-2.4, 1.4], [-2.4, -1.4], [0, 1.4], [0, -1.4]].forEach(function (p) {
-      var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), steel); leg.position.set(p[0], -0.6, p[1]); g.add(leg);
+    // end decks: a blue safety mat on a platform at each end
+    var deckMat = new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.8 }), base = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+    [1, -1].forEach(function (sgn) {
+      var mat = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), deckMat); mat.position.set(sgn * 3.53, -0.04, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
+      var plat = new THREE.Mesh(new THREE.BoxGeometry(2, 0.98, 3), base); plat.position.set(sgn * 3.53, -0.63, 0); g.add(plat);
     });
     scene.add(g);
     var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 1 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -1.16; floor.receiveShadow = true; scene.add(floor);
     var grid = new THREE.GridHelper(40, 40, 0x2c2f38, 0x272a32); grid.position.y = -1.155; scene.add(grid);
+    return g;
   }
 
   /* ---------- Orientation ---------- */
@@ -185,6 +207,9 @@
     var holdA = jump ? 0.38 : short ? 0.18 : 0.2, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
     var shapeP = jump ? ({ o: P.tuckJump, '<': P.pikeJump, '^': P.straddle }[el.shape] || P.straight)
       : el.shape === 'o' ? P.tuck : el.shape === '<' ? P.pike : P.straight;
+    // Drops to the back or front go in straight; el.bend (0..1) bends the legs for poor form.
+    var drop = el.q > 0 && el.q < 3 && el.from === 'feet' && (el.to === 'back' || el.to === 'front');
+    if (drop) shapeP = lerpPose(P.straight, P.dropBent, el.bend || 0);
     var twistySingle = el.q < 8 && halfs >= 2;
     if (twistySingle) shapeP = P.straight;
     var compact = twistySingle ? 0.25 : COMPACT[el.shape] || 0.3;
@@ -251,6 +276,7 @@
     var qEnd = orient(yaw, theta0 + sgn * total, 180 * halfs);
     return {
       kind: 'flight', dur: T, el: el, endYaw: solveYaw(qEnd, el.to), endPose: landP, endH: h1,
+      v0: (h1 - h0 + 4 * H) / T, v1: (4 * H - (h1 - h0)) / T,          // take-off and landing speeds (m/s)
       at: function (u) {
         var r = rot(u), twAng = twistAt(r), e = env(u);
         var mid = shapeP;
@@ -258,6 +284,7 @@
         var pose;
         if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
         else if (u < relA) pose = mid;
+        else if (drop) pose = lerpPose(mid, landP, range(u, relA, 1));
         else if (u < relB) pose = lerpPose(mid, P.open, range(u, relA, relB));
         else pose = lerpPose(P.open, landP, range(u, relB, 1));
         return {
@@ -269,18 +296,36 @@
     };
   }
 
-  function makeContact(fromPose, pos, yaw, toFeetTakeoff, parts, dur, settle) {
+  /* The bed: the athlete lands at vIn, the bed slows them evenly to the bottom of the dip and throws them
+     back up at vOut, so speed carries smoothly from flight into the bed and out again. From rest (vIn 0)
+     the dip eases in; settling at the end eases back out. Returns metres below the bed's rest level. */
+  function bedDip(t, dur, vIn, vOut, settle) {
+    if (settle) {
+      var hs = Math.max(0.05, Math.min(0.3 * dur, 1.4 / Math.max(vIn, 0.1))), Ds = vIn * hs / 2;
+      return t < hs ? vIn * t - vIn * t * t / (2 * hs) : Ds * (1 - smooth((t - hs) / (dur - hs)));
+    }
+    var hIn, hOut, D;
+    if (vIn < 0.5) { hIn = hOut = dur / 2; D = vOut * hOut / 2; if (t < hIn) return D * smooth(t / hIn); }
+    else {
+      D = dur / (2 / vIn + 2 / vOut); hIn = 2 * D / vIn; hOut = dur - hIn;
+      if (t < hIn) return vIn * t - vIn * t * t / (2 * hIn);
+    }
+    var u = t - hIn; return D - vOut * u * u / (2 * hOut);
+  }
+  function makeContact(fromPose, pos, yaw, toFeetTakeoff, parts, dur, settle, vIn, vOut) {
     var theta = POS_ANGLE[pos], q = orient(yaw, theta, 0), lying = pos !== 'feet';
+    vIn = vIn || 0; vOut = vOut || 0;
+    var turn = vIn < 0.5 || settle ? 0.5 : (1 / vIn) / (1 / vIn + 1 / vOut);   // when the bed is lowest
     return {
       kind: 'contact', dur: dur, pos: pos,
       at: function (s) {
         var pose;
-        if (settle) pose = s < 0.45 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.45)) : lerpPose(P.crouch, P.stand, range(s, 0.45, 1));
-        else if (lying) pose = lerpPose(fromPose, LIE[pos], range(s, 0, 0.5));
-        else pose = s < 0.5 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.5)) : lerpPose(P.crouch, P.takeoff, range(s, 0.5, 1));
-        var dip = (lying ? 0.12 : 0.28) * Math.sin(Math.PI * clamp01(settle ? s / 0.6 : s));
-        var y = lying ? 0.14 - dip : standHeight(parts, pose) - dip;
-        return { y: y, q: q, pose: pose, shapeAmount: 0 };
+        if (lying) pose = lerpPose(fromPose, LIE[pos], range(s, 0, 0.5));
+        else if (settle) pose = s < 0.45 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.45)) : lerpPose(P.crouch, P.stand, range(s, 0.45, 1));
+        else pose = s < turn ? lerpPose(fromPose, P.crouch, range(s, 0, turn)) : lerpPose(P.crouch, P.takeoff, range(s, turn, 1));
+        var dip = bedDip(clamp01(s) * dur, dur, vIn, vOut, settle);
+        var y = (lying ? 0.14 : standHeight(parts, pose)) - dip;
+        return { y: y, q: q, pose: pose, shapeAmount: 0, dip: dip };
       }
     };
   }
@@ -291,15 +336,18 @@
     push(makeContact(P.stand, 'feet', 0, false, parts, 0.5, true)).at = (function () {
       var q = orient(0, 0, 0); return function () { return { y: standHeight(parts, P.stand), q: q, pose: P.stand, shapeAmount: 0 }; };
     })();
+    var vIn = 0;
     elements.forEach(function (el, i) {
-      var c = push(makeContact(pose, el.from, yaw, true, parts, el.from === 'feet' ? 0.55 : 0.4, false));
-      var f = push(makeFlight(el, yaw, parts));
+      var f = makeFlight(el, yaw, parts);
+      // contact time: shorter for big bounces so the bed dips at most about 0.8 m (dip ~ time x speed / 4)
+      var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = Math.min(el.from === 'feet' ? 0.55 : 0.45, 3.2 / vAvg);
+      var c = push(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0));
+      push(f);
       skills.push({ start: c.t0, end: f.t1, el: el });
-      yaw = f.endYaw; pose = f.endPose;
+      yaw = f.endYaw; pose = f.endPose; vIn = f.v1;
     });
     var last = elements.length ? elements[elements.length - 1].to : 'feet';
-    if (last === 'feet') push(makeContact(pose, 'feet', yaw, false, parts, 1.0, true));
-    else push(makeContact(pose, last, yaw, false, parts, 0.8, false));
+    push(makeContact(pose, last, yaw, false, parts, last === 'feet' ? 1.0 : 0.9, true, vIn, 0));
     return { segs: segs, total: t, skills: skills };
   }
 
@@ -332,7 +380,7 @@
     sun.shadow.mapSize.set(1024, 1024);
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
-    buildTrampoline(scene);
+    var tramp = buildTrampoline(scene);
 
     var camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
     var view = { target: new THREE.Vector3(0, 1.8, 0), az: 0, el: 5, dist: 8.2, follow: true };
@@ -368,6 +416,7 @@
       for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
       var f = s.at(clamp01((t - s.t0) / s.dur));
       parts.root.position.set(0, f.y, 0);
+      tramp.userData.setDip(f.dip || 0);
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
       if (view.follow) view.target.y = lerp(view.target.y, view.dist < 6 ? f.y : Math.max(1.2, Math.min(3.0, 0.55 * f.y + 0.9)), 0.1);
@@ -440,6 +489,7 @@
       setSpeed: function (s) { state.speed = s; },
       setView: function (name) { var v = VIEWS[name]; if (v) { view.az = v.az; view.el = v.el; view.dist = v.dist; } },
       _view: function (az, el) { view.az = az; view.el = el; },
+      _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, dip: f.dip || 0, kind: s.kind }; },
       setEasy: function (on) { setAthlete({ easy: !!on }); frameAt(state.t); },
       setAthlete: function (l) { setAthlete(l); frameAt(state.t); },
       randomLook: randomLook,
