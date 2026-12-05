@@ -288,7 +288,7 @@ window.JUDGLE_HELP = {
       { heading: 'Buttons', items: [
         ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
-        ['By athlete / By club / By state / By division', 'How the list is grouped. By state: the host of most of an athlete\'s events (not counting Gymnastics Australia\'s), best division first'], ['Club list', 'Athletes who have represented that club'],
+        ['By athlete / By club / By state / By division', 'How the list is grouped. By state: the state from Australian Championships (as a details-only event) when known, otherwise the host of most of an athlete\'s events (not counting Gymnastics Australia\'s); best division first'], ['Club list', 'Athletes who have represented that club'],
         ['Event list', 'Athletes who competed at that event, with what they met there (★)'],
         ['Include those who can\'t qualify', 'Athletes whose competitions can\'t give any AGC division at their age (e.g. Level 4) are hidden; tick to show them'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],

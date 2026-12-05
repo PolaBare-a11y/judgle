@@ -71,6 +71,9 @@ eq('TUM Y13 35.5/3.6', m('TUM', 'Y13', 35500, 36, 'M'), true);
     ['false/false,false/false,true/true', plain.rows.length, 2013]);
   eq('details: no scores counted', dr.rows.length, plain.rows.length);
   eq('details: no competitions in the coverage', dr.coverage.length, plain.coverage.length);
+  eq('details: state from AGC (Representing is the state there)', ['Hana Guess', 'Gus Mixed', 'Alice Ace', 'Ivy Twin', 'Ola Both', 'Zoe Smith'].map(n => dr.people.find(p => p.name === n).state || null),
+    ['NSW', 'VIC', 'TAS', null, null, null]);
+  eq('state codes', ['qld', 'Queensland', 'W.A.', 'Sky Club', 'NT'].map(Q.stateCode), ['QLD', 'QLD', 'WA', null, 'NT']);
   eq('details: event listed as details only', dr.events.map(e => e.details), [false, false, true]);
   // A state event as the details event, against a GA qualifying event: the GA year stays
   const st = Q.analyse(models.concat(D), { agcYear: 2027, meta: [{ host: 'Australia' }, { host: 'QLD' }, { host: 'TAS', details: true }] });

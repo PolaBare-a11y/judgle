@@ -348,6 +348,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('qualify: details-only event fills year of birth (Hana: Youth U15, born 2013)', /TRP Youth U15/.test(hana) && /born 2013/.test(hana) && /from AUS Australian Championships 2026/.test(hana), hana.slice(0, 200));
       check('qualify: details-only event adds no athletes (18: the shared Ivy merge applies, Level 4 hidden)', await d.textContent('#countPeople') === '18', await d.textContent('#countPeople'));
       check('qualify: details-only event labelled in the events list', /AUS Australian Championships 2026Before the qualifying period: details only/.test(await d.textContent('#coverageEvents')), await d.textContent('#coverageEvents'));
+      await d.click('[data-view="state"]');
+      const hanaState = await d.$$eval('.qa-club-head strong, .qa-person .qa-sum strong', e => e.map(x => x.textContent).join('|'));
+      check('qualify: by state uses the state from Australian Championships (Hana under NSW, Gus under VIC)', /NSW\|Hana Guess\|/.test(hanaState) && /VIC\|Gus Mixed/.test(hanaState), hanaState);
+      await d.click('[data-view="athlete"]');
       await d.click('#btnEvents');
       check('qualify: an event before the qualifying period is locked to Details only', await d.$eval('[data-details="cccccccc-0000-4000-8000-000000002026"]', e => e.disabled && e.textContent === 'Details only'), 'not locked');
       const ncc = '[data-details="aaaaaaaa-0000-4000-8000-000000002026"]';

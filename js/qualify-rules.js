@@ -415,13 +415,19 @@
   // nothing known contradicts it. Years of birth that disagree: a Gymnastics Australia event wins over a state event;
   // between two GA events (or two state events) the details event wins. Always noted.
   var GA_HOST = 'Australia';
+  // At Australian Championships "Representing" is the athlete's state, not their club.
+  var STATE_NAMES = { act: 'ACT', 'australian capital territory': 'ACT', nsw: 'NSW', 'new south wales': 'NSW', nt: 'NT', 'northern territory': 'NT',
+    qld: 'QLD', queensland: 'QLD', sa: 'SA', 'south australia': 'SA', tas: 'TAS', tasmania: 'TAS', vic: 'VIC', victoria: 'VIC',
+    wa: 'WA', 'western australia': 'WA' };
+  function stateCode(s) { var n = normClub(s); return STATE_NAMES[n] || STATE_NAMES[n.replace(/ /g, '')] || null; }   // also "W.A."
   function applyDetails(people, detailRecords, agcYear) {
     if (!detailRecords.length) return;
     // Details people: one per name, only when every record with that name agrees on the year of birth.
     var det = {};
     detailRecords.forEach(function (r) {
-      var k = nameKey(r.athlete.name), d = det[k] || (det[k] = { yobs: {}, genders: {}, event: r.event, ga: false, name: r.athlete.name });
+      var k = nameKey(r.athlete.name), d = det[k] || (det[k] = { yobs: {}, genders: {}, states: {}, event: r.event, ga: false, name: r.athlete.name });
       if (r.athlete.yob) d.yobs[r.athlete.yob] = 1;
+      var st = stateCode(r.athlete.clubEntered); if (st) d.states[st] = 1;
       var g = r.athlete.gender || r.compGender; if (g) d.genders[g] = 1;
       if (r.event.host === GA_HOST) d.ga = true;
     });
@@ -458,6 +464,9 @@
         p.genderFrom = g;
         p.flags.push({ code: 'details', text: (g === 'F' ? 'Women' : 'Men') + "'s, from " + src + '.' });
       }
+      // State, when the details event records one (Australian Championships). Not shown as a note: it's in the card.
+      var sts = Object.keys(d.states);
+      if (sts.length === 1) { p.state = sts[0]; p.stateFrom = d.event.title; }
     });
   }
 
@@ -581,7 +590,7 @@
 
   var API = {
     sporttechUrl: sporttechUrl,
-    normClub: normClub, clubName: clubName, readAthlete: readAthlete, flagSameNames: flagSameNames, flagNearNames: flagNearNames, pairKey: pairKey, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
+    normClub: normClub, clubName: clubName, stateCode: stateCode, readAthlete: readAthlete, flagSameNames: flagSameNames, flagNearNames: flagNearNames, pairKey: pairKey, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,

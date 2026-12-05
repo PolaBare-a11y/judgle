@@ -276,9 +276,10 @@
   }
   // By state: the host of most of the athlete's events, not counting Gymnastics Australia's (national events
   // everyone goes to). A tie goes to the host of their latest event. Only GA events: "National events only".
-  var STATE_ORDER = ['ACT', 'NSW', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
+  var STATE_ORDER = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
   var NATIONAL_ONLY = 'National events only', NO_STATE = 'No host known';
   function stateOf(p) {
+    if (p.state) return p.state;                     // from a details-only event (Australian Championships)
     if (p._state) return p._state;
     var n = {}, last = {}, seen = {}, any = false;
     p.records.forEach(function (r) {
@@ -317,7 +318,7 @@
     });
   }
   function personMeta(p) {
-    return [p.clubs.join(' / '), 'Age ' + p.ageText + ' in ' + S.result.agcYear + (p.yob ? ' (born ' + p.yob + ')' : ''),
+    return [p.clubs.join(' / '), p.state ? p.state + ' (from ' + p.stateFrom + ')' : '', 'Age ' + p.ageText + ' in ' + S.result.agcYear + (p.yob ? ' (born ' + p.yob + ')' : ''),
       p.gender === 'F' ? 'Women' : p.gender === 'M' ? 'Men' : 'Gender unknown'].filter(Boolean).join(' · ');
   }
   function personLabel(p) { return p.name + ' (' + [p.yob ? 'born ' + p.yob : 'no YOB', p.clubs.join(' / '), p.hosts.join('/')].filter(Boolean).join(', ') + ')'; }
