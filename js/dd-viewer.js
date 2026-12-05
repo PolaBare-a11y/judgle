@@ -458,8 +458,9 @@
 
     // Drag to orbit, wheel or pinch to zoom.
     var drag = null, pinch = null, cvs = renderer.domElement;
-    cvs.style.touchAction = 'none';
-    cvs.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, az: view.az, el: view.el }; cvs.setPointerCapture(e.pointerId); });
+    cvs.style.touchAction = opts.fixedView ? 'pan-y' : 'none';     // fixed view: the page still scrolls over it
+    if (opts.fixedView) cvs.style.cursor = 'default';
+    cvs.addEventListener('pointerdown', function (e) { if (opts.fixedView) return; drag = { x: e.clientX, y: e.clientY, az: view.az, el: view.el }; cvs.setPointerCapture(e.pointerId); });
     cvs.addEventListener('pointermove', function (e) {
       if (!drag || pinch) return;
       view.az = drag.az - (e.clientX - drag.x) * 0.4;

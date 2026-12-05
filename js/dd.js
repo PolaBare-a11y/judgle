@@ -44,7 +44,6 @@
     }
     $('rangeLabel').textContent = disc === 'TRA' ? 'Routine DD range (10 skills)' : 'Pass DD range (2 skills)';
     $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
-    $('athleteField').classList.toggle('hidden', disc !== 'TRA');
     $('levelField').classList.toggle('hidden', disc !== 'TRA');
     syncLevel();
     syncRepeatOption();
@@ -263,7 +262,7 @@
   }
   function setupViewer() {
     if (!window.DDViewer) return;
-    viewer = window.DDViewer.create($('viewerMount'));
+    viewer = window.DDViewer.create($('viewerMount'), { fixedView: true });   // the judges' view only
     window.__ddViewer = viewer;          // handy for checking frames from the browser console
     if (!viewer) { document.querySelectorAll('.dd-vbar, #viewerBox > .dd-note').forEach(function (e) { e.classList.add('hidden'); }); return; }
     var prefs = loadPrefs();
@@ -345,7 +344,7 @@
   /* ---------- Start ---------- */
   function init() {
     var prefs = loadPrefs(), qs = new URLSearchParams(location.search);
-    state.athlete = prefs.athlete || 'random';
+    state.athlete = 'random';   // athlete is always random (a shared link can still name one)
     state.level = prefs.level || 0; state.routine = prefs.routine === 2 ? 2 : 1;
     $('optNames').checked = !!prefs.names;
     setSeg('data-ath', state.athlete);

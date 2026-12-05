@@ -122,7 +122,7 @@ window.JUDGLE_HELP = {
       { heading: '3D view', items: [
         ['Play all / play button', 'Play the whole routine, or one skill'],
         ['Space', 'Pause or resume'], ['R', 'Replay the current skill'],
-        ['Speed', '1x, 1/2x or 1/4x'], ['Judges / End / High', 'Camera positions. Drag to turn the camera, scroll or pinch to zoom'],
+        ['Speed', '1x, 1/2x or 1/4x'], ['Camera', 'Always the judges\' view. Scroll or pinch to zoom'],
         ['Easy mode', 'Chest light, back dark, to help count twists'],
         ['Watch only', 'Hides the written description until you check your answers'],
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it']
