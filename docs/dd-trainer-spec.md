@@ -139,3 +139,27 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Random leotard colours each routine (and shorts/singlet style for male figures).
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
+
+### Tumbling (later phase)
+- Pass of 8 elements down a 25 m track. Much faster than trampoline: slow motion and frame stepping matter
+  more, and the camera should track along the track (side-on judges' view plus an end view).
+- New movement models: round-off `(`, flic-flac `F`, whip `^`, front handspring `H`, cartwheel, plus
+  somersaults (same shape rules as TRA/DMT). Transition skills (e.g. whip to flic linking) to look at later.
+- Notation differs from TRA/DMT: dashes for somersaults, `.` for forward, twist digits per somersault,
+  e.g. `--/` double back straight, `.1` barani, `2.` back full, `22/` full-in full-out straight.
+  Symbols: CoP Part II K (p. 60).
+- DD (Part II D-G, TUM CoP §18.1): per somersault 0.5 (forward single 0.6) plus twist by table F; position bonus
+  by table E; doubles and triples: element value x2 or x3. Examples: `--o` 2.0, `---o` 4.5, `24/` 4.8, `22/` 3.6.
+  Bonus (Part II H): women +1.0 for a 2nd element of DD >= 2.0, men +1.0 for a 2nd element of DD >= 4.4.
+  Repetition and pass rules: Part I TUMBLING from p. 25 (§13). Read these fully before building.
+- Getting real movement in (see below): the suite's Position Analyser already runs MediaPipe pose detection,
+  so it can turn real video into joint-angle curves to drive the 3D figure.
+
+### Movement reference from video
+Best input for modelling realistic motion (all disciplines, essential for tumbling):
+- Short clips, one skill per clip, labelled with the FIG code (e.g. `roundoff.mp4`, `flic.mp4`, `whip.mp4`, `40o.mp4`).
+- Filmed side-on, perpendicular to the track or bed, camera still (tripod), whole body in frame the whole time,
+  50/60 fps or higher, good light, plain background if possible.
+- A front/end-on clip as well for twisting skills and the round-off (its turn is hard to see side-on).
+- A few full passes with their known codes, to test the whole pipeline end to end.
+- Only footage the user has permission to use; it is processed into angle data, not shipped in the app.
