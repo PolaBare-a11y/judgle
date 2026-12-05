@@ -474,11 +474,16 @@
         cur.html += personHtml(p, mine); cur.people++;
         if (mine.some(function (r) { return r.status === 'qualified'; })) cur.qualified++;
       }
+      // State / club groups: collapsible, closed until tapped (or Expand all); open ones stay open while filtering.
       html = groups.map(function (g) {
+        if (!g.club) return g.html;
         var name = S.view === 'state' && g.club === 'Australia' ? 'Gymnastics Australia' : g.club;
-        return (g.club ? '<div class="qa-club-head"><strong>' + esc(name) + '</strong><span>' + (S.view === 'state'
+        var key = 'group:' + S.view + ':' + g.club, open = S.expandAll || S.open[key];
+        return '<details class="qa-group" data-open="' + esc(key) + '"' + (open ? ' open' : '') + '>' +
+          '<summary class="qa-club-head"><strong>' + esc(name) + '</strong><span>' + (S.view === 'state'
           ? '<b class="qa-head-num">' + g.qualified + ' qualified</b> · ' + g.people + ' athlete' + (g.people === 1 ? '' : 's')
-          : g.people + ' athlete' + (g.people === 1 ? '' : 's') + ' · ' + g.qualified + ' qualified') + '</span></div>' : '') + g.html;
+          : g.people + ' athlete' + (g.people === 1 ? '' : 's') + ' · <b class="qa-head-num">' + g.qualified + ' qualified</b>') + '</span></summary>' +
+          g.html + '</details>';
       }).join('');
     } else html = rows.map(rowHtml).join('');
     $('rows').innerHTML = rows.length ? html

@@ -86,6 +86,10 @@
 .qa-club-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 16px 8px;
   background: var(--surface-3); border-bottom: 1px solid var(--border-col); }
 .qa-club-head span { font-size: .75rem; color: var(--text-sub); }
+.qa-group > summary { list-style: none; cursor: pointer; }
+.qa-group > summary::-webkit-details-marker { display: none; }
+.qa-group > summary strong::before { content: '\25B8'; display: inline-block; width: 1em; color: var(--text-sub); transition: transform .15s; }
+.qa-group[open] > summary strong::before { transform: rotate(90deg); }
 .qa-head-num { color: var(--fig-green); font-weight: 700; }
 #clubFilter { max-width: 220px; }
 
