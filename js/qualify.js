@@ -303,11 +303,19 @@
     });
     return best;
   }
+  // By division: qualified rows under their division (Senior ... National 5), then To check, then Not qualified.
+  function divGroup(r) {
+    if (r.status === 'qualified' && r.entry) return { key: r.entry.div.id, name: r.entry.div.name, rank: r.entry.div.order };
+    return r.status === 'check' ? { key: 'check', name: 'To check', rank: 50 } : { key: 'none', name: 'Not qualified', rank: 60 };
+  }
   function groupOf(p) { return S.merging ? '' : S.view === 'club' ? clubOf(p) : S.view === 'state' ? stateOf(p) : ''; }
   function ordered() {
     var rows = filtered();
-    if (S.view === 'status' && !S.merging) return rows;
     var pos = {}; S.result.people.forEach(function (p, i) { pos[p.key] = i; });
+    // By division: one group per division reached (an athlete can be in more than one: one per discipline).
+    if (S.view === 'status' && !S.merging) return rows.slice().sort(function (a, b) {
+      return divGroup(a).rank - divGroup(b).rank || pos[a.person.key] - pos[b.person.key] || Q.DISC_ORDER.indexOf(a.disc) - Q.DISC_ORDER.indexOf(b.disc);
+    });
     var byClub = S.view === 'club' && !S.merging, byState = S.view === 'state' && !S.merging, rank = {};
     if (byState) { S.result.people.forEach(function (p) { delete p._state; }); rank = bestRanks(); }
     return rows.slice().sort(function (a, b) {
@@ -408,16 +416,6 @@
         '</div></details></div>';
   }
 
-  function rowHtml(r) {
-    var p = r.person;
-    return '<details class="ig-issue qa-row sev-' + sev(r) + '">' +
-      '<summary class="ig-issue-main">' +
-        '<div class="ig-issue-top"><span class="ig-pill">' + r.disc + '</span><strong>' + esc(p.name) + '</strong>' + pillHtml(r) + (confirmGender([r]) ? GENDER_MARK : '') + '</div>' +
-        '<div class="ig-issue-meta">' + esc(personMeta(p) + (p.hosts.length ? ' · ' + p.hosts.join('/') : '')) + '</div>' +
-        chipsHtml(r) + fromHtml(r) + flagsHtml(r.flags, p) +
-      '</summary>' + detailHtml(r) + '</details>';
-  }
-
   function detailHtml(r) {
     var lines = [];
     function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
@@ -464,12 +462,12 @@
     $('cantCount').textContent = nCant ? '(' + nCant + ')' : '';
     $('showCant').parentNode.classList.toggle('hidden', !nCant);
     var rows = ordered(), html = '';
-    if (S.view !== 'status' || S.merging) {
-      var groups = [], cur = null;
+    {
+      var groups = [], cur = null, byDiv = S.view === 'status' && !S.merging;
       for (var i = 0; i < rows.length;) {
-        var p = rows[i].person, mine = [];
-        while (i < rows.length && rows[i].person === p) mine.push(rows[i++]);
-        var club = groupOf(p);
+        var p = rows[i].person, mine = [], gk = byDiv ? divGroup(rows[i]).name : null;
+        while (i < rows.length && rows[i].person === p && (!byDiv || divGroup(rows[i]).name === gk)) mine.push(rows[i++]);
+        var club = byDiv ? gk : groupOf(p);
         if (!cur || cur.club !== club) groups.push(cur = { club: club, html: '', people: 0, qualified: 0 });
         cur.html += personHtml(p, mine); cur.people++;
         if (mine.some(function (r) { return r.status === 'qualified'; })) cur.qualified++;
@@ -482,10 +480,11 @@
         return '<details class="qa-group" data-open="' + esc(key) + '"' + (open ? ' open' : '') + '>' +
           '<summary class="qa-club-head"><strong>' + esc(name) + '</strong><span>' + (S.view === 'state'
           ? '<b class="qa-head-num">' + g.qualified + ' qualified</b> · ' + g.people + ' athlete' + (g.people === 1 ? '' : 's')
+          : S.view === 'status' ? g.people + ' athlete' + (g.people === 1 ? '' : 's')
           : g.people + ' athlete' + (g.people === 1 ? '' : 's') + ' · <b class="qa-head-num">' + g.qualified + ' qualified</b>') + '</span></summary>' +
           g.html + '</details>';
       }).join('');
-    } else html = rows.map(rowHtml).join('');
+    }
     $('rows').innerHTML = rows.length ? html
       : '<p class="ig-empty">' + (res.rows.length ? 'Nobody matches these filters.' : 'No trampoline, double mini or tumbling results found in these events.') + '</p>';
 

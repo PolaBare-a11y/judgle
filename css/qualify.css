@@ -20,12 +20,6 @@
 #btnMerge { margin-left: auto; }
 .ig-tile.qa-ok span { color: var(--fig-green); }
 
-.qa-row { display: block; }
-.qa-row > summary { list-style: none; cursor: pointer; }
-.qa-row > summary::-webkit-details-marker { display: none; }
-.qa-row.sev-ok { border-left-color: var(--fig-green); }
-.qa-row.sev-medium { border-left-color: var(--fig-orange); }
-.qa-row[open] { background: var(--surface-deep); }
 .qa-pill { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--surface-3); color: var(--text-sub); }
 .qa-pill.qa-intl { background: var(--fig-blue); color: var(--on-accent); }
 .qa-pill.qa-nat { background: var(--fig-green); color: var(--on-accent); }

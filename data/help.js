@@ -279,7 +279,7 @@ window.JUDGLE_HELP = {
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
       'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. Expand all opens every card.',
-      'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division sorts by the AGC division reached.',
+      'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division groups athletes under each division reached (one line per discipline), then To check and Not qualified.',
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
       'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
       'Use CSV to download the list as it is filtered.'
@@ -288,7 +288,7 @@ window.JUDGLE_HELP = {
       { heading: 'Buttons', items: [
         ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
-        ['By athlete / By club / By state / By division', 'How the list is grouped. Club and state groups start closed: tap a heading to open it. By state: the state from Australian Championships (as a details-only event) when known, otherwise the host of most of an athlete\'s events (not counting Gymnastics Australia\'s); best division first'], ['Club list', 'Athletes who have represented that club'],
+        ['By athlete / By club / By state / By division', 'How the list is grouped. Club, state and division groups start closed: tap a heading to open it. By state: the state from Australian Championships (as a details-only event) when known, otherwise the host of most of an athlete\'s events (not counting Gymnastics Australia\'s); best division first'], ['Club list', 'Athletes who have represented that club'],
         ['Event list', 'Athletes who competed at that event, with what they met there (★)'],
         ['Include those who can\'t qualify', 'Athletes whose competitions can\'t give any AGC division at their age (e.g. Level 4) are hidden; tick to show them'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],

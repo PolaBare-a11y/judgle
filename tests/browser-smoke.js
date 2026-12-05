@@ -327,24 +327,30 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
     // By division
     await p.click('[data-status="in"]'); await p.click('[data-view="status"]');
-    check('qualify: by division lists one line per discipline (15)', (await p.$$eval('.qa-row', e => e.length)) === 15, await p.$$eval('.qa-row', e => e.length));
+    const divHeads = () => p.$$eval('.qa-group > summary strong', e => e.map(x => x.textContent).join('|'));
+    check('qualify: by division groups Senior down to National 5, then To check', await divHeads() === 'Senior|Junior 17+|Junior U17|Youth U15|National 7|National 6|National 5|To check', await divHeads());
+    check('qualify: division groups collapsed by default', (await p.$$eval('.qa-group[open]', e => e.length)) === 0, 'open');
+    await p.click('#btnExpand');
+    check('qualify: by division: one line per discipline reached (15)', (await p.$$eval('.qa-person .qa-disc', e => e.length)) === 15, await p.$$eval('.qa-person .qa-disc', e => e.length));
     await p.click('[data-disc="DMT"]');
-    const dmt = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).join('|'));
-    check('qualify: DMT filter', dmt === 'Cara Cross|Ola Both|Ivy Twin', dmt);
+    const dmt = await names();
+    check('qualify: DMT filter (by division order)', dmt === 'Cara Cross|Ola Both|Ivy Twin', dmt);
     await p.click('[data-disc="all"]'); await p.click('[data-status="all"]'); await p.selectOption('#divFilter', 'N7');
-    const n7 = await p.$$eval('.qa-row strong', e => e.map(x => x.textContent).sort().join('|'));
+    const n7 = (await names()).split('|').sort().join('|');
     check('qualify: division filter (National 7 entries)', n7 === 'Ben Level|Finn Tum|Gus Mixed|Matthew French|Ola Both|Una Single', n7);
     await p.selectOption('#divFilter', 'Y15');
-    const y15 = await p.$$eval('.qa-row', e => e.map(x => x.querySelector('strong').textContent + ': ' + x.querySelector('.qa-pill').textContent).sort().join('|'));
-    check('qualify: depends-on-age entry shows both and filters under each', y15 === 'Alice Ace: Youth U15|Hana Guess: Junior U17 or Youth U15', y15);
-    await p.selectOption('#divFilter', 'all'); await p.click('.qa-row:has-text("Finn Tum") summary');
-    const rows = await p.$$eval('.qa-row[open] .qa-detail tr', e => e.length - 1);
-    check('qualify: tapping an athlete lists every routine used', rows === 2, rows);
-    await p.click('[data-disc="TRP"]'); await p.click('.qa-row:has-text("Ned Dns") summary');
-    const ned = await p.$eval('.qa-row:has-text("Ned Dns") .qa-detail', e => e.textContent);
+    const y15 = await p.$$eval('.qa-group', e => e.map(g => g.querySelector('summary strong').textContent + ': ' +
+      [...g.querySelectorAll('.qa-person')].map(x => x.querySelector('.qa-sum strong').textContent + ' (' + x.querySelector('.qa-badge').textContent + ')').join(', ')).join(' | '));
+    check('qualify: depends-on-age entry filters under each division, shown under To check', y15 === 'Youth U15: Alice Ace (TRP Youth U15) | To check: Hana Guess (TRP Junior U17 or Youth U15)', y15);
+    await p.selectOption('#divFilter', 'all'); await p.click('.qa-person:has-text("Finn Tum") .qa-disc summary');
+    const rows = await p.$$eval('.qa-person:has-text("Finn Tum") .qa-disc[open] .qa-detail tr', e => e.length - 1);
+    check('qualify: tapping a discipline lists every routine used', rows === 2, rows);
+    await p.click('[data-disc="TRP"]'); await p.click('.qa-person:has-text("Ned Dns") .qa-disc summary');
+    const ned = await p.$eval('.qa-person:has-text("Ned Dns") .qa-detail', e => e.textContent);
     check('qualify: no usable routine shows none under standards met', /No scored 2nd routine/.test(ned) && /none$/.test(ned.trim()), ned.slice(-80));
-    const href = await p.$$eval('.qa-row:has-text("Ned Dns") .qa-detail a', e => e.map(x => x.href + ' ' + x.target).join(' | '));
+    const href = await p.$$eval('.qa-person:has-text("Ned Dns") .qa-detail a', e => e.map(x => x.href + ' ' + x.target).join(' | '));
     check('qualify: event and qualification round link to Sporttech in a new tab', /^https:\/\/sporttech\.io\/events\/aaaaaaaa-0000-4000-8000-000000002026\/ovs\/event\/TRA _blank \| https:\/\/sporttech\.io\/events\/aaaaaaaa-0000-4000-8000-000000002026\/ovs\/stages\/\d+ _blank$/.test(href), href);
+    await p.click('#btnExpand');
     await p.click('[data-disc="all"]');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csv = fs.readFileSync(await dl.path(), 'utf8');
