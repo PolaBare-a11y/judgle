@@ -132,7 +132,7 @@ module.exports = function (D) {
   function lw(q, tw, dir, sh, from, to) { return { q: q, tw: tw, dir: dir, shape: sh, from: from, to: to }; }
   [[lw(0, [0], 'N', '/', 'feet', 'seat'), '00 (seat)', 1], [lw(0, [0], 'N', '/', 'seat', 'feet'), '00 (feet)', 1],
    [lw(0, [1], 'N', '/', 'seat', 'seat'), '01 (swivel)', 1], [lw(0, [1], 'N', '/', 'feet', 'feet'), '01', 1],
-   [lw(0, [2], 'N', '/', 'feet', 'feet'), '02', 2], [lw(1, [0], 'F', 'o', 'back', 'feet'), '10o (feet)', 1],
+   [lw(0, [2], 'N', '/', 'feet', 'feet'), '02', 2], [lw(1, [0], 'F', '/', 'back', 'feet'), '10/ (feet)', 1],
    [lw(1, [1], 'F', '/', 'back', 'feet'), '11/ (feet)', 2], [lw(2, [1], 'F', '/', 'back', 'back'), '21/ (back)', 3]
   ].forEach(function (c) {
     t('Code ' + c[1] + ' and DD ' + c[2] / 10, D.code('TRA', c[0]) === c[1] && D.dd('TRA', c[0]) === c[2], D.code('TRA', c[0]));

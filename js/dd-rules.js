@@ -249,9 +249,9 @@
       L.push(E(0, [0], 'N', '/', 'feet', 'seat', 1), E(0, [0], 'N', '/', 'seat', 'feet', 1), E(0, [1], 'N', '/', 'feet', 'seat', 0.8),
         E(0, [1], 'N', '/', 'seat', 'feet', 0.8), E(0, [1], 'N', '/', 'seat', 'seat', 0.6),
         E(0, [1], 'N', '/', 'feet', 'feet', 1), E(0, [2], 'N', '/', 'feet', 'feet', 0.8));
-      L.push(E(1, [0], 'F', 'o', 'back', 'feet', 1), E(1, [0], 'B', 'o', 'front', 'feet', 1), E(1, [1], 'F', '/', 'back', 'feet', 0.7),
+      L.push(E(1, [0], 'F', '/', 'back', 'feet', 1), E(1, [0], 'B', '/', 'front', 'feet', 1), E(1, [1], 'F', '/', 'back', 'feet', 0.7),
         E(1, [1], 'B', '/', 'front', 'feet', 0.7), E(1, [1], 'B', '/', 'feet', 'front', 0.6), E(1, [1], 'F', '/', 'feet', 'back', 0.5),
-        E(2, [0], 'F', 'o', 'back', 'front', 0.4), E(2, [1], 'F', '/', 'back', 'back', 0.3));
+        E(2, [0], 'F', '/', 'back', 'front', 0.4), E(2, [1], 'F', '/', 'back', 'back', 0.3));
       // drops and their returns (Part II C), so lower ranges have something to use
       L.push(E(1, [0], 'B', '/', 'feet', 'back', 1.2), E(1, [0], 'F', '/', 'feet', 'front', 0.8));
       L = L.concat(withShapes(3, [0], 'B', 'feet', 'front', 0.8), withShapes(3, [0], 'F', 'feet', 'back', 0.5),
@@ -313,9 +313,9 @@
     1: [S(0, [0], 'N', '/', 'feet', 'seat'), S(0, [0], 'N', '/', 'seat', 'feet'), S(0, [0], 'N', 'o', 'feet', 'feet'),
         S(0, [1], 'N', '/', 'feet', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet')],
     2: [S(0, [0], 'N', '/', 'feet', 'seat'), S(0, [1], 'N', '/', 'seat', 'feet'), S(0, [0], 'N', 'o', 'feet', 'feet'),
-        S(1, [0], 'F', '/', 'feet', 'front'), S(1, [0], 'B', 'o', 'front', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet'),
-        S(1, [0], 'B', '/', 'feet', 'back'), S(1, [0], 'F', 'o', 'back', 'feet')],
-    3: [S(1, [1], 'B', '/', 'feet', 'front'), S(1, [0], 'B', 'o', 'front', 'feet'), S(0, [2], 'N', '/', 'feet', 'feet'),
+        S(1, [0], 'F', '/', 'feet', 'front'), S(1, [0], 'B', '/', 'front', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet'),
+        S(1, [0], 'B', '/', 'feet', 'back'), S(1, [0], 'F', '/', 'back', 'feet')],
+    3: [S(1, [1], 'B', '/', 'feet', 'front'), S(1, [0], 'B', '/', 'front', 'feet'), S(0, [2], 'N', '/', 'feet', 'feet'),
         S(0, [0], 'N', 'o', 'feet', 'feet'), S(0, [1], 'N', '/', 'feet', 'seat'), S(0, [1], 'N', '/', 'seat', 'seat'),
         S(0, [1], 'N', '/', 'seat', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet'), S(1, [0], 'B', '/', 'feet', 'back'),
         S(1, [1], 'F', '/', 'back', 'feet')]

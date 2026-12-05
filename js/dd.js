@@ -245,6 +245,7 @@
       var c = {}; for (var k in el) c[k] = el[k];
       c.open = easy ? 1 : 0.35 + 0.65 * r();
       var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
+      var g = r(); c.tight = easy ? 0.65 + 0.35 * g : 1 - 0.9 * g * g;   // shapes range from loose to tight (always within the shape)
       return c;
     });
   }

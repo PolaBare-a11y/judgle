@@ -50,14 +50,18 @@ skill, and the page marks the answers.
 - Trampoline: white bed with red cross and centre zone, blue end decks. The bed dips under the athlete:
   landing speed is slowed evenly to the bottom and thrown back at the next skill's take-off speed, so
   speed carries smoothly between skills (dip capped ~0.8 m by shortening contact on big bounces).
-- Drops (feet to back/front) go in straight and are coded 10/; outside easy mode about a third go in with
+- Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
+  tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
+  shapes also rotate more slowly.
+- Drops and their returns (feet to back/front, back/front to feet or the other side) go in straight, coded 10/ and
+  10/ (feet); outside easy mode about a third go in with
   bent legs (seeded `bend`), the next execution fault.
 - No straight triples (never competed). Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
 - TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
 - Next: real VSA routines from the user to replace or weight the generator.
 - Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
   hips (seat, stretch up with a half turn, seat). Low skills from or to back/front carry the same note, e.g.
-  10o (feet) back drop to feet. Assumed, to confirm: 10o (feet), 11/ (feet), 20o (front), 21/ (back) cradle.
+  10/ (feet) back drop to feet. Drops and returns go in straight (user). Assumed, to confirm: 11/ (feet), 20/ (front), 21/ (back) cradle.
   The viewer has a seat position (sitting, legs forward, hands behind).
 - ALP levels (GA TRP ALP 2025 V1), trampoline only: L1-2 compulsory routines, L3 set 1st routine (`ALP_SET`);
   L4-7 1st routines meet `ALP_REQ` (landings, twist, double, max low skills, no repeats) with DD up to the

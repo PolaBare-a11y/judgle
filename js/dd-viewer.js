@@ -36,6 +36,12 @@
     landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0 },
     lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0, hipAbd: 0 },
     lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8, hipAbd: 0 },
+    // the loosest a shape still gets called that shape: open tuck, open pike, low straddle
+    tuckLoose: { hip: 92, knee: 92, sh: 55,  el: 55,  abd: 30, ankle: -60, spine: 12, hipAbd: 0 },
+    pikeLoose: { hip: 98, knee: 0,  sh: 60,  el: 10,  abd: 14, ankle: -70, spine: 6,  hipAbd: 0 },
+    tuckJumpLoose: { hip: 80, knee: 90, sh: 60, el: 25, abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
+    pikeJumpLoose: { hip: 68, knee: 0,  sh: 75, el: 0,  abd: 8,  ankle: -70, spine: 8, hipAbd: 0 },
+    straddleLoose: { hip: 66, knee: 0,  sh: 80, el: 0,  abd: 30, ankle: -70, spine: 8, hipAbd: 30 },
     dropBent: { hip: 28,  knee: 50,  sh: 30,  el: 20,  abd: 30, ankle: -45, spine: 2, hipAbd: 0 },   // poor form: legs bent into a drop
     seat:     { hip: 88,  knee: 0,   sh: -32, el: 4,   abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
     // shape jumps: up, shape at the top, out of it to land
@@ -205,14 +211,17 @@
     var short = el.q < 4;
     var jump = el.q === 0;
     var holdA = jump ? 0.38 : short ? 0.18 : 0.2, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
-    var shapeP = jump ? ({ o: P.tuckJump, '<': P.pikeJump, '^': P.straddle }[el.shape] || P.straight)
-      : el.shape === 'o' ? P.tuck : el.shape === '<' ? P.pike : P.straight;
-    // Drops to the back or front go in straight; el.bend (0..1) bends the legs for poor form.
-    var drop = el.q > 0 && el.q < 3 && el.from === 'feet' && (el.to === 'back' || el.to === 'front');
+    // el.tight (0..1, default 1): how tight the shape is, from the loosest that still counts to fully closed.
+    var tight = el.tight == null ? 1 : clamp01(el.tight);
+    var shapeP = jump ? ({ o: lerpPose(P.tuckJumpLoose, P.tuckJump, tight), '<': lerpPose(P.pikeJumpLoose, P.pikeJump, tight),
+        '^': lerpPose(P.straddleLoose, P.straddle, tight) }[el.shape] || P.straight)
+      : el.shape === 'o' ? lerpPose(P.tuckLoose, P.tuck, tight) : el.shape === '<' ? lerpPose(P.pikeLoose, P.pike, tight) : P.straight;
+    // Drops to the back or front and returns to the feet go in straight; el.bend (0..1) bends the legs (poor form).
+    var drop = el.q > 0 && el.q < 3 && (el.from === 'back' || el.from === 'front' || el.to === 'back' || el.to === 'front');
     if (drop) shapeP = lerpPose(P.straight, P.dropBent, el.bend || 0);
     var twistySingle = el.q < 8 && halfs >= 2;
     if (twistySingle) shapeP = P.straight;
-    var compact = twistySingle ? 0.25 : COMPACT[el.shape] || 0.3;
+    var compact = twistySingle ? 0.25 : (COMPACT[el.shape] || 0.3) * (el.shape === '/' ? 1 : 0.55 + 0.45 * tight);
     var straightish = el.shape === '/' || twistySingle;
     // Tucked and piked skills twist in a straight body: multiples do the "in" twist early in the 1st
     // somersault and the "out" twist late in the last, shaped between; singles (barani tuck) shape
