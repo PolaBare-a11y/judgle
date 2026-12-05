@@ -181,23 +181,60 @@
     var twistySingle = el.q < 8 && halfs >= 2;
     if (twistySingle) shapeP = P.straight;
     var compact = twistySingle ? 0.25 : COMPACT[el.shape] || 0.3;
+    var straightish = el.shape === '/' || twistySingle;
+    // Shaped multiples (tuck/pike) twist straight and shape between: "in" twists early in the 1st
+    // somersault, "out" twists late in the last, then back into shape. Straight twisting flows on
+    // from one somersault into the next. Singles keep their shape (barani tuck twists in tuck).
+    var openToTwist = n > 1 && !straightish;
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
-    // somersault progress: faster while the body is compact
-    var N = 200, cum = [0];
-    for (var i = 1; i <= N; i++) { var u = (i - 0.5) / N; cum.push(cum[i - 1] + 1 + compact * env(u) * (short ? 0.4 : 1)); }
-    for (i = 0; i <= N; i++) cum[i] /= cum[N];
-    function rot(u) { var x = clamp01(u) * N, k = Math.min(N - 1, Math.floor(x)); return lerp(cum[k], cum[k + 1], x - k); }
-    var win = n === 1 ? (el.q < 4 ? [0.15, 0.85] : [0.1, 0.82]) : [0.12, 0.86];
-    function twistAt(r) {                                    // r = somersault progress 0..1
-      var k = Math.min(n - 1, Math.floor(r * n)), local = r * n - k, before = 0;
-      for (var j = 0; j < k; j++) before += el.tw[j] || 0;
-      return 180 * (before + (el.tw[k] || 0) * smooth((local - win[0]) / (win[1] - win[0])));
+
+    /* Twist windows, in each somersault's own progress (0..1). */
+    var wins = [];
+    el.tw.forEach(function (t, k) {
+      if (!(t > 0)) return;
+      var prevTw = k > 0 && el.tw[k - 1] > 0, nextTw = k < n - 1 && el.tw[k + 1] > 0, a, b, rin = 0.12, rout = 0.12;
+      if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.06; b = 0.9; } else { a = 0.2; b = 0.8; } }
+      else if (straightish) {
+        a = prevTw ? 0 : (k === 0 ? 0.05 : 0.12); b = nextTw ? 1 : (k === n - 1 ? 0.92 : 0.88);
+        if (prevTw) rin = 0; if (nextTw) rout = 0;
+      } else if (k === 0) { a = 0.02; b = 0.45; }
+      else if (k === n - 1) { a = 0.5; b = 0.95; }
+      else { a = 0.28; b = 0.72; }
+      wins.push({ k: k, t: t, a: a, b: b, rin: rin, rout: rout });
+    });
+    function trap(w, local, pad) {                            // 0..1 inside a window, ramped at the ends
+      var rin = w.rin ? w.rin + pad : 0, rout = w.rout ? w.rout + pad : 0;
+      if (local < w.a - pad || local > w.b + pad) return 0;
+      var up = rin ? clamp01((local - (w.a - pad)) / rin) : 1, down = rout ? clamp01(((w.b + pad) - local) / rout) : 1;
+      return Math.min(up, down);
     }
-    function twisting(r) {                                   // 0..1, how much twist is happening now
-      var k = Math.min(n - 1, Math.floor(r * n)), local = r * n - k;
-      if (!(el.tw[k] > 0)) return 0;
-      return range(local, win[0] - 0.05, win[0] + 0.08) * (1 - range(local, win[1] - 0.08, win[1] + 0.04));
+    // Twist angle against somersault progress r: a steady rate inside each window, so twisting flows.
+    var NS = 400, psi = [0], areas = wins.map(function (w) {
+      var s = 0; for (var i = 0; i < NS; i++) { var r = (i + 0.5) / NS, k = Math.min(n - 1, Math.floor(r * n)); if (k === w.k) s += trap(w, r * n - k, 0); } return s;
+    });
+    for (var i = 0; i < NS; i++) {
+      var r = (i + 0.5) / NS, k = Math.min(n - 1, Math.floor(r * n)), d = 0;
+      wins.forEach(function (w, j) { if (w.k === k && areas[j]) d += w.t * trap(w, r * n - k, 0) / areas[j]; });
+      psi.push(psi[i] + 180 * d);
     }
+    function twistAt(r) { var x = clamp01(r) * NS, k = Math.min(NS - 1, Math.floor(x)); return lerp(psi[k], psi[k + 1], x - k); }
+    // How open-and-twisting the body is at r (0..1), with a little lead and lag for the shape change.
+    function twisting(r) {
+      var k = Math.min(n - 1, Math.floor(clamp01(r) * n)), local = clamp01(r) * n - k, g = 0;
+      wins.forEach(function (w) { if (w.k === k) g = Math.max(g, trap(w, local, 0.06)); });
+      return smooth(g);
+    }
+
+    // Somersault progress: faster while the body is compact (a second pass uses the opened-up shape).
+    var N = 200, cum, rot;
+    function buildRot(openAt) {
+      var c = [0];
+      for (var i = 1; i <= N; i++) { var u = (i - 0.5) / N, e = env(u) * (openAt ? 1 - openAt(u) : 1); c.push(c[i - 1] + 1 + compact * e * (short ? 0.4 : 1)); }
+      for (i = 0; i <= N; i++) c[i] /= c[N];
+      return function (u) { var x = clamp01(u) * N, k = Math.min(N - 1, Math.floor(x)); return lerp(c[k], c[k + 1], x - k); };
+    }
+    rot = buildRot(null);
+    if (openToTwist) { var first = rot; rot = buildRot(function (u) { return twisting(first(u)); }); }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? P.landFeet : LIE[el.to];
     var h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
@@ -205,13 +242,9 @@
     return {
       kind: 'flight', dur: T, el: el, endYaw: solveYaw(qEnd, el.to), endPose: landP, endH: h1,
       at: function (u) {
-        var r = rot(u), tw = twistAt(r), e = env(u);
+        var r = rot(u), twAng = twistAt(r), e = env(u);
         var mid = shapeP;
-        if (halfs && !short) {
-          var tg = twisting(r);
-          if (el.shape === '/' || twistySingle) mid = lerpPose(shapeP, P.twist, tg);
-          else mid = lerpPose(shapeP, P.straight, tg * 0.3);
-        }
+        if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r));
         var pose;
         if (u < holdA) pose = lerpPose(P.takeoff, mid, range(u, 0, holdA));
         else if (u < relA) pose = mid;
@@ -219,7 +252,7 @@
         else pose = lerpPose(P.open, landP, range(u, relB, 1));
         return {
           y: lerp(h0, h1, u) + 4 * H * u * (1 - u),
-          q: orient(yaw, theta0 + sgn * total * r, tw),
+          q: orient(yaw, theta0 + sgn * total * r, twAng),
           pose: pose, shapeAmount: e
         };
       }
