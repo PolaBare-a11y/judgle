@@ -274,13 +274,45 @@
     if (S.club !== 'all') { var c = p.clubs.filter(function (x) { return Q.normClub(x) === S.club; })[0]; if (c) return c; }
     return p.clubs[0] || 'No club';
   }
+  // By state: the host of most of the athlete's events, not counting Gymnastics Australia's (national events
+  // everyone goes to). A tie goes to the host of their latest event. Only GA events: "National events only".
+  var STATE_ORDER = ['ACT', 'NSW', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
+  var NATIONAL_ONLY = 'National events only', NO_STATE = 'No host known';
+  function stateOf(p) {
+    if (p._state) return p._state;
+    var n = {}, last = {}, seen = {}, any = false;
+    p.records.forEach(function (r) {
+      var h = r.event.host; if (!h) return;
+      any = true;
+      if (h === 'Australia' || h === 'Other' || seen[r.event.id]) return;
+      seen[r.event.id] = 1; n[h] = (n[h] || 0) + 1;
+      if (!last[h] || (r.event.date || '') > last[h]) last[h] = r.event.date || '';
+    });
+    var best = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || last[b].localeCompare(last[a]) || a.localeCompare(b); })[0];
+    return (p._state = best || (any ? NATIONAL_ONLY : NO_STATE));
+  }
+  function stateRank(s) { var i = STATE_ORDER.indexOf(s); return i > -1 ? i : s === NATIONAL_ONLY ? 90 : 99; }
+  // An athlete's best result across disciplines: Senior first ... Youth U13, National 7 ... National 5,
+  // then To check, then Not qualified.
+  function bestRanks() {
+    var best = {};
+    S.result.rows.forEach(function (r) {
+      var k = r.entry ? r.entry.div.order + (r.status === 'check' ? 50 : 0) : r.status === 'check' ? 200 : 300;
+      if (!(best[r.person.key] <= k)) best[r.person.key] = k;
+    });
+    return best;
+  }
+  function groupOf(p) { return S.merging ? '' : S.view === 'club' ? clubOf(p) : S.view === 'state' ? stateOf(p) : ''; }
   function ordered() {
     var rows = filtered();
     if (S.view === 'status' && !S.merging) return rows;
     var pos = {}; S.result.people.forEach(function (p, i) { pos[p.key] = i; });
-    var byClub = S.view === 'club' && !S.merging;
+    var byClub = S.view === 'club' && !S.merging, byState = S.view === 'state' && !S.merging, rank = {};
+    if (byState) { S.result.people.forEach(function (p) { delete p._state; }); rank = bestRanks(); }
     return rows.slice().sort(function (a, b) {
       return (byClub ? clubOf(a.person).localeCompare(clubOf(b.person), 'en', { sensitivity: 'base' }) : 0) ||
+        (byState ? stateRank(stateOf(a.person)) - stateRank(stateOf(b.person)) || stateOf(a.person).localeCompare(stateOf(b.person)) ||
+          rank[a.person.key] - rank[b.person.key] : 0) ||
         pos[a.person.key] - pos[b.person.key] || Q.DISC_ORDER.indexOf(a.disc) - Q.DISC_ORDER.indexOf(b.disc);
     });
   }
@@ -436,14 +468,16 @@
       for (var i = 0; i < rows.length;) {
         var p = rows[i].person, mine = [];
         while (i < rows.length && rows[i].person === p) mine.push(rows[i++]);
-        var club = S.view === 'club' && !S.merging ? clubOf(p) : '';
+        var club = groupOf(p);
         if (!cur || cur.club !== club) groups.push(cur = { club: club, html: '', people: 0, qualified: 0 });
         cur.html += personHtml(p, mine); cur.people++;
         if (mine.some(function (r) { return r.status === 'qualified'; })) cur.qualified++;
       }
       html = groups.map(function (g) {
-        return (g.club ? '<div class="qa-club-head"><strong>' + esc(g.club) + '</strong><span>' + g.people + ' athlete' + (g.people === 1 ? '' : 's') +
-          ' · ' + g.qualified + ' qualified</span></div>' : '') + g.html;
+        var name = S.view === 'state' && g.club === 'Australia' ? 'Gymnastics Australia' : g.club;
+        return (g.club ? '<div class="qa-club-head"><strong>' + esc(name) + '</strong><span>' + (S.view === 'state'
+          ? '<b class="qa-head-num">' + g.qualified + ' qualified</b> · ' + g.people + ' athlete' + (g.people === 1 ? '' : 's')
+          : g.people + ' athlete' + (g.people === 1 ? '' : 's') + ' · ' + g.qualified + ' qualified') + '</span></div>' : '') + g.html;
       }).join('');
     } else html = rows.map(rowHtml).join('');
     $('rows').innerHTML = rows.length ? html

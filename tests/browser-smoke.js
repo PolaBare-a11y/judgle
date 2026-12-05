@@ -258,6 +258,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: by club groups under each club', heads === 'Bounce Club|North Club|Roll Club|Sky Club', heads);
     const bounce = await p.$eval('.qa-club-head', e => e.textContent);
     check('qualify: club heading counts athletes and qualified', /3 athletes · 2 qualified/.test(bounce), bounce);
+    await p.click('[data-view="state"]');
+    const stHeads = await p.$$eval('.qa-club-head', e => e.map(x => x.textContent).join(' | '));
+    check('qualify: by state groups by most-attended host, national-only last, qualified first', stHeads === 'QLD5 qualified · 5 athletes | National events only7 qualified · 10 athletes', stHeads);
+    const qld = await p.$$eval('.qa-person', e => e.slice(0, 5).map(x => x.querySelector('.qa-sum strong').textContent).join('|'));
+    check('qualify: by state sorts by division (National 7s, then National 5)', qld === 'Ben Level|Finn Tum|Matthew French|Ola Both|Zoe Smith', qld);
+    const nat = await p.$$eval('.qa-person', e => e.slice(5).map(x => x.querySelector('.qa-sum strong').textContent).join('|'));
+    check('qualify: national-only group: Senior, Junior 17+, Junior U17, Youth U15 ... then To check', nat.startsWith('Dan Senior|Eve Jun|Cara Cross|Alice Ace'), nat);
     await p.click('[data-view="athlete"]');
 
     // Merge the two Matthew French records, keeping the 2012 one
