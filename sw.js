@@ -4,7 +4,7 @@
    - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
      the Position Analyser uses them.
    - Other websites (e.g. video links, the Sporttech proxy) are never touched. */
-var VERSION = 'judgle-2026-12-05-11';
+var VERSION = 'judgle-2026-12-05-12';
 var NETWORK_TIMEOUT_MS = 4000;
 
 var PRECACHE = [
@@ -16,12 +16,12 @@ var PRECACHE = [
   'js/theme.js', 'js/register-sw.js', 'js/judgle-rules.js', 'js/judgle-storage.js', 'js/judgle-utils.js',
   'js/judgle-recognizer.js', 'js/judgle-trainer.js', 'js/judgle-help.js',
   'js/index.js', 'js/jed.js', 'js/rtinput.js', 'js/judgle.js', 'js/landings.js', 'js/qira.js', 'js/position.js',
-  'js/integrity-rules.js', 'js/integrity.js', 'js/qualify-rules.js', 'js/qualify.js', 'js/athlete-rules.js', 'js/athlete.js', 'js/dd-rules.js', 'js/dd.js',
+  'js/integrity-rules.js', 'js/integrity.js', 'js/qualify-rules.js', 'js/qualify.js', 'js/athlete-rules.js', 'js/athlete.js', 'js/dd-rules.js', 'js/dd-viewer.js', 'js/dd.js',
   'data/help.js', 'data/meta.js', 'data/videos.js', 'data/resources.js',
   'vendor/fontawesome/css/all.min.css',
   'vendor/fontawesome/webfonts/fa-solid-900.woff2', 'vendor/fontawesome/webfonts/fa-regular-400.woff2',
   'vendor/fontawesome/webfonts/fa-brands-400.woff2', 'vendor/fontawesome/webfonts/fa-v4compatibility.woff2',
-  'vendor/mp4-muxer/mp4-muxer.min.js',
+  'vendor/mp4-muxer/mp4-muxer.min.js', 'vendor/three/three.min.js',
   'vendor/mediapipe/pose/pose.js', 'vendor/mediapipe/pose/pose_solution_packed_assets_loader.js',
   'vendor/mediapipe/pose/pose_solution_simd_wasm_bin.js', 'vendor/mediapipe/pose/pose_web.binarypb'
 ];

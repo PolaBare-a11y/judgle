@@ -35,6 +35,14 @@ skill, and the page marks the answers.
   The take-off direction must be obvious, because it changes DD on TRA (backward bonus).
 - Possible reuse: `judgle-recognizer.js` for handwritten codes (would need `/`, `<`, `o`, `-` symbols).
 
+## Status
+- Phase 1 done: `js/dd-rules.js`, `tests/dd-tests.js`, `dd.html` text quiz.
+- Phase 2 prototype done: `js/dd-viewer.js` (three.js r149 in `vendor/three/`). Procedural mannequin, routine
+  playback with chained positions (drops, ballouts, codys), camera presets, easy mode, watch-only, skill lab.
+  Known gaps: drops fly as high as somersaults; DMT is shown on a trampoline (no run-up or landing mat);
+  twisting in tuck/pike doubles opens only slightly; no execution faults yet.
+- Open FIG questions: notation for jumps and seat drops; whether backward 41 and the barani are a repetition.
+
 ## Build order
 1. Rules engine, tests, generator, text-only quiz (no 3D).
 2. 3D mannequin playing a single skill from its code. Riskiest part, so prove it early.

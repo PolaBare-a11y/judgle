@@ -120,8 +120,9 @@
         var name = names ? D.commonName(el) : '';
         html += '<div class="dd-skill" data-i="' + (n - 1) + '">' +
           '<div class="dd-num">' + (r.disc === 'TRA' ? n : (i + 1)) + '</div>' +
-          '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') +
-            esc(D.describe(r.disc, el)) + (name ? ' <span class="dd-name">(' + esc(name) + ')</span>' : '') + '</div>' +
+          '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +
+          '<div class="dd-desc" data-hidden="Watch it, then write it">' + (role ? '<span class="dd-role">' + role + '</span>' : '') +
+            '<span class="dd-text">' + esc(D.describe(r.disc, el)) + '</span>' + (name ? ' <span class="dd-name">(' + esc(name) + ')</span>' : '') + '</div>' +
           '<div class="dd-inputs">' +
             '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="FIG code" aria-label="FIG code for skill ' + n + '">' +
             '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
@@ -131,6 +132,11 @@
       });
     });
     $('skills').innerHTML = html;
+    $('quiz').classList.remove('revealed');
+    $('skills').querySelectorAll('[data-play]').forEach(function (b) {
+      b.addEventListener('click', function () { if (viewer) { restoreRoutine(); viewer.playSkill(+b.getAttribute('data-play')); } });
+    });
+    loadViewer();
     var inputs = $('skills').querySelectorAll('input');
     inputs.forEach(function (inp, k) {
       inp.addEventListener('keydown', function (e) {
@@ -148,6 +154,7 @@
   function check(revealOnly) {
     var all = rows(), boxes = $('skills').querySelectorAll('.dd-skill'), codeOk = 0, ddOk = 0;
     state.checked = true;
+    $('quiz').classList.add('revealed');
     all.forEach(function (row, i) {
       var box = boxes[i], codeIn = box.querySelector('.dd-code'), ddIn = box.querySelector('.dd-dd');
       var cOk = D.codeMatches(state.round.disc, row.el, codeIn.value);
@@ -193,6 +200,88 @@
     return '<span class="dd-why">' + bits.join(' + ') + ' = ' + D.fmt(row.dd) + '</span>';
   }
 
+  /* ---------- 3D viewer ---------- */
+  var viewer = null, labDir = 'B';
+  function allElements() { return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []); }
+  function lookFor(round) {
+    var sex = round.disc === 'TRA' ? round.athlete : null;
+    var l = viewer.randomLook(round.seed, sex);
+    l.easy = $('optEasy').checked;
+    return l;
+  }
+  function loadViewer() {
+    if (!viewer) return;
+    viewer.load(allElements(), lookFor(state.round));
+    viewer.resize();
+    $('vSkill').textContent = 'Ready';
+  }
+  function setupViewer() {
+    if (!window.DDViewer) return;
+    viewer = window.DDViewer.create($('viewerMount'));
+    window.__ddViewer = viewer;          // handy for checking frames from the browser console
+    if (!viewer) { document.querySelectorAll('.dd-vbar, #viewerBox > .dd-note').forEach(function (e) { e.classList.add('hidden'); }); return; }
+    var prefs = loadPrefs();
+    if (prefs.easy === false) $('optEasy').checked = false;
+    if (prefs.watch) $('optWatch').checked = true;
+    $('quiz').classList.toggle('watch-only', $('optWatch').checked);
+    var speed = prefs.speed || 0.5; viewer.setSpeed(speed); setSeg('data-speed', String(speed));
+
+    viewer.on('time', function (t) { if (!scrubbing) $('vScrub').value = Math.round(1000 * t / (viewer.total || 1)); });
+    viewer.on('state', function (playing) { $('vToggle').innerHTML = playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>'; });
+    viewer.on('skill', function (k) {
+      var lab = !state.round || $('vSkill').dataset.lab === '1';
+      $('vSkill').textContent = k >= 0 ? (lab ? 'Skill lab' : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
+      document.querySelectorAll('.dd-skill').forEach(function (row, i) { row.classList.toggle('now', !lab && i === k); });
+    });
+    var scrubbing = false;
+    $('vScrub').addEventListener('input', function () { scrubbing = true; viewer.pause(); viewer.seek(viewer.total * this.value / 1000); });
+    $('vScrub').addEventListener('change', function () { scrubbing = false; });
+    $('vPlayAll').addEventListener('click', function () { restoreRoutine(); viewer.playAll(); });
+    $('vToggle').addEventListener('click', function () { viewer.toggle(); });
+    $('vReplay').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill())); });
+    $('vPrev').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill() - 1)); });
+    $('vNext').addEventListener('click', function () { viewer.playSkill(Math.min(viewer.skills.length - 1, currentSkill() + 1)); });
+    document.querySelectorAll('[data-speed]').forEach(function (b) {
+      b.addEventListener('click', function () { var v = parseFloat(b.getAttribute('data-speed')); viewer.setSpeed(v); setSeg('data-speed', b.getAttribute('data-speed')); var p = loadPrefs(); p.speed = v; storePrefs(p); });
+    });
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.addEventListener('click', function () { viewer.setView(b.getAttribute('data-view')); setSeg('data-view', b.getAttribute('data-view')); });
+    });
+    viewer.on('view', function () { setSeg('data-view', 'none'); });
+    $('optEasy').addEventListener('change', function () { viewer.setEasy(this.checked); var p = loadPrefs(); p.easy = this.checked; storePrefs(p); });
+    $('optWatch').addEventListener('change', function () { $('quiz').classList.toggle('watch-only', this.checked); var p = loadPrefs(); p.watch = this.checked; storePrefs(p); });
+    document.querySelectorAll('[data-labdir]').forEach(function (b) {
+      b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });
+    });
+    $('labPlay').addEventListener('click', playLab);
+    $('labCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); playLab(); } });
+    document.addEventListener('keydown', function (e) {
+      if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === ' ') { e.preventDefault(); viewer.toggle(); }
+      if (e.key === 'r' || e.key === 'R') viewer.playSkill(Math.max(0, currentSkill()));
+    });
+  }
+  function currentSkill() {
+    var t = viewer.time, k = 0;
+    viewer.skills.forEach(function (sk, i) { if (t >= sk.start - 0.01) k = i; });
+    return k;
+  }
+  // Skill lab: watch any code without changing the quiz.
+  function playLab() {
+    var p = D.parseCode($('labCode').value);
+    if (!p) { $('labInfo').textContent = 'Could not read that code. Try 40o, 42/, 801<, 12000o.'; return; }
+    var el = { q: p.q, tw: p.tw, dir: labDir, shape: p.shape, from: 'feet', to: 'feet' };
+    if (p.q % 4) { $('labInfo').textContent = 'The lab plays feet-to-feet skills (whole somersaults) for now.'; return; }
+    $('labInfo').textContent = D.describe('TRA', el) + ' · TRA DD ' + D.fmt(D.dd('TRA', el)) + ' · DMT DD ' + D.fmt(D.dd('DMT', el));
+    $('vSkill').dataset.lab = '1';
+    viewer.load([el], state.round ? lookFor(state.round) : null);
+    viewer.playAll();
+  }
+  function restoreRoutine() {
+    if ($('vSkill').dataset.lab === '1') { $('vSkill').dataset.lab = ''; if (state.round) loadViewer(); }
+  }
+  function storePrefs(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ } }
+
   /* ---------- Toast and sharing ---------- */
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
@@ -230,6 +319,7 @@
     $('btnReveal').addEventListener('click', function () { check(true); });
     $('btnShare').addEventListener('click', share);
 
+    setupViewer();
     // A shared link rebuilds the same routine.
     if (qs.get('seed')) {
       if (qs.get('min')) $('ddMin').value = qs.get('min');

@@ -81,6 +81,11 @@ module.exports = function (D) {
   t('DMT code of half out pike is 8-1<', D.code('DMT', el(8, [0, 1], 'F', '<')) === '8-1<');
   t('DMT code of double full has no shape', D.code('DMT', el(4, [4], 'B', '/')) === '44');
 
+  function pc(str, want) { var r = D.parseCode(str); t('parseCode "' + str + '"', JSON.stringify(r && [r.q, r.tw, r.shape]) === JSON.stringify(want), JSON.stringify(r)); }
+  pc('801o', [8, [0, 1], 'o']); pc('8-1<', [8, [0, 1], '<']); pc('12001o', [12, [0, 0, 1], 'o']); pc('10o', [1, [0], 'o']);
+  pc('42/', [4, [2], '/']); pc('410', [4, [10], '/']); pc('16----<', [16, [0, 0, 0, 0], '<']); pc('12/', [1, [2], '/']);
+  t('parseCode rejects nonsense', D.parseCode('8x1o') === null && D.parseCode('80o') === null);
+
   /* ---------- Repetition (TRA §14, DMT §13) ---------- */
   function reps(disc, list) { return D.score(disc, list).rows.map(function (r) { return r.repeatOf ? 1 : 0; }).join(''); }
   t('Repeat: same skill twice', reps('TRA', [el(8, [0, 0], 'B', '<'), el(8, [0, 0], 'B', '<')]) === '01');

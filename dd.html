@@ -79,7 +79,43 @@
         </div>
         <button type="button" id="btnShare" class="dd-btn dd-btn-ghost"><i class="fas fa-link"></i> Copy link</button>
       </div>
-      <p class="dd-viewnote"><i class="fas fa-cube"></i> The 3D view is on its way. For now each skill is described in words.</p>
+      <div id="viewerBox" class="dd-viewer-box">
+        <div id="viewerMount"></div>
+        <div class="dd-vbar">
+          <button type="button" id="vPlayAll" class="dd-btn dd-btn-primary" title="Play the whole routine"><i class="fas fa-play"></i> <span>Play all</span></button>
+          <button type="button" id="vToggle" class="dd-btn dd-btn-ghost" title="Pause or resume (space)"><i class="fas fa-pause"></i></button>
+          <button type="button" id="vPrev" class="dd-btn dd-btn-ghost" title="Previous skill"><i class="fas fa-backward-step"></i></button>
+          <span id="vSkill" class="dd-vskill">&ndash;</span>
+          <button type="button" id="vNext" class="dd-btn dd-btn-ghost" title="Next skill"><i class="fas fa-forward-step"></i></button>
+          <button type="button" id="vReplay" class="dd-btn dd-btn-ghost" title="Replay this skill (R)"><i class="fas fa-rotate-left"></i></button>
+          <input id="vScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+        </div>
+        <div class="dd-vbar dd-vbar-2">
+          <div class="dd-seg dd-seg-sm" role="group" aria-label="Speed">
+            <button type="button" data-speed="1">1&times;</button>
+            <button type="button" data-speed="0.5" class="on">&frac12;&times;</button>
+            <button type="button" data-speed="0.25">&frac14;&times;</button>
+          </div>
+          <div class="dd-seg dd-seg-sm" role="group" aria-label="Camera">
+            <button type="button" data-view="judges" class="on">Judges</button>
+            <button type="button" data-view="end">End</button>
+            <button type="button" data-view="high">High</button>
+          </div>
+          <label class="dd-check dd-check-sm"><input type="checkbox" id="optEasy" checked> Easy mode</label>
+          <label class="dd-check dd-check-sm"><input type="checkbox" id="optWatch"> Watch only (hide descriptions)</label>
+        </div>
+        <div class="dd-vbar dd-lab">
+          <span class="dd-label">Skill lab</span>
+          <input id="labCode" type="text" placeholder="e.g. 820o" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="FIG code to watch">
+          <div class="dd-seg dd-seg-sm" role="group" aria-label="Take-off direction">
+            <button type="button" data-labdir="B" class="on">Backward</button>
+            <button type="button" data-labdir="F">Forward</button>
+          </div>
+          <button type="button" id="labPlay" class="dd-btn dd-btn-ghost"><i class="fas fa-eye"></i> Watch</button>
+          <span id="labInfo" class="dd-note"></span>
+        </div>
+        <p class="dd-note">Drag to turn the camera, scroll or pinch to zoom. Easy mode colours the chest (light) and back (dark) to help count twists.</p>
+      </div>
       <div id="skills"></div>
       <div class="dd-actions">
         <button type="button" id="btnCheck" class="dd-btn dd-btn-primary"><i class="fas fa-check"></i> Check answers</button>
@@ -94,7 +130,9 @@
 <script src="js/judgle-storage.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
+<script src="vendor/three/three.min.js"></script>
 <script src="js/dd-rules.js"></script>
+<script src="js/dd-viewer.js"></script>
 <script src="js/dd.js"></script>
 <script src="js/register-sw.js"></script>
 </body>

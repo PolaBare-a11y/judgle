@@ -5,7 +5,7 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
 .hidden { display: none !important; }
 
 .dd-header { position: sticky; top: 0; z-index: 20; background: var(--bar-bg); border-bottom: 1px solid var(--border-col); }
-.dd-header-inner { max-width: 960px; margin: 0 auto; padding: 10px 16px 10px 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dd-header-inner { max-width: 960px; margin: 0 auto; padding: 10px 60px 10px 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dd-header h1 { margin: 0; font-size: 1.1rem; font-weight: 800; letter-spacing: -0.01em; }
 .dd-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-sub); }
 
@@ -42,13 +42,30 @@ input:focus { outline: 2px solid var(--fig-blue); outline-offset: 1px; }
 
 .dd-quiz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dd-quiz-head h2 { margin: 0; font-size: 1rem; }
-.dd-viewnote { font-size: 0.76rem; color: var(--text-muted); margin: 8px 0 12px; }
+.dd-viewer-box { margin: 12px 0 6px; display: flex; flex-direction: column; gap: 8px; }
+.dd-viewer canvas { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border-col); cursor: grab; }
+.dd-viewer-fallback { padding: 18px; border: 1px dashed var(--border-col); border-radius: 12px; color: var(--text-sub); font-size: 0.85rem; }
+.dd-vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.dd-vbar .dd-btn { padding: 7px 11px; }
+.dd-vskill { min-width: 86px; text-align: center; font-weight: 800; font-size: 0.85rem; color: var(--fig-teal); }
+#vScrub { flex: 1; min-width: 140px; accent-color: var(--fig-blue); }
+.dd-seg-sm button { font-size: 0.75rem; padding: 5px 9px; }
+.dd-check-sm { font-size: 0.8rem; }
+.dd-lab { padding: 8px 10px; background: var(--surface-deep); border: 1px solid var(--border-col); border-radius: 10px; }
+.dd-lab input { width: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.dd-play { border: 1px solid var(--border-col); background: var(--surface-3); color: var(--fig-teal); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
+.dd-skill.now { background: var(--accent-soft-bg); border-radius: 8px; }
+.watch-only .dd-desc .dd-text, .watch-only .dd-name { display: none; }
+.watch-only .dd-desc::after { content: attr(data-hidden); color: var(--text-muted); font-style: italic; }
+.revealed .dd-desc .dd-text, .revealed .dd-name { display: inline !important; }
+.revealed .dd-desc::after { content: none !important; }
 .dd-pass { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fig-teal); margin: 14px 0 4px; }
 
-.dd-skill { display: grid; grid-template-columns: 28px 1fr auto; grid-template-areas: "num desc inputs" ". result result";
+.dd-skill { display: grid; grid-template-columns: 28px 30px 1fr auto; grid-template-areas: "num play desc inputs" ". . result result";
   gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-col); }
 .dd-num { grid-area: num; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); display: grid; place-items: center;
   font-weight: 800; font-size: 0.8rem; color: var(--text-sub); }
+.dd-play { grid-area: play; }
 .dd-desc { grid-area: desc; font-size: 0.9rem; line-height: 1.35; }
 .dd-role { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
 .dd-name { color: var(--fig-purple); font-style: italic; }
@@ -73,7 +90,7 @@ input.bad { border-color: var(--fig-red); background: var(--fig-pink-bg); }
   color: var(--text-main); padding: 9px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; z-index: 50; max-width: 90vw; word-break: break-all; }
 
 @media (max-width: 640px) {
-  .dd-skill { grid-template-columns: 26px 1fr; grid-template-areas: "num desc" ". inputs" ". result"; }
+  .dd-skill { grid-template-columns: 26px 30px 1fr; grid-template-areas: "num play desc" ". . inputs" ". . result"; }
   .dd-seed { margin-left: 0; }
   .dd-field { min-width: 0; width: 100%; }
 }

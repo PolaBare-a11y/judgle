@@ -110,7 +110,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Choose Trampoline (10 skills) or Double mini (one pass, or two with Competition pair).',
       'Set a DD range, or tap a preset.',
-      'Tap New routine. Read each skill and type its FIG code and its DD.',
+      'Tap New routine. Watch each skill in 3D (Play all, or the play button on a row), then type its FIG code and its DD.',
       'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
     ],
     controls: [
@@ -118,6 +118,14 @@ window.JUDGLE_HELP = {
         ['Enter', 'Next box; on the last box, check answers'],
         ['Spaces, dashes', 'Ignored: 8-1o, 8 01 o and 801o all mean the same'],
         ['Shape', 'o tuck, < pike, / straight. Leave it off only where shape cannot change the element (e.g. 42)']
+      ] },
+      { heading: '3D view', items: [
+        ['Play all / play button', 'Play the whole routine, or one skill'],
+        ['Space', 'Pause or resume'], ['R', 'Replay the current skill'],
+        ['Speed', '1x, 1/2x or 1/4x'], ['Judges / End / High', 'Camera positions. Drag to turn the camera, scroll or pinch to zoom'],
+        ['Easy mode', 'Chest light, back dark, to help count twists'],
+        ['Watch only', 'Hides the written description until you check your answers'],
+        ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it']
       ] },
       { heading: 'Options', items: [
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],

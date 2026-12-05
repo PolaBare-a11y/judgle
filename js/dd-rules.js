@@ -335,6 +335,25 @@
     });
   }
 
+  // Read a typed FIG code into { q, tw, shape }, or null. "801o", "8-1o", "8 01 o", "12001<", "410" (DMT 5/1 twist).
+  function parseCode(str) {
+    var t = normCode(str), shape = '';
+    if (/[o<\/]$/.test(t)) { shape = t.slice(-1); t = t.slice(0, -1); }
+    if (!/^\d+$/.test(t)) return null;
+    for (var len = 2; len >= 1; len--) {
+      if (t.length <= len) continue;
+      var q = parseInt(t.slice(0, len), 10), rest = t.slice(len);
+      if (q < 1 || q > 16) continue;
+      if (q >= 8) {
+        if (rest.length !== Math.floor(q / 4)) continue;
+        return { q: q, tw: rest.split('').map(Number), shape: shape || 'o' };
+      }
+      if (len === 2) continue;
+      return { q: q, tw: [parseInt(rest, 10)], shape: shape || (parseInt(rest, 10) >= 2 ? '/' : 'o') };
+    }
+    return null;
+  }
+
   function fmt(tenths) { return (tenths / 10).toFixed(1); }
   function parseDD(s) {
     var v = parseFloat(String(s || '').replace(',', '.'));
@@ -345,7 +364,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng
+    phases: phases, rng: rng, parseCode: parseCode
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;
