@@ -70,14 +70,23 @@
     return el.q > 5 ? 3 : 1;                          // §14.5.2 twist 360°+: needs more than 450°
   }
 
+  /* Straight twisting doubles have one official code for each amount of twist: the twist is shared
+     between the somersaults with any odd half in the second (831/ and 804/ are 822/, 841/ is 823/,
+     824/ is 833/). Applies from 2 twists (720°) up; 802/ and 811/ stay different elements. */
+  function oneCodeTwister(el) { return el.q === 8 && el.shape === '/' && halfTwists(el) >= 4; }
+  function officialTw(el) {
+    if (!oneCodeTwister(el)) return el.tw;
+    var T = halfTwists(el); return [Math.floor(T / 2), Math.ceil(T / 2)];
+  }
+
   /* ---------- FIG notation ---------- */
   function code(disc, el) {
     if (disc === 'DMT') {
       var shp = el.q === 4 && halfTwists(el) >= 2 ? '' : el.shape;   // DMT tables leave twisting singles blank
-      var tw = el.tw.map(function (t) { return t === 0 ? '-' : String(t); }).join('');
+      var tw = officialTw(el).map(function (t) { return t === 0 ? '-' : String(t); }).join('');
       return el.q + tw + shp;
     }
-    return el.q + el.tw.join('') + el.shape;          // TRA tables always show the shape (10o, 42/)
+    return el.q + officialTw(el).join('') + el.shape;   // TRA tables always show the shape (10o, 42/)
   }
 
   // Compare a typed code with the answer. Spaces, case and dashes vs 0 do not matter.
@@ -90,6 +99,10 @@
     var t = normCode(typed), c = normCode(code(disc, el));
     if (!t) return false;
     if (t === c) return true;
+    if (oneCodeTwister(el)) {
+      var p = parseCode(typed);
+      if (p && p.q === 8 && p.shape === '/' && p.tw[0] + p.tw[1] === halfTwists(el)) return true;
+    }
     var bare = c.replace(/[o<\/]$/, '');
     if (positionsPossible(el) === 1 && (t === bare || t === bare + el.shape || t === bare + 'o' ||
         t === bare + '<' || t === bare + '/')) return true;
@@ -99,7 +112,7 @@
   // Elements are the same (a repetition) when somersault, twist and phase match, and the shape matches
   // where the shape makes a different element. Direction is part of the element.
   function repKey(el) {
-    return [el.q, el.tw.join('.'), el.dir, positionsPossible(el) === 3 ? el.shape : '*', el.from, el.to].join('|');
+    return [el.q, officialTw(el).join('.'), el.dir, positionsPossible(el) === 3 ? el.shape : '*', el.from, el.to].join('|');
   }
 
   /* ---------- Plain-English description (what the judge sees, in text mode) ---------- */
@@ -184,8 +197,12 @@
     for (var a = 0; a <= 4; a++) for (var b = 0; b <= 4; b++) {
       var T = a + b; if (T > 8) continue;
       var common = (a <= 2 || b <= 1) ? 2 : 0.6;
+      if (T % 2 && b === 0) common = 0.1;                  // forward doubles twist in the out (801, 803, 821), rarely only in
+      if (T % 2 && a > b + 1) common *= 0.3;
+      if (T >= 4 && (a === 0 || b === 0)) common *= 0.25;   // two twists or more all in one somersault: rare
       if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
-      L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, T > 4 ? ['o', '<', '/'] : SHAPES));
+      var shapes = T >= 4 && a !== Math.floor(T / 2) ? ['o', '<'] : SHAPES;   // straight: official spread only
+      L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));
     }
     // triples
     TRIPLES.forEach(function (t) {
@@ -263,7 +280,9 @@
       var seq = [], pos = 'feet';
       for (var i = 0; i < count; i++) {
         var last = i === count - 1;
-        var options = lib.filter(function (el) { return el.from === pos && (!last || el.to === 'feet'); });
+        var dir = disc === 'TRA' ? (i % 2 ? 'B' : 'F') : null;   // TRA: forward first, then alternate
+        var options = lib.filter(function (el) { return el.from === pos && (!last || el.to === 'feet') && (!dir || el.dir === dir); });
+        if (!options.length) return null;
         var weights = options.map(function (el) {
           var g = (el.dd - target) / Math.max(3, target * 0.45);
           return el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
@@ -280,21 +299,23 @@
     // A look-alike: the same skill with the twist in the other somersault, or another shape. Not a repeat.
     function lookAlike(el) {
       var c = clone(el);
-      if (c.tw.length === 2 && c.tw[0] !== c.tw[1]) { c.tw = [c.tw[1], c.tw[0]]; }
+      if (c.tw.length === 2 && c.tw[0] !== c.tw[1] && !oneCodeTwister(c)) { c.tw = [c.tw[1], c.tw[0]]; }
       else if (positionsPossible(c) === 3) { c.shape = c.shape === 'o' ? '<' : 'o'; }
       else return null;
       c.dd = dd(disc, c);
       return c;
     }
+    // A repeat or look-alike goes only into a feet-to-feet slot of the same direction, so the
+    // forward/backward pattern of the routine is kept.
     function addRepeats(seq) {
       var feet = []; seq.forEach(function (el, i) { if (el.from === 'feet' && el.to === 'feet') feet.push(i); });
-      if (feet.length < 3) return seq;
-      var a = feet[Math.floor(r() * (feet.length - 1))];
-      var later = feet.filter(function (i) { return i > a; });
-      var b = later[Math.floor(r() * later.length)];
+      var pairs = [];
+      feet.forEach(function (i) { feet.forEach(function (j) { if (j > i && seq[i].dir === seq[j].dir) pairs.push([i, j]); }); });
+      if (!pairs.length) return null;
+      var pr = pairs[Math.floor(r() * pairs.length)], a = pr[0], b = pr[1];
       seq[b] = clone(seq[a]);                                  // a real repeat
-      var spare = feet.filter(function (i) { return i !== a && i !== b; });
       var la = lookAlike(seq[a]);
+      var spare = feet.filter(function (i) { return i !== a && i !== b && seq[i].dir === seq[a].dir; });
       if (spare.length && la && r() < 0.8) seq[spare[Math.floor(r() * spare.length)]] = la;   // and a look-alike trap
       return seq;
     }
@@ -303,10 +324,10 @@
     var passes = disc === 'DMT' && opts.pair ? 2 : 1, result = [], allInRange = true;
     for (var p = 0; p < passes; p++) {
       best = null; bestGap = Infinity;
-      for (var attempt = 0; attempt < 4000; attempt++) {
+      for (var attempt = 0; attempt < 12000; attempt++) {
         var seq = buildOne();
-        if (!noAccidentalRepeats(seq)) continue;
-        if (disc === 'TRA' && opts.repeats) seq = addRepeats(seq);
+        if (!seq || !noAccidentalRepeats(seq)) continue;
+        if (disc === 'TRA' && opts.repeats) { seq = addRepeats(seq); if (!seq) continue; }
         if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
           seq[Math.floor(r() * 2)] = clone(result[0][Math.floor(r() * 2)]);
         }
@@ -364,7 +385,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, parseCode: parseCode
+    phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

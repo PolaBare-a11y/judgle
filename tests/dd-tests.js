@@ -86,8 +86,19 @@ module.exports = function (D) {
   pc('42/', [4, [2], '/']); pc('410', [4, [10], '/']); pc('16----<', [16, [0, 0, 0, 0], '<']); pc('12/', [1, [2], '/']);
   t('parseCode rejects nonsense', D.parseCode('8x1o') === null && D.parseCode('80o') === null);
 
-  /* ---------- Repetition (TRA §14, DMT §13) ---------- */
   function reps(disc, list) { return D.score(disc, list).rows.map(function (r) { return r.repeatOf ? 1 : 0; }).join(''); }
+  // One official code for straight twisting doubles
+  t('Official code: 831/ is written 822/', D.code('TRA', el(8, [3, 1], 'B', '/')) === '822/');
+  t('Official code: 841/ is written 823/', D.code('TRA', el(8, [4, 1], 'F', '/')) === '823/');
+  t('Official code: 824/ is written 833/', D.code('TRA', el(8, [2, 4], 'B', '/')) === '833/');
+  t('Official code: 802/ stays 802/', D.code('TRA', el(8, [0, 2], 'B', '/')) === '802/');
+  t('Official code: tucked 831o stays 831o', D.code('TRA', el(8, [3, 1], 'B', 'o')) === '831o');
+  cm('TRA', el(8, [2, 2], 'B', '/'), '831/', true);
+  cm('TRA', el(8, [2, 2], 'B', '/'), '804/', true);
+  cm('TRA', el(8, [2, 2], 'B', '/'), '833/', false);
+  t('Repeat: 822/ then 831/', reps('TRA', [el(8, [2, 2], 'B', '/'), el(8, [3, 1], 'B', '/')]) === '01');
+
+  /* ---------- Repetition (TRA §14, DMT §13) ---------- */
   t('Repeat: same skill twice', reps('TRA', [el(8, [0, 0], 'B', '<'), el(8, [0, 0], 'B', '<')]) === '01');
   t('Not a repeat: different shapes of a double (§14.2)', reps('TRA', [el(8, [0, 0], 'B', 'o'), el(8, [0, 0], 'B', '<')]) === '00');
   t('Not a repeat: full in vs full out (§14.3)', reps('TRA', [el(8, [2, 0], 'B', 'o'), el(8, [0, 2], 'B', 'o')]) === '00');
@@ -104,7 +115,7 @@ module.exports = function (D) {
     var lo = 3 + (s % 10), round = D.generate({ disc: 'TRA', min: lo, max: lo + 2, seed: s, repeats: s % 3 === 0 });
     var seq = round.passes[0], pos = 'feet';
     if (seq.length !== 10) bad++;
-    seq.forEach(function (e) { if (e.from !== pos) bad++; pos = e.to; });
+    seq.forEach(function (e, k) { if (e.from !== pos) bad++; pos = e.to; if (e.dir !== (k % 2 ? 'B' : 'F')) bad++; });
     if (pos !== 'feet') bad++;
     var sc = D.scoreRound(round)[0];
     if (sc.total < lo * 10 || sc.total > (lo + 2) * 10) outOfRange++;

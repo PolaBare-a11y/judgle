@@ -41,6 +41,13 @@ skill, and the page marks the answers.
   playback with chained positions (drops, ballouts, codys), camera presets, easy mode, watch-only, skill lab.
   Known gaps: drops fly as high as somersaults; DMT is shown on a trampoline (no run-up or landing mat);
   twisting in tuck/pike doubles opens only slightly; no execution faults yet.
+- Twist timing: tucked/piked skills twist straight (multiples: in early, out late, shaped between; singles:
+  shape then open). Straight twisting flows across somersaults. Outside easy mode each twisting skill gets
+  a seeded "open to twist" amount (0.35-1), the start of execution variety.
+- Straight twisting doubles of 720°+ twist have one official code (twist shared, odd half in the 2nd):
+  831/ and 804/ = 822/, 841/ = 823/, 824/ = 833/. Not applied to 802/ vs 811/, pike, or triples (to confirm).
+- TRA routines start forward and alternate F/B. DMT passes unchanged. Novice preset 3.5-5.5.
+- Next: real VSA routines from the user to replace or weight the generator.
 - Open FIG questions: notation for jumps and seat drops; whether backward 41 and the barani are a repetition.
 
 ## Build order

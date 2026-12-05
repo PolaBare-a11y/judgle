@@ -182,10 +182,12 @@
     if (twistySingle) shapeP = P.straight;
     var compact = twistySingle ? 0.25 : COMPACT[el.shape] || 0.3;
     var straightish = el.shape === '/' || twistySingle;
-    // Shaped multiples (tuck/pike) twist straight and shape between: "in" twists early in the 1st
-    // somersault, "out" twists late in the last, then back into shape. Straight twisting flows on
-    // from one somersault into the next. Singles keep their shape (barani tuck twists in tuck).
-    var openToTwist = n > 1 && !straightish;
+    // Tucked and piked skills twist in a straight body: multiples do the "in" twist early in the 1st
+    // somersault and the "out" twist late in the last, shaped between; singles (barani tuck) shape
+    // first and open to twist. el.open (0..1, default 1) is how far the athlete opens to twist:
+    // real athletes range from fully straight to staying close to the shape.
+    var openToTwist = !straightish && !short && halfs > 0;
+    var openAmt = el.open == null ? 1 : el.open;
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
 
     /* Twist windows, in each somersault's own progress (0..1). */
@@ -193,7 +195,7 @@
     el.tw.forEach(function (t, k) {
       if (!(t > 0)) return;
       var prevTw = k > 0 && el.tw[k - 1] > 0, nextTw = k < n - 1 && el.tw[k + 1] > 0, a, b, rin = 0.12, rout = 0.12;
-      if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.06; b = 0.9; } else { a = 0.2; b = 0.8; } }
+      if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.06; b = 0.9; } else { a = 0.42; b = 0.9; } }
       else if (straightish) {
         a = prevTw ? 0 : (k === 0 ? 0.05 : 0.12); b = nextTw ? 1 : (k === n - 1 ? 0.92 : 0.88);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
@@ -234,7 +236,7 @@
       return function (u) { var x = clamp01(u) * N, k = Math.min(N - 1, Math.floor(x)); return lerp(c[k], c[k + 1], x - k); };
     }
     rot = buildRot(null);
-    if (openToTwist) { var first = rot; rot = buildRot(function (u) { return twisting(first(u)); }); }
+    if (openToTwist) { var first = rot; rot = buildRot(function (u) { return openAmt * twisting(first(u)); }); }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? P.landFeet : LIE[el.to];
     var h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
@@ -244,7 +246,7 @@
       at: function (u) {
         var r = rot(u), twAng = twistAt(r), e = env(u);
         var mid = shapeP;
-        if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r));
+        if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openAmt));
         var pose;
         if (u < holdA) pose = lerpPose(P.takeoff, mid, range(u, 0, holdA));
         else if (u < relA) pose = mid;

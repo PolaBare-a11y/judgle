@@ -9,7 +9,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var PRESETS = {
-    TRA: [['Novice', 3, 5], ['Intermediate', 5, 8], ['Advanced', 9, 12], ['Elite', 13, 17]],
+    TRA: [['Novice', 3.5, 5.5], ['Intermediate', 5, 8], ['Advanced', 9, 12], ['Elite', 13, 17]],
     DMT: [['Novice', 1, 2.5], ['Intermediate', 2.5, 4.5], ['Advanced', 4.5, 7], ['Elite', 7, 11]]
   };
   var DEFAULT = { TRA: [5, 8], DMT: [2.5, 4.5] };
@@ -202,7 +202,16 @@
 
   /* ---------- 3D viewer ---------- */
   var viewer = null, labDir = 'B';
-  function allElements() { return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []); }
+  // Copies of the round's elements for the viewer. Outside easy mode each twisting skill gets its own
+  // "how far they open to twist" (some hit straight, some stay near the shape), fixed by the routine number.
+  function allElements() {
+    var r = D.rng(state.round.seed * 31 + 7), easy = $('optEasy').checked;
+    return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
+      var c = {}; for (var k in el) c[k] = el[k];
+      c.open = easy ? 1 : 0.35 + 0.65 * r();
+      return c;
+    });
+  }
   function lookFor(round) {
     var sex = round.disc === 'TRA' ? round.athlete : null;
     var l = viewer.randomLook(round.seed, sex);
@@ -248,7 +257,10 @@
       b.addEventListener('click', function () { viewer.setView(b.getAttribute('data-view')); setSeg('data-view', b.getAttribute('data-view')); });
     });
     viewer.on('view', function () { setSeg('data-view', 'none'); });
-    $('optEasy').addEventListener('change', function () { viewer.setEasy(this.checked); var p = loadPrefs(); p.easy = this.checked; storePrefs(p); });
+    $('optEasy').addEventListener('change', function () {
+      var p = loadPrefs(); p.easy = this.checked; storePrefs(p);
+      if (state.round && $('vSkill').dataset.lab !== '1') loadViewer(); else viewer.setEasy(this.checked);
+    });
     $('optWatch').addEventListener('change', function () { $('quiz').classList.toggle('watch-only', this.checked); var p = loadPrefs(); p.watch = this.checked; storePrefs(p); });
     document.querySelectorAll('[data-labdir]').forEach(function (b) {
       b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });
