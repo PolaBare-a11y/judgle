@@ -1,0 +1,125 @@
+# Difficulty Trainer: design spec
+
+Status: agreed design, not built yet. Source of rules: FIG Trampoline Gymnastics Code of Points 2025-2028
+(Part I TRA §13, §14, §17.1, §21.4; Part I DMT §3.2, §13, §16.1; Part II B, C, I). A newer FIG text dated
+21 July 2025 exists; check it for changes before building.
+
+## What it is
+A practice page for writing FIG notation and working out difficulty (DD). The user picks a discipline and a
+DD range. The page builds a routine, plays it on a 3D figure, the user writes the FIG code and DD for each
+skill, and the page marks the answers.
+
+## Decisions
+| Area | Decision |
+|---|---|
+| Disciplines | Trampoline (TRA) and double mini (DMT) first. Tumbling later, as a separate project. |
+| Difficulty setting | DD range only (e.g. 8.0-11.0). No level system for now. |
+| TRA round | 10-skill routine. |
+| DMT round | Single pass (mounting or spotter element + dismount) by default. "Competition pair" setting generates 2 passes and can include repeats. |
+| Audience | Easy mode by default (chest and back coloured differently, clean shapes). Hard-mode toggle: plain colours, borderline shapes. |
+| Answers | User types the FIG code AND the DD for each skill. Both are marked. Direction (forward/backward) is not entered; a wrong direction shows up as a wrong DD. |
+| Marking | FIG code per skill, DD per skill, repeat rules. Total DD shown, not marked separately. |
+| Location | New page `dd.html` with its own card on the home page. Add it to `PRECACHE` in `sw.js`. |
+| Tests | DD engine tested against the CoP table values below, in `tests/run.js`. |
+
+## Architecture
+- `js/dd-rules.js`: parse a FIG code into quarters, half twists per somersault, shape; compute DD for TRA and
+  DMT; check repetitions. Classic script (no modules), same as the rest of the suite.
+- Routine generator: a skill library where each skill has direction, take-off position and landing position
+  (feet, seat, front, back), so skill N lands where skill N+1 can start. DMT skills land on feet only.
+  Random choice until the routine total lands in the DD range. Seeded, so a routine can be shared by number.
+  Options: include repeats, borderline shapes, twist placement (e.g. 820o vs 802o).
+- 3D viewer: Three.js self-hosted in `vendor/` (works offline). A jointed mannequin animated procedurally from
+  the FIG code: somersault rotation, twist about the long axis, hip and knee angles set by shape. Camera presets
+  (judges' panel, side, free orbit), slow motion, step through skills, replay a skill.
+  The take-off direction must be obvious, because it changes DD on TRA (backward bonus).
+- Possible reuse: `judgle-recognizer.js` for handwritten codes (would need `/`, `<`, `o`, `-` symbols).
+
+## Build order
+1. Rules engine, tests, generator, text-only quiz (no 3D).
+2. 3D mannequin playing a single skill from its code. Riskiest part, so prove it early.
+3. Full routine playback, camera and speed controls, answer and marking.
+4. Borderline shapes, repeats, shareable seeds, DMT competition pair.
+5. Tumbling.
+
+## FIG notation
+Quarter somersaults, then half twists in each somersault, then shape: `o` tuck, `<` pike, `/` straight.
+TRA writes no-twist as 0 (`801o`); DMT tables use a dash (`8-1o`). Accept both.
+Direction is NOT in the code: `801o` can be forward or backward.
+
+## TRA difficulty (§17.1, Part II B)
+- 0.1 per 1/4 somersault. Completed somersaults: single 0.5, double 1.0, triple 1.6, quadruple 2.2.
+- 0.1 per 1/2 twist.
+- No twist and no somersault (tuck, pike, straddle jump, seat drop): 0.1.
+- Somersault 360°-630° without twist in pike or straight: +0.1.
+- Multiple somersaults (720°+), with or without twist, in pike or straight: +0.1 per somersault.
+- Backward bonus: double (720°-990°) +0.1, triple (1080°-1350°) +0.2, quadruple +0.3.
+- Twisting doubles: +0.1 for each 1/2 twist beyond 720° of twist.
+- Twisting triples: +0.2 for each 1/2 twist beyond 360° of twist.
+- Twisting quadruples: +0.2 for every 1/2 twist.
+- Routine bonus (§17.1.7), added to the routine total: women +0.3 for each element of 1080°+ somersault
+  beyond the 2nd; men +0.3 for each beyond the 5th. Needs a women/men setting when triples are in range.
+
+## DMT difficulty (§16.1)
+- Only elements finishing on the feet count. Side somersaults have no value.
+- No twist and no somersault (tuck, pike, straddle jump): 0.1.
+- 0.5 per somersault, 0.2 per 1/2 twist.
+- Singles: +0.1 for pike or straight without twist. Twists beyond 1/1 in a single: each 1/2 twist is 0.3
+  (1/1-2/1), 0.4 (2/1-3/1), 0.5 (3/1-4/1), 0.6 (beyond 4/1).
+- Doubles: element value including twist x2, then pike +0.4 or straight +0.8.
+- Triples: x3, then pike +0.8 or straight +1.6. Quadruples: x4, then pike +1.6.
+
+## Shapes (TRA §13.2, §21.4)
+- Straight: hip angle > 135°. Pike: hip <= 135°, knee > 135°. Tuck: hip <= 135° and knee <= 135°.
+- The least difficult shape shown in the judged window counts. Windows: single somersault, take-off up to the
+  last 135°; multiple backward, 90° to the last 180°; multiple forward, 135° to the last 180°.
+- Multiple somersaults have one shape only; mixed pike and tuck is credited as tuck.
+- Landing: foot rotation over 90° counts as a 1/2 twist, over 270° as a full twist, and so on.
+- Borderline mode: hold hip or knee at 130-140° inside the judged window.
+
+## Repetition
+TRA (§14), within one routine; a repeated element's DD does not count:
+- Different shapes are different elements, subject to:
+  - Twist 0°-180°: up to 3 shapes if somersault >= 270° (e.g. barani, 3/4 back, barani ballout).
+    1/2 twist to feet: 1 shape only.
+  - Twist >= 360°: 3 shapes only if somersault > 450° (full and rudy ballout: 1 shape; full-in full-out: 3).
+- Multiple somersaults (630°+) with the same twist in different phases are different (820o vs 802o).
+  Somersaults <= 540° have one phase; 630°-900° have early and late.
+- Same twist with no recognisable pause or defined position counts as a repeat.
+
+DMT (§13): no repeats across the 2 passes of Q1, or across F1 + F2. Different shapes are different elements.
+Same-twist multiple somersaults with no recognisable pause or defined position count as repeats.
+
+## Test values (from CoP Part II tables)
+TRA (B = backward, F = forward):
+| Code | Dir | DD | | Code | Dir | DD |
+|---|---|---|---|---|---|---|
+| seat drop | - | 0.1 | | `800o` | B | 1.1 |
+| `10o` back drop | B | 0.1 | | `800<` | B | 1.3 |
+| `11/` | B | 0.2 | | `801o` half out | F | 1.1 |
+| `30o` | B | 0.3 | | `802o` | B | 1.3 |
+| `40o` | B | 0.5 | | `822o` | B | 1.5 |
+| `40<` | B | 0.6 | | `813o` | B | 1.5 |
+| `41o` | F | 0.6 | | `833o` | B | 1.9 |
+| `41/` | F | 0.6 | | `825o` full randy | F | 2.0 |
+| `42/` | B | 0.7 | | `844/` | B | 2.5 |
+| `43/` | F | 0.8 | | `12000o` | B | 1.8 |
+| `44/` | B | 0.9 | | `12000<` | B | 2.1 |
+| `45/` | F | 1.0 | | `12001o` | F | 1.7 |
+| `50o` Cody | B | 0.6 | | `12121o` | B | 2.6 |
+| `50<` Cody | B | 0.7 | | `16001o` | F | 2.5 |
+| `51o` barani ballout | F | 0.7 | | `16103<` | B | 4.1 |
+
+DMT:
+| Code | DD | | Code | DD |
+|---|---|---|---|---|
+| `4-o` | 0.5 | | `8--/` | 2.8 |
+| `4-<` | 0.6 | | `8-1o` | 2.4 |
+| `41o` | 0.7 | | `82-o` | 2.8 |
+| `42` | 0.9 | | `8-3o` | 3.2 |
+| `43` | 1.2 | | `822/` | 4.4 |
+| `44` | 1.5 | | `844o` | 5.2 |
+| `45` | 1.9 | | `12---o` | 4.5 |
+| `46` | 2.3 | | `12---<` | 5.3 |
+| `8--o` | 2.0 | | `12222o` | 8.1 |
+| `8--<` | 2.4 | | `16----<` | 9.6 |
