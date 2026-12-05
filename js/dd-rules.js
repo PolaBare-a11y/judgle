@@ -75,16 +75,28 @@
      there is no pause to show where the twist was. 811/ is 802/ (one twist: all in the 2nd). From two
      twists up the twist is shared, any odd half in the 2nd: 831/ and 804/ are 822/, 841/ is 823/,
      824/ is 833/. Tucked and piked twisters pause in the shape, so their twist placement counts.
-     1 1/2 twists (801/ ... 803/, 812/, 821/) is not settled yet and stays as written. */
-  function oneCodeTwister(el) { var T = halfTwists(el); return el.q === 8 && el.shape === '/' && (T === 2 || T >= 4); }
+     1 1/2 twists (803/, 812/) is 821/. */
+  function oneCodeTwister(el) { var T = halfTwists(el); return el.q === 8 && el.shape === '/' && T >= 2; }
   function officialTw(el) {
     if (!oneCodeTwister(el)) return el.tw;
-    var T = halfTwists(el); return T === 2 ? [0, 2] : [Math.floor(T / 2), Math.ceil(T / 2)];
+    var T = halfTwists(el);
+    if (T === 2) return [0, 2];   // 802/ (811/ is the same skill)
+    if (T === 3) return [2, 1];   // 821/ (803/, 812/ are the same skill)
+    return [Math.floor(T / 2), Math.ceil(T / 2)];
   }
 
   /* ---------- FIG notation ---------- */
   function code(disc, el) {
-    if (el.q === 0 && halfTwists(el) === 0) return el.shape;      // jumps: o tuck, < pike, ^ straddle
+    var T = halfTwists(el);
+    if (el.q === 0) {
+      // Seat skills: 00 (seat) seat drop, 00 (feet) back to feet, 01 (seat) 1/2 twist to seat,
+      // 01 (feet) seat 1/2 twist to feet, 01 (swivel) swivel hips.
+      if (el.from === 'seat' || el.to === 'seat') return '0' + T + ' (' + (el.from === 'seat' && el.to === 'seat' ? 'swivel' : el.to) + ')';
+      return T ? '0' + T : el.shape;                  // twist jumps 01, 02; shape jumps o < ^
+    }
+    // Drops that start on the front or back (back drop to feet, cradle...) say where they land.
+    var note = el.q < 3 && el.from !== 'feet' ? ' (' + el.to + ')' : '';
+    if (note) return el.q + el.tw.join('') + el.shape + note;
     if (disc === 'DMT') {
       var shp = el.q === 4 && halfTwists(el) >= 2 ? '' : el.shape;   // DMT tables leave twisting singles blank
       var tw = officialTw(el).map(function (t) { return t === 0 ? '-' : String(t); }).join('');
@@ -99,9 +111,12 @@
     return String(s || '').toLowerCase().replace(/\s+/g, '').replace(/[–—−\-]/g, '0')
       .replace(/>/g, '<').replace(/\\/g, '/');
   }
+  function splitNote(c) { var m = c.match(/^(.*?)(\([a-z]*\))?$/); return [m[1], m[2] || '']; }
   function codeMatches(disc, el, typed) {
-    var t = normCode(typed), c = normCode(code(disc, el));
+    var tt = splitNote(normCode(typed)), cc = splitNote(normCode(code(disc, el)));
+    var t = tt[0], c = cc[0];
     if (!t) return false;
+    if (tt[1] && tt[1] !== cc[1]) return false;      // a landing note, if given, must be right
     if (t === c) return true;
     if (el.q === 0 && (t === '0' + c || t === '00' + c)) return true;
     if (oneCodeTwister(el)) {
@@ -109,9 +124,8 @@
       if (p && p.q === 8 && p.shape === '/' && p.tw[0] + p.tw[1] === halfTwists(el)) return true;
     }
     var bare = c.replace(/[o<\/]$/, '');
-    if (positionsPossible(el) === 1 && (t === bare || t === bare + el.shape || t === bare + 'o' ||
-        t === bare + '<' || t === bare + '/')) return true;
-    return t === c + el.shape && positionsPossible(el) === 1;
+    if (positionsPossible(el) === 1 && (t === bare || t === bare + 'o' || t === bare + '<' || t === bare + '/')) return true;
+    return false;
   }
 
   // Elements are the same (a repetition) when somersault, twist and phase match, and the shape matches
@@ -138,11 +152,23 @@
     return (half ? w + '½' : (w === 2 ? 'double' : w === 3 ? 'triple' : w === 4 ? 'quadruple' : w + '/1')) +
       (half ? ' twists' : ' twist');
   }
+  // Basic skills by somersault quarters | half twists | from | to (ALP basic skills table)
+  var LOW_NAMES = {
+    '0|0|feet|seat': 'Seat drop', '0|0|seat|feet': 'Seat drop to feet', '0|1|feet|seat': '\u00bd twist to seat drop',
+    '0|1|seat|feet': 'Seat drop \u00bd twist to feet', '0|1|seat|seat': 'Swivel hips',
+    '0|1|feet|feet': '\u00bd twist jump', '0|2|feet|feet': 'Full twist jump',
+    '1|0|back|feet': 'Back drop to feet', '1|0|front|feet': 'Front drop to feet',
+    '1|1|back|feet': 'Back drop \u00bd turn to feet', '1|1|front|feet': 'Front drop \u00bd twist to feet',
+    '1|1|feet|front': '\u00bd twist to front drop', '1|1|feet|back': '\u00bd twist to back drop',
+    '2|0|back|front': 'Back drop to front drop', '2|1|back|back': 'Cradle'
+  };
   var SHAPE_WORD = { o: 'tucked', '<': 'piked', '/': 'straight' };
   var ORD = ['1st', '2nd', '3rd', '4th'];
   function describe(disc, el) {
     var dirW = el.dir === 'F' ? 'Forward' : 'Backward';
     var T = halfTwists(el), parts = [];
+    var low = LOW_NAMES[[el.q, T, el.from, el.to].join('|')];
+    if (low) return low;
     if (el.q === 0) return { o: 'Tuck jump', '<': 'Pike jump', '^': 'Straddle jump' }[el.shape] || 'Jump';
     if (el.q === 1) {
       parts.push((el.dir === 'F' ? 'Front' : 'Back') + ' drop' + (T ? ' with ' + twistWords(T) : ''));
@@ -207,7 +233,8 @@
       if (T % 2 && a > b + 1) common *= 0.3;
       if (T >= 4 && (a === 0 || b === 0)) common *= 0.25;   // two twists or more all in one somersault: rare
       if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
-      var shapes = T >= 4 && a !== Math.floor(T / 2) ? ['o', '<'] : SHAPES;   // straight: official spread only
+      var off = officialTw({ q: 8, tw: [a, b], shape: '/' });
+      var shapes = T >= 2 && (off[0] !== a || off[1] !== b) ? ['o', '<'] : SHAPES;   // straight: official spread only
       L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));
     }
     // triples
@@ -218,6 +245,13 @@
     // shape jumps (§17.1.2 / DMT §16.1.2): 0.1, no direction
     ['o', '<', '^'].forEach(function (sh) { L.push(E(0, [0], 'N', sh, 'feet', 'feet', disc === 'TRA' ? 1.2 : 0.4)); });
     if (disc === 'TRA') {
+      // seat skills, twist jumps and drop returns (ALP basic skills)
+      L.push(E(0, [0], 'N', '/', 'feet', 'seat', 1), E(0, [0], 'N', '/', 'seat', 'feet', 1), E(0, [1], 'N', '/', 'feet', 'seat', 0.8),
+        E(0, [1], 'N', '/', 'seat', 'feet', 0.8), E(0, [1], 'N', '/', 'seat', 'seat', 0.6),
+        E(0, [1], 'N', '/', 'feet', 'feet', 1), E(0, [2], 'N', '/', 'feet', 'feet', 0.8));
+      L.push(E(1, [0], 'F', 'o', 'back', 'feet', 1), E(1, [0], 'B', 'o', 'front', 'feet', 1), E(1, [1], 'F', '/', 'back', 'feet', 0.7),
+        E(1, [1], 'B', '/', 'front', 'feet', 0.7), E(1, [1], 'B', '/', 'feet', 'front', 0.6), E(1, [1], 'F', '/', 'feet', 'back', 0.5),
+        E(2, [0], 'F', 'o', 'back', 'front', 0.4), E(2, [1], 'F', '/', 'back', 'back', 0.3));
       // drops and their returns (Part II C), so lower ranges have something to use
       L.push(E(1, [0], 'B', 'o', 'feet', 'back', 1.2), E(1, [0], 'F', 'o', 'feet', 'front', 0.8));
       L = L.concat(withShapes(3, [0], 'B', 'feet', 'front', 0.8), withShapes(3, [0], 'F', 'feet', 'back', 0.5),
@@ -270,6 +304,60 @@
     return { rows: rows, elementTotal: total, bonus: bonus, total: total + bonus };
   }
 
+  /* ---------- Australian Levels Program (GA TRP ALP 2025, Version 1), trampoline ----------
+     Levels 1-2: compulsory routines. Level 3: set 1st routine. Levels 4-7: 1st routine built to the
+     level's requirements. 2nd routines (and both routines at 8-10): the level's 2nd voluntary DD,
+     up to just under the next level's. Women's and men's figures differ from Level 7. */
+  function S(q, tw, dir, shape, from, to) { return { q: q, tw: tw, dir: dir, shape: shape, from: from, to: to }; }
+  var ALP_SET = {
+    1: [S(0, [0], 'N', '/', 'feet', 'seat'), S(0, [0], 'N', '/', 'seat', 'feet'), S(0, [0], 'N', 'o', 'feet', 'feet'),
+        S(0, [1], 'N', '/', 'feet', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet')],
+    2: [S(0, [0], 'N', '/', 'feet', 'seat'), S(0, [1], 'N', '/', 'seat', 'feet'), S(0, [0], 'N', 'o', 'feet', 'feet'),
+        S(1, [0], 'F', 'o', 'feet', 'front'), S(1, [0], 'B', 'o', 'front', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet'),
+        S(1, [0], 'B', 'o', 'feet', 'back'), S(1, [0], 'F', 'o', 'back', 'feet')],
+    3: [S(1, [1], 'B', '/', 'feet', 'front'), S(1, [0], 'B', 'o', 'front', 'feet'), S(0, [2], 'N', '/', 'feet', 'feet'),
+        S(0, [0], 'N', 'o', 'feet', 'feet'), S(0, [1], 'N', '/', 'feet', 'seat'), S(0, [1], 'N', '/', 'seat', 'seat'),
+        S(0, [1], 'N', '/', 'seat', 'feet'), S(0, [0], 'N', '^', 'feet', 'feet'), S(1, [0], 'B', 'o', 'feet', 'back'),
+        S(1, [1], 'F', '/', 'back', 'feet')]
+  };
+  // 2nd voluntary DD [women, men]
+  var ALP_DD = { 3: [1.7, 1.7], 4: [3.1, 3.1], 5: [4.5, 4.5], 6: [6.0, 6.0], 7: [7.2, 7.9], 8: [9.0, 10.3], 9: [10.7, 12.5], 10: [12.5, 14.5] };
+  var ALP_REQ = {
+    4: { list: ['One element landing on the front or back', 'At most 7 skills under 270\u00b0 of rotation', 'No repeats'], landFB: 1, maxLow: 7 },
+    5: { list: ['One element landing on the front or back', 'At most 5 skills under 270\u00b0 of rotation', 'No repeats'], landFB: 1, maxLow: 5 },
+    6: { list: ['One element landing on the front AND one on the back', 'At most 2 skills under 270\u00b0 of rotation',
+      'One element with at least 360\u00b0 somersault and 360\u00b0 twist', 'No repeats'], landF: 1, landB: 1, maxLow: 2, twist360: 1 },
+    7: { list: ['One element landing on the front or back', 'One element from the front or back', 'One element with at least 540\u00b0 twist and at most 450\u00b0 somersault',
+      'One double front or double back, with or without twist', 'At most 1 skill under 270\u00b0 of rotation', 'No repeats; each requirement a different skill'],
+      landFB: 1, fromFB: 1, twist540: 1, double: 1, maxLow: 1, distinct: true }
+  };
+  function alpBand(level, athlete) {
+    var i = athlete === 'male' ? 1 : 0, lo = ALP_DD[level][i], next = ALP_DD[level + 1];
+    return [lo, next ? Math.round(next[i] * 10 - 1) / 10 : lo + 2.5];
+  }
+  // Does a routine meet a level's 1st routine requirements?
+  function meetsReq(seq, req) {
+    if (!req) return true;
+    var low = seq.filter(function (e) { return e.q < 3; }).length;
+    if (low > req.maxLow) return false;
+    var tests = [];
+    if (req.landFB) tests.push(function (e) { return e.to === 'front' || e.to === 'back'; });
+    if (req.landF) tests.push(function (e) { return e.to === 'front'; });
+    if (req.landB) tests.push(function (e) { return e.to === 'back'; });
+    if (req.fromFB) tests.push(function (e) { return e.from === 'front' || e.from === 'back'; });
+    if (req.twist360) tests.push(function (e) { return e.q >= 4 && halfTwists(e) >= 2; });
+    if (req.twist540) tests.push(function (e) { return halfTwists(e) >= 3 && e.q <= 5; });
+    if (req.double) tests.push(function (e) { return e.q === 8; });
+    if (!req.distinct) return tests.every(function (f) { return seq.some(f); });
+    // each requirement met by a different element (small search)
+    function assign(k, used) {
+      if (k === tests.length) return true;
+      for (var i = 0; i < seq.length; i++) if (!used[i] && tests[k](seq[i])) { used[i] = 1; if (assign(k + 1, used)) return true; used[i] = 0; }
+      return false;
+    }
+    return assign(0, {});
+  }
+
   /* ---------- Generator ----------
      opts: { disc, min, max (DD, e.g. 6.0), seed, repeats (bool), pair (DMT: 2 passes), athlete }
      TRA: 10 elements, feet to feet, each element starts where the last landed.
@@ -278,9 +366,23 @@
   function generate(opts) {
     var disc = opts.disc === 'DMT' ? 'DMT' : 'TRA';
     var seed = (opts.seed >>> 0) || 1, r = rng(seed);
-    var lo = Math.round(opts.min * 10), hi = Math.round(opts.max * 10);
     var lib = library(disc);
     var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
+    var level = disc === 'TRA' && opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
+    var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
+    if (level && ALP_SET[level] && (level < 3 || routine === 1)) {      // set routine: nothing to generate
+      var fixed = ALP_SET[level].map(function (e) { var c = clone(e); c.dd = dd('TRA', c); return c; });
+      var t0 = score('TRA', fixed).total;
+      meta.passes = [fixed]; meta.inRange = true; meta.min = meta.max = t0 / 10; meta.fixed = true; meta.repeats = false; meta.pair = false;
+      return meta;
+    }
+    if (level) {
+      var band = alpBand(level, athlete);
+      req = routine === 1 ? ALP_REQ[level] || null : null;
+      if (req) band = [Math.round(band[0] * 7) / 10, band[1]];        // 1st routines: requirements first, DD a little lower
+      opts.min = band[0]; opts.max = band[1];
+    }
+    var lo = Math.round(opts.min * 10), hi = Math.round(opts.max * 10);
     var count = disc === 'TRA' ? 10 : 2;
     var target = (lo + hi) / 2 / count, best = null, bestGap = Infinity;
 
@@ -288,10 +390,11 @@
       var seq = [], pos = 'feet', lastDir = 'B';
       for (var i = 0; i < count; i++) {
         var last = i === count - 1;
-        // TRA: the first somersault is forward, then directions alternate; jumps fit anywhere
+        // TRA: feet-to-feet somersaults start forward and alternate; jumps, drops, seat and
+        // front/back skills fit anywhere (3/4 front then ballout is forward, forward)
         var dir = disc === 'TRA' ? (lastDir === 'F' ? 'B' : 'F') : null;
         var options = lib.filter(function (el) {
-          return el.from === pos && (!last || el.to === 'feet') && (!dir || el.dir === dir || el.dir === 'N');
+          return el.from === pos && (!last || el.to === 'feet') && (!dir || !alternates(el) || el.dir === dir);
         });
         if (!options.length) return null;
         var weights = options.map(function (el) {
@@ -299,10 +402,11 @@
           return el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
         });
         var el = clone(pickWeighted(options, weights, r));
-        seq.push(el); pos = el.to; if (el.dir !== 'N') lastDir = el.dir;
+        seq.push(el); pos = el.to; if (alternates(el)) lastDir = el.dir;
       }
       return seq;
     }
+    function alternates(el) { return el.q >= 4 && el.from === 'feet' && el.to === 'feet'; }
     function noAccidentalRepeats(seq) {
       var s = {}; for (var i = 0; i < seq.length; i++) { var k = repKey(seq[i]); if (s[k]) return false; s[k] = 1; }
       return true;
@@ -337,7 +441,7 @@
       best = null; bestGap = Infinity;
       for (var attempt = 0; attempt < 12000; attempt++) {
         var seq = buildOne();
-        if (!seq || !noAccidentalRepeats(seq)) continue;
+        if (!seq || !noAccidentalRepeats(seq) || !meetsReq(seq, req)) continue;
         if (disc === 'TRA' && opts.repeats) { seq = addRepeats(seq); if (!seq) continue; }
         if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
           seq[Math.floor(r() * 2)] = clone(result[0][Math.floor(r() * 2)]);
@@ -352,8 +456,9 @@
       result.push(best);
       if (bestGap) allInRange = false;
     }
-    return { disc: disc, seed: seed, athlete: athlete, passes: result, inRange: allInRange,
-      min: opts.min, max: opts.max, repeats: !!opts.repeats, pair: passes === 2 };
+    meta.passes = result; meta.inRange = allInRange; meta.min = opts.min; meta.max = opts.max; meta.pair = passes === 2;
+    meta.requirements = req ? req.list : null;
+    return meta;
   }
 
   // Score everything in a generated round. DMT repetition runs across both passes (§13.1-13.2).
@@ -398,7 +503,8 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw
+    phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
+    alpBand: alpBand, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

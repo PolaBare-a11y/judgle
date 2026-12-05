@@ -36,12 +36,13 @@
     landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0 },
     lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0, hipAbd: 0 },
     lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8, hipAbd: 0 },
+    seat:     { hip: 88,  knee: 0,   sh: -32, el: 4,   abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
     // shape jumps: up, shape at the top, out of it to land
     tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0 },
     pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0 },
     straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 }
   };
-  var LIE = { back: P.lieBack, front: P.lieFront };
+  var LIE = { back: P.lieBack, front: P.lieFront, seat: P.seat };
 
   /* ---------- Body ---------- */
   var BODY = {
@@ -160,7 +161,7 @@
     q.multiply(new THREE.Quaternion().setFromAxisAngle(AX_Y, psi * DEG));
     return q;
   }
-  var POS_ANGLE = { feet: 0, back: 90, front: -90 };
+  var POS_ANGLE = { feet: 0, back: 90, front: -90, seat: 0 };
   // After landing, find the facing (yaw) that describes the same orientation from the landing position.
   function solveYaw(qEnd, pos) {
     var best = 0, bestD = 9;
@@ -245,6 +246,7 @@
     if (openToTwist) { var first = rot; rot = buildRot(function (u) { return openAmt * twisting(first(u)); }); }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? P.landFeet : LIE[el.to];
+    var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     var h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
     var qEnd = orient(yaw, theta0 + sgn * total, 180 * halfs);
     return {
@@ -254,7 +256,7 @@
         var mid = shapeP;
         if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openAmt));
         var pose;
-        if (u < holdA) pose = lerpPose(P.takeoff, mid, range(u, 0, holdA));
+        if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
         else if (u < relA) pose = mid;
         else if (u < relB) pose = lerpPose(mid, P.open, range(u, relA, relB));
         else pose = lerpPose(P.open, landP, range(u, relB, 1));

@@ -37,7 +37,28 @@
             <button type="button" data-disc="DMT">Double mini</button>
           </div>
         </div>
-        <div class="dd-field">
+        <div class="dd-field" id="levelField">
+          <span class="dd-label">Level</span>
+          <select id="ddLevel" aria-label="Level">
+            <option value="">Custom DD range</option>
+            <option value="1">ALP Level 1 (compulsory)</option>
+            <option value="2">ALP Level 2 (compulsory)</option>
+            <option value="3">ALP Level 3</option>
+            <option value="4">ALP Level 4</option>
+            <option value="5">ALP Level 5</option>
+            <option value="6">ALP Level 6</option>
+            <option value="7">ALP Level 7</option>
+            <option value="8">ALP Level 8</option>
+            <option value="9">ALP Level 9</option>
+            <option value="10">ALP Level 10</option>
+          </select>
+          <div class="dd-seg dd-seg-sm hidden" role="group" aria-label="Routine" id="routineSeg">
+            <button type="button" data-rt="1" class="on">1st routine</button>
+            <button type="button" data-rt="2">2nd routine</button>
+          </div>
+          <span class="dd-note hidden" id="levelNote"></span>
+        </div>
+        <div class="dd-field" id="rangeField">
           <span class="dd-label" id="rangeLabel">Routine DD range</span>
           <div class="dd-range">
             <input id="ddMin" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Minimum DD">
@@ -61,7 +82,7 @@
             <button type="button" data-ath="female">Female</button>
             <button type="button" data-ath="male">Male</button>
           </div>
-          <span class="dd-note">Only matters for the triple somersault bonus (§17.1.7).</span>
+          <span class="dd-note" id="athleteNote">Only matters for the triple somersault bonus (§17.1.7).</span>
         </div>
       </div>
       <div class="dd-actions">

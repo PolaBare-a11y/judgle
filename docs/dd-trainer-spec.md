@@ -46,11 +46,22 @@ skill, and the page marks the answers.
   a seeded "open to twist" amount (0.35-1), the start of execution variety.
 - Straight twisting doubles have one official code (no pause, so twist placement can't be seen):
   811/ = 802/; 831/ and 804/ = 822/; 841/ = 823/; 824/ = 833/. Tucked/piked twisters keep their placement
-  (clear pause). 1 1/2 twists in straight (801/ 803/ 812/ 821/ ...) not settled yet.
+  (clear pause). 1 1/2 twists in straight: 803/ and 812/ = 821/ (user confirmed).
 - No straight triples (never competed). Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
 - TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
 - Next: real VSA routines from the user to replace or weight the generator.
-- Open FIG questions: notation for seat drops; whether backward 41 and the barani are a repetition.
+- Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
+  hips (seat, stretch up with a half turn, seat). Low skills from or to back/front carry the same note, e.g.
+  10o (feet) back drop to feet. Assumed, to confirm: 10o (feet), 11/ (feet), 20o (front), 21/ (back) cradle.
+  The viewer has a seat position (sitting, legs forward, hands behind).
+- ALP levels (GA TRP ALP 2025 V1), trampoline only: L1-2 compulsory routines, L3 set 1st routine (`ALP_SET`);
+  L4-7 1st routines meet `ALP_REQ` (landings, twist, double, max low skills, no repeats) with DD up to the
+  level's band top; 2nd routines (and both at L8-10) use the level's 2nd voluntary band, from that level's
+  minimum to just under the next level's (W/M differ from L7). Page: Level picker, 1st/2nd routine, links
+  carry `lvl` and `rt`.
+- ALP vs CoP: the ALP DD table gives some triples different values from the CoP (e.g. Rudi-out triffis 1.9;
+  CoP 12003o is 2.1). The trainer follows the CoP.
+- Open FIG questions: whether backward 41 and the barani are a repetition.
 
 ## Build order
 1. Rules engine, tests, generator, text-only quiz (no 3D).

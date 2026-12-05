@@ -93,6 +93,12 @@ module.exports = function (D) {
   t('Official code: 824/ is written 833/', D.code('TRA', el(8, [2, 4], 'B', '/')) === '833/');
   t('Official code: 811/ is written 802/', D.code('TRA', el(8, [1, 1], 'B', '/')) === '802/');
   t('Official code: 802/ stays 802/', D.code('TRA', el(8, [0, 2], 'B', '/')) === '802/');
+  t('Official code: 803/ is written 821/', D.code('TRA', el(8, [0, 3], 'F', '/')) === '821/');
+  t('Official code: 812/ is written 821/', D.code('TRA', el(8, [1, 2], 'F', '/')) === '821/');
+  t('Official code: 821/ stays 821/', D.code('TRA', el(8, [2, 1], 'F', '/')) === '821/');
+  t('Official code: tucked 803o stays 803o', D.code('TRA', el(8, [0, 3], 'F', 'o')) === '803o');
+  t('Repeat: 803/ then 821/', reps('TRA', [el(8, [0, 3], 'F', '/'), el(8, [2, 1], 'F', '/')]) === '01');
+  cm('TRA', el(8, [2, 1], 'F', '/'), '803/', true);
   t('Official code: piked 811< stays 811<', D.code('TRA', el(8, [1, 1], 'B', '<')) === '811<');
   t('Repeat: 811/ then 802/', reps('TRA', [el(8, [1, 1], 'B', '/'), el(8, [0, 2], 'B', '/')]) === '01');
   t('Not a repeat: 811< then 802<', reps('TRA', [el(8, [1, 1], 'B', '<'), el(8, [0, 2], 'B', '<')]) === '00');
@@ -122,6 +128,40 @@ module.exports = function (D) {
   t('Women bonus: 4 triples = +0.6 (§17.1.7)', D.score('TRA', women, { athlete: 'female' }).bonus === 6);
   t('Men bonus: 4 triples = 0', D.score('TRA', women, { athlete: 'male' }).bonus === 0);
 
+  /* ---------- Low-level skills and ALP ---------- */
+  function lw(q, tw, dir, sh, from, to) { return { q: q, tw: tw, dir: dir, shape: sh, from: from, to: to }; }
+  [[lw(0, [0], 'N', '/', 'feet', 'seat'), '00 (seat)', 1], [lw(0, [0], 'N', '/', 'seat', 'feet'), '00 (feet)', 1],
+   [lw(0, [1], 'N', '/', 'seat', 'seat'), '01 (swivel)', 1], [lw(0, [1], 'N', '/', 'feet', 'feet'), '01', 1],
+   [lw(0, [2], 'N', '/', 'feet', 'feet'), '02', 2], [lw(1, [0], 'F', 'o', 'back', 'feet'), '10o (feet)', 1],
+   [lw(1, [1], 'F', '/', 'back', 'feet'), '11/ (feet)', 2], [lw(2, [1], 'F', '/', 'back', 'back'), '21/ (back)', 3]
+  ].forEach(function (c) {
+    t('Code ' + c[1] + ' and DD ' + c[2] / 10, D.code('TRA', c[0]) === c[1] && D.dd('TRA', c[0]) === c[2], D.code('TRA', c[0]));
+  });
+  cm('TRA', lw(0, [1], 'N', '/', 'seat', 'seat'), '01 (swivel)', true);
+  cm('TRA', lw(0, [1], 'N', '/', 'seat', 'seat'), '01', true);
+  cm('TRA', lw(0, [1], 'N', '/', 'seat', 'seat'), '01 (feet)', false);
+  cm('TRA', lw(1, [0], 'F', 'o', 'back', 'feet'), '10 (feet)', true);
+  [[1, 0.5], [2, 0.8], [3, 1.3]].forEach(function (c) {
+    var rd = D.generate({ disc: 'TRA', level: c[0], routine: 1, seed: 3 });
+    t('ALP Level ' + c[0] + ' set routine DD ' + c[1], rd.fixed && D.scoreRound(rd)[0].total === c[1] * 10, D.fmt(D.scoreRound(rd)[0].total));
+  });
+  var reqBad = 0;
+  [4, 5, 6, 7].forEach(function (lv) {
+    for (var sd = 1; sd <= 15; sd++) {
+      var rd = D.generate({ disc: 'TRA', level: lv, routine: 1, seed: sd });
+      if (!D.meetsReq(rd.passes[0], D.ALP_REQ[lv]) || !rd.inRange) reqBad++;
+    }
+  });
+  t('ALP Levels 4-7 1st routines meet their requirements and DD', reqBad === 0, reqBad + ' of 60 failed');
+  var bandBad = 0;
+  [3, 4, 5, 6, 7, 8, 9, 10].forEach(function (lv) {
+    for (var sd = 1; sd <= 10; sd++) {
+      var rd = D.generate({ disc: 'TRA', level: lv, routine: 2, seed: sd }), b = D.alpBand(lv, rd.athlete), tot = D.scoreRound(rd)[0].total;
+      if (tot < b[0] * 10 || tot > b[1] * 10) bandBad++;
+    }
+  });
+  t('ALP 2nd routines within the level DD band', bandBad === 0, bandBad + ' of 80 out of band');
+
   /* ---------- Generator ---------- */
   var bad = 0, outOfRange = 0;
   for (var s = 1; s <= 60; s++) {
@@ -131,7 +171,7 @@ module.exports = function (D) {
     var lastDir = 'B';
     seq.forEach(function (e) {
       if (e.from !== pos) bad++; pos = e.to;
-      if (e.dir !== 'N') { if (e.dir === lastDir) bad++; lastDir = e.dir; }
+      if (e.q >= 4 && e.from === 'feet' && e.to === 'feet') { if (e.dir === lastDir) bad++; lastDir = e.dir; }
       if (e.q >= 12 && e.shape === '/') bad++;                 // no straight triples
     });
     if (pos !== 'feet') bad++;

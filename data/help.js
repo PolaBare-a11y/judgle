@@ -128,6 +128,7 @@ window.JUDGLE_HELP = {
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it']
       ] },
       { heading: 'Options', items: [
+        ['Level', 'Custom DD range, or an ALP level (trampoline). Levels 1-2 give the compulsory routine, Level 3 the set 1st routine. Levels 4-7 build a 1st routine to the level\'s requirements; 2nd routines use the level\'s DD band'],
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],
         ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1)'],
         ['Show common names', 'Adds names like Rudy or Full in as a hint'],
@@ -139,7 +140,8 @@ window.JUDGLE_HELP = {
       'Twisting doubles get extra beyond 720° of twist; twisting triples beyond 360° (§17.1.6.2-3).',
       'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
       'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',
-      'Straight twisting doubles have one official code: 811/ is written 802/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
+      'Straight twisting doubles have one official code: 811/ is written 802/, 803/ and 812/ are 821/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
+      'Seat skills start with 0: a seat drop is 00, a half twist is 01. Add (seat) or (feet) to say where it lands, and 01 (swivel) for swivel hips (seat, stretch up with a half turn, seat). Low skills that land on or leave the back or front get the same note, e.g. 10o (feet).',
       'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',
       'Trampoline routines start with a forward somersault and then alternate forward and backward. Jumps can go anywhere.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
