@@ -120,13 +120,13 @@ input, textarea {
 .swipe-feedback-val {
       font-size: 3.5rem;
       font-weight: 800;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       line-height: 1;
     }
 
 .swipe-last-action {
       font-size: 1rem;
-      color: var(--fig-green);
+      color: var(--wgym-green);
       font-weight: 600;
       margin-top: 8px;
       min-height: 24px;
@@ -160,7 +160,7 @@ input, textarea {
       transform: translate(-50%, -50%);
       width: 170px;
       height: 170px;
-      border: 2px dashed var(--fig-purple);
+      border: 2px dashed var(--wgym-purple);
       border-radius: 50%;
     }
 
@@ -209,7 +209,7 @@ input, textarea {
 
 .swipe-guide-icon {
       font-size: 1.3rem;
-      color: var(--fig-purple);
+      color: var(--wgym-purple);
       margin-bottom: 4px;
     }
 
@@ -272,7 +272,7 @@ input, textarea {
       font-size: 10rem;
       font-weight: 900;
       line-height: 1;
-      color: var(--fig-green);
+      color: var(--wgym-green);
     }
 
 .recognizer-instructions {
@@ -307,7 +307,7 @@ input, textarea {
     }
 
 .quick-btn:active {
-      background: var(--fig-blue);
+      background: var(--wgym-blue);
       color: #fff;
     }
 
@@ -327,7 +327,7 @@ input, textarea {
 .btn-reset-patterns {
       background: rgba(244, 67, 54, 0.12);
       border: 1px solid rgba(244, 67, 54, 0.45);
-      color: var(--fig-red);
+      color: var(--wgym-red);
       border-radius: 6px;
       padding: 2px 8px;
       font-size: 0.65rem;
@@ -337,7 +337,7 @@ input, textarea {
     }
 
 .btn-reset-patterns:active {
-      background: var(--fig-red);
+      background: var(--wgym-red);
       color: #fff;
     }
 
@@ -356,7 +356,7 @@ input, textarea {
     }
 
 .preset-card.selected {
-      border-color: var(--fig-blue);
+      border-color: var(--wgym-blue);
       background: rgba(68, 149, 229, 0.15);
     }
 
@@ -468,14 +468,14 @@ input, textarea {
 .red-refresh-svg {
       width: 18px;
       height: 18px;
-      stroke: var(--fig-red);
+      stroke: var(--wgym-red);
       filter: drop-shadow(0px 0px 4px rgba(244, 67, 54, 0.4));
     }
 
 .circle-val-label {
       font-size: 0.75rem;
       font-weight: 800;
-      color: var(--fig-red);
+      color: var(--wgym-red);
       line-height: 1;
     }
 
@@ -503,7 +503,7 @@ input, textarea {
     }
 
 .num-guide-card:hover {
-      border-color: var(--fig-green);
+      border-color: var(--wgym-green);
       background: rgba(155, 217, 139, 0.1);
     }
 
@@ -514,7 +514,7 @@ input, textarea {
 
 .num-guide-hint {
       font-size: 0.65rem;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       margin-top: 2px;
       display: flex;
       align-items: center;
@@ -523,7 +523,7 @@ input, textarea {
     }
 
 .btn-primary {
-      background: linear-gradient(135deg, var(--fig-blue), var(--fig-purple));
+      background: linear-gradient(135deg, var(--wgym-blue), var(--wgym-purple));
       color: white;
       border: none;
       padding: 12px;
@@ -536,7 +536,7 @@ input, textarea {
     }
 
 .btn-multitouch-start {
-      background: linear-gradient(135deg, var(--fig-orange), var(--fig-pink));
+      background: linear-gradient(135deg, var(--wgym-orange), var(--wgym-pink));
       color: #fff;
     }
 
@@ -564,7 +564,7 @@ input, textarea {
 .log-nav-title {
       font-size: 0.8rem;
       font-weight: 800;
-      color: var(--fig-purple);
+      color: var(--wgym-purple);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -592,7 +592,7 @@ input, textarea {
     }
 
 .btn-log-nav:not(:disabled):active {
-      background: var(--fig-purple);
+      background: var(--wgym-purple);
       color: #fff;
     }
 
@@ -609,7 +609,7 @@ input, textarea {
       align-items: center;
       gap: 8px;
       background: var(--surface-2);
-      border: 1px dashed var(--fig-blue);
+      border: 1px dashed var(--wgym-blue);
       border-radius: 8px;
       padding: 6px 10px;
       transition: border-style 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
@@ -617,14 +617,14 @@ input, textarea {
 
 .review-title-input-row:focus-within {
       border-style: solid;
-      border-color: var(--fig-blue);
+      border-color: var(--wgym-blue);
       background: #1c1b30;
       box-shadow: 0 0 0 2px rgba(68, 149, 229, 0.2);
     }
 
 .title-input-icon {
       font-size: 0.85rem;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       flex-shrink: 0;
     }
 
@@ -650,7 +650,7 @@ input, textarea {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       background: rgba(68, 149, 229, 0.15);
       border: 1px solid rgba(68, 149, 229, 0.35);
       border-radius: 4px;
@@ -671,7 +671,7 @@ input, textarea {
     }
 
 .btn-clear-title:active {
-      color: var(--fig-pink);
+      color: var(--wgym-pink);
     }
 
 .recent-chips-row {
@@ -706,8 +706,8 @@ input, textarea {
     }
 
 .title-chip:active {
-      background: var(--fig-blue);
-      border-color: var(--fig-blue);
+      background: var(--wgym-blue);
+      border-color: var(--wgym-blue);
       color: #fff;
     }
 
@@ -723,9 +723,9 @@ input, textarea {
       margin-bottom: 6px;
     }
 
-.score-val { font-size: 1.5rem; font-weight: 800; color: var(--fig-green); line-height: 1.1; }
+.score-val { font-size: 1.5rem; font-weight: 800; color: var(--wgym-green); line-height: 1.1; }
 
-.deduct-val { font-size: 1.5rem; font-weight: 800; color: var(--fig-pink); line-height: 1.1; }
+.deduct-val { font-size: 1.5rem; font-weight: 800; color: var(--wgym-pink); line-height: 1.1; }
 
 .score-lbl { font-size: 0.65rem; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
 
@@ -753,7 +753,7 @@ input, textarea {
     }
 
 .review-row.landing-row {
-      border-color: var(--fig-pink);
+      border-color: var(--wgym-pink);
       background: rgba(220, 81, 131, 0.08);
     }
 
@@ -771,7 +771,7 @@ input, textarea {
     }
 
 .landing-row .sk-lbl {
-      color: var(--fig-pink);
+      color: var(--wgym-pink);
     }
 
 .disabled-row .sk-lbl {
@@ -821,17 +821,17 @@ input, textarea {
 
 .sk-val.deduct-col-green,
     .landing-row .sk-val.deduct-col-green {
-      color: var(--fig-green);
+      color: var(--wgym-green);
     }
 
 .sk-val.deduct-col-orange,
     .landing-row .sk-val.deduct-col-orange {
-      color: var(--fig-orange);
+      color: var(--wgym-orange);
     }
 
 .sk-val.deduct-col-red,
     .landing-row .sk-val.deduct-col-red {
-      color: var(--fig-red);
+      color: var(--wgym-red);
     }
 
 .disabled-row .sk-val {
@@ -843,7 +843,7 @@ input, textarea {
       height: 28px;
       border-radius: 6px;
       background: var(--surface-3);
-      border: 1px solid var(--fig-purple);
+      border: 1px solid var(--wgym-purple);
       color: var(--text-main);
       font-size: 1.1rem;
       font-weight: 700;
@@ -855,8 +855,8 @@ input, textarea {
     }
 
 .btn-step:active {
-      background: var(--fig-blue);
-      border-color: var(--fig-blue);
+      background: var(--wgym-blue);
+      border-color: var(--wgym-blue);
       color: #fff;
     }
 
@@ -869,7 +869,7 @@ input, textarea {
 
 .btn-log-trigger {
       background: linear-gradient(135deg, #2b283d, #1a1829);
-      border: 1px solid var(--fig-purple);
+      border: 1px solid var(--wgym-purple);
       color: #fff;
       font-weight: 700;
     }
@@ -899,7 +899,7 @@ input, textarea {
 .log-title {
       font-size: 1.1rem;
       font-weight: 800;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -927,7 +927,7 @@ input, textarea {
     }
 
 .log-entry-card:hover {
-      border-color: var(--fig-purple);
+      border-color: var(--wgym-purple);
       background: #201e33;
     }
 
@@ -945,7 +945,7 @@ input, textarea {
 .log-num-badge {
       font-size: 0.92rem;
       font-weight: 800;
-      color: var(--fig-green);
+      color: var(--wgym-green);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -960,7 +960,7 @@ input, textarea {
 
 .log-disc-tag {
       background: rgba(125, 95, 179, 0.25);
-      border: 1px solid var(--fig-purple);
+      border: 1px solid var(--wgym-purple);
       color: #fff;
       font-size: 0.65rem;
       padding: 2px 6px;
@@ -975,8 +975,8 @@ input, textarea {
 
 .btn-delete-log {
       background: rgba(244, 67, 54, 0.15);
-      border: 1px solid var(--fig-red);
-      color: var(--fig-red);
+      border: 1px solid var(--wgym-red);
+      color: var(--wgym-red);
       border-radius: 6px;
       padding: 3px 8px;
       font-size: 0.75rem;
@@ -986,7 +986,7 @@ input, textarea {
     }
 
 .btn-delete-log:hover, .btn-delete-log:active {
-      background: var(--fig-red);
+      background: var(--wgym-red);
       color: #ffffff;
     }
 
@@ -1003,13 +1003,13 @@ input, textarea {
 .log-score-val {
       font-size: 1.1rem;
       font-weight: 800;
-      color: var(--fig-green);
+      color: var(--wgym-green);
     }
 
 .log-deduct-val {
       font-size: 1rem;
       font-weight: 700;
-      color: var(--fig-pink);
+      color: var(--wgym-pink);
     }
 
 .log-breakdown {
@@ -1029,7 +1029,7 @@ input, textarea {
 
 .btn-load-log {
       font-size: 0.75rem;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -1056,4 +1056,4 @@ input, textarea {
       margin-top: 2px;
     }
 
-.btn-cancel:active { background: var(--fig-pink); color: #fff; }
+.btn-cancel:active { background: var(--wgym-pink); color: #fff; }

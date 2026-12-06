@@ -9,6 +9,7 @@ css/   theme.css (colour tokens: dark / light / mono) + components.css (shared U
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
        judgle-storage.js    every localStorage key + safe helpers
        judgle-utils.js      escapeHtml, audio/haptic feedback, swipe classifier
+       judgle-sporttech.js  Sporttech proxy address, shared by integrity / qualify / athlete
        judgle-recognizer.js shared $P handwriting recogniser + saved patterns
        judgle-trainer.js    shared "train a digit" modal
        theme.js             theme switcher, home button, footer
@@ -19,6 +20,7 @@ data/  videos.js (quiz videos)  resources.js (resource library)  <- add content 
 tests/ rules-test.html (open in a browser after editing rules; all lines should be green)
        run.js (same tests: node tests/run.js)
 
+Header on every page:  <header class="jg-header"> ... (see the comment above .jg-header in css/theme.css)
 Footer line per page: <meta name="jg-footer" content="...">
 Help per page:        <meta name="jg-help" content="rtinput">  (id must exist in data/help.js)
 Scripts are classic (non-module) so the site also works when opened straight from disk.
@@ -40,7 +42,7 @@ Watches a Sporttech event and flags results that break the rules in `js/integrit
 Open `integrity.html?event=<sporttech event id>`, or open it bare to pick an event.
 
 - Sporttech sends no CORS headers, so the page reads it through a proxy: the Cloudflare Worker in
-  `tools/sporttech-proxy/` (set its address in `DEFAULT_PROXY` in `js/integrity.js`), or `node tools/dev-server.js`
+  `tools/sporttech-proxy/` (its address is `DEFAULT_PROXY` in `js/judgle-sporttech.js`, shared by all three Sporttech pages), or `node tools/dev-server.js`
   locally (then open http://localhost:8080/integrity.html).
 - It sends a HEAD request every 20 s. When Sporttech's ETag changes it downloads the round list and only the rounds
   that changed (tens of KB). The whole event (about 0.9 MB gzipped) is downloaded on opening and every 10 minutes.
@@ -89,7 +91,7 @@ HD, execution; DMT / TUM: round total and DD, best single pass and its DD, execu
   Test events are built by `tests/fixtures/make-athlete-fixture.js`.
 
 ### Results books (data/events)
-World Championships / World Age Group results that aren't on Sporttech are converted from the FIG results-book PDFs:
+World Championships / World Age Group results that aren't on Sporttech are converted from the WGYM results-book PDFs:
 
     python3 tools/results-books/convert.py book.pdf --id <new uuid> --title "<event title>" --start YYYY-MM-DD --end YYYY-MM-DD
 

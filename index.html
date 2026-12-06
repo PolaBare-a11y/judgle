@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
+<!-- Google Analytics switched off (Dec 2026). To turn it back on, remove the comment markers around this block.
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-FWWG0H2N09"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -9,6 +9,7 @@
   gtag('js', new Date());
   gtag('config', 'G-FWWG0H2N09');
 </script>
+-->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Judgle</title>
@@ -26,19 +27,14 @@
 </head>
 <body>
 
-    <header>
-        <div class="brand">
-            <div class="brand-mark" aria-hidden="true">
-                <i class="fas fa-layer-group"></i>
-            </div>
-            <div class="brand-text">
-                <h1>Judgle</h1>
-                <span>Trampoline &amp; Gymnastics Judging Projects</span>
-            </div>
+    <header class="jg-header jg-header-home" style="--jg-accent: var(--wgym-green)">
+        <div class="jg-header-title">
+            <h1>Judgle</h1>
+            <p class="jg-header-sub">Trampoline &amp; gymnastics judging projects</p>
         </div>
-        <button class="icon-btn" id="themeToggle" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">
-            <i class="fas fa-sun" id="themeIcon"></i>
-        </button>
+        <div class="jg-header-actions">
+            <button class="jg-header-btn" type="button" id="themeToggle" data-theme-toggle>Theme</button>
+        </div>
     </header>
 
     <main>

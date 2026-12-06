@@ -7,26 +7,16 @@
   'use strict';
   var A = window.AthleteRules, Q = window.QualifyRules, IR = window.IntegrityRules;
 
-  var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy, editor sign-in and the Sporttech event list are shared with AGC Qualification.
   var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last', evFilter: 'judgle_athlete_event_filter', range: 'judgle_athlete_range' };
   var LIST_MAX = 80, EV_MAX = 150;
 
   var $ = function (id) { return document.getElementById(id); };
-  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var lsGet = JudgleStorage.getJSON, lsSet = JudgleStorage.setJSON;   // shared helpers (js/judgle-storage.js)
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 
-  function proxyBase() {
-    var q = new URLSearchParams(location.search).get('proxy');
-    if (q) lsSet(LS.proxy, q.replace(/\/+$/, ''));
-    var saved = lsGet(LS.proxy, '');
-    if (saved) return saved;
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return location.origin + '/sporttech';
-    return DEFAULT_PROXY.replace(/\/+$/, '');
-  }
-  var base = proxyBase();
+  var base = JudgleSporttech.proxyBase();   // shared proxy address (js/judgle-sporttech.js)
 
   var S = {
     defaults: null, shared: false, editor: null, merges: [],
@@ -42,7 +32,7 @@
 
   // Links to Sporttech (new tab), as on AGC Qualification.
   function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
-  // Results-book events (converted from FIG results-book PDFs, data/events/) aren't on Sporttech: they link to the
+  // Results-book events (converted from WGYM results-book PDFs, data/events/) aren't on Sporttech: they link to the
   // event's page on gymnastics.sport (results book under its documents).
   function book(id) { return S.books.filter(function (b) { return b.id === id; })[0] || null; }
   function isBook(id) { return !!book(id); }
@@ -59,7 +49,7 @@
   function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 
   /* ---------- loading ---------- */
-  // Results books: World Championships / World Age Group results converted from the FIG PDFs (tools/results-books).
+  // Results books: World Championships / World Age Group results converted from the WGYM PDFs (tools/results-books).
   function loadBooks() {
     return fetch('data/events/index.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       S.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true, fig: e.fig || null }; });

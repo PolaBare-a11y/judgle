@@ -22,27 +22,15 @@
     <span id="toast-text">Copied share link to clipboard!</span>
   </div>
 
-  <!-- TOP WGYM SUITE HEADER -->
-  <header class="bg-[#0f172a]/95 backdrop-blur-md text-white border-b border-slate-800 shadow-lg sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="h-8 rounded-lg bg-[#0072ce] flex items-center justify-center font-extrabold text-xs tracking-wider shadow-inner border border-sky-400/30" style="min-width:2rem;padding:0 .45rem">
-          WGYM
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none text-white">WGYM Landing &amp; Outbounce Trainer</h1>
-            <span class="hidden md:inline-block text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-800/70">
-              Judge Suite
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">DMT &amp; TUM Zones • TRP Outbounce &amp; End Decks • Hawk-Eye Calibration</p>
-        </div>
-      </div>
+  <!-- Shared page header (css/theme.css .jg-header) -->
+  <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
+    <div class="jg-header-title">
+      <h1>Landing Deductions Trainer</h1>
+      <p class="jg-header-sub">DMT &amp; TUM zones · TRP outbounce &amp; end decks · Hawk-Eye calibration</p>
+    </div>
 
       <!-- Controls Cluster: Discipline + Mode + Package Builder + Clean Accuracy Pill -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
-        <button type="button" data-theme-toggle class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200">Theme</button>
+      <div class="jg-header-actions">
         <div id="disc-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Discipline">
           <button id="disc-DMT" type="button" onclick="setDiscipline('DMT')" class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-[#0072ce] text-white shadow-sm">
             DMT
@@ -68,7 +56,7 @@
         </div>
 
         <!-- Package Builder Drawer Button -->
-        <button id="open-pkg-btn" type="button" onclick="togglePackageModal(true)" class="btn-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 shadow-xs">
+        <button id="open-pkg-btn" type="button" onclick="togglePackageModal(true)" class="jg-header-btn">
           <span>📦 Package</span>
           <span id="pkg-count-pill" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">0</span>
         </button>
@@ -78,8 +66,8 @@
           <span class="text-slate-400 font-medium">Acc:</span>
           <span id="stat-acc" class="font-mono font-bold text-emerald-400">--% (0/0)</span>
         </div>
+        <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
       </div>
-    </div>
   </header>
 
   <!-- SESSION MODE SUB-BANNER (Active when viewing ?s= Shared Scenario OR ?pkg= Training Package) -->

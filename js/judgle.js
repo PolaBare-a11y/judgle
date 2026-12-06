@@ -160,7 +160,7 @@
 			}
 
 			// Sort: unwatched first, then watched
-			const watchedStatus = JSON.parse(localStorage.getItem('watchedResources')) || {};
+			const watchedStatus = JudgleStorage.getJSON(JudgleStorage.KEYS.watchedResources, null) || {};
 			filteredResources.sort((a, b) => {
 				const aWatched = watchedStatus[a.id] || false;
 				const bWatched = watchedStatus[b.id] || false;
@@ -240,9 +240,9 @@
 		}
 
 		function toggleWatchStatus(resourceId) {
-			const watchedStatus = JSON.parse(localStorage.getItem('watchedResources')) || {};
+			const watchedStatus = JudgleStorage.getJSON(JudgleStorage.KEYS.watchedResources, null) || {};
 			watchedStatus[resourceId] = !watchedStatus[resourceId];
-			localStorage.setItem('watchedResources', JSON.stringify(watchedStatus));
+			JudgleStorage.setJSON(JudgleStorage.KEYS.watchedResources, watchedStatus);
 			renderResources();
 		}
 
@@ -270,9 +270,6 @@
 			return Object.keys(videoData).filter(videoId => videoData[videoId].releaseDate <= today);
 		}
 		
-		function toggleMode() {
-            JudgleTheme.cycle();
-        }
 
 		// Load the selected video and corresponding range data
         function loadVideo(videoId) {

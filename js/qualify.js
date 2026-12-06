@@ -8,28 +8,16 @@
   'use strict';
   var Q = window.QualifyRules, IR = window.IntegrityRules;
 
-  var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy address is shared with Results Integrity; this page keeps its own event list (it needs the hosts).
   var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', picked: 'judgle_qualify_events', year: 'judgle_qualify_year', merges: 'judgle_qualify_merges', notSame: 'judgle_qualify_notsame',
     editor: 'judgle_qualify_editor', uploaded: 'judgle_qualify_uploaded' };
 
   var $ = function (id) { return document.getElementById(id); };
-  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var lsGet = JudgleStorage.getJSON, lsSet = JudgleStorage.setJSON;   // shared helpers (js/judgle-storage.js)
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 
-  function proxyBase() {
-    var q = new URLSearchParams(location.search).get('proxy');
-    if (q) lsSet(LS.proxy, q.replace(/\/+$/, ''));
-    var saved = lsGet(LS.proxy, '');
-    if (saved) return saved;
-    // On a laptop (tools/dev-server.js) the local proxy comes first.
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return location.origin + '/sporttech';
-    if (DEFAULT_PROXY) return DEFAULT_PROXY.replace(/\/+$/, '');
-    return '';
-  }
-  var base = proxyBase();
+  var base = JudgleSporttech.proxyBase();   // shared proxy address (js/judgle-sporttech.js)
 
   var S = {
     events: null,            // Sporttech event list

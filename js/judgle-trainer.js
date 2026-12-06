@@ -33,7 +33,7 @@
       down = true; strokeId++;
       var p = pos(e); points.push(new R.Point(p.x, p.y, strokeId));
       ctx.beginPath(); ctx.moveTo(p.x, p.y);
-      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--fig-green').trim() || '#9bd98b';
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--wgym-green').trim() || '#9bd98b';
       ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     });
     canvas.addEventListener('pointermove', function (e) {

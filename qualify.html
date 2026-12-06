@@ -17,16 +17,15 @@
   <link rel="stylesheet" href="css/qualify.css">
 </head>
 <body>
-  <header class="ig-head">
-    <div class="ig-head-text">
+  <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
+    <div class="jg-header-title">
       <h1>AGC Qualification</h1>
-      <p id="headSub">Pick the Sporttech events to check</p>
+      <p class="jg-header-sub" id="headSub">Pick the Sporttech events to check</p>
     </div>
-    <div class="ig-head-actions">
-      <span id="liveDot" class="ig-dot" title="Connection"></span>
-      <span id="statusText" class="ig-status">No events loaded</span>
-      <button class="ig-btn" type="button" id="btnEvents">Events</button>
-      <button class="ig-btn ig-icon" type="button" data-theme-toggle title="Change theme" aria-label="Change theme">&#9680;</button>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot" title="Connection"></span><span id="statusText" class="ig-status">No events loaded</span></span>
+      <button class="jg-header-btn" type="button" id="btnEvents">Events</button>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
     </div>
   </header>
 
@@ -179,6 +178,7 @@
   </div>
 
   <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
   <script src="data/help.js"></script>
   <script src="js/judgle-help.js"></script>
   <script src="js/integrity-rules.js"></script>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
+<!-- Google Analytics switched off (Dec 2026). To turn it back on, remove the comment markers around this block.
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-FWWG0H2N09"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -10,6 +10,7 @@
 
   gtag('config', 'G-FWWG0H2N09');
 </script>
+-->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
@@ -26,16 +27,19 @@
     <link rel="stylesheet" href="css/judgle.css">
 </head>
 <body>
-	<div class="top-icons">
-		 <h1 class="logo">Judgle</h1>
-
-		<i class="fas fa-home home-icon" title="Home - Reset & Return to Quiz" onclick="goHome()"></i>
-		<i class="fas fa-adjust mode-toggle" title="Toggle Light/Dark Mode" onclick="toggleMode()"></i>
-		<i class="fas fa-undo reset-icon" title="Reset Quiz" onclick="restartQuiz()"></i>
-		<i class="fas fa-history history-icon" title="View History" id="historyButton" onclick="toggleVideoHistory()"></i>
-		<i class="fas fa-book resource-icon" title="Resource Library" onclick="toggleResourceLibrary()"></i>
-	
-	</div>
+	<header class="jg-header" style="--jg-accent: var(--wgym-pink)">
+		<div class="jg-header-title">
+			<h1>Judgle Video Quiz</h1>
+			<p class="jg-header-sub">Judge real routines and compare with the panel</p>
+		</div>
+		<div class="jg-header-actions">
+			<button class="jg-header-btn" type="button" onclick="goHome()" title="Back to the latest quiz video"><i class="fas fa-play-circle" aria-hidden="true"></i> Quiz</button>
+			<button class="jg-header-btn" type="button" id="historyButton" onclick="toggleVideoHistory()"><i class="fas fa-history" aria-hidden="true"></i> History</button>
+			<button class="jg-header-btn" type="button" onclick="toggleResourceLibrary()"><i class="fas fa-book" aria-hidden="true"></i> Resources</button>
+			<button class="jg-header-btn" type="button" onclick="restartQuiz()"><i class="fas fa-undo" aria-hidden="true"></i> Reset</button>
+			<button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+		</div>
+	</header>
 
 	<!-- Resource Library Section -->
 	<div id="resourceLibrary" class="resource-library hidden">

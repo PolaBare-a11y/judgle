@@ -2,10 +2,10 @@
 """Results-book converter: World Gymnastics results-book PDFs -> event files the Athlete Dashboard loads like Sporttech events.
 
 Usage:
-  python3 tools/results-books/convert.py <book.pdf> --id <uuid> --title "<event title>" --start YYYY-MM-DD [--end YYYY-MM-DD] [--fig <FIG event id>]
+  python3 tools/results-books/convert.py <book.pdf> --id <uuid> --title "<event title>" --start YYYY-MM-DD [--end YYYY-MM-DD] [--wgym <WGYM event id>]
 
-The FIG event ID (for the link to the event page on gymnastics.sport) is read from the file name as downloaded from FIG
-("17772-ResultsbookMedia_1.pdf") when --fig isn't given.
+The WGYM event ID (for the link to the event page on gymnastics.sport) is read from the file name as downloaded from WGYM
+("17772-ResultsbookMedia_1.pdf") when --wgym isn't given.
 
 Writes data/events/<uuid>.json (same shape as the proxy's saved Sporttech copies: Event, Competitions, Stages, Groups,
 Performances, Frames, Athletes) and adds the event to data/events/index.json.
@@ -482,7 +482,7 @@ def main():
     ap.add_argument('--title', required=True)
     ap.add_argument('--start', required=True)
     ap.add_argument('--end')
-    ap.add_argument('--fig', help='FIG event ID (default: from the file name)')
+    ap.add_argument('--wgym', '--fig', dest='fig', help='WGYM event ID (default: from the file name; --fig still works)')
     a = ap.parse_args()
     fm = re.search(r'(\d{4,6})-Resultsbook', os.path.basename(a.pdf), re.I)
     fig = a.fig or (fm.group(1) if fm else None)

@@ -47,7 +47,7 @@
                 group: "practice",
                 order: 5,
                 title: "Difficulty Trainer",
-                description: "Write FIG codes and DD for generated TRA routines and DMT passes in your chosen DD range",
+                description: "Write WGYM codes and DD for generated TRA routines and DMT passes in your chosen DD range",
                 url: "dd.html",
                 icon: "fas fa-calculator",
                 badge: "Trainer",
@@ -88,7 +88,7 @@
                 icon: "fas fa-play-circle",
                 badge: "Quiz",
                 theme: "pink",
-                visible: true
+                visible: false   // hidden until the quiz videos have explanations and resources; open judgle.html directly
             },
             {
                 id: "resources",
@@ -112,12 +112,12 @@
         ];
 
         const THEME_MAP = {
-            green:  { color: "var(--fig-green)",   bg: "var(--fig-green-bg)" },
-            blue:   { color: "var(--fig-blue)",    bg: "var(--fig-blue-bg)" },
-            orange: { color: "var(--fig-orange)",  bg: "var(--fig-orange-bg)" },
+            green:  { color: "var(--wgym-green)",   bg: "var(--wgym-green-bg)" },
+            blue:   { color: "var(--wgym-blue)",    bg: "var(--wgym-blue-bg)" },
+            orange: { color: "var(--wgym-orange)",  bg: "var(--wgym-orange-bg)" },
             purple: { color: "var(--qira-purple)", bg: "var(--qira-purple-bg)" },
-            teal:   { color: "var(--fig-teal)",    bg: "var(--fig-teal-bg)" },
-            pink:   { color: "var(--fig-pink)",    bg: "var(--fig-pink-bg)" }
+            teal:   { color: "var(--wgym-teal)",    bg: "var(--wgym-teal-bg)" },
+            pink:   { color: "var(--wgym-pink)",    bg: "var(--wgym-pink-bg)" }
         };
 
         function renderProjects() {
@@ -171,13 +171,7 @@
             });
         }
 
-        // Theme (shared theme.js: dark / light / mono)
-        const themeIcon = document.getElementById("themeIcon");
-        const THEME_ICONS = { dark: "fas fa-moon", light: "fas fa-sun", mono: "fas fa-circle-half-stroke" };
-        function syncThemeIcon() { themeIcon.className = THEME_ICONS[JudgleTheme.get()]; }
-        document.getElementById("themeToggle").addEventListener("click", () => JudgleTheme.cycle());
-        document.addEventListener("judgle-themechange", syncThemeIcon);
-        syncThemeIcon();
+        // Theme button: handled by the shared theme.js (data-theme-toggle)
 
         renderProjects();
     

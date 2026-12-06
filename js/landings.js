@@ -386,10 +386,9 @@
 
     // --- DELIBERATE TRAINING PACKAGE BUILDER & PLAYLIST RUNNER (?pkg=...) ---
     function loadSavedPackageFromStorage() {
-      try {
-        const raw = localStorage.getItem('fig_landing_pkg_v1');
-        if (raw) {
-          const parsed = JSON.parse(raw);
+      {
+        const parsed = JudgleStorage.getJSON(JudgleStorage.KEYS.landingsPackage, null);
+        {
           if (parsed && Array.isArray(parsed.items)) {
             state.pkgBuilder = {
               title: parsed.title || 'WGYM Judging Calibration Drill',
@@ -398,14 +397,12 @@
             };
           }
         }
-      } catch (e) {}
+      }
       updatePackageCountBadge();
     }
 
     function savePackageToStorage() {
-      try {
-        localStorage.setItem('fig_landing_pkg_v1', JSON.stringify(state.pkgBuilder));
-      } catch (e) {}
+      JudgleStorage.setJSON(JudgleStorage.KEYS.landingsPackage, state.pkgBuilder);
       updatePackageCountBadge();
     }
 

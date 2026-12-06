@@ -366,7 +366,7 @@
   }
 
   function getDeductionBadgeColor(deductionVal) {
-    return 'var(--fig-' + JudgleRules.severity(deductionVal) + ')';
+    return 'var(--wgym-' + JudgleRules.severity(deductionVal) + ')';
   }
 
   function getDeductionHexColor(deductionVal) {
@@ -1734,7 +1734,7 @@
         const statusEl = document.getElementById('loadedJsonStatus');
         if (statusEl) {
           const hintVid = parsed.sourceVideoName ? ` (match with "${escapeHtml(parsed.sourceVideoName)}")` : '';
-          statusEl.innerHTML = `<span style="color:var(--fig-green); font-weight:700;">✓ Loaded ${escapeHtml(file.name)}</span>${hintVid}`;
+          statusEl.innerHTML = `<span style="color:var(--wgym-green); font-weight:700;">✓ Loaded ${escapeHtml(file.name)}</span>${hintVid}`;
         }
 
         triggerFeedback('complete');
@@ -3223,7 +3223,7 @@
       lRow.className = 'end-slate-row landing-highlight';
       lRow.innerHTML = `
         <div class="end-slate-row-left">
-          <span class="end-slate-sk-name" style="color:var(--fig-pink);">Landing</span>
+          <span class="end-slate-sk-name" style="color:var(--wgym-pink);">Landing</span>
         </div>
         <div class="end-slate-row-right">
           ${lFaults.length > 0 ? `<span class="end-slate-faults">${escapeHtml(lFaults.join(' • '))}</span>` : ''}
@@ -3310,7 +3310,7 @@
       const dot = document.createElement('div');
       dot.className = 'scrubber-skill-dot';
       dot.style.left = `${pct}%`;
-      dot.style.backgroundColor = 'var(--fig-pink)';
+      dot.style.backgroundColor = 'var(--wgym-pink)';
       dotsLayer.appendChild(dot);
     }
   }
@@ -3375,9 +3375,9 @@
       const lFaultsText = (landingFaults || []).join(' • ');
       const lItem = document.createElement('div');
       lItem.className = 'running-list-item';
-      lItem.style.borderColor = 'var(--fig-pink)';
+      lItem.style.borderColor = 'var(--wgym-pink)';
       lItem.innerHTML = `
-        <span class="item-skill-lbl" style="color:var(--fig-pink);">Landing</span>
+        <span class="item-skill-lbl" style="color:var(--wgym-pink);">Landing</span>
         <span class="item-right-group">
           ${lFaultsText ? `<span class="item-faults-lbl">${escapeHtml(lFaultsText)}</span>` : ''}
           <span class="item-deduct-val">-${landingDeduction.toFixed(1)}</span>

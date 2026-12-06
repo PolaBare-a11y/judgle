@@ -1,7 +1,7 @@
 /* ==========================================================================
    DIFFICULTY TRAINER 3D VIEWER (dd.html)
    A jointed mannequin on a trampoline, animated procedurally from each element's
-   FIG data { q, tw, dir, shape, from, to }:
+   WGYM data { q, tw, dir, shape, from, to }:
      - somersault: rotation about the body's side-to-side axis, q x 90°
      - twist: rotation about the body's long axis, placed in the somersault it belongs to
      - shape: hip and knee angles (tuck, pike, straight), held through the middle of the flight

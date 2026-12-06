@@ -1,6 +1,6 @@
 /* ==========================================================================
    DIFFICULTY TRAINER (dd.html)
-   Builds a routine (TRA) or pass (DMT) in a chosen DD range, asks for the FIG code and DD
+   Builds a routine (TRA) or pass (DMT) in a chosen DD range, asks for the WGYM code and DD
    of each skill, and marks the answers. Rules and generation live in js/dd-rules.js.
    ========================================================================== */
 (function () {
@@ -14,19 +14,19 @@
     TUM: [['Novice', 1.5, 3.5], ['Intermediate', 3.5, 6], ['Advanced', 6, 9], ['Elite', 9, 12.5]]
   };
   var DEFAULT = { TRA: [5, 8], DMT: [2.5, 4.5], TUM: [3.5, 6] };
-  var PREF_KEY = 'judgle_dd_prefs';
+  var PREF_KEY = JudgleStorage.KEYS.ddPrefs;
 
   var state = { disc: 'TRA', athlete: 'random', level: 0, routine: 1, round: null, scored: null, checked: false };
 
   /* ---------- Preferences ---------- */
   function loadPrefs() {
-    try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; }
+    return JudgleStorage.getJSON(PREF_KEY, null) || {};
   }
   function savePrefs() {
     var p = loadPrefs();
     p.disc = state.disc; p.athlete = state.athlete; p.routine = state.routine;
     p[state.disc] = { level: state.level, real: !!state.real, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
-    try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
+    JudgleStorage.setJSON(PREF_KEY, p);
   }
 
   /* ---------- Setup controls ---------- */
@@ -176,7 +176,7 @@
           '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +
           '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') + '</div>' +
           '<div class="dd-inputs">' +
-            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="FIG code" aria-label="FIG code for skill ' + n + '">' +
+            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="WGYM code" aria-label="WGYM code for skill ' + n + '">' +
             '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
           '</div>' +
           '<div class="dd-result"></div>' +
@@ -400,7 +400,7 @@
   function restoreRoutine() {
     if ($('vSkill').dataset.lab === '1') { $('vSkill').dataset.lab = ''; if (state.round) loadViewer(); }
   }
-  function storePrefs(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ } }
+  function storePrefs(p) { JudgleStorage.setJSON(PREF_KEY, p); }
 
   /* ---------- Toast and sharing ---------- */
   function toast(msg) {

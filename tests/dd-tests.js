@@ -1,4 +1,4 @@
-/* Difficulty Trainer tests. Expected values are copied from the FIG TRA Code of Points 2025-2028,
+/* Difficulty Trainer tests. Expected values are copied from the WGYM TRA Code of Points 2025-2028,
    Part II C (trampoline examples) and Part II I (double mini examples). Run: node tests/dd-run.js */
 module.exports = function (D) {
   var out = [];

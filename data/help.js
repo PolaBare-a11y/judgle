@@ -106,11 +106,11 @@ window.JUDGLE_HELP = {
 
   dd: {
     title: 'Difficulty Trainer',
-    purpose: 'Practise FIG notation and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
+    purpose: 'Practise WGYM notation and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
     quick: [
       'Choose Trampoline (10 skills), Double mini (one pass, or two with Competition pair in Options) or Tumbling (an 8-element pass).',
       'Pick an ALP level and routine, a DD range, or Custom DD range. A new routine starts straight away.',
-      'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its FIG code and its DD.',
+      'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its WGYM code and its DD.',
       'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
     ],
     controls: [
@@ -142,7 +142,7 @@ window.JUDGLE_HELP = {
       'Seat skills start with 0: a seat drop is 00, a half twist is 01. Add (seat) or (feet) to say where it lands, and 01 (swivel) for swivel hips (seat, stretch up with a half turn, seat). Low skills that land on or leave the back or front get the same note, e.g. 10/ (feet).',
       'Double mini: the athlete faces the double mini to mount. Mounts are forward, usually twisting. Spotter passes do a straight jump (no turn: a half turn is a skill on double mini) into the spotter zone, then a backward spotter element done on the spot. Forward twisting is odd halves and backward even, and nobody does a backward skill that travels forward: a twisting mount leads to a backward dismount, a front somersault mount or a spotter element to a forward dismount.',
       'Tumbling codes: ( round-off, F flic-flac, H front handspring, ^ whip; each - is a somersault with no twist, a digit the half twists in that somersault, . in front means forward (.1 barani). Back full: 2. --/ double back straight, 22/ full-in full-out straight.',
-      'Tumbling DD: specials 0.1, whip 0.2; each somersault 0.5 plus twist and shape bonus, and doubles and triples multiply the whole element. Women get +1.0 for each 2nd and later element of 2.0 or more, men for 4.4 or more. Real competition passes come from the FIG judge course videos.',
+      'Tumbling DD: specials 0.1, whip 0.2; each somersault 0.5 plus twist and shape bonus, and doubles and triples multiply the whole element. Women get +1.0 for each 2nd and later element of 2.0 or more, men for 4.4 or more. Real competition passes come from the WGYM judge course videos.',
       'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',
       'Trampoline routines start with a forward somersault and then alternate forward and backward. Jumps can go anywhere.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'

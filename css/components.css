@@ -30,26 +30,6 @@ body, html {
       position: relative;
     }
 
-.status-bar {
-      height: 44px;
-      flex-shrink: 0;
-      background: var(--bar-bg);
-      border-bottom: 1px solid var(--border-col);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      font-weight: 600;
-      font-size: 13px;
-      z-index: 10;
-    }
-
-.status-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
 .phase-badge {
       padding: 2px 7px;
       border-radius: 4px;
@@ -58,29 +38,15 @@ body, html {
       font-weight: 700;
     }
 
-.badge-routine { background: var(--fig-blue); color: #fff; }
+.badge-routine { background: var(--wgym-blue); color: #fff; }
 
-.badge-landing { background: var(--fig-pink); color: #fff; }
+.badge-landing { background: var(--wgym-pink); color: #fff; }
 
-.badge-review  { background: var(--fig-green); color: #111; }
+.badge-review  { background: var(--wgym-green); color: #111; }
 
-.btn-header {
-      background: var(--surface-3);
-      border: 1px solid var(--border-col);
-      color: var(--text-sub);
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
 
-.btn-header:active { background: var(--fig-purple); color: #fff; }
-
-.btn-finish-routine {
-      background: linear-gradient(135deg, var(--fig-pink), var(--fig-purple));
+.jg-header-btn.btn-finish-routine {
+      background: linear-gradient(135deg, var(--wgym-pink), var(--wgym-purple));
       color: #ffffff;
       border: none;
       font-weight: 700;
@@ -117,7 +83,7 @@ body, html {
 .section-title {
       font-size: 0.95rem;
       font-weight: 700;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       text-transform: uppercase;
       letter-spacing: 1px;
       display: flex;
@@ -147,11 +113,11 @@ body, html {
 .num-guide-digit {
       font-size: 1.3rem;
       font-weight: 800;
-      color: var(--fig-green);
+      color: var(--wgym-green);
     }
 
 .num-guide-tick {
-      color: var(--fig-green);
+      color: var(--wgym-green);
       font-weight: 800;
       font-size: 0.75rem;
     }
@@ -160,11 +126,11 @@ body, html {
 
 .btn-secondary { background: var(--surface-3); border: 1px solid var(--border-col); color: var(--text-sub); }
 
-.btn-secondary:active { background: var(--fig-purple); color: var(--text-main); }
+.btn-secondary:active { background: var(--wgym-purple); color: var(--text-main); }
 
-.btn-swipe-start { background: linear-gradient(135deg, var(--fig-purple), var(--fig-pink)); }
+.btn-swipe-start { background: linear-gradient(135deg, var(--wgym-purple), var(--wgym-pink)); }
 
-.btn-recognizer-start { background: linear-gradient(135deg, var(--fig-green), var(--fig-blue)); color: #111; }
+.btn-recognizer-start { background: linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color: #111; }
 
 .score-box { 
       text-align: center; 
@@ -216,7 +182,7 @@ body, html {
 
 .trainer-header { text-align: center; width: 100%; }
 
-.trainer-title { font-size: 1.1rem; font-weight: 800; color: var(--fig-green); }
+.trainer-title { font-size: 1.1rem; font-weight: 800; color: var(--wgym-green); }
 
 .trainer-canvas-wrapper {
       position: relative;
@@ -246,11 +212,11 @@ body, html {
 
 .btn-clear { background: var(--surface-3); color: var(--text-sub); }
 
-.btn-clear:active { background: var(--fig-purple); color: #fff; }
+.btn-clear:active { background: var(--wgym-purple); color: #fff; }
 
-.btn-cancel { background: var(--danger-btn-bg); border-color: var(--fig-pink); color: var(--fig-pink); }
+.btn-cancel { background: var(--danger-btn-bg); border-color: var(--wgym-pink); color: var(--wgym-pink); }
 
-.btn-save { background: linear-gradient(135deg, var(--fig-green), var(--fig-blue)); color: #111; border: none; }
+.btn-save { background: linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color: #111; border: none; }
 
 .btn-save:active { opacity: 0.9; }
 

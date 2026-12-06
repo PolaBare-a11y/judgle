@@ -1,8 +1,8 @@
 /* ==========================================================================
    DIFFICULTY TRAINER RULES (dd.html)
-   Difficulty (DD), FIG notation, repetition and routine generation for
+   Difficulty (DD), WGYM notation, repetition and routine generation for
    Trampoline (TRA) and Double Mini-Trampoline (DMT).
-   Source: FIG Trampoline Gymnastics Code of Points 2025-2028
+   Source: WGYM Trampoline Gymnastics Code of Points 2025-2028
      TRA: Part I §14 (repetition), §17.1 (difficulty), Part II B and C (principles, examples)
      DMT: Part I DMT §3.2 (exercise), §13 (repetition), §16.1 (difficulty), Part II I (examples)
    All maths is done in tenths (integers) so totals never drift (0.1 + 0.2 problems).
@@ -85,7 +85,7 @@
     return [Math.floor(T / 2), Math.ceil(T / 2)];
   }
 
-  /* ---------- FIG notation ---------- */
+  /* ---------- WGYM notation ---------- */
   function code(disc, el) {
     if (disc === 'TUM') return codeTUM(el);
     var T = halfTwists(el);
@@ -212,7 +212,7 @@
     if (body.length === 1 && body !== '-') return { q: 4, tw: [+body], dir: front ? 'F' : 'B', shape: '/', from: 'feet', to: 'feet' };
     return { q: 4 * body.length, tw: body.split('').map(function (c) { return c === '-' ? 0 : +c; }), dir: front ? 'F' : 'B', shape: shape || 'o', from: 'feet', to: 'feet' };
   }
-  // Real passes: FIG judge course 2024 tumbling videos (tum-d-1..15; d-12 repeats d-9). Codes and DDs as on screen.
+  // Real passes: WGYM judge course 2024 tumbling videos (tum-d-1..15; d-12 repeats d-9). Codes and DDs as on screen.
   var REAL_TUM = ['( ^ ^ ^ ^ ^ F --/', '( 2. ^ ^ ^ ^ F -2/', '( ^ F --/ ^ ^ F -1/', '( ^ --/ ^ ^ ^ ^ --<',
     '( --/ ^ F --o ^ F --<', '( ^ F 22/ ^ ^ F 23o', '.1 ^ F --/ ^ ^ F ---o', '( F 22/ ^ ^ ^ F 33/',
     '( ^ 22/ ^ ^ ^ F ---<', '( 22/ ^ F --/ F F 2-o', '( ^ 22/ ^ ^ ^ F 2--<', '( 22/ ^ F --/ ^ F ---o',
@@ -493,7 +493,7 @@
     '003< 101o 001< 11< 001o 31< 21< 13o 23/ 33/', '001< 11o 001o 00o 21< 13< 01< 00< 03< 33/',
     '001< 11< 21< 11o 03< 00o 01< 00< 01o 22/', '001< 11< 21< 11o 03< 00o 01< 00< 01o 22o',
     '21< 11< 03< 11o 1/ 00< 01< 00o 01o 22/', '001< 11o 001o 13< 01< 11< 03< 00< 21< 000<',
-    // FIG judge course 2024 difficulty videos (JC24-tra-d-01..15), DD checked against the on-screen values
+    // WGYM judge course 2024 difficulty videos (JC24-tra-d-01..15), DD checked against the on-screen values
     '01< 0< 01o 0o 1o 2/ 3/ 0/ 1/ 00<', '21< 11o 03< 00o 03o 0< 01< 00< 01o 11<',
     '21< 0/ 03< 00o 01< 11o 03o 00< 01o 13<', '001< 0o 001o 11< 03< 11o 21< 31< 01< 33/',
     '001< 11o 001o 11< 21o 13< 03< 00o 03o 13o', '001< 11o 001o 11< 03< 13o 03o 00< 01< 22/',
@@ -505,7 +505,7 @@
   // Real double mini passes (user, judge course videos): first element, second element. Mixed and matched two at a time.
   var REAL_DMT = ['01< 22/', '21/ 00o', '21o 22/', '21/ 22o', '01o 02/', '01< 00/', '01< 02/', '01o 22/', '01o 22o',
     '01< 22/', '21o 00o', '21o 02/', '21/ 000<', '23/ 33o', '01< 33/', '01o 000<', '01o 000o', '001< 000o', '001o 000<',
-    // FIG judge course 2024 difficulty videos (JC24-dmt-d-1..15)
+    // WGYM judge course 2024 difficulty videos (JC24-dmt-d-1..15)
     '2/ 01o', '1o 00<', '21< 31o', '01< 101o', '001o 31<', '001o 000o', '001< 33/', '001o 101o', '001o 44/',
     '23/ 000<', '23/ 33/', '25/ 22/', '25/ 33/'];
   function realPass(i) {
@@ -722,7 +722,7 @@
     });
   }
 
-  // Read a typed FIG code into { q, tw, shape }, or null. "801o", "8-1o", "8 01 o", "12001<", "410" (DMT 5/1 twist).
+  // Read a typed WGYM code into { q, tw, shape }, or null. "801o", "8-1o", "8 01 o", "12001<", "410" (DMT 5/1 twist).
   function parseCode(str) {
     var t = normCode(str), shape = '';
     if (/[o<\/^]$/.test(t)) { shape = t.slice(-1); t = t.slice(0, -1); }

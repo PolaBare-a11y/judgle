@@ -29,7 +29,7 @@ input::placeholder{color:var(--text-muted)}
 ::-webkit-scrollbar-track{background:var(--bg-dark)}
 ::-webkit-scrollbar-thumb{background:var(--border-col);border-radius:9999px}
 
-body>header{padding-left:44px;padding-right:44px}
+
 
 /* 3. Compiled utilities (generated from the classes used in landings.html) */
 .block{display:block}
@@ -175,57 +175,57 @@ body>header{padding-left:44px;padding-right:44px}
 .rounded-md{border-radius:.375rem}
 .rounded-xl{border-radius:.75rem}
 .ring-2{box-shadow:0 0 0 2px var(--_ring,rgba(125,95,179,.5))}
-.ring-amber-400\/40{--_ring:color-mix(in srgb, var(--fig-orange) 40%, transparent)}
-.ring-emerald-500\/40{--_ring:color-mix(in srgb, var(--fig-green) 40%, transparent)}
-.ring-rose-500\/40{--_ring:color-mix(in srgb, var(--fig-red) 40%, transparent)}
-.ring-sky-400\/40{--_ring:color-mix(in srgb, var(--fig-blue) 40%, transparent)}
-.bg-\[\#0072ce\]{background-color:var(--fig-blue)}
-.bg-\[\#009a44\]{background-color:var(--fig-green)}
+.ring-amber-400\/40{--_ring:color-mix(in srgb, var(--wgym-orange) 40%, transparent)}
+.ring-emerald-500\/40{--_ring:color-mix(in srgb, var(--wgym-green) 40%, transparent)}
+.ring-rose-500\/40{--_ring:color-mix(in srgb, var(--wgym-red) 40%, transparent)}
+.ring-sky-400\/40{--_ring:color-mix(in srgb, var(--wgym-blue) 40%, transparent)}
+.bg-\[\#0072ce\]{background-color:var(--wgym-blue)}
+.bg-\[\#009a44\]{background-color:var(--wgym-green)}
 .bg-\[\#090d16\]{background-color:var(--bg-dark)}
 .bg-\[\#0f172a\]{background-color:var(--surface-2)}
 .bg-\[\#0f172a\]\/90{background-color:color-mix(in srgb, var(--surface-2) 90%, transparent)}
 .bg-\[\#0f172a\]\/95{background-color:color-mix(in srgb, var(--surface-2) 95%, transparent)}
 .bg-\[\#111827\]{background-color:var(--card-bg)}
-.bg-\[\#e11d48\]{background-color:var(--fig-red)}
-.bg-\[\#f59e0b\]{background-color:var(--fig-orange)}
-.bg-amber-500\/20{background-color:color-mix(in srgb, var(--fig-orange) 20%, transparent)}
-.bg-amber-950\/50{background-color:color-mix(in srgb, var(--fig-orange) 15%, transparent)}
-.bg-amber-950\/60{background-color:color-mix(in srgb, var(--fig-orange) 16%, transparent)}
+.bg-\[\#e11d48\]{background-color:var(--wgym-red)}
+.bg-\[\#f59e0b\]{background-color:var(--wgym-orange)}
+.bg-amber-500\/20{background-color:color-mix(in srgb, var(--wgym-orange) 20%, transparent)}
+.bg-amber-950\/50{background-color:color-mix(in srgb, var(--wgym-orange) 15%, transparent)}
+.bg-amber-950\/60{background-color:color-mix(in srgb, var(--wgym-orange) 16%, transparent)}
 .bg-black\/75{background-color:color-mix(in srgb, #000 75%, transparent)}
-.bg-emerald-400{background-color:var(--fig-green)}
-.bg-emerald-950\/40{background-color:color-mix(in srgb, var(--fig-green) 14%, transparent)}
-.bg-emerald-950\/50{background-color:color-mix(in srgb, var(--fig-green) 15%, transparent)}
-.bg-emerald-950\/60{background-color:color-mix(in srgb, var(--fig-green) 16%, transparent)}
-.bg-emerald-950\/80{background-color:color-mix(in srgb, var(--fig-green) 19%, transparent)}
-.bg-rose-950\/40{background-color:color-mix(in srgb, var(--fig-red) 14%, transparent)}
-.bg-rose-950\/60{background-color:color-mix(in srgb, var(--fig-red) 16%, transparent)}
-.bg-rose-950\/70{background-color:color-mix(in srgb, var(--fig-red) 18%, transparent)}
-.bg-rose-950\/80{background-color:color-mix(in srgb, var(--fig-red) 19%, transparent)}
-.bg-sky-950{background-color:color-mix(in srgb, var(--fig-blue) 22%, transparent)}
-.bg-sky-950\/40{background-color:color-mix(in srgb, var(--fig-blue) 14%, transparent)}
-.bg-sky-950\/80{background-color:color-mix(in srgb, var(--fig-blue) 19%, transparent)}
-.bg-sky-950\/90{background-color:color-mix(in srgb, var(--fig-blue) 21%, transparent)}
+.bg-emerald-400{background-color:var(--wgym-green)}
+.bg-emerald-950\/40{background-color:color-mix(in srgb, var(--wgym-green) 14%, transparent)}
+.bg-emerald-950\/50{background-color:color-mix(in srgb, var(--wgym-green) 15%, transparent)}
+.bg-emerald-950\/60{background-color:color-mix(in srgb, var(--wgym-green) 16%, transparent)}
+.bg-emerald-950\/80{background-color:color-mix(in srgb, var(--wgym-green) 19%, transparent)}
+.bg-rose-950\/40{background-color:color-mix(in srgb, var(--wgym-red) 14%, transparent)}
+.bg-rose-950\/60{background-color:color-mix(in srgb, var(--wgym-red) 16%, transparent)}
+.bg-rose-950\/70{background-color:color-mix(in srgb, var(--wgym-red) 18%, transparent)}
+.bg-rose-950\/80{background-color:color-mix(in srgb, var(--wgym-red) 19%, transparent)}
+.bg-sky-950{background-color:color-mix(in srgb, var(--wgym-blue) 22%, transparent)}
+.bg-sky-950\/40{background-color:color-mix(in srgb, var(--wgym-blue) 14%, transparent)}
+.bg-sky-950\/80{background-color:color-mix(in srgb, var(--wgym-blue) 19%, transparent)}
+.bg-sky-950\/90{background-color:color-mix(in srgb, var(--wgym-blue) 21%, transparent)}
 .bg-slate-800{background-color:var(--surface-3)}
 .bg-slate-900{background-color:var(--surface-2)}
 .bg-slate-900\/95{background-color:color-mix(in srgb, var(--surface-2) 95%, transparent)}
 .bg-slate-950{background-color:var(--surface-inset)}
 .bg-slate-950\/90{background-color:color-mix(in srgb, var(--surface-inset) 90%, transparent)}
-.text-amber-100{color:color-mix(in srgb, var(--fig-orange) 40%, var(--text-main))}
-.text-amber-200{color:color-mix(in srgb, var(--fig-orange) 40%, var(--text-main))}
-.text-amber-300{color:var(--fig-orange)}
-.text-amber-400{color:var(--fig-orange)}
-.text-emerald-100{color:color-mix(in srgb, var(--fig-green) 40%, var(--text-main))}
-.text-emerald-200{color:color-mix(in srgb, var(--fig-green) 40%, var(--text-main))}
-.text-emerald-300{color:var(--fig-green)}
-.text-emerald-400{color:var(--fig-green)}
-.text-rose-100{color:color-mix(in srgb, var(--fig-red) 40%, var(--text-main))}
-.text-rose-300{color:var(--fig-red)}
-.text-rose-400{color:var(--fig-red)}
-.text-sky-100{color:color-mix(in srgb, var(--fig-blue) 40%, var(--text-main))}
-.text-sky-200{color:color-mix(in srgb, var(--fig-blue) 40%, var(--text-main))}
-.text-sky-200\/90{color:color-mix(in srgb, color-mix(in srgb, var(--fig-blue) 40%, var(--text-main)) 90%, transparent)}
-.text-sky-300{color:var(--fig-blue)}
-.text-sky-400{color:var(--fig-blue)}
+.text-amber-100{color:color-mix(in srgb, var(--wgym-orange) 40%, var(--text-main))}
+.text-amber-200{color:color-mix(in srgb, var(--wgym-orange) 40%, var(--text-main))}
+.text-amber-300{color:var(--wgym-orange)}
+.text-amber-400{color:var(--wgym-orange)}
+.text-emerald-100{color:color-mix(in srgb, var(--wgym-green) 40%, var(--text-main))}
+.text-emerald-200{color:color-mix(in srgb, var(--wgym-green) 40%, var(--text-main))}
+.text-emerald-300{color:var(--wgym-green)}
+.text-emerald-400{color:var(--wgym-green)}
+.text-rose-100{color:color-mix(in srgb, var(--wgym-red) 40%, var(--text-main))}
+.text-rose-300{color:var(--wgym-red)}
+.text-rose-400{color:var(--wgym-red)}
+.text-sky-100{color:color-mix(in srgb, var(--wgym-blue) 40%, var(--text-main))}
+.text-sky-200{color:color-mix(in srgb, var(--wgym-blue) 40%, var(--text-main))}
+.text-sky-200\/90{color:color-mix(in srgb, color-mix(in srgb, var(--wgym-blue) 40%, var(--text-main)) 90%, transparent)}
+.text-sky-300{color:var(--wgym-blue)}
+.text-sky-400{color:var(--wgym-blue)}
 .text-slate-100{color:var(--text-main)}
 .text-slate-200{color:var(--text-main)}
 .text-slate-300{color:color-mix(in srgb, var(--text-main) 65%, var(--text-sub))}
@@ -233,54 +233,54 @@ body>header{padding-left:44px;padding-right:44px}
 .text-slate-500{color:var(--text-muted)}
 .text-slate-950{color:var(--on-light-accent)}
 .text-white{color:var(--text-main)}
-.border-amber-300{border-color:var(--fig-orange)}
-.border-amber-500\/40{border-color:color-mix(in srgb, var(--fig-orange) 40%, transparent)}
-.border-amber-500\/50{border-color:color-mix(in srgb, var(--fig-orange) 50%, transparent)}
-.border-amber-600\/50{border-color:color-mix(in srgb, var(--fig-orange) 55%, var(--border-col))}
-.border-amber-700\/80{border-color:color-mix(in srgb, var(--fig-orange) 55%, var(--border-col))}
-.border-amber-800\/60{border-color:color-mix(in srgb, var(--fig-orange) 30%, var(--border-col))}
-.border-emerald-400\/30{border-color:color-mix(in srgb, var(--fig-green) 30%, transparent)}
-.border-emerald-400\/70{border-color:color-mix(in srgb, var(--fig-green) 70%, transparent)}
-.border-emerald-700\/60{border-color:color-mix(in srgb, var(--fig-green) 55%, var(--border-col))}
-.border-emerald-700\/70{border-color:color-mix(in srgb, var(--fig-green) 55%, var(--border-col))}
-.border-emerald-700\/80{border-color:color-mix(in srgb, var(--fig-green) 55%, var(--border-col))}
-.border-emerald-800\/70{border-color:color-mix(in srgb, var(--fig-green) 30%, var(--border-col))}
-.border-rose-400\/70{border-color:color-mix(in srgb, var(--fig-red) 70%, transparent)}
-.border-rose-700\/60{border-color:color-mix(in srgb, var(--fig-red) 55%, var(--border-col))}
-.border-rose-700\/80{border-color:color-mix(in srgb, var(--fig-red) 55%, var(--border-col))}
-.border-rose-800\/70{border-color:color-mix(in srgb, var(--fig-red) 30%, var(--border-col))}
-.border-sky-400{border-color:var(--fig-blue)}
-.border-sky-400\/30{border-color:color-mix(in srgb, var(--fig-blue) 30%, transparent)}
-.border-sky-500\/60{border-color:color-mix(in srgb, var(--fig-blue) 60%, transparent)}
-.border-sky-600\/60{border-color:color-mix(in srgb, var(--fig-blue) 55%, var(--border-col))}
-.border-sky-700\/60{border-color:color-mix(in srgb, var(--fig-blue) 55%, var(--border-col))}
-.border-sky-800\/70{border-color:color-mix(in srgb, var(--fig-blue) 30%, var(--border-col))}
-.border-sky-800\/80{border-color:color-mix(in srgb, var(--fig-blue) 30%, var(--border-col))}
-.border-sky-900\/60{border-color:color-mix(in srgb, var(--fig-blue) 30%, var(--border-col))}
+.border-amber-300{border-color:var(--wgym-orange)}
+.border-amber-500\/40{border-color:color-mix(in srgb, var(--wgym-orange) 40%, transparent)}
+.border-amber-500\/50{border-color:color-mix(in srgb, var(--wgym-orange) 50%, transparent)}
+.border-amber-600\/50{border-color:color-mix(in srgb, var(--wgym-orange) 55%, var(--border-col))}
+.border-amber-700\/80{border-color:color-mix(in srgb, var(--wgym-orange) 55%, var(--border-col))}
+.border-amber-800\/60{border-color:color-mix(in srgb, var(--wgym-orange) 30%, var(--border-col))}
+.border-emerald-400\/30{border-color:color-mix(in srgb, var(--wgym-green) 30%, transparent)}
+.border-emerald-400\/70{border-color:color-mix(in srgb, var(--wgym-green) 70%, transparent)}
+.border-emerald-700\/60{border-color:color-mix(in srgb, var(--wgym-green) 55%, var(--border-col))}
+.border-emerald-700\/70{border-color:color-mix(in srgb, var(--wgym-green) 55%, var(--border-col))}
+.border-emerald-700\/80{border-color:color-mix(in srgb, var(--wgym-green) 55%, var(--border-col))}
+.border-emerald-800\/70{border-color:color-mix(in srgb, var(--wgym-green) 30%, var(--border-col))}
+.border-rose-400\/70{border-color:color-mix(in srgb, var(--wgym-red) 70%, transparent)}
+.border-rose-700\/60{border-color:color-mix(in srgb, var(--wgym-red) 55%, var(--border-col))}
+.border-rose-700\/80{border-color:color-mix(in srgb, var(--wgym-red) 55%, var(--border-col))}
+.border-rose-800\/70{border-color:color-mix(in srgb, var(--wgym-red) 30%, var(--border-col))}
+.border-sky-400{border-color:var(--wgym-blue)}
+.border-sky-400\/30{border-color:color-mix(in srgb, var(--wgym-blue) 30%, transparent)}
+.border-sky-500\/60{border-color:color-mix(in srgb, var(--wgym-blue) 60%, transparent)}
+.border-sky-600\/60{border-color:color-mix(in srgb, var(--wgym-blue) 55%, var(--border-col))}
+.border-sky-700\/60{border-color:color-mix(in srgb, var(--wgym-blue) 55%, var(--border-col))}
+.border-sky-800\/70{border-color:color-mix(in srgb, var(--wgym-blue) 30%, var(--border-col))}
+.border-sky-800\/80{border-color:color-mix(in srgb, var(--wgym-blue) 30%, var(--border-col))}
+.border-sky-900\/60{border-color:color-mix(in srgb, var(--wgym-blue) 30%, var(--border-col))}
 .border-slate-700{border-color:var(--border-col)}
 .border-slate-700\/80{border-color:var(--border-col)}
 .border-slate-700\/90{border-color:var(--border-col)}
 .border-slate-800{border-color:var(--border-col)}
 .border-slate-800\/80{border-color:var(--border-col)}
 .border-white\/30{border-color:color-mix(in srgb, #fff 30%, transparent)}
-.hover\:bg-amber-500\/30:hover{background-color:color-mix(in srgb, var(--fig-orange) 30%, transparent)}
-.hover\:bg-amber-950\/35:hover{background-color:color-mix(in srgb, var(--fig-orange) 13%, transparent)}
-.hover\:bg-emerald-600:hover{background-color:color-mix(in srgb, var(--fig-green) 85%, black)}
-.hover\:bg-emerald-950\/35:hover{background-color:color-mix(in srgb, var(--fig-green) 13%, transparent)}
-.hover\:bg-rose-900:hover{background-color:color-mix(in srgb, var(--fig-red) 40%, var(--card-bg))}
-.hover\:bg-rose-950\/35:hover{background-color:color-mix(in srgb, var(--fig-red) 13%, transparent)}
-.hover\:bg-sky-600:hover{background-color:color-mix(in srgb, var(--fig-blue) 85%, black)}
+.hover\:bg-amber-500\/30:hover{background-color:color-mix(in srgb, var(--wgym-orange) 30%, transparent)}
+.hover\:bg-amber-950\/35:hover{background-color:color-mix(in srgb, var(--wgym-orange) 13%, transparent)}
+.hover\:bg-emerald-600:hover{background-color:color-mix(in srgb, var(--wgym-green) 85%, black)}
+.hover\:bg-emerald-950\/35:hover{background-color:color-mix(in srgb, var(--wgym-green) 13%, transparent)}
+.hover\:bg-rose-900:hover{background-color:color-mix(in srgb, var(--wgym-red) 40%, var(--card-bg))}
+.hover\:bg-rose-950\/35:hover{background-color:color-mix(in srgb, var(--wgym-red) 13%, transparent)}
+.hover\:bg-sky-600:hover{background-color:color-mix(in srgb, var(--wgym-blue) 85%, black)}
 .hover\:bg-slate-700:hover{background-color:var(--border-hover)}
 .hover\:bg-slate-800:hover{background-color:var(--surface-3)}
-.hover\:text-rose-300:hover{color:var(--fig-red)}
+.hover\:text-rose-300:hover{color:var(--wgym-red)}
 .hover\:text-white:hover{color:var(--text-main)}
-.hover\:border-\[\#009a44\]:hover{border-color:var(--fig-green)}
-.hover\:border-\[\#e11d48\]:hover{border-color:var(--fig-red)}
-.hover\:border-\[\#f59e0b\]:hover{border-color:var(--fig-orange)}
-.hover\:border-amber-500\/70:hover{border-color:color-mix(in srgb, var(--fig-orange) 70%, transparent)}
+.hover\:border-\[\#009a44\]:hover{border-color:var(--wgym-green)}
+.hover\:border-\[\#e11d48\]:hover{border-color:var(--wgym-red)}
+.hover\:border-\[\#f59e0b\]:hover{border-color:var(--wgym-orange)}
+.hover\:border-amber-500\/70:hover{border-color:color-mix(in srgb, var(--wgym-orange) 70%, transparent)}
 .hover\:border-slate-500:hover{border-color:var(--border-hover)}
 .hover\:border-slate-600:hover{border-color:var(--border-hover)}
-.focus\:border-sky-500:focus{border-color:var(--fig-blue)}
+.focus\:border-sky-500:focus{border-color:var(--wgym-blue)}
 @media (min-width:640px){
 .sm\:block{display:block}
 .sm\:inline{display:inline}

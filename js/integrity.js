@@ -13,16 +13,13 @@
   'use strict';
   var R = window.IntegrityRules;
 
-  // Set this to the Cloudflare Worker address once it is deployed (tools/sporttech-proxy/README.md).
-  var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
   var FULL_REFRESH_MS = 10 * 60 * 1000;
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   var LS = { proxy: 'judgle_integrity_proxy', ack: 'judgle_integrity_ack_', events: 'judgle_integrity_events_v2',
     poll: 'judgle_integrity_poll', info: 'judgle_integrity_showinfo' };
 
   var $ = function (id) { return document.getElementById(id); };
-  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var lsGet = JudgleStorage.getJSON, lsSet = JudgleStorage.setJSON;   // shared helpers (js/judgle-storage.js)
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function clock(d) { return d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-'; }
   // Sporttech times carry the venue's offset ("2026-09-17T14:11:25+10:00"): show venue time as written.
@@ -33,17 +30,7 @@
   }
 
   /* ---------- connection ---------- */
-  function proxyBase() {
-    var q = new URLSearchParams(location.search).get('proxy');
-    if (q) lsSet(LS.proxy, q.replace(/\/+$/, ''));
-    var saved = lsGet(LS.proxy, '');
-    if (saved) return saved;
-    // On a laptop (tools/dev-server.js) the local proxy comes first.
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return location.origin + '/sporttech';
-    if (DEFAULT_PROXY) return DEFAULT_PROXY.replace(/\/+$/, '');
-    return '';
-  }
-  var base = proxyBase();
+  var base = JudgleSporttech.proxyBase();   // shared proxy address (js/judgle-sporttech.js)
   function eventApi(id) { return base + '/events/' + id + '/ovs/api'; }
 
   /* ---------- state ---------- */

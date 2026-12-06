@@ -33,8 +33,8 @@ input[type=range]{width:100%}
 details>summary{list-style:none}
 details>summary::-webkit-details-marker{display:none}
 /* leave room for the shared home (left) and help (right) buttons */
-.pos-header>div{padding-left:52px;padding-right:52px}
-:focus-visible{outline:2px solid var(--fig-blue);outline-offset:2px}
+
+:focus-visible{outline:2px solid var(--wgym-blue);outline-offset:2px}
 
 /* 3. Compiled utilities (generated from the classes used in position.html and position.js) */
 .flex{display:flex}
@@ -193,47 +193,47 @@ details>summary::-webkit-details-marker{display:none}
 .rounded-md{border-radius:.375rem}
 .rounded-xl{border-radius:.75rem}
 .ring-2{box-shadow:0 0 0 2px var(--_ring,rgba(125,95,179,.5))}
-.ring-amber-400\/30{--_ring:color-mix(in srgb, var(--fig-orange) 30%, transparent)}
-.ring-cyan-400\/30{--_ring:color-mix(in srgb, var(--fig-teal) 30%, transparent)}
-.ring-emerald-400\/30{--_ring:color-mix(in srgb, var(--fig-green) 30%, transparent)}
-.ring-violet-400\/30{--_ring:color-mix(in srgb, var(--fig-purple) 30%, transparent)}
-.from-indigo-500{--g-from:var(--fig-blue)}
-.shadow-emerald-600\/20{box-shadow:0 10px 15px -3px color-mix(in srgb, var(--fig-green) 85%, black),0 4px 6px -4px color-mix(in srgb, var(--fig-green) 85%, black)}
-.shadow-indigo-500\/20{box-shadow:0 10px 15px -3px color-mix(in srgb, var(--fig-blue) 20%, transparent),0 4px 6px -4px color-mix(in srgb, var(--fig-blue) 20%, transparent)}
-.shadow-indigo-600\/20{box-shadow:0 10px 15px -3px color-mix(in srgb, var(--fig-blue) 85%, black),0 4px 6px -4px color-mix(in srgb, var(--fig-blue) 85%, black)}
-.to-cyan-500{--g-to:var(--fig-teal)}
+.ring-amber-400\/30{--_ring:color-mix(in srgb, var(--wgym-orange) 30%, transparent)}
+.ring-cyan-400\/30{--_ring:color-mix(in srgb, var(--wgym-teal) 30%, transparent)}
+.ring-emerald-400\/30{--_ring:color-mix(in srgb, var(--wgym-green) 30%, transparent)}
+.ring-violet-400\/30{--_ring:color-mix(in srgb, var(--wgym-purple) 30%, transparent)}
+.from-indigo-500{--g-from:var(--wgym-blue)}
+.shadow-emerald-600\/20{box-shadow:0 10px 15px -3px color-mix(in srgb, var(--wgym-green) 85%, black),0 4px 6px -4px color-mix(in srgb, var(--wgym-green) 85%, black)}
+.shadow-indigo-500\/20{box-shadow:0 10px 15px -3px color-mix(in srgb, var(--wgym-blue) 20%, transparent),0 4px 6px -4px color-mix(in srgb, var(--wgym-blue) 20%, transparent)}
+.shadow-indigo-600\/20{box-shadow:0 10px 15px -3px color-mix(in srgb, var(--wgym-blue) 85%, black),0 4px 6px -4px color-mix(in srgb, var(--wgym-blue) 85%, black)}
+.to-cyan-500{--g-to:var(--wgym-teal)}
 .bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--g-from,transparent),var(--g-via,var(--g-to,transparent)),var(--g-to,transparent))}
-.accent-amber-400{accent-color:var(--fig-orange)}
-.accent-cyan-500{accent-color:var(--fig-teal)}
-.accent-indigo-500{accent-color:var(--fig-blue)}
-.accent-rose-400{accent-color:var(--fig-red)}
-.bg-amber-400{background-color:var(--fig-orange)}
-.bg-amber-500{background-color:var(--fig-orange)}
-.bg-amber-500\/10{background-color:color-mix(in srgb, var(--fig-orange) 10%, transparent)}
-.bg-amber-500\/15{background-color:color-mix(in srgb, var(--fig-orange) 15%, transparent)}
-.bg-amber-500\/20{background-color:color-mix(in srgb, var(--fig-orange) 20%, transparent)}
-.bg-cyan-400{background-color:var(--fig-teal)}
-.bg-cyan-500\/10{background-color:color-mix(in srgb, var(--fig-teal) 10%, transparent)}
-.bg-cyan-500\/15{background-color:color-mix(in srgb, var(--fig-teal) 15%, transparent)}
-.bg-cyan-500\/20{background-color:color-mix(in srgb, var(--fig-teal) 20%, transparent)}
-.bg-cyan-600\/20{background-color:color-mix(in srgb, var(--fig-teal) 85%, black)}
-.bg-cyan-950\/25{background-color:color-mix(in srgb, var(--fig-teal) 12%, transparent)}
-.bg-emerald-400{background-color:var(--fig-green)}
-.bg-emerald-500\/10{background-color:color-mix(in srgb, var(--fig-green) 10%, transparent)}
-.bg-emerald-500\/15{background-color:color-mix(in srgb, var(--fig-green) 15%, transparent)}
-.bg-emerald-500\/20{background-color:color-mix(in srgb, var(--fig-green) 20%, transparent)}
-.bg-emerald-600{background-color:color-mix(in srgb, var(--fig-green) 85%, black)}
-.bg-emerald-600\/20{background-color:color-mix(in srgb, var(--fig-green) 85%, black)}
-.bg-emerald-950\/25{background-color:color-mix(in srgb, var(--fig-green) 12%, transparent)}
-.bg-emerald-950\/50{background-color:color-mix(in srgb, var(--fig-green) 15%, transparent)}
-.bg-indigo-500\/15{background-color:color-mix(in srgb, var(--fig-blue) 15%, transparent)}
-.bg-indigo-500\/20{background-color:color-mix(in srgb, var(--fig-blue) 20%, transparent)}
-.bg-indigo-600{background-color:color-mix(in srgb, var(--fig-blue) 85%, black)}
-.bg-indigo-600\/20{background-color:color-mix(in srgb, var(--fig-blue) 85%, black)}
-.bg-indigo-950\/20{background-color:color-mix(in srgb, var(--fig-blue) 11%, transparent)}
-.bg-indigo-950\/25{background-color:color-mix(in srgb, var(--fig-blue) 12%, transparent)}
-.bg-rose-500\/15{background-color:color-mix(in srgb, var(--fig-red) 15%, transparent)}
-.bg-rose-500\/20{background-color:color-mix(in srgb, var(--fig-red) 20%, transparent)}
+.accent-amber-400{accent-color:var(--wgym-orange)}
+.accent-cyan-500{accent-color:var(--wgym-teal)}
+.accent-indigo-500{accent-color:var(--wgym-blue)}
+.accent-rose-400{accent-color:var(--wgym-red)}
+.bg-amber-400{background-color:var(--wgym-orange)}
+.bg-amber-500{background-color:var(--wgym-orange)}
+.bg-amber-500\/10{background-color:color-mix(in srgb, var(--wgym-orange) 10%, transparent)}
+.bg-amber-500\/15{background-color:color-mix(in srgb, var(--wgym-orange) 15%, transparent)}
+.bg-amber-500\/20{background-color:color-mix(in srgb, var(--wgym-orange) 20%, transparent)}
+.bg-cyan-400{background-color:var(--wgym-teal)}
+.bg-cyan-500\/10{background-color:color-mix(in srgb, var(--wgym-teal) 10%, transparent)}
+.bg-cyan-500\/15{background-color:color-mix(in srgb, var(--wgym-teal) 15%, transparent)}
+.bg-cyan-500\/20{background-color:color-mix(in srgb, var(--wgym-teal) 20%, transparent)}
+.bg-cyan-600\/20{background-color:color-mix(in srgb, var(--wgym-teal) 85%, black)}
+.bg-cyan-950\/25{background-color:color-mix(in srgb, var(--wgym-teal) 12%, transparent)}
+.bg-emerald-400{background-color:var(--wgym-green)}
+.bg-emerald-500\/10{background-color:color-mix(in srgb, var(--wgym-green) 10%, transparent)}
+.bg-emerald-500\/15{background-color:color-mix(in srgb, var(--wgym-green) 15%, transparent)}
+.bg-emerald-500\/20{background-color:color-mix(in srgb, var(--wgym-green) 20%, transparent)}
+.bg-emerald-600{background-color:color-mix(in srgb, var(--wgym-green) 85%, black)}
+.bg-emerald-600\/20{background-color:color-mix(in srgb, var(--wgym-green) 85%, black)}
+.bg-emerald-950\/25{background-color:color-mix(in srgb, var(--wgym-green) 12%, transparent)}
+.bg-emerald-950\/50{background-color:color-mix(in srgb, var(--wgym-green) 15%, transparent)}
+.bg-indigo-500\/15{background-color:color-mix(in srgb, var(--wgym-blue) 15%, transparent)}
+.bg-indigo-500\/20{background-color:color-mix(in srgb, var(--wgym-blue) 20%, transparent)}
+.bg-indigo-600{background-color:color-mix(in srgb, var(--wgym-blue) 85%, black)}
+.bg-indigo-600\/20{background-color:color-mix(in srgb, var(--wgym-blue) 85%, black)}
+.bg-indigo-950\/20{background-color:color-mix(in srgb, var(--wgym-blue) 11%, transparent)}
+.bg-indigo-950\/25{background-color:color-mix(in srgb, var(--wgym-blue) 12%, transparent)}
+.bg-rose-500\/15{background-color:color-mix(in srgb, var(--wgym-red) 15%, transparent)}
+.bg-rose-500\/20{background-color:color-mix(in srgb, var(--wgym-red) 20%, transparent)}
 .bg-slate-700{background-color:var(--border-hover)}
 .bg-slate-800{background-color:var(--surface-3)}
 .bg-slate-800\/70{background-color:color-mix(in srgb, var(--surface-3) 70%, transparent)}
@@ -247,67 +247,67 @@ details>summary::-webkit-details-marker{display:none}
 .bg-slate-950\/75{background-color:color-mix(in srgb, var(--surface-inset) 75%, transparent)}
 .bg-slate-950\/80{background-color:color-mix(in srgb, var(--surface-inset) 80%, transparent)}
 .bg-slate-950\/90{background-color:color-mix(in srgb, var(--surface-inset) 90%, transparent)}
-.bg-violet-400{background-color:var(--fig-purple)}
-.text-amber-300{color:var(--fig-orange)}
-.text-amber-400{color:var(--fig-orange)}
-.text-cyan-300{color:var(--fig-teal)}
-.text-cyan-400{color:var(--fig-teal)}
-.text-emerald-300{color:var(--fig-green)}
-.text-emerald-400{color:var(--fig-green)}
-.text-indigo-300{color:var(--fig-blue)}
-.text-indigo-400{color:var(--fig-blue)}
-.text-rose-300{color:var(--fig-red)}
-.text-rose-400{color:var(--fig-red)}
+.bg-violet-400{background-color:var(--wgym-purple)}
+.text-amber-300{color:var(--wgym-orange)}
+.text-amber-400{color:var(--wgym-orange)}
+.text-cyan-300{color:var(--wgym-teal)}
+.text-cyan-400{color:var(--wgym-teal)}
+.text-emerald-300{color:var(--wgym-green)}
+.text-emerald-400{color:var(--wgym-green)}
+.text-indigo-300{color:var(--wgym-blue)}
+.text-indigo-400{color:var(--wgym-blue)}
+.text-rose-300{color:var(--wgym-red)}
+.text-rose-400{color:var(--wgym-red)}
 .text-slate-200{color:var(--text-main)}
 .text-slate-300{color:color-mix(in srgb, var(--text-main) 65%, var(--text-sub))}
 .text-slate-400{color:var(--text-sub)}
 .text-slate-500{color:var(--text-muted)}
 .text-slate-950{color:var(--on-light-accent)}
 .text-white{color:var(--text-main)}
-.border-amber-500\/20{border-color:color-mix(in srgb, var(--fig-orange) 20%, transparent)}
-.border-amber-500\/30{border-color:color-mix(in srgb, var(--fig-orange) 30%, transparent)}
-.border-amber-500\/40{border-color:color-mix(in srgb, var(--fig-orange) 40%, transparent)}
-.border-cyan-500\/20{border-color:color-mix(in srgb, var(--fig-teal) 20%, transparent)}
-.border-cyan-500\/30{border-color:color-mix(in srgb, var(--fig-teal) 30%, transparent)}
-.border-cyan-500\/40{border-color:color-mix(in srgb, var(--fig-teal) 40%, transparent)}
-.border-cyan-500\/50{border-color:color-mix(in srgb, var(--fig-teal) 50%, transparent)}
-.border-emerald-500\/20{border-color:color-mix(in srgb, var(--fig-green) 20%, transparent)}
-.border-emerald-500\/30{border-color:color-mix(in srgb, var(--fig-green) 30%, transparent)}
-.border-emerald-500\/40{border-color:color-mix(in srgb, var(--fig-green) 40%, transparent)}
-.border-emerald-500\/50{border-color:color-mix(in srgb, var(--fig-green) 50%, transparent)}
-.border-emerald-800\/60{border-color:color-mix(in srgb, var(--fig-green) 30%, var(--border-col))}
-.border-indigo-500{border-color:var(--fig-blue)}
-.border-indigo-500\/30{border-color:color-mix(in srgb, var(--fig-blue) 30%, transparent)}
-.border-indigo-500\/40{border-color:color-mix(in srgb, var(--fig-blue) 40%, transparent)}
-.border-indigo-500\/50{border-color:color-mix(in srgb, var(--fig-blue) 50%, transparent)}
-.border-rose-500\/30{border-color:color-mix(in srgb, var(--fig-red) 30%, transparent)}
-.border-rose-500\/40{border-color:color-mix(in srgb, var(--fig-red) 40%, transparent)}
+.border-amber-500\/20{border-color:color-mix(in srgb, var(--wgym-orange) 20%, transparent)}
+.border-amber-500\/30{border-color:color-mix(in srgb, var(--wgym-orange) 30%, transparent)}
+.border-amber-500\/40{border-color:color-mix(in srgb, var(--wgym-orange) 40%, transparent)}
+.border-cyan-500\/20{border-color:color-mix(in srgb, var(--wgym-teal) 20%, transparent)}
+.border-cyan-500\/30{border-color:color-mix(in srgb, var(--wgym-teal) 30%, transparent)}
+.border-cyan-500\/40{border-color:color-mix(in srgb, var(--wgym-teal) 40%, transparent)}
+.border-cyan-500\/50{border-color:color-mix(in srgb, var(--wgym-teal) 50%, transparent)}
+.border-emerald-500\/20{border-color:color-mix(in srgb, var(--wgym-green) 20%, transparent)}
+.border-emerald-500\/30{border-color:color-mix(in srgb, var(--wgym-green) 30%, transparent)}
+.border-emerald-500\/40{border-color:color-mix(in srgb, var(--wgym-green) 40%, transparent)}
+.border-emerald-500\/50{border-color:color-mix(in srgb, var(--wgym-green) 50%, transparent)}
+.border-emerald-800\/60{border-color:color-mix(in srgb, var(--wgym-green) 30%, var(--border-col))}
+.border-indigo-500{border-color:var(--wgym-blue)}
+.border-indigo-500\/30{border-color:color-mix(in srgb, var(--wgym-blue) 30%, transparent)}
+.border-indigo-500\/40{border-color:color-mix(in srgb, var(--wgym-blue) 40%, transparent)}
+.border-indigo-500\/50{border-color:color-mix(in srgb, var(--wgym-blue) 50%, transparent)}
+.border-rose-500\/30{border-color:color-mix(in srgb, var(--wgym-red) 30%, transparent)}
+.border-rose-500\/40{border-color:color-mix(in srgb, var(--wgym-red) 40%, transparent)}
 .border-slate-700{border-color:var(--border-col)}
 .border-slate-700\/80{border-color:var(--border-col)}
 .border-slate-800{border-color:var(--border-col)}
 .border-slate-800\/80{border-color:var(--border-col)}
-.border-t-indigo-500{border-top-color:var(--fig-blue)}
-.hover\:bg-amber-400:hover{background-color:var(--fig-orange)}
-.hover\:bg-amber-500\/25:hover{background-color:color-mix(in srgb, var(--fig-orange) 25%, transparent)}
-.hover\:bg-amber-500\/30:hover{background-color:color-mix(in srgb, var(--fig-orange) 30%, transparent)}
-.hover\:bg-cyan-600\/35:hover{background-color:color-mix(in srgb, var(--fig-teal) 85%, black)}
-.hover\:bg-emerald-500:hover{background-color:var(--fig-green)}
-.hover\:bg-emerald-600\/30:hover{background-color:color-mix(in srgb, var(--fig-green) 85%, black)}
-.hover\:bg-emerald-600\/35:hover{background-color:color-mix(in srgb, var(--fig-green) 85%, black)}
-.hover\:bg-indigo-500:hover{background-color:var(--fig-blue)}
-.hover\:bg-indigo-500\/25:hover{background-color:color-mix(in srgb, var(--fig-blue) 25%, transparent)}
-.hover\:bg-indigo-600\/35:hover{background-color:color-mix(in srgb, var(--fig-blue) 85%, black)}
-.hover\:bg-rose-950\/60:hover{background-color:color-mix(in srgb, var(--fig-red) 16%, transparent)}
+.border-t-indigo-500{border-top-color:var(--wgym-blue)}
+.hover\:bg-amber-400:hover{background-color:var(--wgym-orange)}
+.hover\:bg-amber-500\/25:hover{background-color:color-mix(in srgb, var(--wgym-orange) 25%, transparent)}
+.hover\:bg-amber-500\/30:hover{background-color:color-mix(in srgb, var(--wgym-orange) 30%, transparent)}
+.hover\:bg-cyan-600\/35:hover{background-color:color-mix(in srgb, var(--wgym-teal) 85%, black)}
+.hover\:bg-emerald-500:hover{background-color:var(--wgym-green)}
+.hover\:bg-emerald-600\/30:hover{background-color:color-mix(in srgb, var(--wgym-green) 85%, black)}
+.hover\:bg-emerald-600\/35:hover{background-color:color-mix(in srgb, var(--wgym-green) 85%, black)}
+.hover\:bg-indigo-500:hover{background-color:var(--wgym-blue)}
+.hover\:bg-indigo-500\/25:hover{background-color:color-mix(in srgb, var(--wgym-blue) 25%, transparent)}
+.hover\:bg-indigo-600\/35:hover{background-color:color-mix(in srgb, var(--wgym-blue) 85%, black)}
+.hover\:bg-rose-950\/60:hover{background-color:color-mix(in srgb, var(--wgym-red) 16%, transparent)}
 .hover\:bg-slate-600:hover{background-color:var(--border-hover)}
 .hover\:bg-slate-700:hover{background-color:var(--border-hover)}
 .hover\:bg-slate-800:hover{background-color:var(--surface-3)}
 .hover\:bg-slate-800\/40:hover{background-color:color-mix(in srgb, var(--surface-3) 40%, transparent)}
-.hover\:text-rose-300:hover{color:var(--fig-red)}
+.hover\:text-rose-300:hover{color:var(--wgym-red)}
 .hover\:text-white:hover{color:var(--text-main)}
-.active\:bg-indigo-700:active{background-color:color-mix(in srgb, var(--fig-blue) 85%, black)}
+.active\:bg-indigo-700:active{background-color:color-mix(in srgb, var(--wgym-blue) 85%, black)}
 .disabled\:pointer-events-none:disabled{pointer-events:none}
 .disabled\:opacity-40:disabled{opacity:0.4}
-.selection\:bg-indigo-500::selection,.selection\:bg-indigo-500 ::selection{background-color:var(--fig-blue)}
+.selection\:bg-indigo-500::selection,.selection\:bg-indigo-500 ::selection{background-color:var(--wgym-blue)}
 .selection\:text-white::selection,.selection\:text-white ::selection{color:var(--text-main)}
 .group[open] .group-open\:inline{display:inline}
 .group[open] .group-open\:hidden{display:none}

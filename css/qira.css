@@ -46,60 +46,6 @@ body {
       gap: 10px;
     }
 
-.sim-bar {
-      max-width: 1460px;
-      width: 100%;
-      margin: 0 auto;
-      background: var(--bar-bg);
-      border: 1px solid var(--border-col);
-      border-radius: 10px;
-      padding: 7px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.82rem;
-    }
-
-.sim-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-    }
-
-.sim-tag {
-      background: var(--fig-blue);
-      color: var(--on-light-accent);
-      font-weight: 800;
-      font-size: 0.7rem;
-      padding: 2px 7px;
-      border-radius: 5px;
-      letter-spacing: 0.05em;
-    }
-
-.sim-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-.sim-controls button {
-      background: var(--surface-3);
-      color: var(--text-main);
-      border: 1px solid var(--border-hover);
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-.sim-controls button:hover {
-      border-color: var(--fig-blue);
-    }
-
 .stage-arena {
       max-width: 1460px;
       width: 100%;
@@ -1575,7 +1521,7 @@ body {
 
 .vr-badge {
       background: var(--surface-3);
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       border: 1px solid var(--border-col);
       border-radius: 5px;
       padding: 2px 7px;
@@ -1592,7 +1538,7 @@ body {
 
 .video-resources-drawer[open] .vr-chevron {
       transform: rotate(180deg);
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
     }
 
 .video-resources-grid {
@@ -1638,7 +1584,7 @@ body {
 .video-card-link {
       font-size: 0.72rem;
       font-weight: 600;
-      color: var(--fig-blue);
+      color: var(--wgym-blue);
       text-decoration: none;
       white-space: nowrap;
     }
@@ -1716,11 +1662,6 @@ body {
       body {
         padding: 6px 8px;
         gap: 6px;
-      }
-
-      .sim-bar {
-        padding: 5px 10px;
-        font-size: 0.75rem;
       }
 
       .monitor-bezel {
@@ -1911,5 +1852,6 @@ body {
       }
     }
 
-/* Room for the shared home button */
-.sim-bar { padding-left: 52px; padding-right: 52px; }
+/* Shared header runs edge to edge (body is padded) */
+body > .jg-header { margin: -10px -14px 0; }
+@media (max-width: 780px) { body > .jg-header { margin: -6px -8px 0; } }

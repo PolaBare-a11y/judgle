@@ -1,17 +1,13 @@
 /* About page. Uses tokens from theme.css. */
 body { margin: 0; font-family: var(--font-ui); background: var(--bg-dark); color: var(--text-main); min-height: 100dvh; display: flex; flex-direction: column; }
-.about-head { padding: 14px 56px; border-bottom: 1px solid var(--border-col); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.about-head h1 { margin: 0; font-size: 1.1rem; }
-.about-head p { margin: 2px 0 0; font-size: .78rem; color: var(--text-sub); }
 main { width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 28px; box-sizing: border-box; }
 section { background: var(--surface-2); border: 1px solid var(--border-col); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
-section h2 { margin: 0 0 8px; font-size: .95rem; color: var(--fig-teal); }
+section h2 { margin: 0 0 8px; font-size: .95rem; color: var(--wgym-teal); }
 section p, section li { font-size: .86rem; line-height: 1.55; color: var(--text-main); margin: 0 0 8px; }
 section ul { margin: 0; padding-left: 1.2rem; }
-section a { color: var(--fig-blue); }
+section a { color: var(--wgym-blue); }
 .muted { color: var(--text-sub); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .8rem; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-col); vertical-align: top; }
 th { color: var(--text-sub); font-weight: 600; }
-.theme-btn { background: var(--surface-3); border: 1px solid var(--border-col); color: var(--text-main); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; }

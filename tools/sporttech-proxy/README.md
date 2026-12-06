@@ -9,7 +9,7 @@ sporttech.io does not send CORS headers, so a browser page on www.judgle.com can
 2. Workers & Pages → Create → Create Worker → name it `sporttech-proxy` → Deploy.
 3. Edit code → replace everything with the contents of `worker.js` → Deploy.
 4. Copy the worker URL, e.g. `https://sporttech-proxy.<your-account>.workers.dev`.
-5. Put it in `DEFAULT_PROXY` at the top of `js/integrity.js` and `js/qualify.js`, bump `VERSION` in `sw.js`, and push.
+5. Put it in `DEFAULT_PROXY` in `js/judgle-sporttech.js`, bump `VERSION` in `sw.js`, and push.
 
 To test a proxy without changing the code, open `integrity.html?proxy=https://...workers.dev`.
 The page remembers it on that device.

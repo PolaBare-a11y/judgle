@@ -128,7 +128,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     for (let i = 0; i < 3; i++) { seen.push(await p.evaluate(() => document.documentElement.getAttribute('data-theme'))); await p.click('#themeToggle'); }
     check('index: theme button cycles dark, light and mono', new Set(seen).size === 3, seen.join(','));
     const cards = await p.$$eval('.project-group', gs => gs.map(g => g.querySelector('h2').textContent + ':' + g.querySelectorAll('.project-card').length));
-    check('index: groups Learn 1, Practice 4, Live 1, Create 1', cards.join(' ') === 'Learn:1 Practice:4 Live judging:1 Create:1', cards.join(' '));
+    check('index: groups Learn 1, Practice 3, Live 1, Create 1 (Video Quiz hidden)', cards.join(' ') === 'Learn:1 Practice:3 Live judging:1 Create:1', cards.join(' '));
     await p.close(); }
 
   // 3. Phone width: no sideways scrolling on any page

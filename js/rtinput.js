@@ -5,7 +5,7 @@
 
   // Presets & WGYM Landing Scale
   const PRESETS = {
-    fig:     [0.0, 0.1, 0.2, 0.3, 0.4, 0.5],
+    wgym:    [0.0, 0.1, 0.2, 0.3, 0.4, 0.5],
     coarse:  [0.0, 0.1, 0.2, 0.3, 0.5, 0.5],
     synchro: [0.00, 0.05, 0.10, 0.15, 0.20, 0.30],
     flipped: [0.1, 0.0, 0.3, 0.2, 0.5, 0.4]
@@ -22,8 +22,8 @@
   }
 
   let currentInterface = 'grid'; // 'grid', 'swipe', 'multitouch', or 'recognizer'
-  let currentPresetKey = 'fig';
-  let activeRoutineZones = [...PRESETS.fig];
+  let currentPresetKey = 'wgym';
+  let activeRoutineZones = [...PRESETS.wgym];
   let phase = 'setup';
   let currentSkillIndex = 0;
   let skillDeductions = new Array(10).fill(0);
@@ -299,7 +299,7 @@
   function selectPreset(key, el) {
     currentPresetKey = key;
     activeRoutineZones = [...PRESETS[key]];
-    document.getElementById('presetFigCard').classList.remove('selected');
+    document.getElementById('presetWgymCard').classList.remove('selected');
     document.getElementById('presetFlippedCard').classList.remove('selected');
     el.classList.add('selected');
   }

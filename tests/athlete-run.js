@@ -199,7 +199,7 @@ eq('state teams', ['QLD', 'Team NSW', 'Queensland State Team', 'Gymnastics Victo
 eq('visiting nations', ['NZ', 'N.Z.', 'SA', 'WA'].map(A.isOtherNation), [true, true, false, false]);
 eq('visiting nations: codes and names', ['NZL', 'New Zealand', 'Team Japan', 'GBR', 'QLD', 'AUS', 'Sunshine Coast Trampoline', 'SCT', 'Victoria'].map(A.isOtherNation), [true, true, true, true, false, false, false, false, false]);
 
-// Results books (data/events, converted from the FIG PDFs by tools/results-books/convert.py)
+// Results books (data/events, converted from the WGYM PDFs by tools/results-books/convert.py)
 {
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'data', 'events');
   const idx = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));

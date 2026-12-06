@@ -9,9 +9,12 @@
     legacyPatternsRtinput: 'judgle_custom_templates_v1',
     routineLogs: 'judgle_routine_logs_v1',
     branding: 'judgle_course_branding_v1',
-    landingsPackage: 'fig_landing_pkg_v1',
+    landingsPackage: 'wgym_landing_pkg_v1',
+    legacyLandingsPackage: 'fig_landing_pkg_v1',   // read once and moved to landingsPackage
     watchedResources: 'watchedResources',
-    helpSeen: 'judgle_help_seen_v1'
+    helpSeen: 'judgle_help_seen_v1',
+    sporttechProxy: 'judgle_integrity_proxy',      // proxy address, shared by integrity / qualify / athlete
+    ddPrefs: 'judgle_dd_prefs'
   };
   function getJSON(key, fallback) {
     try { var raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; }
@@ -32,5 +35,15 @@
     setJSON(KEYS.patterns, merged);
     setJSON(KEYS.patternsMigrated, true);
   }
-  root.JudgleStorage = { KEYS: KEYS, getJSON: getJSON, setJSON: setJSON, remove: remove, migratePatterns: migratePatterns };
+  /* Move a value saved under an old key name to its new key (once; never overwrites newer data). */
+  function migrateKey(oldKey, newKey) {
+    try {
+      var old = localStorage.getItem(oldKey);
+      if (old !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, old);
+      if (old !== null) localStorage.removeItem(oldKey);
+    } catch (e) {}
+  }
+  migrateKey(KEYS.legacyLandingsPackage, KEYS.landingsPackage);
+
+  root.JudgleStorage = { KEYS: KEYS, getJSON: getJSON, setJSON: setJSON, remove: remove, migratePatterns: migratePatterns, migrateKey: migrateKey };
 })(window);
