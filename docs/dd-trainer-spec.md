@@ -129,6 +129,9 @@ skill, and the page marks the answers.
 - Travel (TRA, user: "not too much, but not perfectly in the middle"): each skill lands at a seeded drift from the
   last landing, mostly along the bed (sd ~0.3 m, max 0.85 m from the cross) and a little across (max 0.4 m), pulled back
   towards the cross; Easy mode 0.8x. Own random stream (seed*53+11). The bed dip follows the athlete.
+- Judge course videos (user): JC24_TRA / JC24_DMT hold each video's skills in video order; the level list has a
+  "Judge course 2024 videos" group (V1..V15 per apparatus), generate({video: n}) returns exactly those skills (one
+  pass on DMT), links carry video=n, and New routine moves to the next video.
 - Open FIG questions: whether backward 41 and the barani are a repetition.
 
 ## Build order
