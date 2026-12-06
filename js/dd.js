@@ -357,7 +357,11 @@
     setDisc(qs.get('d') === 'DMT' ? 'DMT' : qs.get('d') === 'TRA' ? 'TRA' : (prefs.disc || 'TRA'));
 
     document.querySelectorAll('[data-disc]').forEach(function (b) {
-      b.addEventListener('click', function () { savePrefs(); setDisc(b.getAttribute('data-disc')); savePrefs(); });
+      b.addEventListener('click', function () {
+        var d = b.getAttribute('data-disc'), changed = d !== state.disc;
+        savePrefs(); setDisc(d); savePrefs();
+        if (changed && state.round) build(newSeed());        // a new routine on the apparatus just picked, so the 3D view matches
+      });
     });
     document.querySelectorAll('[data-ath]').forEach(function (b) {
       b.addEventListener('click', function () { state.athlete = b.getAttribute('data-ath'); setSeg('data-ath', state.athlete); savePrefs(); });

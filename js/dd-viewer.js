@@ -214,6 +214,7 @@
     var holdA = jump ? 0.38 : short ? 0.18 : 0.2, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
     // el.tight (0..1, default 1): how tight the shape is, from the loosest that still counts to fully closed.
     var tight = el.tight == null ? 1 : clamp01(el.tight);
+    if (el.q >= 8 && el.shape === 'o' && el.tw[0] >= 2 && el.tw[1] >= 2) tight = Math.min(tight, 0.25);   // 822o: a loose tuck
     var shapeP = jump ? ({ o: lerpPose(P.tuckJumpLoose, P.tuckJump, tight), '<': lerpPose(P.pikeJumpLoose, P.pikeJump, tight),
         '^': lerpPose(P.straddleLoose, P.straddle, tight) }[el.shape] || P.straight)
       : el.shape === 'o' ? lerpPose(P.tuckLoose, P.tuck, tight) : el.shape === '<' ? lerpPose(P.pikeLoose, P.pike, tight) : P.straight;
@@ -278,7 +279,9 @@
       return function (u) { var x = clamp01(u) * N, k = Math.min(N - 1, Math.floor(x)); return lerp(c[k], c[k + 1], x - k); };
     }
     rot = buildRot(null);
-    if (openToTwist) { var first = rot; rot = buildRot(function (u) { return openAmt * twisting(first(u)); }); }
+    // The out twist of a multiple is a kick out of the shape: the body opens nearly straight whatever el.open says.
+    function openFor(r) { return n > 1 && r * n >= n - 1 ? Math.max(openAmt, 0.9) : openAmt; }
+    if (openToTwist) { var first = rot; rot = buildRot(function (u) { var r0 = first(u); return openFor(r0) * twisting(r0); }); }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? P.landFeet : LIE[el.to];
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
@@ -290,7 +293,7 @@
       at: function (u) {
         var r = rot(u), twAng = twistAt(r), e = env(u);
         var mid = shapeP;
-        if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openAmt));
+        if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openFor(r)));
         var pose;
         if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
         else if (u < relA) pose = mid;

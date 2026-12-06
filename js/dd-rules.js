@@ -235,7 +235,12 @@
       if (T >= 4 && (a === 0 || b === 0)) common *= 0.25;   // two twists or more all in one somersault: rare
       if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
       var off = officialTw({ q: 8, tw: [a, b], shape: '/' });
-      var shapes = T >= 2 && (off[0] !== a || off[1] !== b) ? ['o', '<'] : SHAPES;   // straight: official spread only
+      var straightOk = T < 2 || (off[0] === a && off[1] === b);           // straight: official spread only
+      // Tucked/piked with two twists or more: all but the last half in the first somersault (831, 841), or
+      // 822 in a loose tuck. (The viewer opens up 822o.)
+      var shaped = T < 4 ? ['o', '<'] : a === Math.min(4, T - 1) && b === T - a ? ['o', '<'] : a === 2 && b === 2 ? ['o'] : [];
+      var shapes = shaped.concat(straightOk ? ['/'] : []);
+      if (!shapes.length) continue;
       L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));
     }
     // triples
