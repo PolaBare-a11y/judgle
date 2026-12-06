@@ -59,7 +59,7 @@
         else html += '<option value="L' + l + '-1">Level ' + l + ' · 1st routine' + (l === 3 ? ' (set)' : '') + '</option>' +
           '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
       }
-      html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines (' + D.REAL_TRA.length + ')</option></optgroup>';
+      html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines</option></optgroup>';
     } else {
       html += '<optgroup label="ALP levels (2 passes)">';
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
@@ -149,7 +149,7 @@
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
     var title = r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
-    if (r.real) title = r.disc === 'DMT' ? 'Senior passes (real)' : 'Senior routine (real, no. ' + r.real + ')';
+    if (r.real) title = r.disc === 'DMT' ? 'Real competition passes' : 'Real competition routine';
     else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
     else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
     $('quizTitle').textContent = title + (r.fixed ? '' : ' #' + r.seed);
