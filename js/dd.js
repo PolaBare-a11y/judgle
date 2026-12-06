@@ -258,6 +258,14 @@
       c.open = easy ? 1 : 0.35 + 0.65 * r();
       var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
       var lt = r(); c.late = easy || lt > 0.3 ? 0 : 0.4 + 2 * lt;      // now and then the twist finishes late
+      // Execution faults (CoP 20.2.1), drawn every time so the routine number always gives the same athlete
+      var k1 = r(), k2 = r(), k3 = r(), k4 = r(), k5 = r(), k6 = r();
+      c.exec = easy ? null : {
+        kick: k1 < 0.1 ? 11 : k1 < 0.5 ? 12 : k1 < 0.72 ? 1 : k1 < 0.88 ? 2 : k1 < 0.96 ? 3 : 'never',
+        knees: k2 < 0.25 ? 0.4 + 2.4 * k2 : 0,                  // bent knees in pike and straight
+        pikeDown: k3 < 0.15 ? 0.5 + 3 * k3 : 0,                 // piking down after opening
+        arms: k4 < 0.2, feet: k5 < 0.1, toes: k6 < 0.1
+      };
       var g = r(); c.tight = easy ? 0.65 + 0.35 * g : 1 - 0.9 * g * g;   // shapes range from loose to tight (always within the shape)
       return c;
     });

@@ -125,7 +125,7 @@ window.JUDGLE_HELP = {
         ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view. Scroll or pinch to zoom']
       ] },
       { heading: 'Options (under the video)', items: [
-        ['Easy mode', 'Chest light, back dark, clean skills, to help count twists'],
+        ['Easy mode', 'Chest light, back dark, clean skills, to help count twists. Turn it off to see real execution: kick-outs at 12 to 3 o\'clock or never fully open, bent knees, pike down, arms out to stop a twist, feet apart, toes not pointed, loose shapes'],
         ['Watch only', 'Hides the written description until you check your answers'],
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it'],
         ['Level', 'Custom DD range, or an ALP level. Double mini levels are two passes with the level\'s combined DD (Levels 1-2: spotter passes only). Trampoline: Levels 1-2 give the compulsory routine, Level 3 the set 1st routine. Levels 4-7 build a 1st routine to the level\'s requirements; 2nd routines use the level\'s DD band'],

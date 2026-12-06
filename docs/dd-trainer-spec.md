@@ -75,6 +75,11 @@ skill, and the page marks the answers.
 - Routine height (user): a trampoline routine starts in the air at full height (coming down from the build-up
   bounce) and loses height slowly: feet-to-feet skills fly as long as the routine's biggest skill, less 1.3%
   each skill; drops and low skills fly at most 75% of that. Level requirements sit in a collapsed line.
+- Execution (CoP TRA 20.2.1), outside easy mode, seeded per skill as `exec`: tuck/pike somersaults open by the
+  clock (last somersault 12 o'clock = inverted; 11 early, 12 on time 40%, 1 22%, 2 16%, 3 8%, never fully open 4%),
+  then stay straight to 3 o'clock unless piking down (15%); bent knees in pike/straight (25%); arms out at the end
+  of a twist (20%); feet apart (10%); toes not pointed (10%). Not marked yet: a future execution quiz can score
+  these against the CoP deductions.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.

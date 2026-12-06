@@ -21,6 +21,8 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   function lerpPose(a, b, t) { var o = {}; for (var k in a) o[k] = lerp(a[k], b[k], t); return o; }
   function range(u, a, b) { return smooth((u - a) / (b - a)); }
+  function bendKnees(p, k) { return Object.assign({}, p, { knee: p.knee + 28 * k, hip: p.hip + 10 * k }); }   // bent knees 0.1-0.2
+  function pikeBy(p, k) { return Object.assign({}, p, { hip: p.hip + 55 * k }); }                                // pike down after opening
 
   /* ---------- Poses (degrees). hip/sh/el: flexion forward; knee: flexion back; abd: arms out to the side;
      ankle: 0 flat foot, -80 pointed toes. ---------- */
@@ -290,6 +292,13 @@
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     var h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
     var qEnd = orient(yaw, theta0 + sgn * total, 180 * halfs);
+    // Execution (el.exec, outside easy mode): kick-out clock, bent knees, pike down, arms out, feet, toes.
+    var X = el.exec || {};
+    var byClock = !straightish && !short && !jump && !drop && el.q >= 4;
+    var CLOCK = { 11: 0.42, 12: 0.5, 1: 0.58, 2: 0.66, 3: 0.74 };
+    var pOpen = X.kick === 'never' ? 0.62 : CLOCK[X.kick] || 0.5, openMax = X.kick === 'never' ? 0.55 : 1;
+    var openP = lerpPose(P.open, P.straight, 0.6);                // straight body, arms coming down
+    var lastWin = wins.length ? wins[wins.length - 1] : null, rTwEnd = lastWin ? (lastWin.k + lastWin.b) / n : null;
     return {
       kind: 'flight', dur: T, el: el, endYaw: solveYaw(qEnd, el.to), endPose: landP, endH: h1,
       v0: (h1 - h0 + 4 * H) / T, v1: (4 * H - (h1 - h0)) / T,          // take-off and landing speeds (m/s)
@@ -297,12 +306,29 @@
         var r = rot(u), twAng = twistAt(r), e = env(u);
         var mid = shapeP;
         if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openFor(r)));
+        if (X.knees && (el.shape === '<' || straightish) && !jump && !drop) mid = bendKnees(mid, X.knees * range(u, 0.05, 0.25));
         var pose;
         if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
+        else if (byClock) {
+          // Tucked and piked somersaults open by the clock (CoP 20.2.1.3): straight (180 deg) at 12 o'clock is
+          // on time; 1, 2 or 3 o'clock is late; never fully open is the worst. Then stay straight to 3 o'clock
+          // (unless piking down, 20.2.1.5) and get ready to land.
+          var Lp = r * n - (n - 1), openK = range(Lp, pOpen - 0.13, pOpen) * openMax;
+          pose = lerpPose(mid, openP, openK);
+          if (X.pikeDown) pose = pikeBy(pose, X.pikeDown * range(Lp, pOpen + 0.02, 0.76) * openK);
+          pose = lerpPose(pose, landP, range(Lp, Math.max(0.8, pOpen + 0.05), 1));
+        }
         else if (u < relA) pose = mid;
         else if (drop) pose = lerpPose(mid, landP, range(u, relA, 1));
         else if (u < relB) pose = lerpPose(mid, P.open, range(u, relA, relB));
         else pose = lerpPose(P.open, landP, range(u, relB, 1));
+        if (X.arms && halfs && rTwEnd != null) {                  // arms out to stop the twist (20.2.1.1)
+          var bump = Math.exp(-Math.pow((r - rTwEnd) / 0.05, 2)); pose = Object.assign({}, pose, { abd: pose.abd + 60 * bump, sh: pose.sh + 20 * bump });
+        }
+        if (!drop && !jump && u > 0.08 && u < 0.92) {               // legs (20.2.1.2): feet apart, toes not pointed
+          if (X.feet) pose = Object.assign({}, pose, { hipAbd: pose.hipAbd + 6 });
+          if (X.toes) pose = Object.assign({}, pose, { ankle: Math.max(pose.ankle, -15) });
+        }
         return {
           y: lerp(h0, h1, u) + 4 * H * u * (1 - u),
           q: orient(yaw, theta0 + sgn * total * r, twAng),
