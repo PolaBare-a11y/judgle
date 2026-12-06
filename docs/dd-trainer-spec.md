@@ -50,6 +50,11 @@ skill, and the page marks the answers.
 - Trampoline: white bed with red cross and centre zone, blue end decks. The bed dips under the athlete:
   landing speed is slowed evenly to the bottom and thrown back at the next skill's take-off speed, so
   speed carries smoothly between skills (dip capped ~0.8 m by shortening contact on big bounces).
+- Double mini in 3D: run-up floor, sloped mounting zone, spotter zone, landing mat. A pass is shown as a mounter
+  pass: jump on (turning to face back for a backward mount), mount into the spotter zone, dismount onto the
+  mat, landing. A pair plays both passes. The camera follows along the track. Generated passes flow one way:
+  the dismount's direction must match the facing after the mount (odd half twists turn the athlete round).
+  Later: spotter passes (straight bounce into the spotter zone first), run-up animation.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.

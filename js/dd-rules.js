@@ -406,6 +406,13 @@
       }
       return seq;
     }
+    // A double mini pass travels one way: after the mount the athlete faces the same way, or the other way
+    // after an odd number of half twists, so the dismount must go in the direction that facing allows.
+    function dmtFlows(seq) {
+      if (seq.length < 2 || seq[0].dir === 'N' || seq[1].dir === 'N') return true;
+      var flip = halfTwists(seq[0]) % 2 === 1, need = flip ? (seq[0].dir === 'F' ? 'B' : 'F') : seq[0].dir;
+      return seq[1].dir === need;
+    }
     function alternates(el) { return el.q >= 4 && el.from === 'feet' && el.to === 'feet'; }
     function noAccidentalRepeats(seq) {
       var s = {}; for (var i = 0; i < seq.length; i++) { var k = repKey(seq[i]); if (s[k]) return false; s[k] = 1; }
@@ -443,6 +450,7 @@
         var seq = buildOne();
         if (!seq || !noAccidentalRepeats(seq) || !meetsReq(seq, req)) continue;
         if (disc === 'TRA' && opts.repeats) { seq = addRepeats(seq); if (!seq) continue; }
+        if (disc === 'DMT' && !dmtFlows(seq)) continue;
         if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
           seq[Math.floor(r() * 2)] = clone(result[0][Math.floor(r() * 2)]);
         }

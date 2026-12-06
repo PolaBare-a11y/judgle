@@ -189,6 +189,13 @@ module.exports = function (D) {
     if (rd.pair && rd.repeats && !sr[1].rows.some(function (x) { return x.repeatOf; })) dOut++;
   }
   t('DMT generator: pass totals in range', dOut === 0, dOut + ' passes out of range');
+  var flowBad = 0;
+  for (var fs = 1; fs <= 150; fs++) D.generate({ disc: 'DMT', min: 2.5, max: 9, seed: fs, pair: true }).passes.forEach(function (ps) {
+    if (ps[0].dir === 'N' || ps[1].dir === 'N') return;
+    var flip = ps[0].tw.reduce(function (a, b) { return a + b; }, 0) % 2 === 1;
+    if (ps[1].dir !== (flip ? (ps[0].dir === 'F' ? 'B' : 'F') : ps[0].dir)) flowBad++;
+  });
+  t('DMT passes flow one way (dismount direction follows the mount\'s facing)', flowBad === 0, flowBad + ' passes');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;

@@ -256,7 +256,8 @@
   }
   function loadViewer() {
     if (!viewer) return;
-    viewer.load(allElements(), lookFor(state.round));
+    var r = state.round;
+    viewer.load(allElements(), lookFor(r), { disc: r.disc, passLens: r.passes.map(function (ps) { return ps.length; }) });
     viewer.resize();
     $('vSkill').textContent = 'Ready';
   }
@@ -322,7 +323,7 @@
     if (p.q % 4) { $('labInfo').textContent = 'The lab plays feet-to-feet skills (whole somersaults) for now.'; return; }
     $('labInfo').textContent = D.describe('TRA', el) + ' · TRA DD ' + D.fmt(D.dd('TRA', el)) + ' · DMT DD ' + D.fmt(D.dd('DMT', el));
     $('vSkill').dataset.lab = '1';
-    viewer.load([el], state.round ? lookFor(state.round) : null);
+    viewer.load([el], state.round ? lookFor(state.round) : null, { disc: state.disc });
     viewer.playAll();
   }
   function restoreRoutine() {

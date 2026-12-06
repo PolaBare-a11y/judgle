@@ -142,6 +142,7 @@ window.JUDGLE_HELP = {
       'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',
       'Straight twisting doubles have one official code: 811/ is written 802/, 803/ and 812/ are 821/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
       'Seat skills start with 0: a seat drop is 00, a half twist is 01. Add (seat) or (feet) to say where it lands, and 01 (swivel) for swivel hips (seat, stretch up with a half turn, seat). Low skills that land on or leave the back or front get the same note, e.g. 10/ (feet).',
+      'Double mini passes are shown as jump on, mount into the spotter zone, dismount onto the mat. A pass always travels one way, so a mount with an odd number of half twists turns the athlete round and the dismount goes the other direction.',
       'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',
       'Trampoline routines start with a forward somersault and then alternate forward and backward. Jumps can go anywhere.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
