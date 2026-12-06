@@ -342,18 +342,24 @@
 
   /* ---------- Double mini ----------
      Travel is along +x. Run-up floor, a sloped mounting zone, the flat spotter zone, then the landing mat. */
-  var DMT = { floor: -0.7, bedX0: -1.6, bedX1: 1.25, slopeEnd: -0.45, halfW: 0.46, mount: -1.0, spot: 0.55, land: 4.2, mat: -0.25, start: -3.2 };
-  function dmtBedY(x) { return x < DMT.slopeEnd ? (DMT.slopeEnd - x) * 0.22 : 0; }
+  var SLOPE = Math.tan(42 * DEG);
+  var DMT = { floor: -0.7, slopeEnd: -0.45, bedX1: 1.25, halfW: 0.46, mount: -0.72, spot: 0.55, spotIn: 0.3, spotOut: 0.75,
+    red: [-0.45, -0.05], land: 4.2, mat: -0.25 };
+  DMT.bedX0 = DMT.slopeEnd - 0.62;                                   // mounting zone ~0.85 m up the slope
+  function dmtBedY(x) { return x < DMT.slopeEnd ? -(DMT.slopeEnd - x) * SLOPE : 0; }
   function buildDMT(scene) {
     var g = new THREE.Group(), L = DMT.bedX1 - DMT.bedX0, mid = (DMT.bedX0 + DMT.bedX1) / 2;
-    var geo = new THREE.PlaneGeometry(L, DMT.halfW * 2, 57, 10); geo.rotateX(-Math.PI / 2); geo.translate(mid, 0, 0);
-    var pos = geo.attributes.position, base = new Float32Array(pos.count);
-    for (var i = 0; i < pos.count; i++) { base[i] = dmtBedY(pos.getX(i)); pos.setY(i, base[i]); }
+    var geo = new THREE.PlaneGeometry(L, DMT.halfW * 2, 64, 10); geo.rotateX(-Math.PI / 2); geo.translate(mid, 0, 0);
+    var pos = geo.attributes.position, base = new Float32Array(pos.count), col = [];
+    var white = new THREE.Color(0xeeeeec), red = new THREE.Color(0xd32f2f);
+    for (var i = 0; i < pos.count; i++) {
+      var x = pos.getX(i); base[i] = dmtBedY(x); pos.setY(i, base[i]);
+      var c = x >= DMT.red[0] && x <= DMT.red[1] ? red : white; col.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xeeeeec, roughness: 0.9, side: THREE.DoubleSide }));
+    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
     bed.receiveShadow = true; g.add(bed);
-    var line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.012, DMT.halfW * 2), new THREE.MeshBasicMaterial({ color: 0xd32f2f }));
-    line.position.set(DMT.slopeEnd, 0.004, 0); g.add(line);                      // mounting zone / spotter zone line
     var last = { d: 0, x: 0 };
     g.userData.setDip = function (d, cx) {
       if (Math.abs(d - last.d) < 0.002 && Math.abs(cx - last.x) < 0.01) return; last.d = d; last.x = cx;
@@ -364,17 +370,27 @@
       }
       pos.needsUpdate = true; geo.computeVertexNormals();
     };
-    var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 });
-    [1, -1].forEach(function (sz) { var m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.5, 0.08, 0.3), pad); m.position.set(mid, -0.02, sz * (DMT.halfW + 0.15)); g.add(m); });
-    var frame = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
-    var body = new THREE.Mesh(new THREE.BoxGeometry(L + 0.5, -DMT.floor - 0.1, DMT.halfW * 2 + 0.6), frame);
-    body.position.set(mid, (DMT.floor - 0.1) / 2 - 0.05, 0); g.add(body);
+    var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 }), frame = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+    var flatL = DMT.bedX1 - DMT.slopeEnd, flatMid = (DMT.bedX1 + DMT.slopeEnd) / 2 + 0.12;
+    [1, -1].forEach(function (sz) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(flatL + 0.24, 0.08, 0.3), pad); m.position.set(flatMid, -0.02, sz * (DMT.halfW + 0.15)); g.add(m);
+      var sl = (DMT.slopeEnd - DMT.bedX0) / Math.cos(42 * DEG), ms = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.08, 0.3), pad);
+      ms.position.set((DMT.slopeEnd + DMT.bedX0) / 2, dmtBedY((DMT.slopeEnd + DMT.bedX0) / 2) - 0.02, sz * (DMT.halfW + 0.15));
+      ms.rotation.z = 42 * DEG; g.add(ms);
+    });
+    // frame: a box under the bed and a wedge under the mounting zone
+    var body = new THREE.Mesh(new THREE.BoxGeometry(flatL + 0.24, -DMT.floor - 0.06, DMT.halfW * 2 + 0.6), frame);
+    body.position.set(flatMid, (DMT.floor - 0.06) / 2, 0); g.add(body);
+    var sh = new THREE.Shape(), y0 = dmtBedY(DMT.bedX0) - 0.06;
+    sh.moveTo(DMT.bedX0, Math.max(DMT.floor, y0)); sh.lineTo(DMT.slopeEnd, -0.06); sh.lineTo(DMT.slopeEnd, DMT.floor); sh.lineTo(DMT.bedX0, DMT.floor);
+    var wedge = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: DMT.halfW * 2 + 0.6, bevelEnabled: false }), frame);
+    wedge.position.z = -(DMT.halfW + 0.3); g.add(wedge);
     var matTop = new THREE.Mesh(new THREE.BoxGeometry(6, DMT.mat - DMT.floor, 3), new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.85 }));
     matTop.position.set(DMT.bedX1 + 0.45 + 3, (DMT.mat + DMT.floor) / 2, 0); matTop.receiveShadow = true; g.add(matTop);
     var zone = new THREE.Mesh(new THREE.BoxGeometry(2, 0.01, 1.2), new THREE.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.85 }));
     zone.position.set(DMT.land, DMT.mat + 0.006, 0); g.add(zone);                 // landing zone
     var run = new THREE.Mesh(new THREE.BoxGeometry(14, 0.02, 1.2), new THREE.MeshStandardMaterial({ color: 0x8e2b2b, roughness: 0.9 }));
-    run.position.set(DMT.bedX0 - 7.2, DMT.floor + 0.01, 0); run.receiveShadow = true; g.add(run);
+    run.position.set(DMT.bedX0 - 7.1, DMT.floor + 0.01, 0); run.receiveShadow = true; g.add(run);
     g.visible = false; scene.add(g);
     return g;
   }
@@ -385,19 +401,20 @@
     if (seg.v0 != null) { seg.v0 += (y1 - y0) / seg.dur; seg.v1 -= (y1 - y0) / seg.dur; }
     return seg;
   }
-  // Jump on: a hurdle from the run-up onto the mounting zone, turning to face the way the mount goes.
-  function makeJumpOn(parts, yaw1, dur) {
-    var h0 = standHeight(parts, P.stand) + DMT.floor, h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), H = 0.55;
+  // Jump on: the athlete comes into shot from the run-up, falling onto the mounting zone and turning
+  // to face the way the first element goes.
+  function makeJumpOn(parts, yaw1) {
+    var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 1.1, dur = Math.sqrt(2 * Hd / G);
     return {
-      kind: 'flight', dur: dur, v1: (4 * H - (h1 - h0)) / dur,
+      kind: 'flight', dur: dur, v1: G * dur,
       at: function (u) {
-        var pose = u < 0.35 ? lerpPose(P.stand, P.takeoff, range(u, 0, 0.35)) : lerpPose(P.takeoff, P.landFeet, range(u, 0.45, 1));
-        return { y: lerp(h0, h1, u) + 4 * H * u * (1 - u), q: orient(lerp(0, yaw1, smooth(u)), 0, 0), pose: pose, shapeAmount: 0, x: lerp(DMT.start, DMT.mount, u), dip: 0 };
+        return { y: h1 + Hd * (1 - u * u), q: orient(lerp(0, yaw1, smooth(u)), 0, 0), pose: lerpPose(P.open, P.landFeet, range(u, 0.3, 1)),
+          shapeAmount: 0, x: lerp(DMT.mount - 2.6, DMT.mount, u), dip: 0 };
       }
     };
   }
-  // A pass: jump on, each element (the last lands on the mat), then the landing. passLens splits a pair.
-  function buildDMTTimeline(elements, parts, passLens) {
+  // A pass: jump on, (a straight spotter jump), each element (the last lands on the mat), then the landing.
+  function buildDMTTimeline(elements, parts, passLens, spotters) {
     var segs = [], t = 0, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     function still(x, y, yaw, pose, dur) {
@@ -405,28 +422,30 @@
       return push({ kind: 'contact', dur: dur, at: function () { return { y: y, q: q, pose: pose, shapeAmount: 0, x: x, dip: 0 }; } });
     }
     var k = 0;
-    (passLens && passLens.length ? passLens : [elements.length]).forEach(function (n) {
+    (passLens && passLens.length ? passLens : [elements.length]).forEach(function (n, pi) {
       var pass = elements.slice(k, k + n); k += n;
       if (!pass.length) return;
-      var dir0 = pass[0].dir, yaw = dir0 === 'B' ? 180 : 0;
-      still(DMT.start, standHeight(parts, P.stand) + DMT.floor, 0, P.stand, 0.5);
-      var j = push(makeJumpOn(parts, yaw, 0.6)), vIn = j.v1, pose = P.landFeet, x = DMT.mount;
-      pass.forEach(function (el, i) {
-        var lastEl = i === pass.length - 1, x1 = lastEl ? DMT.land : DMT.spot;
+      var spot = !!(spotters && spotters[pi]) && pass.length > 1;
+      var yaw = pass[0].dir === 'B' ? 180 : 0;
+      var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, pose = P.landFeet, x = DMT.mount;
+      var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotOut : DMT.spot }; });
+      if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
+      hops.forEach(function (h, i) {
+        var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
         var want = el.dir === 'B' ? 180 : el.dir === 'F' ? 0 : null;
         if (want !== null && Math.abs(((yaw - want) % 360 + 540) % 360 - 180) > 90) yaw = want;   // keep travel along the track
         var yb0 = dmtBedY(x), yb1 = lastEl ? DMT.mat : dmtBedY(x1);
         var f = placeSeg(makeFlight(el, yaw, parts), x, x1, yb0, yb1, x);
         var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, Math.min(0.5, 3.2 / ((vIn + f.v0) / 2)), false, vIn, f.v0), x, x, yb0, yb0, x));
         push(f);
-        skills.push({ start: c.t0, end: f.t1, el: el });
+        if (h.skill) skills.push({ start: c.t0, end: f.t1, el: el });
         yaw = f.endYaw; pose = f.endPose; vIn = f.v1; x = x1;
       });
       // landing on the mat: the mat gives a little, the legs take the rest
       var land = placeSeg(makeContact(pose, 'feet', yaw, false, parts, 1.0, true, vIn, 0), x, x, DMT.mat, DMT.mat, x);
       var at = land.at; land.at = function (s) { var f = at(s); f.y += f.dip * 0.8; f.dip = 0; return f; };
       push(land);
-      still(x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.4);
+      still(x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.5);
     });
     return { segs: segs, total: t, skills: skills };
   }
@@ -483,7 +502,7 @@
     scene.add(sun);
     var tramp = buildTrampoline(scene), dmt = buildDMT(scene), mode = { disc: 'TRA', passLens: null };
     function makeTimeline() {
-      return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens) : buildTimeline(elements, parts);
+      return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : buildTimeline(elements, parts);
     }
     function setApparatus() {
       var d = mode.disc === 'DMT';
@@ -580,7 +599,7 @@
     var api = {
       load: function (els, lookOpts, m) {
         elements = els.slice();
-        mode = { disc: m && m.disc === 'DMT' ? 'DMT' : 'TRA', passLens: m && m.passLens || null };
+        mode = { disc: m && m.disc === 'DMT' ? 'DMT' : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null };
         setApparatus();
         if (lookOpts) setAthlete(lookOpts); else if (!parts) setAthlete({});
         timeline = makeTimeline();

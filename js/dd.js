@@ -145,12 +145,12 @@
     $('quizMeta').textContent = meta;
     if (r.requirements) $('quizMeta').innerHTML = esc(meta) + '<ul class="dd-reqs">' + r.requirements.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>';
 
-    var html = '', n = 0;
+    var html = '', n = 0, spots = spotterPasses(r) || [];
     r.passes.forEach(function (pass, p) {
       if (r.disc === 'DMT') html += '<h3 class="dd-pass">' + (r.pair ? 'Pass ' + (p + 1) : 'Pass') + '</h3>';
       pass.forEach(function (el, i) {
         n++;
-        var role = r.disc === 'DMT' ? (i === 0 ? 'Mounting or spotter element' : 'Dismount') : '';
+        var role = r.disc === 'DMT' ? (i === 0 ? (spots[p] ? 'Spotter element (after a straight spotter jump)' : 'Mounting element') : 'Dismount') : '';
         var name = names ? D.commonName(el) : '';
         html += '<div class="dd-skill" data-i="' + (n - 1) + '">' +
           '<div class="dd-num">' + (r.disc === 'TRA' ? n : (i + 1)) + '</div>' +
@@ -254,10 +254,16 @@
     l.easy = $('optEasy').checked;
     return l;
   }
+  // Double mini: some passes are spotter passes (straight jump into the spotter zone, then the pass), fixed by the routine number.
+  function spotterPasses(r) {
+    if (r.disc !== 'DMT') return null;
+    var g = D.rng(r.seed * 13 + 5);
+    return r.passes.map(function () { return g() < 0.4; });
+  }
   function loadViewer() {
     if (!viewer) return;
     var r = state.round;
-    viewer.load(allElements(), lookFor(r), { disc: r.disc, passLens: r.passes.map(function (ps) { return ps.length; }) });
+    viewer.load(allElements(), lookFor(r), { disc: r.disc, passLens: r.passes.map(function (ps) { return ps.length; }), spotters: spotterPasses(r) });
     viewer.resize();
     $('vSkill').textContent = 'Ready';
   }
