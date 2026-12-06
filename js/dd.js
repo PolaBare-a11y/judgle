@@ -24,7 +24,7 @@
   function savePrefs() {
     var p = loadPrefs();
     p.disc = state.disc; p.athlete = state.athlete; p.routine = state.routine;
-    p[state.disc] = { level: state.level, real: !!state.real, video: state.video || 0, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
+    p[state.disc] = { level: state.level, real: !!state.real, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
   }
 
@@ -42,7 +42,7 @@
       $('optRepeats').checked = !!p.repeats;
       $('optPair').checked = !!p.pair;
       state.custom = !!p.custom;
-      state.level = p.level || 0; state.real = !!p.real; state.video = p.video || 0;
+      state.level = p.level || 0; state.real = !!p.real;
     }
     $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
     buildPicker();
@@ -60,16 +60,10 @@
           '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
       }
       html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines</option></optgroup>';
-      html += '<optgroup label="Judge course 2024 videos">';
-      for (var v = 1; v <= D.JC24_TRA.length; v++) html += '<option value="V' + v + '">Video tra-d-' + (v < 10 ? '0' : '') + v + '</option>';
-      html += '</optgroup>';
     } else {
       html += '<optgroup label="ALP levels (2 passes)">';
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
       html += '</optgroup><optgroup label="Real passes"><option value="R">Real competition passes (mixed)</option></optgroup>';
-      html += '<optgroup label="Judge course 2024 videos">';
-      for (var w = 1; w <= D.JC24_DMT.length; w++) html += '<option value="V' + w + '">Video dmt-d-' + w + '</option>';
-      html += '</optgroup>';
     }
     html += '<optgroup label="DD range">';
     PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
@@ -77,7 +71,6 @@
     sel.innerHTML = html;
   }
   function currentPick() {
-    if (state.video) return 'V' + state.video;
     if (state.real) return 'R';
     var lvl = activeLevel();
     if (lvl) return 'L' + lvl + '-' + (lvl < 3 || state.disc === 'DMT' ? 1 : state.routine);
@@ -86,8 +79,8 @@
     return v;
   }
   function applyPick(v) {
-    state.custom = v === 'custom'; state.real = v === 'R'; state.video = v.charAt(0) === 'V' ? +v.slice(1) : 0;
-    if (v === 'R' || state.video) state.level = 0;
+    state.custom = v === 'custom'; state.real = v === 'R';
+    if (v === 'R') state.level = 0;
     else if (v.charAt(0) === 'L') { var m = v.match(/^L(\d+)-(\d)$/); state.level = +m[1]; state.routine = +m[2]; }
     else {
       state.level = 0;
@@ -122,17 +115,12 @@
 
   /* ---------- Build a round ---------- */
   function newSeed() { return 1 + Math.floor(Math.random() * 999999); }
-  // With a judge course video picked, New routine moves on to the next video.
-  function nextRound() {
-    if (state.video) { var n = (state.disc === 'DMT' ? D.JC24_DMT : D.JC24_TRA).length; state.video = state.video % n + 1; syncLevel(); }
-    build(newSeed());
-  }
   function build(seed, overrides) {
     var range = readRange(), o = overrides || {};
     var lvl = activeLevel();
     var opts = {
       disc: state.disc, min: range[0], max: range[1], seed: seed,
-      level: lvl || undefined, real: !!state.real, video: state.video || undefined, routine: lvl ? state.routine : undefined,
+      level: lvl || undefined, real: !!state.real, routine: lvl ? state.routine : undefined,
       repeats: !lvl && $('optRepeats').checked && !$('optRepeatsWrap').classList.contains('hidden'),
       pair: state.disc === 'DMT' && $('optPair').checked,
       athlete: o.athlete || (state.athlete === 'random' ? null : state.athlete)
@@ -147,7 +135,6 @@
 
   function shareQuery() {
     var r = state.round;
-    if (r.video) return 'd=' + r.disc + '&video=' + r.video + '&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.real) return 'd=' + r.disc + '&real=1&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc === 'TRA' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
     return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
@@ -162,13 +149,12 @@
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
     var title = r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
-    if (r.video) title = 'Judge course 2024 · video ' + (r.disc === 'DMT' ? 'dmt-d-' + r.video : 'tra-d-' + (r.video < 10 ? '0' : '') + r.video);
-    else if (r.real) title = r.disc === 'DMT' ? 'Real competition passes' : 'Real competition routine';
+    if (r.real) title = r.disc === 'DMT' ? 'Real competition passes' : 'Real competition routine';
     else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
     else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
     $('quizTitle').textContent = title + (r.fixed ? '' : ' #' + r.seed);
     $('seedInput').value = r.seed;
-    var meta = r.video ? 'The skills from the video, to watch and write' : r.real ? (r.disc === 'DMT' ? 'Two real competition passes' : 'A real competition routine') : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
+    var meta = r.real ? (r.disc === 'DMT' ? 'Two real competition passes' : 'A real competition routine') : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
     if (r.disc === 'TRA' || r.combined) meta += ' · ' + r.athlete + ' athlete';
     if (r.repeats) meta += ' · may include repeats';
     if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';
@@ -241,7 +227,7 @@
     sum += '<div class="dd-actions"><button type="button" class="dd-btn dd-btn-primary" id="btnNext"><i class="fas fa-shuffle"></i> Next routine</button></div>';
     $('summary').innerHTML = sum;
     $('summary').classList.remove('hidden');
-    $('btnNext').addEventListener('click', function () { nextRound(); window.scrollTo({ top: $('quiz').offsetTop - 70, behavior: 'smooth' }); });
+    $('btnNext').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: $('quiz').offsetTop - 70, behavior: 'smooth' }); });
   }
 
   // A short breakdown when the code was right but the DD was not.
@@ -423,8 +409,8 @@
     });
     $('optPair').addEventListener('change', function () { syncRepeatOption(); savePrefs(); });
     ['optRepeats', 'ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
-    $('btnGenerate').addEventListener('click', function () { nextRound(); });
-    $('btnGenerate2').addEventListener('click', function () { nextRound(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    $('btnGenerate').addEventListener('click', function () { build(newSeed()); });
+    $('btnGenerate2').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     $('btnLoadSeed').addEventListener('click', function () {
       var s = parseInt($('seedInput').value, 10);
       if (s > 0) build(s); else toast('Type a routine number first');
@@ -447,12 +433,10 @@
       $('optRepeats').checked = qs.get('rep') === '1';
       $('optPair').checked = qs.get('pair') === '1';
       syncRepeatOption();
-      var vq = parseInt(qs.get('video'), 10);
-      if (vq >= 1) { var dv = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dv; setDisc(dv, true); state.video = vq; state.real = false; state.level = 0; syncLevel(); }
       if (qs.get('real') === '1') { var dr = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dr; setDisc(dr, true); state.real = true; state.level = 0; syncLevel(); }
       var lv = parseInt(qs.get('lvl'), 10);
-      if (lv >= 1 && lv <= 10) { var dq = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.real = false; state.video = 0; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
-      else if (qs.get('min')) { state.level = 0; state.custom = false; state.real = false; state.video = 0; syncLevel(); }
+      if (lv >= 1 && lv <= 10) { var dq = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.real = false; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
+      else if (qs.get('min')) { state.level = 0; state.custom = false; state.real = false; syncLevel(); }
       var ath = qs.get('ath');
       build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null });
     } else build(newSeed());             // open straight onto a routine

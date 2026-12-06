@@ -355,9 +355,14 @@
   /* Real senior routines (from the user), written as twist digits and shape with the somersaults implied:
      "001<" is 12001<, "31<" is 831<, "1/" is 41/. Odd twist is forward, even backward; no-twist skills
      alternate with the skill before (a routine starts forward). */
-  // FIG judge course 2024 difficulty videos (user's Drive), in video order: codes and DDs as shown on screen.
-  // TRA tra-d-01..15 (one routine each); DMT dmt-d-1..15 (one pass each).
-  var JC24_TRA = [
+  var REAL_TRA = [
+    '001< 101o 001o 31< 21< 13< 03< 11o 01< 22/', '001< 101o 001o 31< 21< 13< 03< 11< 01< 22/',
+    '001< 11< 21< 00o 03< 11o 01< 00< 01o 00/', '001< 11< 21< 00o 01< 11o 1/ 0/ 01o 22/',
+    '001< 11< 21< 00o 03< 11o 01< 00< 01o 22/', '001< 11< 001o 31< 01< 13< 03< 11o 01o 22/',
+    '003< 101o 001< 11< 001o 31< 21< 13o 23/ 33/', '001< 11o 001o 00o 21< 13< 01< 00< 03< 33/',
+    '001< 11< 21< 11o 03< 00o 01< 00< 01o 22/', '001< 11< 21< 11o 03< 00o 01< 00< 01o 22o',
+    '21< 11< 03< 11o 1/ 00< 01< 00o 01o 22/', '001< 11o 001o 13< 01< 11< 03< 00< 21< 000<',
+    // FIG judge course 2024 difficulty videos (JC24-tra-d-01..15), DD checked against the on-screen values
     '01< 0< 01o 0o 1o 2/ 3/ 0/ 1/ 00<', '21< 11o 03< 00o 03o 0< 01< 00< 01o 11<',
     '21< 0/ 03< 00o 01< 11o 03o 00< 01o 13<', '001< 0o 001o 11< 03< 11o 21< 31< 01< 33/',
     '001< 11o 001o 11< 21o 13< 03< 00o 03o 13o', '001< 11o 001o 11< 03< 13o 03o 00< 01< 22/',
@@ -366,16 +371,6 @@
     '003< 11< 001< 101o 001o 13o 03< 00< 21/ 13<', '003< 11o 001< 31< 001o 13< 21< 11< 03< 33/',
     '003< 11< 001< 101o 001o 11o 03< 13< 01< 33/', '003< 11< 001< 101o 003o 31< 001o 13< 03< 33/',
     '201< 11< 001< 101o 001o 22o 21< 31< 21/ 33/'];
-  var JC24_DMT = ['2/ 01o', '1o 00<', '01o 22o', '21< 31o', '01< 101o', '001o 31<', '001o 000o', '001< 33/', '001o 101o',
-    '001o 44/', '23/ 000<', '23/ 33/', '23/ 000<', '25/ 33/', '25/ 22/'];
-  var REAL_TRA = [
-    '001< 101o 001o 31< 21< 13< 03< 11o 01< 22/', '001< 101o 001o 31< 21< 13< 03< 11< 01< 22/',
-    '001< 11< 21< 00o 03< 11o 01< 00< 01o 00/', '001< 11< 21< 00o 01< 11o 1/ 0/ 01o 22/',
-    '001< 11< 21< 00o 03< 11o 01< 00< 01o 22/', '001< 11< 001o 31< 01< 13< 03< 11o 01o 22/',
-    '003< 101o 001< 11< 001o 31< 21< 13o 23/ 33/', '001< 11o 001o 00o 21< 13< 01< 00< 03< 33/',
-    '001< 11< 21< 11o 03< 00o 01< 00< 01o 22/', '001< 11< 21< 11o 03< 00o 01< 00< 01o 22o',
-    '21< 11< 03< 11o 1/ 00< 01< 00o 01o 22/', '001< 11o 001o 13< 01< 11< 03< 00< 21< 000<'].concat(JC24_TRA);
-
   // Real double mini passes (user, judge course videos): first element, second element. Mixed and matched two at a time.
   var REAL_DMT = ['01< 22/', '21/ 00o', '21o 22/', '21/ 22o', '01o 02/', '01< 00/', '01< 02/', '01o 22/', '01o 22o',
     '01< 22/', '21o 00o', '21o 02/', '21/ 000<', '23/ 33o', '01< 33/', '01o 000<', '01o 000o', '001< 000o', '001o 000<',
@@ -392,13 +387,10 @@
     var dir = T % 2 ? 'F' : T ? 'B' : (prevDir === 'F' ? 'B' : 'F');
     return E(q, d, dir, shape, 'feet', 'feet', 1);
   }
-  function readList(str) {
+  function realRoutine(i) {
     var prev = 'B';
-    return str.split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
+    return REAL_TRA[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
   }
-  function realRoutine(i) { return readList(REAL_TRA[i]); }
-  // A judge course video's routine (TRA) or pass (DMT), n from 1.
-  function videoSkills(disc, n) { var l = disc === 'DMT' ? JC24_DMT : JC24_TRA; return l[n - 1] ? readList(l[n - 1]) : null; }
   function noRepeatAcross(a, b) {
     var k = {}; a.forEach(function (e) { k[repKey(e)] = 1; });
     return !b.some(function (e) { return k[repKey(e)]; });
@@ -442,13 +434,6 @@
     var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
     var level = opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
     var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
-    var vid = opts.video ? videoSkills(disc, +opts.video) : null;
-    if (vid) {                                                          // a judge course video: exactly its skills
-      vid.forEach(function (e) { e.dd = dd(disc, e); });
-      meta.passes = [vid]; meta.inRange = true; meta.min = meta.max = score(disc, vid, { athlete: athlete }).total / 10;
-      meta.fixed = true; meta.video = +opts.video; meta.repeats = false; meta.pair = false;
-      return meta;
-    }
     if (disc === 'DMT' && opts.real) {                                  // two real senior passes, no skill in both
       var pa, pb, tries = 0;
       do { pa = Math.floor(r() * REAL_DMT.length); pb = Math.floor(r() * REAL_DMT.length); tries++; }
@@ -629,7 +614,7 @@
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
-    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, JC24_TRA: JC24_TRA, JC24_DMT: JC24_DMT, videoSkills: videoSkills, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

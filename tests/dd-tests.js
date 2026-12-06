@@ -237,15 +237,6 @@ module.exports = function (D) {
     if (Math.abs(tot - w) > 1e-9) jcBad.push('tra-' + (k + 1) + ' ' + tot);
   });
   t('Judge course 2024 TRA routines: DD totals match the videos (tra-08 shows 16.5 but its DDs add to 16.6)', jcBad.length === 0, jcBad.join(' '));
-  var vidBad = [], vTRA = [8.1, 12.5, 12.7, 15.1, 14.9, 15.1, 14.9, 16.6, 16.6, 16.6, 17.1, 17.4, 17.5, 18.7, 17.9],
-    vDMT = [3.3, 3.1, 6.0, 7.2, 8.5, 9.1, 9.6, 11.1, 10.8, 11.1, 10.1, 10.0, 10.1, 10.8, 10.0];
-  [['TRA', vTRA], ['DMT', vDMT]].forEach(function (pr) {
-    pr[1].forEach(function (w, k) {
-      var g = D.generate({ disc: pr[0], video: k + 1, seed: 3, athlete: 'male' });
-      if (g.video !== k + 1 || g.passes.length !== 1 || Math.abs(g.min - w) > 1e-9) vidBad.push(pr[0] + (k + 1) + ' ' + g.min);
-    });
-  });
-  t('Judge course videos: each gives exactly its skills, DD as on screen', vidBad.length === 0, vidBad.join(' '));
   var rr1 = D.generate({ disc: 'TRA', real: true, seed: 7 });
   t('Real routine mode returns one of the routines', rr1.real >= 1 && rr1.passes[0].length === 10 && rr1.fixed);
   ['TRA', 'DMT'].forEach(function (d) {
