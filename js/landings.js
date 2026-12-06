@@ -185,6 +185,34 @@
     const canvas = document.getElementById('simCanvas');
     const ctx = canvas.getContext('2d');
 
+    // --- CANVAS COLOURS ---
+    // Zone and mat colours (red / yellow / blue zones, orange track, the blue base mat, trampoline bed and decks)
+    // are the colours of the real equipment and stay fixed in every theme: they are written directly in the
+    // drawing code below. Everything around them (background, floor, grid, labels, review loupe, gymnast's
+    // leotard) comes from the --lt-scene-* variables in css/landings.css, so it follows the suite theme.
+    const SCENE_VARS = {
+      skyTop: '--lt-scene-sky-top', skyBottom: '--lt-scene-sky-bottom', floor: '--lt-scene-floor', plan: '--lt-scene-plan',
+      divider: '--lt-scene-divider', grid: '--lt-scene-grid', hudBg: '--lt-scene-hud-bg', hudLine: '--lt-scene-hud-line',
+      hudText: '--lt-scene-hud-text', hudWarn: '--lt-scene-hud-warn', figure: '--lt-scene-figure'
+    };
+    let SC = null;
+    function readSceneColours() {
+      const probe = document.createElement('span');
+      probe.style.display = 'none';
+      document.body.appendChild(probe);
+      const out = {};
+      Object.keys(SCENE_VARS).forEach(k => {
+        probe.style.color = 'var(' + SCENE_VARS[k] + ')';
+        out[k] = getComputedStyle(probe).color;
+      });
+      probe.remove();
+      SC = out;
+    }
+    document.addEventListener('judgle-themechange', () => {
+      readSceneColours();
+      drawScene(state.animProgress, state.preRollRemaining > 0);
+    });
+
     // --- INITIALIZATION & URL DEEP-LINK PARSER ---
     window.addEventListener('DOMContentLoaded', () => {
       loadSavedPackageFromStorage();
@@ -435,10 +463,10 @@
     function setPackageDelivery(mode) {
       state.pkgBuilder.delivery = mode;
       document.getElementById('pkg-delivery-guided').className = mode === 'GUIDED'
-        ? 'py-1 px-2 rounded-md text-[11px] font-bold bg-[#0072ce] text-white'
+        ? 'py-1 px-2 rounded-md text-[11px] font-bold bg-wgym-blue text-white'
         : 'py-1 px-2 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
       document.getElementById('pkg-delivery-exam').className = mode === 'EXAM'
-        ? 'py-1 px-2 rounded-md text-[11px] font-bold bg-[#0072ce] text-white'
+        ? 'py-1 px-2 rounded-md text-[11px] font-bold bg-wgym-blue text-white'
         : 'py-1 px-2 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
       savePackageToStorage();
     }
@@ -543,7 +571,7 @@
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#0072ce] text-white shrink-0">#${idx + 1}</span>
+              <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-wgym-blue text-white shrink-0">#${idx + 1}</span>
               <span class="font-bold text-slate-100 truncate">${item.label}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -692,7 +720,7 @@
             <div class="font-bold truncate">#${i + 1} • ${r.label}</div>
             <div class="text-[11px] opacity-80">You: <span class="font-mono font-bold">${r.userTot.toFixed(1)}</span> &bull; Official: <span class="font-mono font-bold">${r.offTot.toFixed(1)}</span></div>
           </div>
-          <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded ${r.isExact ? 'bg-[#009a44] text-white' : 'bg-[#e11d48] text-white'}">
+          <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded ${r.isExact ? 'bg-wgym-green text-white' : 'bg-wgym-red text-white'}">
             ${r.isExact ? '✓ EXACT' : '✕ DIFF'}
           </span>
         `;
@@ -706,7 +734,7 @@
 
       ['DMT', 'TUM', 'TRP'].forEach(d => {
         document.getElementById(`disc-${d}`).className = d === disc
-          ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-[#0072ce] text-white shadow-sm'
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-wgym-blue text-white shadow-sm'
           : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white';
       });
 
@@ -769,16 +797,16 @@
     function getDeductionColorClasses(val, isSelected) {
       if (val <= 0.1) {
         return isSelected
-          ? 'bg-[#009a44] text-white border-emerald-400/70 ring-2 ring-emerald-500/40 shadow-sm'
-          : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-[#009a44] hover:bg-emerald-950/35';
+          ? 'bg-wgym-green text-white border-emerald-400/70 ring-2 ring-emerald-500/40 shadow-sm'
+          : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-wgym-green hover:bg-emerald-950/35';
       } else if (val <= 0.4) {
         return isSelected
-          ? 'bg-[#f59e0b] text-slate-950 border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
-          : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-[#f59e0b] hover:bg-amber-950/35';
+          ? 'bg-wgym-orange text-slate-950 border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
+          : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-wgym-orange hover:bg-amber-950/35';
       } else {
         return isSelected
-          ? 'bg-[#e11d48] text-white border-rose-400/70 ring-2 ring-rose-500/40 shadow-sm'
-          : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-[#e11d48] hover:bg-rose-950/35';
+          ? 'bg-wgym-red text-white border-rose-400/70 ring-2 ring-rose-500/40 shadow-sm'
+          : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-wgym-red hover:bg-rose-950/35';
       }
     }
 
@@ -801,7 +829,7 @@
           obContainer.className = 'grid grid-cols-1 gap-2';
           const badge = document.createElement('div');
           badge.className = 'py-2 px-3 rounded-xl border border-emerald-700/70 bg-emerald-950/50 text-emerald-200 text-xs font-bold flex items-center justify-between';
-          badge.innerHTML = '<span>No Outbounce Performed (Direct Landing)</span><span class="font-mono font-extrabold px-2 py-0.5 rounded bg-[#009a44] text-white">0.0</span>';
+          badge.innerHTML = '<span>No Outbounce Performed (Direct Landing)</span><span class="font-mono font-extrabold px-2 py-0.5 rounded bg-wgym-green text-white">0.0</span>';
           obContainer.appendChild(badge);
         } else {
           obHint.textContent = '0.0: Clean / ≤1 arm circle • 0.1: Body break or 2+ arm circles';
@@ -839,7 +867,7 @@
           btn.type = 'button';
           btn.className = `btn-tactile py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-center ${
             isSel
-              ? 'bg-[#0072ce] text-white border-sky-400 ring-2 ring-sky-400/40 shadow-sm'
+              ? 'bg-wgym-blue text-white border-sky-400 ring-2 ring-sky-400/40 shadow-sm'
               : 'bg-slate-900 text-slate-100 border-slate-700 hover:border-slate-500 hover:bg-slate-800'
           }`;
 
@@ -869,7 +897,7 @@
         wzBtn.title = 'Moved into a worse zone inside the landing area (+0.2)';
         wzBtn.className = `btn-tactile py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-center ${
           state.selectedWorseZone
-            ? 'bg-[#f59e0b] text-slate-950 border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
+            ? 'bg-wgym-orange text-slate-950 border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
             : 'bg-slate-900 text-slate-200 border-slate-700 hover:border-amber-500/70 hover:bg-amber-950/35'
         }`;
 
@@ -1957,19 +1985,19 @@
 
       if (isExact) {
         banner.className = 'rounded-xl p-3 border bg-emerald-950/60 border-emerald-700/80 text-emerald-100 flex items-center justify-between';
-        icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-white text-sm bg-[#009a44]';
+        icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-white text-sm bg-wgym-green';
         icon.textContent = '✓';
         title.textContent = 'Exact panel ruling!';
         sub.textContent = isTRP ? 'Outbounce and Bed Stability both match.' : 'Initial Zone, Zone Change & Stability all match.';
       } else if (isTotalMatch) {
         banner.className = 'rounded-xl p-3 border bg-amber-950/60 border-amber-700/80 text-amber-100 flex items-center justify-between';
-        icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-slate-950 text-sm bg-[#f59e0b]';
+        icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-slate-950 text-sm bg-wgym-orange';
         icon.textContent = '~';
         title.textContent = 'Same Total, Breakdown Differed';
         sub.textContent = 'Compare individual deductions side-by-side below.';
       } else {
         banner.className = 'rounded-xl p-3 border bg-rose-950/60 border-rose-700/80 text-rose-100 flex items-center justify-between';
-        icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-white text-sm bg-[#e11d48]';
+        icon.className = 'w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-white text-sm bg-wgym-red';
         icon.textContent = '✕';
         title.textContent = `Off by ${Math.abs(uTot - oTot).toFixed(1)}`;
         sub.textContent = 'Inspect 3.5x magnified footprint loupe on canvas.';
@@ -2079,6 +2107,7 @@
 
     function drawScene(t, isPreRoll = false) {
       if (!state.scenario) return;
+      if (!SC) readSceneColours();
       if (state.discipline === 'TRP') {
         drawTrampolineScene(t, isPreRoll);
         return;
@@ -2103,12 +2132,12 @@
 
       // --- 1. UPPER VIEWPORT: SIDE-ELEVATION MAT & METER RULER ---
       const bgGrad = ctx.createLinearGradient(0, 0, 0, splitY);
-      bgGrad.addColorStop(0, '#0f172a');
-      bgGrad.addColorStop(1, '#1e293b');
+      bgGrad.addColorStop(0, SC.skyTop);
+      bgGrad.addColorStop(1, SC.skyBottom);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, splitY);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.strokeStyle = SC.grid;
       ctx.lineWidth = 1;
       for (let m = 0; m <= 6; m++) {
         const gx = matLeftX + m * pxPerM;
@@ -2137,7 +2166,7 @@
       ctx.fillText(cfg.apparatusLabel, 6, sideMatTopY + 18);
 
       // Outer floor beyond 6.0m
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = SC.floor;
       ctx.fillRect(matLeftX, sideMatTopY, W - matLeftX, sideMatHeight);
 
       // Base Mat Cross-Section
@@ -2189,10 +2218,10 @@
       }
 
       // --- 3. LOWER VIEWPORT: TOP-DOWN BIRD'S-EYE PLAN VIEW (ALWAYS SHOW ZONE LINES) ---
-      ctx.fillStyle = '#0b1120';
+      ctx.fillStyle = SC.plan;
       ctx.fillRect(0, splitY, W, H - splitY);
 
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = SC.divider;
       ctx.fillRect(0, splitY, W, 2);
 
       const planPadY = 14;
@@ -2288,15 +2317,15 @@
       const bx = (W - boxW) / 2;
       const by = sideMatTopY * 0.42 - boxH / 2;
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+      ctx.fillStyle = SC.hudBg;
+      ctx.strokeStyle = SC.hudLine;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(bx, by, boxW, boxH, 10);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = SC.hudText;
       ctx.font = '800 15px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(countdownLabel, W / 2, by + 24);
@@ -2657,7 +2686,7 @@
       drawShoeSide(lAnkleX, lAnkleY, '#94a3b8');
 
       drawLimb(hipX, hipY, shoulderX, shoulderY, 10.5 * scale, '#f8fafc');
-      drawLimb(hipX, hipY, shoulderX, shoulderY, 7.5 * scale, '#0072ce');
+      drawLimb(hipX, hipY, shoulderX, shoulderY, 7.5 * scale, SC.figure);
 
       drawLimb(hipX, hipY, rKneeX, rKneeY, 7.4 * scale, '#cbd5e1');
       drawLimb(rKneeX, rKneeY, rAnkleX, rAnkleY, 6.2 * scale, '#f8fafc');
@@ -2671,7 +2700,7 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#0072ce';
+      ctx.fillStyle = SC.figure;
       ctx.beginPath();
       ctx.arc(headX + f * headR * 0.48, headY - headR * 0.1, 1.8 * scale, 0, Math.PI * 2);
       ctx.fill();
@@ -2724,12 +2753,12 @@
       const padPxW = Math.max(14, 0.42 * pxPerM);
 
       const bgGrad = ctx.createLinearGradient(0, 0, 0, splitY);
-      bgGrad.addColorStop(0, '#0f172a');
-      bgGrad.addColorStop(1, '#1e293b');
+      bgGrad.addColorStop(0, SC.skyTop);
+      bgGrad.addColorStop(1, SC.skyBottom);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, splitY);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.strokeStyle = SC.grid;
       ctx.lineWidth = 1;
       for (let m = 0; m <= 4; m++) {
         const gx = bedLeftX + m * pxPerM;
@@ -2773,7 +2802,7 @@
       ctx.strokeRect(leftDeckEnd, bedRestY - 2, padPxW, 12);
       ctx.strokeRect(bedLeftX + bedPixelWidth, bedRestY - 2, padPxW, 12);
 
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = SC.floor;
       ctx.fillRect(bedLeftX, bedRestY + 6, bedPixelWidth, deckHeight - 6);
 
       ctx.save();
@@ -2812,14 +2841,14 @@
           ? (t < 0.18 ? 'FINAL SKILL' : (t < 0.68 ? 'OUTBOUNCE' : 'FINAL LANDING'))
           : (t < 0.30 ? 'FINAL SKILL' : 'DIRECT LANDING');
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.fillStyle = SC.hudBg;
+        ctx.strokeStyle = SC.hudLine;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.roundRect(W - 128, 10, 118, 22, 6);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = phaseLabel === 'OUTBOUNCE' ? '#fbbf24' : '#38bdf8';
+        ctx.fillStyle = phaseLabel === 'OUTBOUNCE' ? SC.hudWarn : SC.hudText;
         ctx.font = '800 9.5px JetBrains Mono, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(phaseLabel, W - 69, 24);
@@ -2829,9 +2858,9 @@
       }
 
       // Lower Viewport: Top-Down Olympic Trampoline Bed & End Decks (Always Show Zone Lines)
-      ctx.fillStyle = '#0b1120';
+      ctx.fillStyle = SC.plan;
       ctx.fillRect(0, splitY, W, H - splitY);
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = SC.divider;
       ctx.fillRect(0, splitY, W, 2);
 
       const planPadY = 14;
@@ -3069,7 +3098,7 @@
       const targetPxY = planCenterY + focusYm * pxPerMY;
 
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.strokeStyle = SC.hudLine;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -3078,7 +3107,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = SC.hudText;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(targetPxX, targetPxY, 10, 0, Math.PI * 2);
@@ -3086,7 +3115,7 @@
 
       ctx.beginPath();
       ctx.arc(loupeX, loupeY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = SC.floor;
       ctx.fill();
       ctx.clip();
 
@@ -3120,22 +3149,22 @@
       ctx.restore();
 
       ctx.save();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = SC.hudText;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(loupeX, loupeY, radius, 0, Math.PI * 2);
       ctx.stroke();
 
       // Only the 3.5x magnification pill (no VAR REVIEW title)
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = SC.hudBg;
+      ctx.strokeStyle = SC.hudText;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(loupeX - 24, loupeY - radius - 6, 48, 16, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = SC.hudText;
       ctx.font = '800 9px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillText('3.5x', loupeX, loupeY - radius + 5);
@@ -3162,7 +3191,7 @@
         ctx.stroke();
 
         if (!isGhost) {
-          ctx.fillStyle = '#0072ce';
+          ctx.fillStyle = SC.figure;
           const toeX = f === -1 ? (cx - footL / 2 + 1.5) : (cx + footL / 2 - 3.5);
           ctx.fillRect(toeX, cy - footW / 2 + 1, 2, footW - 2);
 
@@ -3218,13 +3247,13 @@
         drawShoe(initRightX, initRightY, '', true);
 
         if ((sc.stability.type === 'STEP_RETURN' || sc.stability.type === 'STEP_BODY_RETURN' || sc.stability.type === 'HOP_STEP_RETURN') && pose.t >= 0.72) {
-          drawShoe(peakRightX, peakRightY, '', true, '#38bdf8');
+          drawShoe(peakRightX, peakRightY, '', true, SC.hudText);
           drawArrow(
             matLeftX + initRightX * pxPerM,
             planCenterY + initRightY * pxPerMY,
             matLeftX + peakRightX * pxPerM,
             planCenterY + peakRightY * pxPerMY,
-            '#38bdf8',
+            SC.hudText,
             false
           );
           drawArrow(
@@ -3241,7 +3270,7 @@
             planCenterY + initRightY * pxPerMY,
             matLeftX + pose.rightFootX * pxPerM,
             planCenterY + pose.rightFootY * pxPerMY,
-            '#38bdf8',
+            SC.hudText,
             false
           );
         }
@@ -3317,7 +3346,7 @@
 
       ctx.save();
 
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.strokeStyle = SC.hudLine;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -3326,7 +3355,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = SC.hudText;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(targetPxX, targetPxY, 10, 0, Math.PI * 2);
@@ -3334,7 +3363,7 @@
 
       ctx.beginPath();
       ctx.arc(loupeX, loupeY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = SC.floor;
       ctx.fill();
       ctx.clip();
 
@@ -3386,22 +3415,22 @@
       ctx.restore();
 
       ctx.save();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = SC.hudText;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(loupeX, loupeY, radius, 0, Math.PI * 2);
       ctx.stroke();
 
       // Only the 3.5x magnification pill (no VAR REVIEW title)
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = SC.hudBg;
+      ctx.strokeStyle = SC.hudText;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(loupeX - 24, loupeY - radius - 6, 48, 16, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = SC.hudText;
       ctx.font = '800 9px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillText('3.5x', loupeX, loupeY - radius + 5);

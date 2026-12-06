@@ -20,7 +20,17 @@ strong{font-weight:bolder}
 input::placeholder{color:var(--text-muted)}
 
 /* 2. Page rules */
-.canvas-shell{background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%)}
+/* Simulator canvas colours (read by js/landings.js). Zone and mat colours are fixed in the JS and never themed.
+   The scene stays dark in light mode, like a video screen, so the white gymnast and zone labels stay readable. */
+:root,[data-theme="dark"],[data-theme="light"]{
+  --lt-scene-sky-top:#0d0d14;--lt-scene-sky-bottom:#1e1c2e;--lt-scene-floor:#08080d;--lt-scene-plan:#111118;
+  --lt-scene-divider:#2c2940;--lt-scene-grid:rgba(138,138,158,.09);--lt-scene-hud-bg:rgba(20,20,31,.9);
+  --lt-scene-hud-line:rgba(68,149,229,.75);--lt-scene-hud-text:#4495e5;--lt-scene-hud-warn:#e68a00;--lt-scene-figure:#4495e5}
+[data-theme="mono"]{
+  --lt-scene-sky-top:#0b0b0d;--lt-scene-sky-bottom:#1c1c20;--lt-scene-floor:#070708;--lt-scene-plan:#101012;
+  --lt-scene-divider:#2a2a30;--lt-scene-grid:rgba(200,200,210,.07);--lt-scene-hud-bg:rgba(17,17,20,.9);
+  --lt-scene-hud-line:rgba(212,212,220,.7);--lt-scene-hud-text:#d4d4dc;--lt-scene-hud-warn:#f2f2f7;--lt-scene-figure:#b0b0be}
+.canvas-shell{background:linear-gradient(180deg,var(--lt-scene-sky-top) 0%,var(--lt-scene-sky-bottom) 100%)}
 .btn-tactile{transition:transform .08s ease,box-shadow .12s ease,background-color .12s ease,border-color .12s ease}
 .btn-tactile:active{transform:scale(.97)}
 @keyframes pulseSubtle{0%,100%{opacity:1}50%{opacity:.55}}
@@ -179,15 +189,15 @@ input::placeholder{color:var(--text-muted)}
 .ring-emerald-500\/40{--_ring:color-mix(in srgb, var(--wgym-green) 40%, transparent)}
 .ring-rose-500\/40{--_ring:color-mix(in srgb, var(--wgym-red) 40%, transparent)}
 .ring-sky-400\/40{--_ring:color-mix(in srgb, var(--wgym-blue) 40%, transparent)}
-.bg-\[\#0072ce\]{background-color:var(--wgym-blue)}
-.bg-\[\#009a44\]{background-color:var(--wgym-green)}
-.bg-\[\#090d16\]{background-color:var(--bg-dark)}
-.bg-\[\#0f172a\]{background-color:var(--surface-2)}
-.bg-\[\#0f172a\]\/90{background-color:color-mix(in srgb, var(--surface-2) 90%, transparent)}
-.bg-\[\#0f172a\]\/95{background-color:color-mix(in srgb, var(--surface-2) 95%, transparent)}
-.bg-\[\#111827\]{background-color:var(--card-bg)}
-.bg-\[\#e11d48\]{background-color:var(--wgym-red)}
-.bg-\[\#f59e0b\]{background-color:var(--wgym-orange)}
+.bg-wgym-blue{background-color:var(--wgym-blue)}
+.bg-wgym-green{background-color:var(--wgym-green)}
+.bg-page{background-color:var(--bg-dark)}
+.bg-surface{background-color:var(--surface-2)}
+.bg-surface\/90{background-color:color-mix(in srgb, var(--surface-2) 90%, transparent)}
+.bg-surface\/95{background-color:color-mix(in srgb, var(--surface-2) 95%, transparent)}
+.bg-card{background-color:var(--card-bg)}
+.bg-wgym-red{background-color:var(--wgym-red)}
+.bg-wgym-orange{background-color:var(--wgym-orange)}
 .bg-amber-500\/20{background-color:color-mix(in srgb, var(--wgym-orange) 20%, transparent)}
 .bg-amber-950\/50{background-color:color-mix(in srgb, var(--wgym-orange) 15%, transparent)}
 .bg-amber-950\/60{background-color:color-mix(in srgb, var(--wgym-orange) 16%, transparent)}
@@ -274,9 +284,9 @@ input::placeholder{color:var(--text-muted)}
 .hover\:bg-slate-800:hover{background-color:var(--surface-3)}
 .hover\:text-rose-300:hover{color:var(--wgym-red)}
 .hover\:text-white:hover{color:var(--text-main)}
-.hover\:border-\[\#009a44\]:hover{border-color:var(--wgym-green)}
-.hover\:border-\[\#e11d48\]:hover{border-color:var(--wgym-red)}
-.hover\:border-\[\#f59e0b\]:hover{border-color:var(--wgym-orange)}
+.hover\:border-wgym-green:hover{border-color:var(--wgym-green)}
+.hover\:border-wgym-red:hover{border-color:var(--wgym-red)}
+.hover\:border-wgym-orange:hover{border-color:var(--wgym-orange)}
 .hover\:border-amber-500\/70:hover{border-color:color-mix(in srgb, var(--wgym-orange) 70%, transparent)}
 .hover\:border-slate-500:hover{border-color:var(--border-hover)}
 .hover\:border-slate-600:hover{border-color:var(--border-hover)}
@@ -312,6 +322,6 @@ input::placeholder{color:var(--text-muted)}
 }
 
 /* 4. Contrast overrides: text on solid accent fills */
-.text-white.bg-\[\#0072ce\],.text-white.bg-\[\#e11d48\]{color:var(--on-accent)}
-.text-white.bg-\[\#009a44\],.text-white.bg-\[\#f59e0b\],.text-slate-950.bg-\[\#f59e0b\]{color:var(--on-light-accent)}
-.bg-\[\#0072ce\] .text-white,.bg-\[\#009a44\] .text-white{color:inherit}
+.text-white.bg-wgym-blue,.text-white.bg-wgym-red{color:var(--on-accent)}
+.text-white.bg-wgym-green,.text-white.bg-wgym-orange,.text-slate-950.bg-wgym-orange{color:var(--on-light-accent)}
+.bg-wgym-blue .text-white,.bg-wgym-green .text-white{color:inherit}
