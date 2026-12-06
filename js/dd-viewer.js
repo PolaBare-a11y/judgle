@@ -234,16 +234,19 @@
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
 
     /* Twist windows, in each somersault's own progress (0..1). */
-    var wins = [];
+    // The twist is generally finished by 3 o'clock (about 3/4 through the last somersault); bigger twists
+    // finish later, and el.late (0..1) lets an athlete finish late now and then.
+    var wins = [], late = (el.late || 0) * 0.08;
+    function twistEnd(t) { return Math.min(0.9, 0.7 + 0.035 * t + late); }
     el.tw.forEach(function (t, k) {
       if (!(t > 0)) return;
       var prevTw = k > 0 && el.tw[k - 1] > 0, nextTw = k < n - 1 && el.tw[k + 1] > 0, a, b, rin = 0.12, rout = 0.12;
-      if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.06; b = 0.9; } else { a = 0.42; b = 0.9; } }
+      if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.05; b = twistEnd(t); } else { a = 0.32; b = twistEnd(t); } }
       else if (straightish) {
-        a = prevTw ? 0 : (k === 0 ? 0.05 : 0.12); b = nextTw ? 1 : (k === n - 1 ? 0.92 : 0.88);
+        a = prevTw ? 0 : (k === 0 ? 0.05 : 0.1); b = nextTw ? 1 : (k === n - 1 ? twistEnd(t) : 0.85);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
       } else if (k === 0) { a = 0.02; b = 0.45; }
-      else if (k === n - 1) { a = 0.5; b = 0.95; }
+      else if (k === n - 1) { a = 0.4; b = twistEnd(t); }
       else { a = 0.28; b = 0.72; }
       wins.push({ k: k, t: t, a: a, b: b, rin: rin, rout: rout });
     });

@@ -61,6 +61,9 @@ skill, and the page marks the answers.
 - Shaped twisting doubles (user): 802 holds the shape, then kicks out (nearly straight) to twist. Two twists
   or more backward in tuck/pike are 822o in a loose tuck, or all but the last half in (831); 822/ straight.
 - Switching apparatus starts a new routine on it, so the 3D view always matches.
+- Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.7 + 0.035 per half
+  twist in that somersault, max 0.9), so bigger twists finish later. Outside easy mode ~30% of skills finish a
+  little late (seeded `late`).
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.
