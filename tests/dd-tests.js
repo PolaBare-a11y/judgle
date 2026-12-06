@@ -233,6 +233,12 @@ module.exports = function (D) {
   t('Real routine shorthand: 001< is 12001<, 31< is 831<, 1/ is 41/', D.code('TRA', D.realRoutine(0)[0]) === '12001<' && D.code('TRA', D.realRoutine(0)[3]) === '831<' && D.code('TRA', D.realRoutine(3)[6]) === '41/');
   var rr1 = D.generate({ disc: 'TRA', real: true, seed: 7 });
   t('Real routine mode returns one of the routines', rr1.real >= 1 && rr1.passes[0].length === 10 && rr1.fixed);
+  ['TRA', 'DMT'].forEach(function (d) {
+    var set = {}; D.library(d).forEach(function (e) { var T = e.tw[0] + (e.tw[1] || 0); if (e.q === 8 && T >= 3 && T <= 5) set[e.tw.join('') + e.shape] = 1; });
+    var got = Object.keys(set).sort().join(' ');
+    t(d + ' doubles with 1 1/2 to 2 1/2 twists: 803o/<, 821, 823; backward 813o/<, 831o/<, 822o, 822/ (no 812, 814, 822<)',
+      got === ['03<', '03o', '13<', '13o', '21/', '21<', '21o', '22/', '22o', '23/', '23<', '23o', '31<', '31o'].sort().join(' '), got);
+  });
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;
