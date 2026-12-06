@@ -107,6 +107,9 @@ skill, and the page marks the answers.
   803< and 813</813o, so those are back in the generator (tuck/pike).
 - Real senior double mini passes (user, 19 mount/dismount pairs incl. triple-triple 12001< / 12000o): `REAL_DMT`;
   picker "Senior · real passes (mixed)" draws two passes with no skill in both. 833o added to the generator.
+- Senior double mini weighting (from the user's passes): from a pass DD of ~4.5 singles and jumps are rare
+  (mounts and dismounts are doubles/triples) and mounts are mostly forward; from ~8.5 triple dismounts are
+  favoured. At 7-11: ~100% double/triple mounts, ~88% forward, ~31% triple dismounts.
 - ALP double mini (user: follow the ALP): Levels 1-10, 2 passes of 2 skills, combined DD of both passes from the
   level's minimum to just under the next level's: 0.4, 0.5, 1.1, 2.0, 2.9, 4.0, W6.0/M6.7, W8.0/M9.2, W9.6/M11.6,
   W10.8/M14.0 (L10 +2.5). Levels 1-2 spotter and dismount skills only. Level 1 runs 0.4-0.5 (0.4 exactly needs a

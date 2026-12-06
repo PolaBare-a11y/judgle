@@ -246,6 +246,12 @@ module.exports = function (D) {
     rd.passes.forEach(function (ps) { if (ps[0].dir !== 'F' || ps[1].dir !== (ps[0].tw.reduce(function (a, b) { return a + b; }, 0) % 2 ? 'B' : 'F')) dmtReal++; });
   }
   t('Real DMT passes: two passes, forward mount, dismount follows, no repeats', dmtReal === 0, dmtReal + ' bad');
+  var sn = 0, sDbl = 0, sFwd = 0, sTri = 0;
+  for (var ss = 1; ss <= 120; ss++) D.generate({ disc: 'DMT', min: 7, max: 11, seed: ss }).passes.forEach(function (ps) {
+    sn++; if (ps[0].q >= 8) sDbl++; if (ps[0].dir === 'F') sFwd++; if (ps[1].q === 12) sTri++;
+  });
+  t('Senior DMT passes: double/triple mounts, mostly forward, some triple dismounts', sDbl / sn > 0.9 && sFwd / sn > 0.75 && sTri / sn > 0.15,
+    Math.round(100 * sDbl / sn) + '% dbl mounts, ' + Math.round(100 * sFwd / sn) + '% fwd, ' + Math.round(100 * sTri / sn) + '% triple dismounts');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;

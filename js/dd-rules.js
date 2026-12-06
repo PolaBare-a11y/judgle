@@ -474,7 +474,13 @@
         if (!options.length) return null;
         var weights = options.map(function (el) {
           var g = (el.dd - target) / Math.max(3, target * 0.45);
-          return el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
+          var w = el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
+          // Senior double mini (user's passes): from a pass DD of about 4.5 the mount and dismount are doubles or
+          // triples (801, 821 into 822/, 12000), not fancy singles; at about 8.5 the dismount is often a triple.
+          if (disc === 'DMT' && (lo + hi) / 2 >= 45 && el.q < 8) w *= el.q === 0 ? 0.03 : 0.1;
+          if (disc === 'DMT' && (lo + hi) / 2 >= 85 && i === 1 && el.q === 12) w *= 3;
+          if (disc === 'DMT' && (lo + hi) / 2 >= 45 && i === 0 && el.dir === 'B') w *= 0.15;   // senior passes mount forward; spotter passes are rare
+          return w;
         });
         var el = clone(pickWeighted(options, weights, r));
         seq.push(el); pos = el.to; if (alternates(el)) lastDir = el.dir;
