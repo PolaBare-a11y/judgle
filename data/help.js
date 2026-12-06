@@ -140,7 +140,7 @@ window.JUDGLE_HELP = {
       'Twisting doubles get extra beyond 720° of twist; twisting triples beyond 360° (§17.1.6.2-3).',
       'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
       'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',
-      'Straight twisting doubles have one official code: 811/ is written 802/, 803/ and 812/ are 821/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
+      'Straight twisting doubles have one official code: 811/ is written 802/, 803/ and 812/ are 821/, 834/ is 825/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
       'Seat skills start with 0: a seat drop is 00, a half twist is 01. Add (seat) or (feet) to say where it lands, and 01 (swivel) for swivel hips (seat, stretch up with a half turn, seat). Low skills that land on or leave the back or front get the same note, e.g. 10/ (feet).',
       'Double mini: the athlete faces the double mini to mount. Mounts are forward, usually twisting. Spotter passes do a straight jump with a half turn into the spotter zone, then a backward spotter element. Forward twisting is odd halves and backward even, so the dismount direction follows: a twisting mount or a spotter element leads to a backward dismount.',
       'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',

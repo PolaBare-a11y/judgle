@@ -81,7 +81,7 @@
     if (!oneCodeTwister(el)) return el.tw;
     var T = halfTwists(el);
     if (T === 2) return [0, 2];   // 802/ (811/ is the same skill)
-    if (T === 3) return [2, 1];   // 821/ (803/, 812/ are the same skill)
+    if (T % 2) return [2, T - 2];  // forward: full in, the rest out: 821/, 823/, 825/ (803/, 812/ are 821/)
     return [Math.floor(T / 2), Math.ceil(T / 2)];
   }
 
@@ -226,9 +226,10 @@
     [2, 3, 4, 5, 6, 7].forEach(function (h) { L.push(E(4, [h], twistDir(h), '/', 'feet', 'feet', h <= 4 ? 3 : 1.5)); });
     if (disc === 'DMT') [8, 10].forEach(function (h) { L.push(E(4, [h], 'B', '/', 'feet', 'feet', 0.5)); });
     // doubles: twist in each somersault 0-4 halves, at most 8 in all
-    for (var a = 0; a <= 4; a++) for (var b = 0; b <= 4; b++) {
+    for (var a = 0; a <= 4; a++) for (var b = 0; b <= 5; b++) {
+      if (b === 5 && a !== 2) continue;                    // 825 only
       var T = a + b; if (T > 8) continue;
-      if (a === 1 && b === 2) continue;                    // 1 1/2 twists are modelled as 821 (full in, half out), never 812
+      if (T % 2 && T >= 3 && a !== 2) continue;            // forward twisting doubles: full in, the rest out (821, 823, 825)
       var common = (a <= 2 || b <= 1) ? 2 : 0.6;
       if (T % 2 && b === 0) common = 0.1;                  // forward doubles twist in the out (801, 803, 821), rarely only in
       if (T % 2 && a > b + 1) common *= 0.3;
@@ -236,9 +237,9 @@
       if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
       var off = officialTw({ q: 8, tw: [a, b], shape: '/' });
       var straightOk = T < 2 || (off[0] === a && off[1] === b);           // straight: official spread only
-      // Tucked/piked with two twists or more: all but the last half in the first somersault (831, 841), or
+      // Backward, tucked/piked, two twists or more: all but the last half in the first somersault (831), or
       // 822 in a loose tuck. (The viewer opens up 822o.)
-      var shaped = T < 4 ? ['o', '<'] : a === Math.min(4, T - 1) && b === T - a ? ['o', '<'] : a === 2 && b === 2 ? ['o'] : [];
+      var shaped = T < 4 || T % 2 ? ['o', '<'] : a === Math.min(4, T - 1) && b === T - a ? ['o', '<'] : a === 2 && b === 2 ? ['o'] : [];
       var shapes = shaped.concat(straightOk ? ['/'] : []);
       if (!shapes.length) continue;
       L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));

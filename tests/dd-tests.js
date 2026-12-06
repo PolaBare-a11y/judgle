@@ -204,6 +204,11 @@ module.exports = function (D) {
     if (e.q >= 4 && T > 0 && (e.dir === 'F') !== (T % 2 === 1)) dirBad++;
   }); });
   var has812 = 0; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) { if (e.q === 8 && e.tw[0] === 1 && e.tw[1] === 2) has812++; }); });
+  var fwdBad = []; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) {
+    var T = e.tw[0] + (e.tw[1] || 0); if (e.q === 8 && T % 2 && T >= 3 && e.tw[0] !== 2) fwdBad.push(D.code(d, e));
+  }); });
+  t('Forward twisting doubles are full in, the rest out (821, 823, 825; no 803, 830, 841)', fwdBad.length === 0, fwdBad.join(' '));
+  t('Official code: straight 834/ is written 825/', D.code('TRA', el(8, [3, 4], 'F', '/')) === '825/');
   t('Generator never uses 812 (modelled as 821)', has812 === 0, has812 + ' skills');
   t('Forward twisting somersaults have odd half twists, backward even', dirBad === 0, dirBad + ' skills');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===

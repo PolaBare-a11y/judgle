@@ -56,9 +56,10 @@ skill, and the page marks the answers.
   somersault); spotter skills are backward, after a straight spotter jump with a half turn. Forward twisting
   is odd halves, backward even (both apparatus; the library already follows it). So: forward mount with odd
   halves -> backward dismount; front somersault mount -> forward dismount; spotter element -> backward dismount.
-- 1 1/2 twist doubles are always generated as 821 (full in, half out), never 812 (user: clearer).
+- Forward twisting doubles (user): full in, the rest out: 821, 823, 825 (straight official codes too: 803/ 812/ = 821/,
+  834/ = 825/). Not generated: 803, 812, 830, 841. 801 (half out) stays.
 - Shaped twisting doubles (user): 802 holds the shape, then kicks out (nearly straight) to twist. Two twists
-  or more in tuck/pike are 822o in a loose tuck, or all but the last half in (831, 841); 822/ straight.
+  or more backward in tuck/pike are 822o in a loose tuck, or all but the last half in (831); 822/ straight.
 - Switching apparatus starts a new routine on it, so the 3D view always matches.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
