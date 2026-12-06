@@ -420,7 +420,7 @@
   }
   // A pass: jump on, (a straight spotter jump), each element (the last lands on the mat), then the landing.
   function buildDMTTimeline(elements, parts, passLens, spotters) {
-    var segs = [], t = 0, skills = [];
+    var segs = [], t = 0, skills = [], breaks = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     function still(x, y, yaw, pose, dur) {
       var q = orient(yaw, 0, 0);
@@ -454,8 +454,10 @@
       var at = land.at; land.at = function (s) { var f = at(s); f.y += f.dip * 0.8; f.dip = 0; return f; };
       push(land);
       still(x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.4);
+      breaks.push(t - 0.02);                                  // pause while still standing on the mat
     });
-    return { segs: segs, total: t, skills: skills };
+    breaks.pop();                                            // no stop after the last pass
+    return { segs: segs, total: t, skills: skills, breaks: breaks };
   }
 
   /* A trampoline routine starts at full height (the athlete has bounced up before skill 1) and loses height
@@ -585,9 +587,16 @@
       requestAnimationFrame(loop);
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
       if (state.playing && timeline) {
+        var tPrev = state.t;
         state.t += dt * state.speed;
         var end = state.stopAt != null ? state.stopAt : timeline.total;
-        if (state.t >= end) { state.t = end; state.playing = false; emit('state', false); }
+        // a double mini pair waits after each pass so the judge is ready for the next
+        (timeline.breaks || []).forEach(function (b, i) {
+          if (state.playing && tPrev < b - 1e-6 && state.t >= b - 1e-6 && b < end) {
+            state.t = b; state.playing = false; emit('state', false); emit('break', i + 2);
+          }
+        });
+        if (state.playing && state.t >= end) { state.t = end; state.playing = false; emit('state', false); }
         frameAt(state.t); emit('time', state.t);
       } else if (timeline && view.follow) frameAt(state.t);
       if (wrap.offsetParent !== null) render();

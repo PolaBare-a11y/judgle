@@ -98,6 +98,7 @@ skill, and the page marks the answers.
   level's minimum to just under the next level's: 0.4, 0.5, 1.1, 2.0, 2.9, 4.0, W6.0/M6.7, W8.0/M9.2, W9.6/M11.6,
   W10.8/M14.0 (L10 +2.5). Levels 1-2 spotter and dismount skills only. Level 1 runs 0.4-0.5 (0.4 exactly needs a
   repeat, which L1-2 allow but the trainer doesn't). DMT twist jumps 01 (0.2), 02 (0.4) added.
+- Double mini pairs pause after pass 1 (athlete standing on the mat) with a Pass 2 button, so the judge is ready.
 - ALP tumbling, for when it is built: also combined DD of 2 passes per level (short/long track variants);
   minimums start L1 0.0, L2 0.2, L3 0.5, L4 1.9 ... read them from the ALP when building tumbling.
 - ALP vs CoP: the ALP DD table gives some triples different values from the CoP (e.g. Rudi-out triffis 1.9;

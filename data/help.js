@@ -130,7 +130,7 @@ window.JUDGLE_HELP = {
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it'],
         ['Level', 'Custom DD range, or an ALP level. Double mini levels are two passes with the level\'s combined DD (Levels 1-2: spotter passes only). Trampoline: Levels 1-2 give the compulsory routine, Level 3 the set 1st routine. Levels 4-7 build a 1st routine to the level\'s requirements; 2nd routines use the level\'s DD band'],
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],
-        ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1)'],
+        ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1). The video pauses after pass 1: tap Pass 2 when ready'],
         ['Show common names', 'Adds names like Rudy or Full in as a hint'],
         ['Routine #', 'Every routine has a number. Load it, or Copy link, to share the same routine']
       ] }

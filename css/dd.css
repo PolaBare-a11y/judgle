@@ -126,3 +126,5 @@ input.bad { border-color: var(--fig-red); background: var(--fig-pink-bg); }
 }
 .dd-reqs-box { margin-top: 6px; }
 .dd-reqs-box > summary { cursor: pointer; font-weight: 700; color: var(--fig-teal); font-size: 0.8rem; }
+.dd-big.dd-big-label { width: auto; height: auto; border-radius: 999px; padding: 14px 22px; font-size: 1.05rem; font-weight: 800; display: inline-flex; gap: 10px; align-items: center; }
+.dd-big.dd-big-label i { margin-left: 0; }
