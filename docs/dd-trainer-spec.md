@@ -66,6 +66,12 @@ skill, and the page marks the answers.
 - Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.7 + 0.035 per half
   twist in that somersault, max 0.9), so bigger twists finish later. Outside easy mode ~30% of skills finish a
   little late (seeded `late`).
+- Page layout (user: fewer options at the top): one row with apparatus, one Level / DD range dropdown (ALP
+  level and routine, presets, Custom DD range with inline min/max) and New routine. Picking a level or preset
+  starts a routine; the page opens on a routine. Requirements show under the routine title. Video has a big
+  play overlay and a speed button that cycles. Everything else is in a collapsed Options section under the
+  video (the site's collapsed-card pattern): Easy mode, Watch only, repeats, pair, names, load routine #,
+  skill lab, New routine with these settings.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.

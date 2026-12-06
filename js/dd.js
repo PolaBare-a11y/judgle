@@ -24,7 +24,7 @@
   function savePrefs() {
     var p = loadPrefs();
     p.disc = state.disc; p.athlete = state.athlete; p.names = $('optNames').checked; p.level = state.level; p.routine = state.routine;
-    p[state.disc] = { min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
+    p[state.disc] = { custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
   }
 
@@ -41,46 +41,52 @@
       $('ddMax').value = p.max || DEFAULT[disc][1];
       $('optRepeats').checked = !!p.repeats;
       $('optPair').checked = !!p.pair;
+      state.custom = !!p.custom;
     }
-    $('rangeLabel').textContent = disc === 'TRA' ? 'Routine DD range (10 skills)' : 'Pass DD range (2 skills)';
     $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
-    $('levelField').classList.toggle('hidden', disc !== 'TRA');
+    buildPicker();
     syncLevel();
-    syncRepeatOption();
-    var chips = $('presets'); chips.innerHTML = '';
-    PRESETS[disc].forEach(function (pr) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'dd-chip';
-      b.textContent = pr[0] + ' ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1);
-      b.addEventListener('click', function () { $('ddMin').value = pr[1]; $('ddMax').value = pr[2]; savePrefs(); });
-      chips.appendChild(b);
-    });
+  }
+  /* One dropdown picks what to practise: an ALP level and routine (trampoline), a preset DD range, or a
+     custom range (shows the min/max boxes). */
+  function buildPicker() {
+    var sel = $('ddLevel'), html = '';
+    if (state.disc === 'TRA') {
+      html += '<optgroup label="ALP levels">';
+      for (var l = 1; l <= 10; l++) {
+        if (l < 3) html += '<option value="L' + l + '-1">Level ' + l + ' · compulsory</option>';
+        else html += '<option value="L' + l + '-1">Level ' + l + ' · 1st routine' + (l === 3 ? ' (set)' : '') + '</option>' +
+          '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
+      }
+      html += '</optgroup>';
+    }
+    html += '<optgroup label="DD range">';
+    PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
+    html += '<option value="custom">Custom DD range…</option></optgroup>';
+    sel.innerHTML = html;
+  }
+  function currentPick() {
+    var lvl = activeLevel();
+    if (lvl) return 'L' + lvl + '-' + (lvl < 3 ? 1 : state.routine);
+    var lo = parseFloat($('ddMin').value), hi = parseFloat($('ddMax').value), v = 'custom';
+    PRESETS[state.disc].forEach(function (pr, i) { if (pr[1] === lo && pr[2] === hi && !state.custom) v = 'P' + i; });
+    return v;
+  }
+  function applyPick(v) {
+    state.custom = v === 'custom';
+    if (v.charAt(0) === 'L') { var m = v.match(/^L(\d+)-(\d)$/); state.level = +m[1]; state.routine = +m[2]; }
+    else {
+      state.level = 0;
+      if (v.charAt(0) === 'P') { var pr = PRESETS[state.disc][+v.slice(1)]; $('ddMin').value = pr[1]; $('ddMax').value = pr[2]; }
+    }
+    syncLevel(); savePrefs();
   }
   /* ALP levels (trampoline only): the level sets the DD band and, for 1st routines, the requirements. */
   function activeLevel() { return state.disc === 'TRA' ? state.level : 0; }
   function syncLevel() {
-    var lvl = activeLevel();
-    $('ddLevel').value = state.level ? String(state.level) : '';
-    setSeg('data-rt', String(state.routine));
-    $('routineSeg').classList.toggle('hidden', !lvl || lvl < 3);
-    $('rangeField').classList.toggle('hidden', !!lvl);
-    var note = '';
-    if (lvl) {
-      if (lvl < 3) note = 'Both routines are the compulsory routine for Level ' + lvl + '.';
-      else if (lvl === 3 && state.routine === 1) note = 'The set 1st routine for Level 3.';
-      else {
-        var req = state.routine === 1 && D.ALP_REQ[lvl];
-        if (req) note = '1st routine requirements: ' + req.list.join('; ') + '.';
-        else {
-          var w = D.alpBand(lvl, 'female'), m = D.alpBand(lvl, 'male');
-          var band = function (x) { return x[0].toFixed(1) + '–' + x[1].toFixed(1); };
-          note = 'DD ' + (band(w) === band(m) ? band(w) : band(w) + ' (women), ' + band(m) + ' (men)');
-        }
-      }
-    }
-    $('levelNote').textContent = note;
-    $('levelNote').classList.toggle('hidden', !note);
-    $('athleteNote').textContent = lvl >= 7 ? 'Sets the level\'s DD band and the triple somersault bonus (§17.1.7).' : 'Only matters for the triple somersault bonus (§17.1.7).';
+    var v = currentPick();
+    $('ddLevel').value = v;
+    $('rangeField').classList.toggle('hidden', v !== 'custom');
     syncRepeatOption();
   }
   // DMT repetitions only exist across two passes (§13.1), so the option needs the pair.
@@ -271,15 +277,25 @@
     if (!window.DDViewer) return;
     viewer = window.DDViewer.create($('viewerMount'), { fixedView: true });   // the judges' view only
     window.__ddViewer = viewer;          // handy for checking frames from the browser console
-    if (!viewer) { document.querySelectorAll('.dd-vbar, #viewerBox > .dd-note').forEach(function (e) { e.classList.add('hidden'); }); return; }
+    if (!viewer) { $('vBig').classList.add('hidden'); document.querySelectorAll('#viewerBox .dd-vbar, .dd-lab').forEach(function (e) { e.classList.add('hidden'); }); return; }
     var prefs = loadPrefs();
     if (prefs.easy === false) $('optEasy').checked = false;
     if (prefs.watch) $('optWatch').checked = true;
     $('quiz').classList.toggle('watch-only', $('optWatch').checked);
-    var speed = prefs.speed || 0.5; viewer.setSpeed(speed); setSeg('data-speed', String(speed));
+    var SPEEDS = [1, 0.5, 0.25], speed = prefs.speed || 0.5;
+    function showSpeed() { $('vSpeed').innerHTML = { 1: '1&times;', 0.5: '&frac12;&times;', 0.25: '&frac14;&times;' }[speed]; }
+    viewer.setSpeed(speed); showSpeed();
+    $('vSpeed').addEventListener('click', function () {
+      speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; viewer.setSpeed(speed); showSpeed();
+      var p = loadPrefs(); p.speed = speed; storePrefs(p);
+    });
+    $('vBig').addEventListener('click', function () { if (viewer.time <= 0.05 || viewer.time >= viewer.total - 0.05) { restoreRoutine(); viewer.playAll(); } else viewer.toggle(); });
 
     viewer.on('time', function (t) { if (!scrubbing) $('vScrub').value = Math.round(1000 * t / (viewer.total || 1)); });
-    viewer.on('state', function (playing) { $('vToggle').innerHTML = playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>'; });
+    viewer.on('state', function (playing) {
+      $('vToggle').innerHTML = playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+      $('vBig').classList.toggle('hidden', playing);
+    });
     viewer.on('skill', function (k) {
       var lab = !state.round || $('vSkill').dataset.lab === '1';
       $('vSkill').textContent = k >= 0 ? (lab ? 'Skill lab' : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
@@ -293,9 +309,6 @@
     $('vReplay').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill())); });
     $('vPrev').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill() - 1)); });
     $('vNext').addEventListener('click', function () { viewer.playSkill(Math.min(viewer.skills.length - 1, currentSkill() + 1)); });
-    document.querySelectorAll('[data-speed]').forEach(function (b) {
-      b.addEventListener('click', function () { var v = parseFloat(b.getAttribute('data-speed')); viewer.setSpeed(v); setSeg('data-speed', b.getAttribute('data-speed')); var p = loadPrefs(); p.speed = v; storePrefs(p); });
-    });
     document.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () { viewer.setView(b.getAttribute('data-view')); setSeg('data-view', b.getAttribute('data-view')); });
     });
@@ -371,6 +384,7 @@
     ['optRepeats', 'ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
     $('optNames').addEventListener('change', function () { savePrefs(); if (state.round && !state.checked) render(); });
     $('btnGenerate').addEventListener('click', function () { build(newSeed()); });
+    $('btnGenerate2').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     $('btnLoadSeed').addEventListener('click', function () {
       var s = parseInt($('seedInput').value, 10);
       if (s > 0) build(s); else toast('Type a routine number first');
@@ -379,10 +393,11 @@
     $('btnReveal').addEventListener('click', function () { check(true); });
     $('btnShare').addEventListener('click', share);
 
-    $('ddLevel').addEventListener('change', function () { state.level = parseInt($('ddLevel').value, 10) || 0; syncLevel(); syncRepeatOption(); savePrefs(); });
-    document.querySelectorAll('[data-rt]').forEach(function (b) {
-      b.addEventListener('click', function () { state.routine = parseInt(b.getAttribute('data-rt'), 10); syncLevel(); savePrefs(); });
+    $('ddLevel').addEventListener('change', function () {
+      applyPick(this.value);
+      if (this.value === 'custom') $('ddMin').focus(); else build(newSeed());      // a level or preset starts a routine straight away
     });
+    ['ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') build(newSeed()); }); });
 
     setupViewer();
     // A shared link rebuilds the same routine.
@@ -394,10 +409,10 @@
       syncRepeatOption();
       var lv = parseInt(qs.get('lvl'), 10);
       if (lv >= 1 && lv <= 10) { state.disc = 'TRA'; setDisc('TRA', true); state.level = lv; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
-      else if (qs.get('min')) { state.level = 0; syncLevel(); }
+      else if (qs.get('min')) { state.level = 0; state.custom = false; syncLevel(); }
       var ath = qs.get('ath');
       build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null });
-    }
+    } else build(newSeed());             // open straight onto a routine
   }
   init();
 })();

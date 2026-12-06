@@ -108,9 +108,9 @@ window.JUDGLE_HELP = {
     title: 'Difficulty Trainer',
     purpose: 'Practise FIG notation and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
     quick: [
-      'Choose Trampoline (10 skills) or Double mini (one pass, or two with Competition pair).',
-      'Set a DD range, or tap a preset.',
-      'Tap New routine. Watch each skill in 3D (Play all, or the play button on a row), then type its FIG code and its DD.',
+      'Choose Trampoline (10 skills) or Double mini (one pass, or two with Competition pair in Options).',
+      'Pick an ALP level and routine, a DD range, or Custom DD range. A new routine starts straight away.',
+      'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its FIG code and its DD.',
       'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
     ],
     controls: [
@@ -122,12 +122,12 @@ window.JUDGLE_HELP = {
       { heading: '3D view', items: [
         ['Play all / play button', 'Play the whole routine, or one skill'],
         ['Space', 'Pause or resume'], ['R', 'Replay the current skill'],
-        ['Speed', '1x, 1/2x or 1/4x'], ['Camera', 'Always the judges\' view. Scroll or pinch to zoom'],
-        ['Easy mode', 'Chest light, back dark, to help count twists'],
-        ['Watch only', 'Hides the written description until you check your answers'],
-        ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it']
+        ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view. Scroll or pinch to zoom']
       ] },
-      { heading: 'Options', items: [
+      { heading: 'Options (under the video)', items: [
+        ['Easy mode', 'Chest light, back dark, clean skills, to help count twists'],
+        ['Watch only', 'Hides the written description until you check your answers'],
+        ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it'],
         ['Level', 'Custom DD range, or an ALP level (trampoline). Levels 1-2 give the compulsory routine, Level 3 the set 1st routine. Levels 4-7 build a 1st routine to the level\'s requirements; 2nd routines use the level\'s DD band'],
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],
         ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1)'],

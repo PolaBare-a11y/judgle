@@ -97,3 +97,30 @@ input.bad { border-color: var(--fig-red); background: var(--fig-pink-bg); }
   .dd-seed { margin-left: 0; }
   .dd-field { min-width: 0; width: 100%; }
 }
+
+/* One-row setup bar, overlay play button, collapsed options */
+.dd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; }
+.dd-bar select { flex: 1 1 200px; max-width: 320px; }
+.dd-bar #btnGenerate { margin-left: auto; }
+.dd-stage { position: relative; }
+.dd-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%;
+  border: 0; background: var(--fig-blue); color: var(--on-accent); font-size: 1.4rem; cursor: pointer; opacity: 0.9;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); }
+.dd-big i { margin-left: 4px; }
+.dd-big:hover { opacity: 1; }
+.dd-options { margin: 6px 0 4px; border: 1px solid var(--border-col); border-radius: 10px; background: var(--surface-deep); }
+.dd-options > summary { cursor: pointer; padding: 10px 12px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-sub); list-style: none; display: flex; align-items: center; gap: 8px; }
+.dd-options > summary::-webkit-details-marker { display: none; }
+.dd-options > summary::before { content: "\25B8"; transition: transform 0.15s; }
+.dd-options[open] > summary::before { transform: rotate(90deg); }
+.dd-options[open] { padding-bottom: 10px; }
+.dd-opt-grid { display: flex; flex-wrap: wrap; gap: 14px 28px; padding: 4px 12px 10px; }
+.dd-options .dd-lab { margin: 0 12px 8px; }
+.dd-options > .dd-actions { padding: 0 12px; }
+.dd-options .dd-seed { margin-left: 0; }
+#vScrub { flex-basis: 100%; }
+@media (max-width: 640px) {
+  .dd-bar #btnGenerate { margin-left: 0; flex: 1 1 100%; justify-content: center; }
+  .dd-bar select { max-width: none; }
+}
