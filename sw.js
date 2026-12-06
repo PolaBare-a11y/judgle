@@ -4,7 +4,7 @@
    - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
      the Position Analyser uses them.
    - Other websites (e.g. video links, the Sporttech proxy) are never touched. */
-var VERSION = 'judgle-2026-12-06-23';
+var VERSION = 'judgle-2026-12-06-24';
 var NETWORK_TIMEOUT_MS = 4000;
 
 var PRECACHE = [
@@ -59,7 +59,9 @@ function networkFirst(request) {
     var timer = setTimeout(function () {
       cacheFallback().then(function (hit) { if (hit && !settled) { settled = true; resolve(hit); } });
     }, NETWORK_TIMEOUT_MS);
-    fetch(request).then(function (resp) {
+    // no-cache: always check with the server (cheap if unchanged), so a fresh page never runs a stale
+    // script from the browser's HTTP cache (GitHub Pages lets browsers keep files for 10 minutes).
+    fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (resp) {
       clearTimeout(timer);
       if (resp && resp.ok) { var copy = resp.clone(); caches.open(VERSION).then(function (c) { c.put(request, copy); }); }
       if (!settled) { settled = true; resolve(resp); }
