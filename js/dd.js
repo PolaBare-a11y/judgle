@@ -23,8 +23,8 @@
   }
   function savePrefs() {
     var p = loadPrefs();
-    p.disc = state.disc; p.athlete = state.athlete; p.names = $('optNames').checked; p.level = state.level; p.routine = state.routine;
-    p[state.disc] = { custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
+    p.disc = state.disc; p.athlete = state.athlete; p.names = $('optNames').checked; p.routine = state.routine;
+    p[state.disc] = { level: state.level, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
   }
 
@@ -42,6 +42,7 @@
       $('optRepeats').checked = !!p.repeats;
       $('optPair').checked = !!p.pair;
       state.custom = !!p.custom;
+      state.level = p.level || 0;
     }
     $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
     buildPicker();
@@ -59,6 +60,10 @@
           '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
       }
       html += '</optgroup>';
+    } else {
+      html += '<optgroup label="ALP levels (2 passes)">';
+      for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
+      html += '</optgroup>';
     }
     html += '<optgroup label="DD range">';
     PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
@@ -67,7 +72,7 @@
   }
   function currentPick() {
     var lvl = activeLevel();
-    if (lvl) return 'L' + lvl + '-' + (lvl < 3 ? 1 : state.routine);
+    if (lvl) return 'L' + lvl + '-' + (lvl < 3 || state.disc === 'DMT' ? 1 : state.routine);
     var lo = parseFloat($('ddMin').value), hi = parseFloat($('ddMax').value), v = 'custom';
     PRESETS[state.disc].forEach(function (pr, i) { if (pr[1] === lo && pr[2] === hi && !state.custom) v = 'P' + i; });
     return v;
@@ -82,7 +87,7 @@
     syncLevel(); savePrefs();
   }
   /* ALP levels (trampoline only): the level sets the DD band and, for 1st routines, the requirements. */
-  function activeLevel() { return state.disc === 'TRA' ? state.level : 0; }
+  function activeLevel() { return state.level || 0; }
   function syncLevel() {
     var v = currentPick();
     $('ddLevel').value = v;
@@ -128,7 +133,7 @@
 
   function shareQuery() {
     var r = state.round;
-    if (r.level) return 'd=TRA&lvl=' + r.level + '&rt=' + r.routine + '&seed=' + r.seed + '&ath=' + r.athlete;
+    if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc === 'TRA' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
     return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
       (r.repeats ? '&rep=1' : '') + (r.pair ? '&pair=1' : '') + (r.disc === 'TRA' ? '&ath=' + r.athlete : '');
   }
@@ -141,11 +146,12 @@
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
     var title = r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
-    if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
+    if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
+    else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
     $('quizTitle').textContent = title + (r.fixed ? '' : ' #' + r.seed);
     $('seedInput').value = r.seed;
-    var meta = r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
-    if (r.disc === 'TRA') meta += ' · ' + r.athlete + ' athlete';
+    var meta = r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
+    if (r.disc === 'TRA' || r.combined) meta += ' · ' + r.athlete + ' athlete';
     if (r.repeats) meta += ' · may include repeats';
     if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';
     $('quizMeta').textContent = meta;
@@ -265,7 +271,7 @@
   // Double mini: a backward first element is a spotter element (spotter jump first); forward is a mount.
   function spotterPasses(r) {
     if (r.disc !== 'DMT') return null;
-    return r.passes.map(function (ps) { return ps[0].dir === 'B'; });
+    return r.passes.map(function (ps) { return ps[0].dir !== 'F'; });   // a jump first is a spotter element too
   }
   function loadViewer() {
     if (!viewer) return;
@@ -366,7 +372,7 @@
   function init() {
     var prefs = loadPrefs(), qs = new URLSearchParams(location.search);
     state.athlete = 'random';   // athlete is always random (a shared link can still name one)
-    state.level = prefs.level || 0; state.routine = prefs.routine === 2 ? 2 : 1;
+    state.routine = prefs.routine === 2 ? 2 : 1;
     $('optNames').checked = !!prefs.names;
     setSeg('data-ath', state.athlete);
     setDisc(qs.get('d') === 'DMT' ? 'DMT' : qs.get('d') === 'TRA' ? 'TRA' : (prefs.disc || 'TRA'));
@@ -409,7 +415,7 @@
       $('optPair').checked = qs.get('pair') === '1';
       syncRepeatOption();
       var lv = parseInt(qs.get('lvl'), 10);
-      if (lv >= 1 && lv <= 10) { state.disc = 'TRA'; setDisc('TRA', true); state.level = lv; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
+      if (lv >= 1 && lv <= 10) { var dq = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
       else if (qs.get('min')) { state.level = 0; state.custom = false; syncLevel(); }
       var ath = qs.get('ath');
       build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null });

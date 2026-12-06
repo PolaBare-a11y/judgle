@@ -94,6 +94,12 @@ skill, and the page marks the answers.
   level's band top; 2nd routines (and both at L8-10) use the level's 2nd voluntary band, from that level's
   minimum to just under the next level's (W/M differ from L7). Page: Level picker, 1st/2nd routine, links
   carry `lvl` and `rt`.
+- ALP double mini (user: follow the ALP): Levels 1-10, 2 passes of 2 skills, combined DD of both passes from the
+  level's minimum to just under the next level's: 0.4, 0.5, 1.1, 2.0, 2.9, 4.0, W6.0/M6.7, W8.0/M9.2, W9.6/M11.6,
+  W10.8/M14.0 (L10 +2.5). Levels 1-2 spotter and dismount skills only. Level 1 runs 0.4-0.5 (0.4 exactly needs a
+  repeat, which L1-2 allow but the trainer doesn't). DMT twist jumps 01 (0.2), 02 (0.4) added.
+- ALP tumbling, for when it is built: also combined DD of 2 passes per level (short/long track variants);
+  minimums start L1 0.0, L2 0.2, L3 0.5, L4 1.9 ... read them from the ALP when building tumbling.
 - ALP vs CoP: the ALP DD table gives some triples different values from the CoP (e.g. Rudi-out triffis 1.9;
   CoP 12003o is 2.1). The trainer follows the CoP.
 - Open FIG questions: whether backward 41 and the barani are a repetition.

@@ -433,7 +433,7 @@
       // The athlete always faces the double mini to mount. A backward first element is a spotter element:
       // a straight spotter jump (no turn: on double mini a half turn is a skill) into the spotter zone comes first.
       // Travel is always along the track; the facing comes only from the skills' own twists.
-      var spot = pass[0].dir === 'B', yaw = 0;
+      var spot = pass[0].dir !== 'F', yaw = 0;      // backward or a jump: spotter element
       var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, pose = P.landFeet, x = DMT.mount;
       // a backward spotter element is done on the spot in the spotter zone (no reverse travel); only the dismount travels
       var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotIn + 0.05 : DMT.spot }; });

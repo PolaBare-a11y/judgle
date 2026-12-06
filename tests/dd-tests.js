@@ -213,6 +213,15 @@ module.exports = function (D) {
   t('Triples: 12000, 12001, 12201, 12003 forward; 12101, 12301, 12103, 12222 backward', Object.keys(trip).sort().join(' ') === '000 001 003 101 103 201 222 301', Object.keys(trip).join(' '));
   t('Generator never uses 812 (modelled as 821)', has812 === 0, has812 + ' skills');
   t('Forward twisting somersaults have odd half twists, backward even', dirBad === 0, dirBad + ' skills');
+  var dmtLv = 0;
+  for (var lv = 1; lv <= 10; lv++) ['female', 'male'].forEach(function (a) {
+    for (var sd = 1; sd <= 15; sd++) {
+      var rr = D.generate({ disc: 'DMT', level: lv, seed: sd, athlete: a }), tt = D.score('DMT', rr.passes[0].concat(rr.passes[1])).total / 10;
+      if (rr.passes.length !== 2 || tt < rr.min - 1e-9 || tt > rr.max + 1e-9 || (lv <= 2 && (rr.passes[0][0].dir === 'F' || rr.passes[1][0].dir === 'F'))) dmtLv++;
+    }
+  });
+  t('DMT ALP levels: 2 passes, combined DD in the level band, Levels 1-2 spotter passes only', dmtLv === 0, dmtLv + ' bad');
+  t('DMT ALP bands: Level 7 women 6.0-7.9, men 6.7-9.1', D.alpBandDMT(7, 'female').join() === '6,7.9' && D.alpBandDMT(7, 'male').join() === '6.7,9.1');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;

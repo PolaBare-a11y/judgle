@@ -250,6 +250,8 @@
       var T = t[0] + t[1] + t[2];
       L = L.concat(withShapes(12, t, T === 0 ? 'B' : twistDir(T), 'feet', 'feet', 1, ['o', '<']));
     });
+    // DMT twist jumps (ALP basic skills: 1/2 twist jump 0.2, full 0.4)
+    if (disc === 'DMT') L.push(E(0, [1], 'N', '/', 'feet', 'feet', 0.6), E(0, [2], 'N', '/', 'feet', 'feet', 0.5));
     // shape jumps (§17.1.2 / DMT §16.1.2): 0.1, no direction
     ['o', '<', '^'].forEach(function (sh) { L.push(E(0, [0], 'N', sh, 'feet', 'feet', disc === 'TRA' ? 1.2 : 0.4)); });
     if (disc === 'TRA') {
@@ -339,6 +341,16 @@
       'One double front or double back, with or without twist', 'At most 1 skill under 270\u00b0 of rotation', 'No repeats; each requirement a different skill'],
       landFB: 1, fromFB: 1, twist540: 1, double: 1, maxLow: 1, distinct: true }
   };
+  /* ALP double mini: 2 passes of 2 skills, minimum combined DD of the first 2 passes [women, men]. A level
+     runs from its minimum to just under the next level's. Levels 1-2: spotter and dismount skills only. */
+  var ALP_DMT = { 1: [0.4, 0.4], 2: [0.5, 0.5], 3: [1.1, 1.1], 4: [2.0, 2.0], 5: [2.9, 2.9], 6: [4.0, 4.0],
+    7: [6.0, 6.7], 8: [8.0, 9.2], 9: [9.6, 11.6], 10: [10.8, 14.0] };
+  function alpBandDMT(level, athlete) {
+    var i = athlete === 'male' ? 1 : 0, lo = ALP_DMT[level][i], next = ALP_DMT[level + 1];
+    // Level 1 is 0.4 exactly by the table; without repeats (Level 1 allows them, the trainer does not) four
+    // skills cannot make 0.4, so it runs to 0.5.
+    return [lo, next ? Math.max(lo + 0.1, Math.round(next[i] * 10 - 1) / 10) : lo + 2.5];
+  }
   function alpBand(level, athlete) {
     var i = athlete === 'male' ? 1 : 0, lo = ALP_DD[level][i], next = ALP_DD[level + 1];
     return [lo, next ? Math.round(next[i] * 10 - 1) / 10 : lo + 2.5];
@@ -376,15 +388,23 @@
     var seed = (opts.seed >>> 0) || 1, r = rng(seed);
     var lib = library(disc);
     var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
-    var level = disc === 'TRA' && opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
+    var level = opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
     var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
-    if (level && ALP_SET[level] && (level < 3 || routine === 1)) {      // set routine: nothing to generate
+    if (disc === 'TRA' && level && ALP_SET[level] && (level < 3 || routine === 1)) {      // set routine: nothing to generate
       var fixed = ALP_SET[level].map(function (e) { var c = clone(e); c.dd = dd('TRA', c); return c; });
       var t0 = score('TRA', fixed).total;
       meta.passes = [fixed]; meta.inRange = true; meta.min = meta.max = t0 / 10; meta.fixed = true; meta.repeats = false; meta.pair = false;
       return meta;
     }
-    if (level) {
+    var dmtBand = null;
+    if (level && disc === 'DMT') {                                    // combined DD of 2 passes, split evenly
+      dmtBand = alpBandDMT(level, athlete);
+      opts.pair = true; opts.repeats = false;
+      opts.min = dmtBand[0] / 2; opts.max = dmtBand[1] / 2;
+      meta.routine = 0;
+      req = { dmt: true, spotterOnly: level <= 2, list: level <= 2 ? ['2 passes of 2 skills', 'Spotter and dismount skills only (no mounts)']
+        : ['2 passes of 2 skills', 'No repeated skills on any section of the double mini'] };
+    } else if (level) {
       var band = alpBand(level, athlete);
       req = routine === 1 ? ALP_REQ[level] || null : null;
       if (req) band = [Math.round(band[0] * 7) / 10, band[1]];        // 1st routines: requirements first, DD a little lower
@@ -461,7 +481,8 @@
       best = null; bestGap = Infinity;
       for (var attempt = 0; attempt < 12000; attempt++) {
         var seq = buildOne();
-        if (!seq || !noAccidentalRepeats(seq) || !meetsReq(seq, req)) continue;
+        if (!seq || !noAccidentalRepeats(seq) || (req && !req.dmt && !meetsReq(seq, req))) continue;
+        if (req && req.spotterOnly && seq[0].dir === 'F') continue;
         if (disc === 'TRA' && opts.repeats) { seq = addRepeats(seq); if (!seq) continue; }
         if (disc === 'DMT' && !dmtFlows(seq)) continue;
         if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
@@ -470,7 +491,9 @@
         var all = disc === 'DMT' ? result.reduce(function (a, s) { return a.concat(s); }, []).concat(seq) : seq;
         if (disc === 'DMT' && p === 1 && !opts.repeats && !noAccidentalRepeats(all)) continue;
         var t = disc === 'DMT' ? score(disc, all).total - score(disc, all.slice(0, all.length - 2)).total : passTotal(seq);
-        var gap = t < lo ? lo - t : t > hi ? t - hi : 0;
+        var gl = lo, gh = hi;
+        if (dmtBand && p === 1) { t = score(disc, all).total; gl = Math.round(dmtBand[0] * 10); gh = Math.round(dmtBand[1] * 10); }   // ALP: combined DD
+        var gap = t < gl ? gl - t : t > gh ? t - gh : 0;
         if (gap < bestGap) { best = seq; bestGap = gap; }
         if (gap === 0) break;
       }
@@ -479,6 +502,7 @@
     }
     meta.passes = result; meta.inRange = allInRange; meta.min = opts.min; meta.max = opts.max; meta.pair = passes === 2;
     meta.requirements = req ? req.list : null;
+    if (dmtBand) { meta.min = dmtBand[0]; meta.max = dmtBand[1]; meta.combined = true; }
     return meta;
   }
 
@@ -525,7 +549,7 @@
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
-    alpBand: alpBand, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;
