@@ -228,6 +228,7 @@
     // doubles: twist in each somersault 0-4 halves, at most 8 in all
     for (var a = 0; a <= 4; a++) for (var b = 0; b <= 4; b++) {
       var T = a + b; if (T > 8) continue;
+      if (a === 1 && b === 2) continue;                    // 1 1/2 twists are modelled as 821 (full in, half out), never 812
       var common = (a <= 2 || b <= 1) ? 2 : 0.6;
       if (T % 2 && b === 0) common = 0.1;                  // forward doubles twist in the out (801, 803, 821), rarely only in
       if (T % 2 && a > b + 1) common *= 0.3;

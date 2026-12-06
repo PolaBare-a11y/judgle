@@ -203,6 +203,8 @@ module.exports = function (D) {
     var T = e.tw.reduce(function (x, y) { return x + y; }, 0);
     if (e.q >= 4 && T > 0 && (e.dir === 'F') !== (T % 2 === 1)) dirBad++;
   }); });
+  var has812 = 0; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) { if (e.q === 8 && e.tw[0] === 1 && e.tw[1] === 2) has812++; }); });
+  t('Generator never uses 812 (modelled as 821)', has812 === 0, has812 + ' skills');
   t('Forward twisting somersaults have odd half twists, backward even', dirBad === 0, dirBad + ' skills');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
