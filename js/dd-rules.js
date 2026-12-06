@@ -213,9 +213,9 @@
   // even (non-zero) = backward, as in the CoP example tables.
   function twistDir(T) { return T % 2 ? 'F' : 'B'; }
 
-  // Triples as competed (user): a half twist goes at the end (12001); with more, 12201 (full in, half out)
-  // or 12003 (rudi out).
-  var TRIPLES = [[0, 0, 0], [0, 0, 1], [2, 0, 1], [0, 0, 3]];
+  // Triples as competed (user). Forward: a half twist goes at the end (12001); with more, 12201 (full in,
+  // half out) or 12003 (rudi out). Backward: 12101, 12301, 12103, 12222.
+  var TRIPLES = [[0, 0, 0], [0, 0, 1], [2, 0, 1], [0, 0, 3], [1, 0, 1], [3, 0, 1], [1, 0, 3], [2, 2, 2]];
 
   function library(disc) {
     var L = [];
