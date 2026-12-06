@@ -209,6 +209,8 @@ module.exports = function (D) {
   }); });
   t('Forward twisting doubles are full in, the rest out (821, 823, 825; no 803, 830, 841)', fwdBad.length === 0, fwdBad.join(' '));
   t('Official code: straight 834/ is written 825/', D.code('TRA', el(8, [3, 4], 'F', '/')) === '825/');
+  var trip = {}; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) { if (e.q === 12) trip[e.tw.join('')] = 1; }); });
+  t('Triples: 12000, 12001, 12201, 12003 only', Object.keys(trip).sort().join(' ') === '000 001 003 201', Object.keys(trip).join(' '));
   t('Generator never uses 812 (modelled as 821)', has812 === 0, has812 + ' skills');
   t('Forward twisting somersaults have odd half twists, backward even', dirBad === 0, dirBad + ' skills');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===

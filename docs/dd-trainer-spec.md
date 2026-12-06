@@ -67,7 +67,8 @@ skill, and the page marks the answers.
 - Drops and their returns (feet to back/front, back/front to feet or the other side) go in straight, coded 10/ and
   10/ (feet); outside easy mode about a third go in with
   bent legs (seeded `bend`), the next execution fault.
-- No straight triples (never competed). Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
+- No straight triples (never competed). Triples (user): 12000, a half twist at the end (12001), otherwise 12201 or
+  12003. No other spreads. Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
 - TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
 - Next: real VSA routines from the user to replace or weight the generator.
 - Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
