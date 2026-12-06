@@ -72,6 +72,9 @@ skill, and the page marks the answers.
   play overlay and a speed button that cycles. Everything else is in a collapsed Options section under the
   video (the site's collapsed-card pattern): Easy mode, Watch only, repeats, pair, names, load routine #,
   skill lab, New routine with these settings.
+- Routine height (user): a trampoline routine starts in the air at full height (coming down from the build-up
+  bounce) and loses height slowly: feet-to-feet skills fly as long as the routine's biggest skill, less 1.3%
+  each skill; drops and low skills fly at most 75% of that. Level requirements sit in a collapsed line.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.

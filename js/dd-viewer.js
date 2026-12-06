@@ -458,20 +458,34 @@
     return { segs: segs, total: t, skills: skills };
   }
 
+  /* A trampoline routine starts at full height (the athlete has bounced up before skill 1) and loses height
+     slowly: every skill from feet to feet flies about as long as the routine's biggest skill, less a little
+     each skill; drops and other low skills fly lower. */
   function buildTimeline(elements, parts) {
-    var segs = [], t = 0, yaw = 0, pose = P.stand, skills = [];
+    var segs = [], t = 0, yaw = 0, pose = P.landFeet, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
-    push(makeContact(P.stand, 'feet', 0, false, parts, 0.5, true)).at = (function () {
-      var q = orient(0, 0, 0); return function () { return { y: standHeight(parts, P.stand), q: q, pose: P.stand, shapeAmount: 0 }; };
-    })();
-    var vIn = 0;
-    elements.forEach(function (el, i) {
+    var base = 1.35;
+    elements.forEach(function (el) { if (el.from === 'feet' && el.to === 'feet' && el.q >= 4) base = Math.max(base, flightTime(el)); });
+    var els = elements.map(function (el, i) {
+      var c = {}; for (var k in el) c[k] = el[k];
+      var fade = 1 - 0.013 * i, low = el.from !== 'feet' || el.to !== 'feet';
+      var T = (low ? Math.min(flightTime(el), base * 0.75) : base) * fade;
+      c.tScale = T / flightTime(el);
+      return c;
+    });
+    // coming down from the build-up bounce into skill 1
+    var T0 = els.length ? flightTime(els[0]) : 1.2, Hd = G * T0 * T0 / 8, hStand = standHeight(parts, P.landFeet), q0 = orient(0, 0, 0);
+    push({ kind: 'flight', dur: T0 / 2, at: function (u) {
+      return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(P.open, P.landFeet, range(u, 0.4, 1)), shapeAmount: 0 };
+    } });
+    var vIn = G * T0 / 2;
+    els.forEach(function (el, i) {
       var f = makeFlight(el, yaw, parts);
       // contact time: shorter for big bounces so the bed dips at most about 0.8 m (dip ~ time x speed / 4)
       var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = Math.min(el.from === 'feet' ? 0.55 : 0.45, 3.2 / vAvg);
       var c = push(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0));
       push(f);
-      skills.push({ start: c.t0, end: f.t1, el: el });
+      skills.push({ start: c.t0, end: f.t1, el: elements[i] });
       yaw = f.endYaw; pose = f.endPose; vIn = f.v1;
     });
     var last = elements.length ? elements[elements.length - 1].to : 'feet';

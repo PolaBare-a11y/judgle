@@ -124,3 +124,5 @@ input.bad { border-color: var(--fig-red); background: var(--fig-pink-bg); }
   .dd-bar #btnGenerate { margin-left: 0; flex: 1 1 100%; justify-content: center; }
   .dd-bar select { max-width: none; }
 }
+.dd-reqs-box { margin-top: 6px; }
+.dd-reqs-box > summary { cursor: pointer; font-weight: 700; color: var(--fig-teal); font-size: 0.8rem; }

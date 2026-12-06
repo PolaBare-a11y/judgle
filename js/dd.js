@@ -149,7 +149,8 @@
     if (r.repeats) meta += ' · may include repeats';
     if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';
     $('quizMeta').textContent = meta;
-    if (r.requirements) $('quizMeta').innerHTML = esc(meta) + '<ul class="dd-reqs">' + r.requirements.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>';
+    if (r.requirements) $('quizMeta').innerHTML = esc(meta) + '<details class="dd-reqs-box"><summary>Level ' + r.level + ' requirements (' + r.requirements.length + ')</summary><ul class="dd-reqs">' +
+      r.requirements.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul></details>';
 
     var html = '', n = 0, spots = spotterPasses(r) || [];
     r.passes.forEach(function (pass, p) {
