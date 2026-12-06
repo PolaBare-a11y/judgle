@@ -103,10 +103,10 @@ skill, and the page marks the answers.
   822o, 813o or 831o; pike 813< or 831< (no 822<); straight 822/ only.
 - Real senior routines (user's list, 12): `REAL_TRA` in shorthand (twist digits + shape, somersaults implied:
   001< = 12001<, 31< = 831<, 1/ = 41/). Odd twist forward, even backward, no-twist alternates. Picker option
-  "Senior · real routines"; links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
+  "Real competition routines"; links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
   803< and 813</813o, so those are back in the generator (tuck/pike).
 - Real senior double mini passes (user, 19 mount/dismount pairs incl. triple-triple 12001< / 12000o): `REAL_DMT`;
-  picker "Senior · real passes (mixed)" draws two passes with no skill in both. 833o added to the generator.
+  picker "Real competition passes (mixed)" draws two passes with no skill in both. 833o added to the generator.
 - Senior double mini weighting (from the user's passes): from a pass DD of ~4.5 singles and jumps are rare
   (mounts and dismounts are doubles/triples) and mounts are mostly forward; from ~8.5 triple dismounts are
   favoured. At 7-11: ~100% double/triple mounts, ~88% forward, ~31% triple dismounts.
@@ -119,6 +119,10 @@ skill, and the page marks the answers.
   minimums start L1 0.0, L2 0.2, L3 0.5, L4 1.9 ... read them from the ALP when building tumbling.
 - ALP vs CoP: the ALP DD table gives some triples different values from the CoP (e.g. Rudi-out triffis 1.9;
   CoP 12003o is 2.1). The trainer follows the CoP.
+- FIG judge course 2024 difficulty videos (JC24-*-d-*, user's Drive): codes flash on screen, DDs follow, total on the
+  last frame. 15 TRA routines (8.1-18.7) and 13 new DMT passes (incl. spotter pass 42 801o) added to REAL_TRA / REAL_DMT;
+  every element DD matches the engine. tra-08 shows a total of 16.5 but its ten DDs add to 16.6. Tumbling (tum-d-1..15)
+  not added yet: the DD lists read cleanly but some short codes ( ( ^ F ) were hidden by busy backgrounds.
 - Open FIG questions: whether backward 41 and the barani are a repetition.
 
 ## Build order

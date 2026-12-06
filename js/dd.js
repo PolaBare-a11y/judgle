@@ -59,11 +59,11 @@
         else html += '<option value="L' + l + '-1">Level ' + l + ' · 1st routine' + (l === 3 ? ' (set)' : '') + '</option>' +
           '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
       }
-      html += '</optgroup><optgroup label="Real routines"><option value="R">Senior · real routines (' + D.REAL_TRA.length + ')</option></optgroup>';
+      html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines (' + D.REAL_TRA.length + ')</option></optgroup>';
     } else {
       html += '<optgroup label="ALP levels (2 passes)">';
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
-      html += '</optgroup><optgroup label="Real passes"><option value="R">Senior · real passes (mixed)</option></optgroup>';
+      html += '</optgroup><optgroup label="Real passes"><option value="R">Real competition passes (mixed)</option></optgroup>';
     }
     html += '<optgroup label="DD range">';
     PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });

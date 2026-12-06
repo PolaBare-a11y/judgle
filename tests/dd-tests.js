@@ -231,6 +231,12 @@ module.exports = function (D) {
   });
   t('Real senior routines: 10 skills, no repeats, start forward, alternate', realBad.length === 0, realBad.join(' '));
   t('Real routine shorthand: 001< is 12001<, 31< is 831<, 1/ is 41/', D.code('TRA', D.realRoutine(0)[0]) === '12001<' && D.code('TRA', D.realRoutine(0)[3]) === '831<' && D.code('TRA', D.realRoutine(3)[6]) === '41/');
+  var jcTRA = [8.1, 12.5, 12.7, 15.1, 14.9, 15.1, 14.9, 16.6, 16.6, 16.6, 17.1, 17.4, 17.5, 18.7, 17.9], jcBad = [];
+  jcTRA.forEach(function (w, k) {
+    var tot = D.realRoutine(12 + k).reduce(function (a, e) { return a + D.ddTRA(e); }, 0) / 10;
+    if (Math.abs(tot - w) > 1e-9) jcBad.push('tra-' + (k + 1) + ' ' + tot);
+  });
+  t('Judge course 2024 TRA routines: DD totals match the videos (tra-08 shows 16.5 but its DDs add to 16.6)', jcBad.length === 0, jcBad.join(' '));
   var rr1 = D.generate({ disc: 'TRA', real: true, seed: 7 });
   t('Real routine mode returns one of the routines', rr1.real >= 1 && rr1.passes[0].length === 10 && rr1.fixed);
   ['TRA', 'DMT'].forEach(function (d) {
@@ -243,9 +249,9 @@ module.exports = function (D) {
   for (var rs = 1; rs <= 40; rs++) {
     var rd = D.generate({ disc: 'DMT', real: true, seed: rs }), all2 = rd.passes[0].concat(rd.passes[1]);
     if (rd.passes.length !== 2 || D.score('DMT', all2).rows.some(function (rw) { return rw.repeatOf; })) dmtReal++;
-    rd.passes.forEach(function (ps) { if (ps[0].dir !== 'F' || ps[1].dir !== (ps[0].tw.reduce(function (a, b) { return a + b; }, 0) % 2 ? 'B' : 'F')) dmtReal++; });
+    rd.passes.forEach(function (ps) { if (ps[1].dir !== (ps[0].dir === 'F' && ps[0].tw.reduce(function (a, b) { return a + b; }, 0) % 2 ? 'B' : 'F')) dmtReal++; });
   }
-  t('Real DMT passes: two passes, forward mount, dismount follows, no repeats', dmtReal === 0, dmtReal + ' bad');
+  t('Real DMT passes: two passes, dismount follows the mount (or spotter), no repeats', dmtReal === 0, dmtReal + ' bad');
   var sn = 0, sDbl = 0, sFwd = 0, sTri = 0;
   for (var ss = 1; ss <= 120; ss++) D.generate({ disc: 'DMT', min: 7, max: 11, seed: ss }).passes.forEach(function (ps) {
     sn++; if (ps[0].q >= 8) sDbl++; if (ps[0].dir === 'F') sFwd++; if (ps[1].q === 12) sTri++;
