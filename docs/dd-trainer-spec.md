@@ -70,7 +70,7 @@ skill, and the page marks the answers.
   level and routine, presets, Custom DD range with inline min/max) and New routine. Picking a level or preset
   starts a routine; the page opens on a routine. Requirements show under the routine title. Video has a big
   play overlay and a speed button that cycles. Everything else is in a collapsed Options section under the
-  video (the site's collapsed-card pattern): Easy mode, Watch only, repeats, pair, names, load routine #,
+  video (the site's collapsed-card pattern): Easy mode, repeats, pair, load routine #,
   skill lab, New routine with these settings.
 - Routine height (user): a trampoline routine starts in the air at full height (coming down from the build-up
   bounce) and loses height slowly: feet-to-feet skills fly as long as the routine's biggest skill, less 1.3%
@@ -123,6 +123,9 @@ skill, and the page marks the answers.
   last frame. 15 TRA routines (8.1-18.7) and 13 new DMT passes (incl. spotter pass 42 801o) added to REAL_TRA / REAL_DMT;
   every element DD matches the engine. tra-08 shows a total of 16.5 but its ten DDs add to 16.6. Tumbling (tum-d-1..15)
   not added yet: the DD lists read cleanly but some short codes ( ( ^ F ) were hidden by busy backgrounds.
+- Skill rows show no written description or common name (user): the video and the code only; the answer code and DD
+  appear on checking. Watch only and Show common names options removed. Shaped twist-ins take longer as the twist
+  grows (first-somersault window ends at 0.4 + 0.09 per half twist, max 0.72), so 1 1/2 in (831) can be counted.
 - Open FIG questions: whether backward 41 and the barani are a repetition.
 
 ## Build order

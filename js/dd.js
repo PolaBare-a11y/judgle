@@ -23,7 +23,7 @@
   }
   function savePrefs() {
     var p = loadPrefs();
-    p.disc = state.disc; p.athlete = state.athlete; p.names = $('optNames').checked; p.routine = state.routine;
+    p.disc = state.disc; p.athlete = state.athlete; p.routine = state.routine;
     p[state.disc] = { level: state.level, real: !!state.real, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
     try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
   }
@@ -145,7 +145,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function render() {
-    var r = state.round, names = $('optNames').checked;
+    var r = state.round;
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
     var title = r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
@@ -168,12 +168,10 @@
       pass.forEach(function (el, i) {
         n++;
         var role = r.disc === 'DMT' ? (i === 0 ? (spots[p] ? 'Spotter element (after a straight spotter jump)' : 'Mounting element') : 'Dismount') : '';
-        var name = names ? D.commonName(el) : '';
         html += '<div class="dd-skill" data-i="' + (n - 1) + '">' +
           '<div class="dd-num">' + (r.disc === 'TRA' ? n : (i + 1)) + '</div>' +
           '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +
-          '<div class="dd-desc" data-hidden="Watch it, then write it">' + (role ? '<span class="dd-role">' + role + '</span>' : '') +
-            '<span class="dd-text">' + esc(D.describe(r.disc, el)) + '</span>' + (name ? ' <span class="dd-name">(' + esc(name) + ')</span>' : '') + '</div>' +
+          '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') + '</div>' +
           '<div class="dd-inputs">' +
             '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="FIG code" aria-label="FIG code for skill ' + n + '">' +
             '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
@@ -299,8 +297,6 @@
     if (!viewer) { $('vBig').classList.add('hidden'); document.querySelectorAll('#viewerBox .dd-vbar, .dd-lab').forEach(function (e) { e.classList.add('hidden'); }); return; }
     var prefs = loadPrefs();
     if (prefs.easy === false) $('optEasy').checked = false;
-    if (prefs.watch) $('optWatch').checked = true;
-    $('quiz').classList.toggle('watch-only', $('optWatch').checked);
     var SPEEDS = [1, 0.5, 0.25], speed = prefs.speed || 0.5;
     function showSpeed() { $('vSpeed').innerHTML = { 1: '1&times;', 0.5: '&frac12;&times;', 0.25: '&frac14;&times;' }[speed]; }
     viewer.setSpeed(speed); showSpeed();
@@ -341,7 +337,6 @@
       var p = loadPrefs(); p.easy = this.checked; storePrefs(p);
       if (state.round && $('vSkill').dataset.lab !== '1') loadViewer(); else viewer.setEasy(this.checked);
     });
-    $('optWatch').addEventListener('change', function () { $('quiz').classList.toggle('watch-only', this.checked); var p = loadPrefs(); p.watch = this.checked; storePrefs(p); });
     document.querySelectorAll('[data-labdir]').forEach(function (b) {
       b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });
     });
@@ -390,7 +385,6 @@
     var prefs = loadPrefs(), qs = new URLSearchParams(location.search);
     state.athlete = 'random';   // athlete is always random (a shared link can still name one)
     state.routine = prefs.routine === 2 ? 2 : 1;
-    $('optNames').checked = !!prefs.names;
     setSeg('data-ath', state.athlete);
     setDisc(qs.get('d') === 'DMT' ? 'DMT' : qs.get('d') === 'TRA' ? 'TRA' : (prefs.disc || 'TRA'));
 
@@ -406,7 +400,6 @@
     });
     $('optPair').addEventListener('change', function () { syncRepeatOption(); savePrefs(); });
     ['optRepeats', 'ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
-    $('optNames').addEventListener('change', function () { savePrefs(); if (state.round && !state.checked) render(); });
     $('btnGenerate').addEventListener('click', function () { build(newSeed()); });
     $('btnGenerate2').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     $('btnLoadSeed').addEventListener('click', function () {

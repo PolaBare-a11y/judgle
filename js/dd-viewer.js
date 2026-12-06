@@ -247,7 +247,7 @@
       else if (straightish) {
         a = prevTw ? 0 : (k === 0 ? 0.05 : 0.1); b = nextTw ? 1 : (k === n - 1 ? twistEnd(t) : 0.85);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
-      } else if (k === 0) { a = 0.02; b = 0.45; }
+      } else if (k === 0) { a = 0.02; b = Math.min(0.72, 0.4 + 0.09 * t); }   // bigger twist-ins (1 1/2 in) take longer, so they can be read
       else if (k === n - 1) { a = 0.4; b = twistEnd(t); }
       else { a = 0.28; b = 0.72; }
       wins.push({ k: k, t: t, a: a, b: b, rin: rin, rout: rout });

@@ -58,10 +58,6 @@ input:focus, select:focus { outline: 2px solid var(--fig-blue); outline-offset: 
 .dd-lab input { width: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .dd-play { border: 1px solid var(--border-col); background: var(--surface-3); color: var(--fig-teal); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
 .dd-skill.now { background: var(--accent-soft-bg); border-radius: 8px; }
-.watch-only .dd-desc .dd-text, .watch-only .dd-name { display: none; }
-.watch-only .dd-desc::after { content: attr(data-hidden); color: var(--text-muted); font-style: italic; }
-.revealed .dd-desc .dd-text, .revealed .dd-name { display: inline !important; }
-.revealed .dd-desc::after { content: none !important; }
 .dd-pass { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fig-teal); margin: 14px 0 4px; }
 
 .dd-skill { display: grid; grid-template-columns: 28px 30px 1fr auto; grid-template-areas: "num play desc inputs" ". . result result";
@@ -71,7 +67,6 @@ input:focus, select:focus { outline: 2px solid var(--fig-blue); outline-offset: 
 .dd-play { grid-area: play; }
 .dd-desc { grid-area: desc; font-size: 0.9rem; line-height: 1.35; }
 .dd-role { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
-.dd-name { color: var(--fig-purple); font-style: italic; }
 .dd-inputs { grid-area: inputs; display: flex; gap: 6px; }
 .dd-code { width: 104px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .dd-dd { width: 62px; text-align: center; }
