@@ -230,7 +230,8 @@
     for (var a = 0; a <= 4; a++) for (var b = 0; b <= 5; b++) {
       if (b === 5 && a !== 2) continue;                    // 825 only
       var T = a + b; if (T > 8) continue;
-      if (T % 2 && T >= 3 && a !== 2) continue;            // forward twisting doubles: full in, the rest out (821, 823, 825)
+      // forward twisting doubles: full in, the rest out (821, 823, 825); senior routines also use 803 in tuck/pike
+      if (T % 2 && T >= 3 && a !== 2 && !(a === 0 && b === 3)) continue;
       var common = (a <= 2 || b <= 1) ? 2 : 0.6;
       if (T % 2 && b === 0) common = 0.1;                  // forward doubles twist in the out (801, 803, 821), rarely only in
       if (T % 2 && a > b + 1) common *= 0.3;
@@ -240,7 +241,7 @@
       var straightOk = T < 2 || (off[0] === a && off[1] === b);           // straight: official spread only
       // Backward, tucked/piked, two twists or more: all but the last half in the first somersault (831), or
       // 822 in a loose tuck. (The viewer opens up 822o.)
-      var shaped = T < 4 || T % 2 ? ['o', '<'] : a === Math.min(4, T - 1) && b === T - a ? ['o', '<'] : a === 2 && b === 2 ? ['o'] : [];
+      var shaped = T < 4 || T % 2 ? ['o', '<'] : (a === Math.min(4, T - 1) && b === T - a) || (a === 1 && b === 3) ? ['o', '<'] : a === 2 && b === 2 ? ['o'] : [];   // 813 is in senior routines
       var shapes = shaped.concat(straightOk ? ['/'] : []);
       if (!shapes.length) continue;
       L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));
@@ -351,6 +352,26 @@
     // skills cannot make 0.4, so it runs to 0.5.
     return [lo, next ? Math.max(lo + 0.1, Math.round(next[i] * 10 - 1) / 10) : lo + 2.5];
   }
+  /* Real senior routines (from the user), written as twist digits and shape with the somersaults implied:
+     "001<" is 12001<, "31<" is 831<, "1/" is 41/. Odd twist is forward, even backward; no-twist skills
+     alternate with the skill before (a routine starts forward). */
+  var REAL_TRA = [
+    '001< 101o 001o 31< 21< 13< 03< 11o 01< 22/', '001< 101o 001o 31< 21< 13< 03< 11< 01< 22/',
+    '001< 11< 21< 00o 03< 11o 01< 00< 01o 00/', '001< 11< 21< 00o 01< 11o 1/ 0/ 01o 22/',
+    '001< 11< 21< 00o 03< 11o 01< 00< 01o 22/', '001< 11< 001o 31< 01< 13< 03< 11o 01o 22/',
+    '003< 101o 001< 11< 001o 31< 21< 13o 23/ 33/', '001< 11o 001o 00o 21< 13< 01< 00< 03< 33/',
+    '001< 11< 21< 11o 03< 00o 01< 00< 01o 22/', '001< 11< 21< 11o 03< 00o 01< 00< 01o 22o',
+    '21< 11< 03< 11o 1/ 00< 01< 00o 01o 22/', '001< 11o 001o 13< 01< 11< 03< 00< 21< 000<'];
+  function readShort(str, prevDir) {
+    var shape = str.slice(-1), d = str.slice(0, -1).split('').map(Number), T = d.reduce(function (a, b) { return a + b; }, 0);
+    var q = d.length === 1 ? 4 : 4 * d.length;
+    var dir = T % 2 ? 'F' : T ? 'B' : (prevDir === 'F' ? 'B' : 'F');
+    return E(q, d, dir, shape, 'feet', 'feet', 1);
+  }
+  function realRoutine(i) {
+    var prev = 'B';
+    return REAL_TRA[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
+  }
   function alpBand(level, athlete) {
     var i = athlete === 'male' ? 1 : 0, lo = ALP_DD[level][i], next = ALP_DD[level + 1];
     return [lo, next ? Math.round(next[i] * 10 - 1) / 10 : lo + 2.5];
@@ -390,6 +411,12 @@
     var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
     var level = opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
     var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
+    if (disc === 'TRA' && opts.real) {                                  // a real senior routine, picked by the routine number
+      var ri = Math.floor(r() * REAL_TRA.length), real = realRoutine(ri).map(function (e) { e.dd = dd('TRA', e); return e; });
+      var tr = score('TRA', real, { athlete: athlete }).total;
+      meta.passes = [real]; meta.inRange = true; meta.min = meta.max = tr / 10; meta.fixed = true; meta.real = ri + 1; meta.repeats = false; meta.pair = false;
+      return meta;
+    }
     if (disc === 'TRA' && level && ALP_SET[level] && (level < 3 || routine === 1)) {      // set routine: nothing to generate
       var fixed = ALP_SET[level].map(function (e) { var c = clone(e); c.dd = dd('TRA', c); return c; });
       var t0 = score('TRA', fixed).total;
@@ -549,7 +576,7 @@
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
-    alpBand: alpBand, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

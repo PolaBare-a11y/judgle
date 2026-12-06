@@ -99,6 +99,10 @@ skill, and the page marks the answers.
   level's band top; 2nd routines (and both at L8-10) use the level's 2nd voluntary band, from that level's
   minimum to just under the next level's (W/M differ from L7). Page: Level picker, 1st/2nd routine, links
   carry `lvl` and `rt`.
+- Real senior routines (user's list, 12): `REAL_TRA` in shorthand (twist digits + shape, somersaults implied:
+  001< = 12001<, 31< = 831<, 1/ = 41/). Odd twist forward, even backward, no-twist alternates. Picker option
+  "Senior · real routines"; links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
+  803< and 813</813o, so those are back in the generator (tuck/pike).
 - ALP double mini (user: follow the ALP): Levels 1-10, 2 passes of 2 skills, combined DD of both passes from the
   level's minimum to just under the next level's: 0.4, 0.5, 1.1, 2.0, 2.9, 4.0, W6.0/M6.7, W8.0/M9.2, W9.6/M11.6,
   W10.8/M14.0 (L10 +2.5). Levels 1-2 spotter and dismount skills only. Level 1 runs 0.4-0.5 (0.4 exactly needs a

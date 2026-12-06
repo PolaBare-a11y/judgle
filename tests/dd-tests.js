@@ -205,9 +205,9 @@ module.exports = function (D) {
   }); });
   var has812 = 0; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) { if (e.q === 8 && e.tw[0] === 1 && e.tw[1] === 2) has812++; }); });
   var fwdBad = []; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) {
-    var T = e.tw[0] + (e.tw[1] || 0); if (e.q === 8 && T % 2 && T >= 3 && e.tw[0] !== 2) fwdBad.push(D.code(d, e));
+    var T = e.tw[0] + (e.tw[1] || 0); if (e.q === 8 && T % 2 && T >= 3 && e.tw[0] !== 2 && !(e.tw[0] === 0 && e.tw[1] === 3 && e.shape !== '/')) fwdBad.push(D.code(d, e));
   }); });
-  t('Forward twisting doubles are full in, the rest out (821, 823, 825; no 803, 830, 841)', fwdBad.length === 0, fwdBad.join(' '));
+  t('Forward twisting doubles are full in, the rest out (821, 823, 825), plus 803 tuck/pike; no 830, 841', fwdBad.length === 0, fwdBad.join(' '));
   t('Official code: straight 834/ is written 825/', D.code('TRA', el(8, [3, 4], 'F', '/')) === '825/');
   var trip = {}; ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) { if (e.q === 12) trip[e.tw.join('')] = 1; }); });
   t('Triples: 12000, 12001, 12201, 12003 forward; 12101, 12301, 12103, 12222 backward', Object.keys(trip).sort().join(' ') === '000 001 003 101 103 201 222 301', Object.keys(trip).join(' '));
@@ -222,6 +222,17 @@ module.exports = function (D) {
   });
   t('DMT ALP levels: 2 passes, combined DD in the level band, Levels 1-2 spotter passes only', dmtLv === 0, dmtLv + ' bad');
   t('DMT ALP bands: Level 7 women 6.0-7.9, men 6.7-9.1', D.alpBandDMT(7, 'female').join() === '6,7.9' && D.alpBandDMT(7, 'male').join() === '6.7,9.1');
+  var realBad = [];
+  D.REAL_TRA.forEach(function (_, i) {
+    var els = D.realRoutine(i), sc = D.score('TRA', els, { athlete: 'male' });
+    if (els.length !== 10 || sc.rows.some(function (rw) { return rw.repeatOf; })) realBad.push(i + 1);
+    var lastF = null; els.forEach(function (e) { if (e.q >= 4) { if (lastF === e.dir) realBad.push((i + 1) + ' alt'); lastF = e.dir; } });
+    if (els[0].dir !== 'F') realBad.push((i + 1) + ' start');
+  });
+  t('Real senior routines: 10 skills, no repeats, start forward, alternate', realBad.length === 0, realBad.join(' '));
+  t('Real routine shorthand: 001< is 12001<, 31< is 831<, 1/ is 41/', D.code('TRA', D.realRoutine(0)[0]) === '12001<' && D.code('TRA', D.realRoutine(0)[3]) === '831<' && D.code('TRA', D.realRoutine(3)[6]) === '41/');
+  var rr1 = D.generate({ disc: 'TRA', real: true, seed: 7 });
+  t('Real routine mode returns one of the routines', rr1.real >= 1 && rr1.passes[0].length === 10 && rr1.fixed);
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;
