@@ -417,11 +417,12 @@
     // A double mini pass travels one way and the athlete always faces the double mini to mount. A forward
     // first element is a mount (usually twisting, so odd halves turn them round for a backward dismount;
     // a front somersault keeps them facing forward). A backward first element is a spotter element (after
-    // a straight spotter jump, no turn); backward skills twist in even halves, so the dismount is backward too.
+    // a straight spotter jump, no turn), done on the spot so it does not travel in reverse. Backward skills
+    // twist in even halves, so the athlete still faces the mat and the dismount, which travels, is forward.
     function dmtFlows(seq) {
       if (seq.length < 2) return true;
       var a = seq[0], b = seq[1], need;
-      if (a.dir === 'B') need = 'B';
+      if (a.dir === 'B') need = 'F';
       else need = a.dir === 'F' && halfTwists(a) % 2 === 1 ? 'B' : 'F';
       return b.dir === need || (b.dir === 'N' && need === 'F');
     }

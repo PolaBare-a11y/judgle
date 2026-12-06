@@ -202,7 +202,7 @@
   }
 
   /* ---------- Timeline ---------- */
-  function flightTime(el) { return el.q === 0 ? 1.15 : el.q < 4 ? 1.05 : el.q >= 12 ? 1.75 : 1.6; }
+  function flightTime(el) { return (el.q === 0 ? 1.15 : el.q < 4 ? 1.05 : el.q >= 12 ? 1.75 : 1.6) * (el.tScale || 1); }
   var COMPACT = { o: 1.9, '<': 1.2, '/': 0.25 };
 
   function makeFlight(el, yaw, parts) {
@@ -409,7 +409,7 @@
   }
   // Jump on: the athlete comes into shot from the run-up, facing the double mini, and lands on the mounting zone.
   function makeJumpOn(parts, yaw1) {
-    var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 1.1, dur = Math.sqrt(2 * Hd / G);
+    var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 0.8, dur = Math.sqrt(2 * Hd / G);
     return {
       kind: 'flight', dur: dur, v1: G * dur,
       at: function (u) {
@@ -435,22 +435,25 @@
       // Travel is always along the track; the facing comes only from the skills' own twists.
       var spot = pass[0].dir === 'B', yaw = 0;
       var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, pose = P.landFeet, x = DMT.mount;
-      var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotOut : DMT.spot }; });
+      // a backward spotter element is done on the spot in the spotter zone (no reverse travel); only the dismount travels
+      var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotIn + 0.05 : DMT.spot }; });
       if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
       hops.forEach(function (h, i) {
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
         var yb0 = dmtBedY(x), yb1 = lastEl ? DMT.mat : dmtBedY(x1);
-        var f = placeSeg(makeFlight(el, yaw, parts), x, x1, yb0, yb1, x);
-        var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, Math.min(0.5, 3.2 / ((vIn + f.v0) / 2)), false, vIn, f.v0), x, x, yb0, yb0, x));
+        var fe = {}; for (var key in el) fe[key] = el[key];
+        fe.tScale = h.skill ? 0.82 : 0.7;                    // double mini: lower and quicker than trampoline
+        var f = placeSeg(makeFlight(fe, yaw, parts), x, x1, yb0, yb1, x);
+        var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, Math.min(0.32, 2.4 / ((vIn + f.v0) / 2)), false, vIn, f.v0), x, x, yb0, yb0, x));
         push(f);
         if (h.skill) skills.push({ start: c.t0, end: f.t1, el: el });
         yaw = f.endYaw; pose = f.endPose; vIn = f.v1; x = x1;
       });
       // landing on the mat: the mat gives a little, the legs take the rest
-      var land = placeSeg(makeContact(pose, 'feet', yaw, false, parts, 1.0, true, vIn, 0), x, x, DMT.mat, DMT.mat, x);
+      var land = placeSeg(makeContact(pose, 'feet', yaw, false, parts, 0.8, true, vIn, 0), x, x, DMT.mat, DMT.mat, x);
       var at = land.at; land.at = function (s) { var f = at(s); f.y += f.dip * 0.8; f.dip = 0; return f; };
       push(land);
-      still(x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.5);
+      still(x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.4);
     });
     return { segs: segs, total: t, skills: skills };
   }

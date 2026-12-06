@@ -55,7 +55,9 @@ skill, and the page marks the answers.
 - Double mini passes (user): mount skills are forward, usually twisting (Level 3 may do front somersault, front
   somersault); spotter skills are backward, after a straight spotter jump (no turn: on DMT a half turn is a skill). Forward twisting
   is odd halves, backward even (both apparatus; the library already follows it). So: forward mount with odd
-  halves -> backward dismount; front somersault mount -> forward dismount; spotter element -> backward dismount.
+  halves -> backward dismount; front somersault mount -> forward dismount; spotter element (backward, done on the
+  spot in the spotter zone) -> forward dismount. No reverse skills (backward somersaults travelling forward).
+- Double mini runs quicker than trampoline: flights x0.82 (spotter jump x0.7), shorter bed contact, lower jump on.
 - Forward twisting doubles (user): full in, the rest out: 821, 823, 825 (straight official codes too: 803/ 812/ = 821/,
   834/ = 825/). Not generated: 803, 812, 830, 841. 801 (half out) stays.
 - Shaped twisting doubles (user): 802 holds the shape, then kicks out (nearly straight) to twist. Two twists

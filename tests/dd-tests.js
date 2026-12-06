@@ -192,11 +192,11 @@ module.exports = function (D) {
   var flowBad = 0, spotters = 0, mounts = 0;
   for (var fs = 1; fs <= 150; fs++) D.generate({ disc: 'DMT', min: 2.5, max: 9, seed: fs, pair: true }).passes.forEach(function (ps) {
     var a = ps[0], b = ps[1], odd = a.tw.reduce(function (x, y) { return x + y; }, 0) % 2 === 1;
-    var need = a.dir === 'B' ? 'B' : a.dir === 'F' && odd ? 'B' : 'F';
+    var need = a.dir === 'B' ? 'F' : a.dir === 'F' && odd ? 'B' : 'F';
     if (b.dir !== need && !(b.dir === 'N' && need === 'F')) flowBad++;
     if (a.dir === 'B') spotters++; if (a.dir === 'F') mounts++;
   });
-  t('DMT passes: forward mount (odd halves turn round) or backward spotter, dismount follows', flowBad === 0, flowBad + ' passes');
+  t('DMT passes: forward mount (odd halves turn round), or backward spotter then forward dismount (no reverse skills)', flowBad === 0, flowBad + ' passes');
   t('DMT passes include both mounts and spotter passes', spotters > 20 && mounts > 20, mounts + ' mounts, ' + spotters + ' spotters');
   var dirBad = 0;
   ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) {
