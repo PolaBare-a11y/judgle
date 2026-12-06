@@ -59,7 +59,7 @@
     return v;
   }
 
-  function dd(disc, el) { return disc === 'DMT' ? ddDMT(el) : ddTRA(el); }
+  function dd(disc, el) { return disc === 'TUM' ? ddTUM(el) : disc === 'DMT' ? ddDMT(el) : ddTRA(el); }
 
   /* ---------- Shapes that count as different elements (TRA §14.5) ----------
      3 = tuck, pike and straight are three different elements; 1 = one element whatever the shape. */
@@ -87,6 +87,7 @@
 
   /* ---------- FIG notation ---------- */
   function code(disc, el) {
+    if (disc === 'TUM') return codeTUM(el);
     var T = halfTwists(el);
     if (el.q === 0) {
       // Seat skills: 00 (seat) seat drop, 00 (feet) back to feet, 01 (seat) 1/2 twist to seat,
@@ -113,6 +114,7 @@
   }
   function splitNote(c) { var m = c.match(/^(.*?)(\([a-z]*\))?$/); return [m[1], m[2] || '']; }
   function codeMatches(disc, el, typed) {
+    if (disc === 'TUM') return codeMatchesTUM(el, typed);
     var tt = splitNote(normCode(typed)), cc = splitNote(normCode(code(disc, el)));
     var t = tt[0], c = cc[0];
     if (!t) return false;
@@ -132,6 +134,134 @@
   // where the shape makes a different element. Direction is part of the element.
   function repKey(el) {
     return [el.q, officialTw(el).join('.'), el.dir, positionsPossible(el) === 3 ? el.shape : '*', el.from, el.to].join('|');
+  }
+
+
+  /* ---------- Tumbling (TUM CoP 2025-2028, Part I §13, §16.1; Part II D-H, K) ----------
+     Elements: special elements { sp: '(' round-off, 'F' flic-flac, 'H' front handspring, '^' whipback } and
+     somersaults { q: 4 x somersaults, tw: half twists in each somersault, shape, dir }. Symbols (Part II K):
+     '-' a somersault without twist, a digit the half twists in that somersault, '.' a forward element
+     (front: .-o, .1 barani, .2; back twisting singles: 1. 2. 3.), shape o < / (Y split legs, valued as /). */
+  function T_(sp) { return { sp: sp, q: 4, tw: [0], dir: sp === 'H' ? 'F' : 'B', shape: '', from: 'feet', to: 'feet' }; }
+  function ddTUM(el) {
+    if (el.sp) return el.sp === '^' ? 2 : 1;                                  // §16.1.2-3
+    var n = Math.floor(el.q / 4), T = halfTwists(el), front = el.dir === 'F', d, i;
+    var shape = el.shape === 'Y' ? '/' : el.shape;
+    if (n === 1) {                                                           // §16.1.4, §16.1.5.1
+      d = 5 + (front ? 1 : 0) + (!T && (shape === '<' || shape === '/') ? 1 : 0);
+      for (i = 1; i <= T; i++) d += i <= 4 ? 2 : i <= 6 ? 3 : 4;
+      return d;
+    }
+    d = 5 * n + (front ? n : 0);                                             // each somersault 0.5, front +0.1 each
+    for (i = 1; i <= T; i++) d += n === 2 ? (i <= 2 ? 1 : i <= 4 ? 2 : i <= 6 ? 3 : 4) : (i <= 2 ? 3 : 4);   // §16.1.5.2-3
+    if (shape === '<') d += n === 2 ? 1 : n === 3 ? 2 : 3;                    // §16.1.6.1
+    if (shape === '/') d += n === 2 ? 2 : 4;                                 // §16.1.6.2
+    return d * n;                                                            // §16.1.6.3-6: doubled, tripled...
+  }
+  function codeTUM(el) {
+    if (el.sp) return el.sp;
+    var n = Math.floor(el.q / 4), T = halfTwists(el), f = el.dir === 'F' ? '.' : '';
+    if (n === 1 && T) return el.dir === 'F' ? '.' + T : T + '.';
+    return f + el.tw.map(function (t) { return t ? String(t) : '-'; }).join('') + el.shape;
+  }
+  function normTUM(s) {
+    return String(s || '').replace(/\s+/g, '').replace(/[–—−]/g, '-').replace(/0/g, '-').replace(/>/g, '<').replace(/\\/g, '/')
+      .replace(/^[fh]$/, function (c) { return c.toUpperCase(); }).replace(/O$/, 'o').replace(/y$/, 'Y');
+  }
+  function codeMatchesTUM(el, typed) {
+    var t = normTUM(typed), c = codeTUM(el);
+    if (!t) return false;
+    if (t === c) return true;
+    if (el.sp) return el.sp === 'F' && t === 'f' || el.sp === 'H' && t === 'h';
+    var n = Math.floor(el.q / 4), T = halfTwists(el);
+    if (n === 1 && T) {                                   // twisting singles: shape optional; back may drop the dot
+      var b = t.replace(/[o<\/]$/, '');
+      return b === c || (el.dir === 'B' && b === String(T));
+    }
+    if (el.shape === 'o' && t + 'o' === c) return true;   // tuck may be left off
+    return false;
+  }
+  // §13.1: round-offs, flic-flacs, front handsprings and whipbacks may repeat; §13.1.1: up to 3 back fulls.
+  function repKeyTUM(el) { return el.sp ? null : codeTUM(el).replace(/Y$/, '/Y'); }
+  function scoreTUM(elements, opts) {
+    opts = opts || {};
+    var seen = {}, fulls = 0, rows = [], total = 0, big = 0, bonus = 0;
+    var line = opts.athlete === 'male' ? 44 : 20;           // §16.1.7-8: 2nd, 3rd... element of 2.0 (women) / 4.4 (men)
+    elements.forEach(function (el, i) {
+      var k = repKeyTUM(el), full = ddTUM(el), rep = 0;
+      if (k === '2.') { fulls++; if (fulls > 3) rep = seen[k]; }
+      else if (k && seen[k]) rep = seen[k];
+      if (k && !seen[k]) seen[k] = i + 1;
+      var v = rep ? 0 : full;
+      if (v >= line) { big++; if (big >= 2 && opts.athlete) bonus += 10; }
+      rows.push({ el: el, code: codeTUM(el), dd: v, full: full, repeatOf: rep });
+      total += v;
+    });
+    return { rows: rows, elementTotal: total, bonus: bonus, total: total + bonus };
+  }
+  // Read a tumbling code: '(', 'F', '^', '2.', '.1', '--/', '22/', '2--<', '.--o'.
+  function parseTUM(str) {
+    var t = normTUM(str);
+    if (/^[(FH^]$/.test(t)) return T_(t);
+    var front = t.charAt(0) === '.', back = /^\d+\.$/.test(t);
+    if (back) return { q: 4, tw: [+t.slice(0, -1)], dir: 'B', shape: '/', from: 'feet', to: 'feet' };
+    if (front) t = t.slice(1);
+    var shape = /[o<\/Y]$/.test(t) ? t.slice(-1) : '';
+    var body = shape ? t.slice(0, -1) : t;
+    if (!/^[-\d]+$/.test(body)) return null;
+    if (body.length === 1 && body !== '-') return { q: 4, tw: [+body], dir: front ? 'F' : 'B', shape: '/', from: 'feet', to: 'feet' };
+    return { q: 4 * body.length, tw: body.split('').map(function (c) { return c === '-' ? 0 : +c; }), dir: front ? 'F' : 'B', shape: shape || 'o', from: 'feet', to: 'feet' };
+  }
+  // Real passes: FIG judge course 2024 tumbling videos (tum-d-1..15; d-12 repeats d-9). Codes and DDs as on screen.
+  var REAL_TUM = ['( ^ ^ ^ ^ ^ F --/', '( 2. ^ ^ ^ ^ F -2/', '( ^ F --/ ^ ^ F -1/', '( ^ --/ ^ ^ ^ ^ --<',
+    '( --/ ^ F --o ^ F --<', '( ^ F 22/ ^ ^ F 23o', '.1 ^ F --/ ^ ^ F ---o', '( F 22/ ^ ^ ^ F 33/',
+    '( ^ 22/ ^ ^ ^ F ---<', '( 22/ ^ F --/ F F 2-o', '( ^ 22/ ^ ^ ^ F 2--<', '( 22/ ^ F --/ ^ F ---o',
+    '( 22/ ^ F 2-/ ^ F ---o', '( F 22/ ^ ^ ^ F 2--<'];
+  function realTUM(i) { return REAL_TUM[i].split(' ').map(parseTUM); }
+  /* Pass generator. Passes are backward after the round-off (or a barani start). Mid-pass somersaults keep the
+     athlete facing back (no twist, or whole twists); the last element may twist an odd number of halves.
+     Multiple somersaults follow a round-off or flic-flac (now and then a whip); a whip or flic follows them. */
+  var TUM_PATTERNS = [
+    ['(', '^', '^', '^', '^', '^', 'F', 'L'], ['(', 'S', '^', '^', '^', '^', 'F', 'L'], ['(', '^', 'F', 'M', '^', '^', 'F', 'L'],
+    ['(', '^', 'M', '^', '^', '^', '^', 'L'], ['(', 'M', '^', 'F', 'M', '^', 'F', 'L'], ['B', '^', 'F', 'M', '^', '^', 'F', 'L'],
+    ['(', 'F', 'M', '^', '^', '^', 'F', 'L'], ['(', '^', 'M', '^', '^', '^', 'F', 'L'], ['(', 'M', '^', 'F', 'M', 'F', 'F', 'L'],
+    ['(', 'F', '^', '^', 'F', '^', 'F', 'L'], ['(', '^', '^', 'F', 'S', '^', 'F', 'L'], ['(', 'S', '^', 'F', 'M', '^', 'F', 'L']];
+  function tumLibrary() {
+    var mid = [], last = [], single = [];
+    function add(list, s, w) { var e = parseTUM(s); e.w = w || 1; list.push(e); }
+    ['-o', '-<', '-/', '2.', '4.'].forEach(function (s) { add(single, s); });
+    ['--o', '--<', '--/', '2-o', '2-<', '2-/', '22o', '22/', '13o', '31<', '-2/', '24/', '33/', '44/', '---o', '---<', '2--o'].forEach(function (s) { add(mid, s, /---/.test(s) ? 0.3 : 1); });
+    ['-o', '-/', '2.', '3.', '4.', '5.', '6.', '--o', '--<', '--/', '-1o', '-1/', '1-o', '1-<', '2-o', '2-<', '2-/', '-2/', '21/', '22o', '22/',
+      '23o', '23/', '24/', '33/', '44/', '---o', '---<', '---/', '1--o', '1--<', '2--o', '2--<'].forEach(function (s) { add(last, s); });
+    return { mid: mid, last: last, single: single };
+  }
+  function generateTUM(opts, r, meta) {
+    var lo = Math.round(opts.min * 10), hi = Math.round(opts.max * 10), lib = tumLibrary(), best = null, bestGap = 1e9;
+    for (var tries = 0; tries < 600 && bestGap > 0; tries++) {
+      var pat = TUM_PATTERNS[Math.floor(r() * TUM_PATTERNS.length)], seq = [], used = {}, ok = true;
+      // aim each somersault at a share of the target, so low ranges get easy passes and high ranges big ones
+      var slots = pat.filter(function (x) { return 'SML'.indexOf(x) >= 0; }).length;
+      var specials = pat.reduce(function (a, x) { return a + (x === '^' ? 2 : x === 'B' ? 8 : 'SML'.indexOf(x) >= 0 ? 0 : 1); }, 0);
+      var aim = Math.max(5, ((lo + hi) / 2 - specials) / Math.max(1, slots));
+      for (var i = 0; i < pat.length && ok; i++) {
+        var x = pat[i];
+        if (x === 'B') { seq.push(parseTUM('.1')); continue; }
+        if ('SML'.indexOf(x) < 0) { seq.push(T_(x)); continue; }
+        var pool = (x === 'S' ? lib.single : x === 'M' ? lib.mid : lib.last).filter(function (e) {
+          var k = codeTUM(e); return !used[k] && (x !== 'M' || seq[i - 1].sp !== '^' || e.q < 12);
+        });
+        var weights = pool.map(function (e) { var g = Math.abs(ddTUM(e) - (x === 'L' ? aim * 1.3 : aim)); return e.w * Math.exp(-g / 6); });
+        var pick = pickWeighted(pool, weights, r);
+        if (!pick) { ok = false; break; }
+        var c = clone(pick); c.sp = undefined; used[codeTUM(c)] = 1; seq.push(c);
+      }
+      if (!ok) continue;
+      var tot = seq.reduce(function (a, e) { return a + ddTUM(e); }, 0), gap = tot < lo ? lo - tot : tot > hi ? tot - hi : 0;
+      if (gap < bestGap) { bestGap = gap; best = seq; }
+    }
+    best.forEach(function (e) { e.dd = ddTUM(e); });
+    meta.passes = [best]; meta.inRange = bestGap === 0; meta.min = opts.min; meta.max = opts.max; meta.pair = false; meta.repeats = false;
+    return meta;
   }
 
   /* ---------- Plain-English description (what the judge sees, in text mode) ---------- */
@@ -298,6 +428,7 @@
   /* ---------- Scoring a routine or pass ----------
      Marks repetitions (difficulty not counted) and adds the TRA routine bonus (§17.1.7). */
   function score(disc, elements, opts) {
+    if (disc === 'TUM') return scoreTUM(elements, opts);
     opts = opts || {};
     var seen = {}, rows = [], total = 0, bigSomis = 0;
     elements.forEach(function (el, i) {
@@ -428,12 +559,20 @@
      DMT: one pass (mounting/spotter element + dismount), or 2 passes with pair.
      The range applies to the counted DD of the routine (TRA) or of each pass (DMT). */
   function generate(opts) {
-    var disc = opts.disc === 'DMT' ? 'DMT' : 'TRA';
+    var disc = opts.disc === 'DMT' ? 'DMT' : opts.disc === 'TUM' ? 'TUM' : 'TRA';
     var seed = (opts.seed >>> 0) || 1, r = rng(seed);
-    var lib = library(disc);
+    var lib = disc === 'TUM' ? null : library(disc);
     var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
     var level = opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
     var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
+    if (disc === 'TUM') {
+      if (opts.real) {                                                // a real pass, picked by the routine number
+        var ti = Math.floor(r() * REAL_TUM.length), tp = realTUM(ti).map(function (e) { e.dd = ddTUM(e); return e; });
+        meta.passes = [tp]; meta.inRange = true; meta.min = meta.max = scoreTUM(tp).total / 10; meta.fixed = true; meta.real = ti + 1; meta.repeats = false; meta.pair = false;
+        return meta;
+      }
+      return generateTUM(opts, r, meta);
+    }
     if (disc === 'DMT' && opts.real) {                                  // two real senior passes, no skill in both
       var pa, pb, tries = 0;
       do { pa = Math.floor(r() * REAL_DMT.length); pb = Math.floor(r() * REAL_DMT.length); tries++; }
@@ -573,6 +712,7 @@
 
   // Score everything in a generated round. DMT repetition runs across both passes (§13.1-13.2).
   function scoreRound(round) {
+    if (round.disc === 'TUM') return [scoreTUM(round.passes[0], { athlete: round.athlete })];
     if (round.disc === 'TRA') return [score('TRA', round.passes[0], { athlete: round.athlete })];
     var all = round.passes.reduce(function (a, s) { return a.concat(s); }, []), whole = score('DMT', all);
     return round.passes.map(function (s, p) {
@@ -614,6 +754,7 @@
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
+    ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

@@ -494,6 +494,103 @@
     return { segs: segs, total: t, skills: skills, breaks: breaks };
   }
 
+
+  /* ---------- Tumbling ----------
+     Travel is along +x down a 25 m track (x 0 to 25, surface y 0), into a landing mat (x 25 to 31). The judges
+     sit side-on. Special elements go through the hands (round-off, flic-flac, front handspring) or are a low,
+     fast whip; somersaults use the same flight model as trampoline, lower and quicker. */
+  var TUMT = { len: 25, halfW: 0.75, mat0: 25, mat1: 31, matH: 0.3, floor: -0.2 };
+  P.hands = { hip: -12, knee: 0, sh: 176, el: 0, abd: 4, ankle: -60, spine: -14, hipAbd: 0 };
+  P.whip = { hip: -20, knee: 6, sh: 70, el: 10, abd: 14, ankle: -60, spine: -24, hipAbd: 0 };
+  function buildTUM(scene) {
+    var g = new THREE.Group();
+    var trackM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
+    var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2), trackM);
+    track.position.set(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
+    [1, -1].forEach(function (sz) {                                         // the outer lines
+      var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.halfW - 0.05)); g.add(l);
+    });
+    for (var x = 0; x <= TUMT.len; x += 5) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, TUMT.halfW * 2 - 0.1), lineM); m.position.set(x, 0.002, 0); g.add(m); }
+    var run = new THREE.Mesh(new THREE.BoxGeometry(12, -TUMT.floor, TUMT.halfW * 2), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
+    run.position.set(-6, TUMT.floor / 2, 0); run.receiveShadow = true; g.add(run);
+    var mat = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, TUMT.matH - TUMT.floor, 3), new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.8 }));
+    mat.position.set((TUMT.mat0 + TUMT.mat1) / 2, (TUMT.matH + TUMT.floor) / 2, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
+    var zone = new THREE.Mesh(new THREE.BoxGeometry(2, 0.004, 1.6), new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.8 }));
+    zone.position.set(TUMT.mat0 + 2, TUMT.matH + 0.002, 0); g.add(zone);
+    g.visible = false; scene.add(g);
+    return g;
+  }
+  // How far each element travels along the track (m).
+  function tumTravel(el, last) {
+    if (el.sp) return { '(': 1.7, F: 1.5, H: 1.8, '^': 2.1 }[el.sp];
+    var n = Math.floor(el.q / 4);
+    return (n === 1 ? 2.2 : 2.5) + (last ? 0.4 : 0);
+  }
+  // A round-off, flic-flac or front handspring (through the hands), or a whip (low and fast, no hands).
+  function makeTumSpecial(el, yaw, parts) {
+    var sp = el.sp, whip = sp === '^', fwd = sp === '(' || sp === 'H';
+    var dur = { '(': 0.44, F: 0.4, H: 0.44, '^': 0.38 }[sp], h0 = standHeight(parts, P.takeoff), h1 = standHeight(parts, P.landFeet);
+    var endYaw = sp === '(' ? (yaw + 180) % 360 : yaw, B = parts.B, handL = B.torso + B.upper + B.fore + 0.02;   // hips above the hands in a handstand
+    return {
+      kind: 'flight', dur: dur, endYaw: endYaw, endPose: P.landFeet,
+      at: function (u) {
+        // Through the hands the body pivots over them: hips low as the hands reach the floor, a handstand's
+        // height upside down, slower over the top. A whip is a low flight with no hands.
+        var r = whip ? u : u + 0.1 * Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 6.28 * 0.16;
+        var theta = (fwd ? -360 : 360) * r, psi = sp === '(' ? 180 * range(u, 0.22, 0.62) : 0, y;
+        if (whip) y = lerp(h0, h1, u) + 1.6 * u * (1 - u);
+        else {
+          var c = Math.cos(theta * DEG), stand = lerp(h0, h1, u);
+          y = Math.max(-c * handL, 0.5 + (stand - 0.5) * Math.abs(c));
+        }
+        var mid = whip ? P.whip : P.hands, pose;
+        if (u < 0.2) pose = lerpPose(P.takeoff, mid, range(u, 0, 0.2));
+        else if (u < 0.72) pose = sp === '(' ? Object.assign({}, mid, { hipAbd: 28 * Math.sin(Math.PI * range(u, 0.2, 0.62)) }) : mid;
+        else pose = lerpPose(mid, P.landFeet, range(u, 0.72, 1));
+        return { y: y, q: orient(sp === '(' ? yaw : yaw, theta, psi), pose: pose, shapeAmount: 0 };
+      }
+    };
+  }
+  // The rebound between elements: a short, sharp contact on the feet.
+  function makeTumContact(fromPose, yaw, parts, dur) {
+    var q = orient(yaw, 0, 0);
+    return { kind: 'contact', dur: dur, at: function (s) {
+      var pose = s < 0.5 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.5) * 0.6) : lerpPose(lerpPose(fromPose, P.crouch, 0.6), P.takeoff, range(s, 0.5, 1));
+      return { y: standHeight(parts, pose), q: q, pose: pose, shapeAmount: 0, dip: 0 };
+    } };
+  }
+  function buildTUMTimeline(elements, parts) {
+    var segs = [], t = 0, skills = [];
+    function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
+    var travel = elements.map(function (el, i) { return tumTravel(el, i === elements.length - 1); });
+    var total = travel.reduce(function (a, b) { return a + b; }, 0), xEnd = TUMT.mat0 + 2, x = xEnd - total, yaw = 0, pose = P.landFeet;
+    // the hurdle: coming down out of the run into the first element
+    var hs = standHeight(parts, P.landFeet), hd = 0.35, x0 = x;
+    push({ kind: 'flight', dur: 0.3, at: function (u) {
+      return { y: hs + hd * (1 - u * u), q: orient(0, 0, 0), pose: lerpPose(P.open, P.landFeet, range(u, 0.3, 1)), shapeAmount: 0, x: lerp(x0 - 1.4, x0, u), dip: 0 };
+    } });
+    elements.forEach(function (el, i) {
+      var lastEl = i === elements.length - 1, x1 = x + travel[i], yEnd = lastEl ? TUMT.matH : 0, f;
+      if (el.sp) f = makeTumSpecial(el, yaw, parts);
+      else {
+        var fe = {}; for (var k in el) fe[k] = el[k];
+        var n = Math.floor(el.q / 4);
+        fe.tScale = n === 1 ? 0.5 : n === 2 ? 0.62 : 0.68;                  // tumbling: lower and quicker than trampoline
+        f = makeFlight(fe, yaw, parts);
+      }
+      var c = push(placeSeg(makeTumContact(pose, yaw, parts, i === 0 ? 0.12 : 0.09), x, x, 0, 0, x));
+      push(placeSeg(f, x, x1, 0, yEnd, x));
+      skills.push({ start: c.t0, end: f.t1, el: el });
+      yaw = f.endYaw; pose = f.endPose; x = x1;
+    });
+    var land = placeSeg(makeContact(pose, 'feet', yaw, false, parts, 0.8, true, 4, 0), x, x, TUMT.matH, TUMT.matH, x);
+    var at = land.at; land.at = function (s) { var f = at(s); f.y += f.dip * 0.75; f.dip = 0; return f; };
+    push(land);
+    var q = orient(yaw, 0, 0), yS = standHeight(parts, P.stand) + TUMT.matH, xs = x;
+    push({ kind: 'contact', dur: 0.4, at: function () { return { y: yS, q: q, pose: P.stand, shapeAmount: 0, x: xs, dip: 0 }; } });
+    return { segs: segs, total: t, skills: skills, breaks: [] };
+  }
+
   /* A trampoline routine starts at full height (the athlete has bounced up before skill 1) and loses height
      slowly: every skill from feet to feet flies about as long as the routine's biggest skill, less a little
      each skill; drops and other low skills fly lower. */
@@ -565,14 +662,16 @@
     sun.shadow.mapSize.set(1024, 1024);
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
-    var tramp = buildTrampoline(scene), dmt = buildDMT(scene), mode = { disc: 'TRA', passLens: null };
+    var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), mode = { disc: 'TRA', passLens: null };
+    scene.add(sun.target);
     function makeTimeline() {
-      return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : buildTimeline(elements, parts);
+      return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : mode.disc === 'TUM' ? buildTUMTimeline(elements, parts) : buildTimeline(elements, parts);
     }
     function setApparatus() {
-      var d = mode.disc === 'DMT';
-      tramp.visible = !d; dmt.visible = d;
-      var fy = d ? DMT.floor - 0.005 : -1.16;
+      var d = mode.disc === 'DMT', tu = mode.disc === 'TUM';
+      tramp.visible = !d && !tu; dmt.visible = d; tum.visible = tu;
+      var fy = d ? DMT.floor - 0.005 : tu ? TUMT.floor - 0.005 : -1.16;
+      if (!tu) { sun.position.x = 3; sun.target.position.x = 0; tramp.userData.floor.position.x = tramp.userData.grid.position.x = 0; }
       tramp.userData.floor.position.y = fy; tramp.userData.grid.position.y = fy + 0.005;
       if (!d) view.target.x = 0;
     }
@@ -611,8 +710,12 @@
       for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
       var f = s.at(clamp01((t - s.t0) / s.dur));
       parts.root.position.set(f.x || 0, f.y, f.z || 0);
-      if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else tramp.userData.setDip(f.dip || 0, f.x || 0, f.z || 0);
-      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.max(-1.5, Math.min(3, f.x || 0)), 0.08) : 0;
+      if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, f.x || 0, f.z || 0);
+      if (mode.disc === 'TUM') {                                    // the light, floor and grid travel down the track with the athlete
+        sun.position.x = (f.x || 0) + 3; sun.target.position.x = f.x || 0;
+        tramp.userData.floor.position.x = tramp.userData.grid.position.x = Math.round(f.x || 0);
+      }
+      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.max(-1.5, Math.min(3, f.x || 0)), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : 0;
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
       if (view.follow) view.target.y = lerp(view.target.y, view.dist < 6 ? f.y : Math.max(1.2, Math.min(3.0, 0.55 * f.y + 0.9)), 0.1);
@@ -671,7 +774,7 @@
     var api = {
       load: function (els, lookOpts, m) {
         elements = els.slice();
-        mode = { disc: m && m.disc === 'DMT' ? 'DMT' : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null };
+        mode = { disc: m && (m.disc === 'DMT' || m.disc === 'TUM') ? m.disc : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null };
         setApparatus();
         if (lookOpts) setAthlete(lookOpts); else if (!parts) setAthlete({});
         timeline = makeTimeline();

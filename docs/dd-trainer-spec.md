@@ -236,7 +236,12 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
 
-### Tumbling (later phase)
+### Tumbling (built Dec 2026)
+- Built: `ddTUM`/`parseTUM`/`scoreTUM`/`generateTUM` in dd-rules.js (12 eight-slot pass templates, closest to
+  the DD band), track, mat and handspring/round-off/whip models in dd-viewer.js. 14 real passes (REAL_TUM) from
+  the JC24 tumbling videos, all totals verified. Presets: Novice 1.5-3.5, Intermediate 3.5-6, Advanced 6-9,
+  Elite 9-12.5. No per-video picker on any discipline: real passes/routines are random, shared via the link.
+- Original notes:
 - Pass of 8 elements down a 25 m track. Much faster than trampoline: slow motion and frame stepping matter
   more, and the camera should track along the track (side-on judges' view plus an end view).
 - New movement models: round-off `(`, flic-flac `F`, whip `^`, front handspring `H`, cartwheel, plus

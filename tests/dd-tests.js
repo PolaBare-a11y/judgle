@@ -258,6 +258,26 @@ module.exports = function (D) {
   });
   t('Senior DMT passes: double/triple mounts, mostly forward, some triple dismounts', sDbl / sn > 0.9 && sFwd / sn > 0.75 && sTri / sn > 0.15,
     Math.round(100 * sDbl / sn) + '% dbl mounts, ' + Math.round(100 * sFwd / sn) + '% fwd, ' + Math.round(100 * sTri / sn) + '% triple dismounts');
+  // Tumbling (CoP Part II K / §16.1)
+  var tumP = function (c) { return c.split(' ').map(D.parseTUM); };
+  var tumEx = [['(', 1], ['F', 1], ['^', 2], ['-o', 5], ['--o', 20], ['--<', 22], ['--/', 24], ['---o', 45]];
+  var tumBad = tumEx.filter(function (e) { return D.ddTUM(D.parseTUM(e[0])) !== e[1]; });
+  t('Tumbling element DDs match the CoP table', tumBad.length === 0, JSON.stringify(tumBad.map(function (e) { return e[0] + '=' + D.ddTUM(D.parseTUM(e[0])); })));
+  var tumTot = [3.6, 4.7, 5.9, 5.7, 7.3, 8.3, 8.5, 9.3, 9.7, 9.0, 11.5, 11.2, 11.6, 11.4], tumOff = [];
+  D.REAL_TUM.forEach(function (c, i) {
+    var sc = D.score('TUM', tumP(c), {}); if (sc.total !== Math.round(tumTot[i] * 10)) tumOff.push(c + ' ' + sc.total + ' vs ' + tumTot[i]);
+  });
+  t('Real tumbling passes match the JC24 video DDs', tumOff.length === 0, tumOff.join('; '));
+  var tumBand = 0;
+  [[1.5, 3.5], [3.5, 6], [6, 9], [9, 12.5]].forEach(function (b) {
+    for (var ts = 1; ts <= 20; ts++) {
+      var g = D.generate({ disc: 'TUM', min: b[0], max: b[1], seed: ts }), tt = D.score('TUM', g.passes[0], {}).total / 10;
+      if (g.passes[0].length !== 8 || tt < b[0] - 1e-9 || tt > b[1] + 1e-9) tumBand++;
+    }
+  });
+  t('Generated tumbling passes have 8 elements and land in the preset band', tumBand === 0, tumBand + ' bad');
+  var ff = tumP('( F --/ ^ ^ F --< F'), wB = D.score('TUM', ff, { athlete: 'female' }).total, mB = D.score('TUM', ff, { athlete: 'male' }).total;
+  t('Tumbling bonus: women +1.0 for a 2nd element of DD >= 2.0, not men below 4.4', wB - mB === 10, wB + ' vs ' + mB);
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;
