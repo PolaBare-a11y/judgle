@@ -239,6 +239,13 @@ module.exports = function (D) {
     t(d + ' doubles with 1 1/2 to 2 1/2 twists: 803o/<, 821, 823; backward 813o/<, 831o/<, 822o, 822/ (no 812, 814, 822<)',
       got === ['03<', '03o', '13<', '13o', '21/', '21<', '21o', '22/', '22o', '23/', '23<', '23o', '31<', '31o'].sort().join(' '), got);
   });
+  var dmtReal = 0;
+  for (var rs = 1; rs <= 40; rs++) {
+    var rd = D.generate({ disc: 'DMT', real: true, seed: rs }), all2 = rd.passes[0].concat(rd.passes[1]);
+    if (rd.passes.length !== 2 || D.score('DMT', all2).rows.some(function (rw) { return rw.repeatOf; })) dmtReal++;
+    rd.passes.forEach(function (ps) { if (ps[0].dir !== 'F' || ps[1].dir !== (ps[0].tw.reduce(function (a, b) { return a + b; }, 0) % 2 ? 'B' : 'F')) dmtReal++; });
+  }
+  t('Real DMT passes: two passes, forward mount, dismount follows, no repeats', dmtReal === 0, dmtReal + ' bad');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;

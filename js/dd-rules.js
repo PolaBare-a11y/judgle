@@ -241,7 +241,7 @@
       var straightOk = T < 2 || (off[0] === a && off[1] === b);           // straight: official spread only
       // Backward, tucked/piked, two twists or more: all but the last half in the first somersault (831), or
       // 822 in a loose tuck. (The viewer opens up 822o.)
-      var shaped = T < 4 || T % 2 ? ['o', '<'] : (a === Math.min(4, T - 1) && b === T - a) || (a === 1 && b === 3) ? ['o', '<'] : a === 2 && b === 2 ? ['o'] : [];   // 813 is in senior routines
+      var shaped = T < 4 || T % 2 ? ['o', '<'] : (a === Math.min(4, T - 1) && b === T - a) || (a === 1 && b === 3) ? ['o', '<'] : (a === 2 && b === 2) || (a === 3 && b === 3) ? ['o'] : [];   // 813 and 833o are in senior routines
       var shapes = shaped.concat(straightOk ? ['/'] : []);
       if (!shapes.length) continue;
       L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));
@@ -362,6 +362,13 @@
     '003< 101o 001< 11< 001o 31< 21< 13o 23/ 33/', '001< 11o 001o 00o 21< 13< 01< 00< 03< 33/',
     '001< 11< 21< 11o 03< 00o 01< 00< 01o 22/', '001< 11< 21< 11o 03< 00o 01< 00< 01o 22o',
     '21< 11< 03< 11o 1/ 00< 01< 00o 01o 22/', '001< 11o 001o 13< 01< 11< 03< 00< 21< 000<'];
+  // Real senior double mini passes (user): mount, dismount. Mixed and matched two at a time.
+  var REAL_DMT = ['01< 22/', '21/ 00o', '21o 22/', '21/ 22o', '01o 02/', '01< 00/', '01< 02/', '01o 22/', '01o 22o',
+    '01< 22/', '21o 00o', '21o 02/', '21/ 000<', '23/ 33o', '01< 33/', '01o 000<', '01o 000o', '001< 000o', '001o 000<'];
+  function realPass(i) {
+    var prev = 'B';
+    return REAL_DMT[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
+  }
   function readShort(str, prevDir) {
     var shape = str.slice(-1), d = str.slice(0, -1).split('').map(Number), T = d.reduce(function (a, b) { return a + b; }, 0);
     var q = d.length === 1 ? 4 : 4 * d.length;
@@ -371,6 +378,10 @@
   function realRoutine(i) {
     var prev = 'B';
     return REAL_TRA[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
+  }
+  function noRepeatAcross(a, b) {
+    var k = {}; a.forEach(function (e) { k[repKey(e)] = 1; });
+    return !b.some(function (e) { return k[repKey(e)]; });
   }
   function alpBand(level, athlete) {
     var i = athlete === 'male' ? 1 : 0, lo = ALP_DD[level][i], next = ALP_DD[level + 1];
@@ -411,6 +422,15 @@
     var coin = r(), athlete = opts.athlete || (coin < 0.5 ? 'female' : 'male');   // always draw, so a shared link rebuilds the same routine
     var level = opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
     var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
+    if (disc === 'DMT' && opts.real) {                                  // two real senior passes, no skill in both
+      var pa, pb, tries = 0;
+      do { pa = Math.floor(r() * REAL_DMT.length); pb = Math.floor(r() * REAL_DMT.length); tries++; }
+      while (tries < 200 && (pa === pb || !noRepeatAcross(realPass(pa), realPass(pb))));
+      var two = [realPass(pa), realPass(pb)].map(function (ps) { return ps.map(function (e) { e.dd = dd('DMT', e); return e; }); });
+      var td = score('DMT', two[0].concat(two[1])).total;
+      meta.passes = two; meta.inRange = true; meta.min = meta.max = td / 10; meta.fixed = true; meta.real = true; meta.repeats = false; meta.pair = true;
+      return meta;
+    }
     if (disc === 'TRA' && opts.real) {                                  // a real senior routine, picked by the routine number
       var ri = Math.floor(r() * REAL_TRA.length), real = realRoutine(ri).map(function (e) { e.dd = dd('TRA', e); return e; });
       var tr = score('TRA', real, { athlete: athlete }).total;
@@ -576,7 +596,7 @@
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
-    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

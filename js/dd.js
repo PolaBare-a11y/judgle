@@ -63,7 +63,7 @@
     } else {
       html += '<optgroup label="ALP levels (2 passes)">';
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
-      html += '</optgroup>';
+      html += '</optgroup><optgroup label="Real passes"><option value="R">Senior · real passes (mixed)</option></optgroup>';
     }
     html += '<optgroup label="DD range">';
     PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
@@ -71,7 +71,7 @@
     sel.innerHTML = html;
   }
   function currentPick() {
-    if (state.real && state.disc === 'TRA') return 'R';
+    if (state.real) return 'R';
     var lvl = activeLevel();
     if (lvl) return 'L' + lvl + '-' + (lvl < 3 || state.disc === 'DMT' ? 1 : state.routine);
     var lo = parseFloat($('ddMin').value), hi = parseFloat($('ddMax').value), v = 'custom';
@@ -120,7 +120,7 @@
     var lvl = activeLevel();
     var opts = {
       disc: state.disc, min: range[0], max: range[1], seed: seed,
-      level: lvl || undefined, real: state.disc === 'TRA' && state.real, routine: lvl ? state.routine : undefined,
+      level: lvl || undefined, real: !!state.real, routine: lvl ? state.routine : undefined,
       repeats: !lvl && $('optRepeats').checked && !$('optRepeatsWrap').classList.contains('hidden'),
       pair: state.disc === 'DMT' && $('optPair').checked,
       athlete: o.athlete || (state.athlete === 'random' ? null : state.athlete)
@@ -135,7 +135,7 @@
 
   function shareQuery() {
     var r = state.round;
-    if (r.real) return 'd=TRA&real=1&seed=' + r.seed + '&ath=' + r.athlete;
+    if (r.real) return 'd=' + r.disc + '&real=1&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc === 'TRA' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
     return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
       (r.repeats ? '&rep=1' : '') + (r.pair ? '&pair=1' : '') + (r.disc === 'TRA' ? '&ath=' + r.athlete : '');
@@ -149,12 +149,12 @@
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
     var title = r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
-    if (r.real) title = 'Senior routine (real, no. ' + r.real + ')';
+    if (r.real) title = r.disc === 'DMT' ? 'Senior passes (real)' : 'Senior routine (real, no. ' + r.real + ')';
     else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
     else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
     $('quizTitle').textContent = title + (r.fixed ? '' : ' #' + r.seed);
     $('seedInput').value = r.seed;
-    var meta = r.real ? 'A real senior routine, DD ' + r.min.toFixed(1) : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
+    var meta = r.real ? (r.disc === 'DMT' ? 'Two real senior passes, combined DD ' : 'A real senior routine, DD ') + r.min.toFixed(1) : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
     if (r.disc === 'TRA' || r.combined) meta += ' · ' + r.athlete + ' athlete';
     if (r.repeats) meta += ' · may include repeats';
     if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';
@@ -431,7 +431,7 @@
       $('optRepeats').checked = qs.get('rep') === '1';
       $('optPair').checked = qs.get('pair') === '1';
       syncRepeatOption();
-      if (qs.get('real') === '1') { state.disc = 'TRA'; setDisc('TRA', true); state.real = true; state.level = 0; syncLevel(); }
+      if (qs.get('real') === '1') { var dr = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dr; setDisc(dr, true); state.real = true; state.level = 0; syncLevel(); }
       var lv = parseInt(qs.get('lvl'), 10);
       if (lv >= 1 && lv <= 10) { var dq = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.real = false; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
       else if (qs.get('min')) { state.level = 0; state.custom = false; state.real = false; syncLevel(); }
