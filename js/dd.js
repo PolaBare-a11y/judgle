@@ -255,8 +255,17 @@
   // "how far they open to twist" (some hit straight, some stay near the shape), fixed by the routine number.
   function allElements() {
     var r = D.rng(state.round.seed * 31 + 7), easy = $('optEasy').checked;
+    // Travel (trampoline): where each skill lands, as a drift from the last landing. Mostly along the bed,
+    // a little across it, pulled back towards the cross so the athlete stays near the centre zone.
+    // Its own random stream, so the execution draws below stay the same for a routine number.
+    var tr = D.rng(state.round.seed * 53 + 11), px = 0, pz = 0, amt = easy ? 0.8 : 1;
+    function gauss() { return (tr() + tr() + tr() - 1.5) * 2; }   // about -1..1, bunched round 0
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
       var c = {}; for (var k in el) c[k] = el[k];
+      if (state.round.disc === 'TRA') {
+        var nx = Math.max(-0.85, Math.min(0.85, 0.55 * px + 0.32 * amt * gauss())), nz = Math.max(-0.4, Math.min(0.4, 0.55 * pz + 0.14 * amt * gauss()));
+        c.travel = [nx - px, nz - pz]; px = nx; pz = nz;
+      }
       c.open = easy ? 1 : 0.35 + 0.65 * r();
       var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
       var lt = r(); c.late = easy || lt > 0.3 ? 0 : 0.4 + 2 * lt;      // now and then the twist finishes late

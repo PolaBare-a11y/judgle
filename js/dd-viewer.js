@@ -148,10 +148,13 @@
     var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
   }
   // How much of the dip each point of the bed takes: all of it under the feet, none at the frame.
-  function bedProfile(x, z) {
+  // cx, cz: where the athlete is on the bed (the deepest point).
+  function bedProfile(x, z, cx, cz) {
     var fx = 1 - (x / BED.hx) * (x / BED.hx), fz = 1 - (z / BED.hz) * (z / BED.hz);
     if (fx <= 0 || fz <= 0) return 0;
-    return Math.sqrt(fx * fz) * (0.4 + 0.6 * Math.exp(-(x * x + z * z) / 0.3));
+    var dx = x - (cx || 0), dz = z - (cz || 0);
+    var cxw = 1 - Math.pow((cx || 0) / BED.hx, 2), czw = 1 - Math.pow((cz || 0) / BED.hz, 2);   // shallower off-centre
+    return Math.min(1, Math.sqrt(fx * fz) * (0.4 + 0.6 * Math.exp(-(dx * dx + dz * dz) / 0.3)) / Math.sqrt(Math.max(0.3, cxw * czw)));
   }
   function buildTrampoline(scene) {
     var g = new THREE.Group();
@@ -160,8 +163,13 @@
     for (var i = 0; i < pos.count; i++) prof[i] = bedProfile(pos.getX(i), pos.getZ(i));
     var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.9, side: THREE.DoubleSide }));
     bed.receiveShadow = true; g.add(bed);
-    var lastDip = 0;
-    g.userData.setDip = function (d) {                       // d: metres the bed is pushed down under the athlete
+    var lastDip = 0, pcx = 0, pcz = 0;
+    g.userData.setDip = function (d, cx, cz) {               // d: metres the bed is pushed down under the athlete at (cx, cz)
+      cx = cx || 0; cz = cz || 0;
+      if (Math.abs(cx - pcx) > 0.01 || Math.abs(cz - pcz) > 0.01) {
+        pcx = cx; pcz = cz; lastDip = -1;
+        for (var j = 0; j < pos.count; j++) prof[j] = bedProfile(pos.getX(j), pos.getZ(j), cx, cz);
+      }
       if (Math.abs(d - lastDip) < 0.002) return; lastDip = d;
       for (var i = 0; i < pos.count; i++) pos.setY(i, -d * prof[i]);
       pos.needsUpdate = true; geo.computeVertexNormals();
@@ -506,18 +514,25 @@
     push({ kind: 'flight', dur: T0 / 2, at: function (u) {
       return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(P.open, P.landFeet, range(u, 0.4, 1)), shapeAmount: 0 };
     } });
-    var vIn = G * T0 / 2;
+    var vIn = G * T0 / 2, px = 0, pz = 0;
+    // Travel: contacts stay where the athlete landed; each flight drifts to the next landing spot.
+    function at(seg, x0, z0, x1, z1) {
+      var a = seg.at;
+      seg.at = function (s) { var f = a(s); f.x = lerp(x0, x1, s); f.z = lerp(z0, z1, s); return f; };
+      return seg;
+    }
     els.forEach(function (el, i) {
-      var f = makeFlight(el, yaw, parts);
+      var f = makeFlight(el, yaw, parts), tv = el.travel || [0, 0];
       // contact time: shorter for big bounces so the bed dips at most about 0.8 m (dip ~ time x speed / 4)
       var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = Math.min(el.from === 'feet' ? 0.55 : 0.45, 3.2 / vAvg);
-      var c = push(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0));
-      push(f);
+      var c = push(at(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0), px, pz, px, pz));
+      push(at(f, px, pz, px + tv[0], pz + tv[1]));
+      px += tv[0]; pz += tv[1];
       skills.push({ start: c.t0, end: f.t1, el: elements[i] });
       yaw = f.endYaw; pose = f.endPose; vIn = f.v1;
     });
     var last = elements.length ? elements[elements.length - 1].to : 'feet';
-    push(makeContact(pose, last, yaw, false, parts, last === 'feet' ? 1.0 : 0.9, true, vIn, 0));
+    push(at(makeContact(pose, last, yaw, false, parts, last === 'feet' ? 1.0 : 0.9, true, vIn, 0), px, pz, px, pz));
     return { segs: segs, total: t, skills: skills };
   }
 
@@ -595,8 +610,8 @@
       var segs = timeline.segs, s = segs[segs.length - 1];
       for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
       var f = s.at(clamp01((t - s.t0) / s.dur));
-      parts.root.position.set(f.x || 0, f.y, 0);
-      if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else tramp.userData.setDip(f.dip || 0);
+      parts.root.position.set(f.x || 0, f.y, f.z || 0);
+      if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else tramp.userData.setDip(f.dip || 0, f.x || 0, f.z || 0);
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.max(-1.5, Math.min(3, f.x || 0)), 0.08) : 0;
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
@@ -680,7 +695,7 @@
       setSpeed: function (s) { state.speed = s; },
       setView: function (name) { var v = VIEWS[name]; if (v) { view.az = v.az; view.el = v.el; view.dist = v.dist; } },
       _view: function (az, el) { view.az = az; view.el = el; },
-      _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, dip: f.dip || 0, kind: s.kind }; },
+      _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.x || 0, z: f.z || 0, dip: f.dip || 0, kind: s.kind }; },
       setEasy: function (on) { setAthlete({ easy: !!on }); frameAt(state.t); },
       setAthlete: function (l) { setAthlete(l); frameAt(state.t); },
       randomLook: randomLook,

@@ -126,6 +126,9 @@ skill, and the page marks the answers.
 - Skill rows show no written description or common name (user): the video and the code only; the answer code and DD
   appear on checking. Watch only and Show common names options removed. Shaped twist-ins take longer as the twist
   grows (first-somersault window ends at 0.4 + 0.09 per half twist, max 0.72), so 1 1/2 in (831) can be counted.
+- Travel (TRA, user: "not too much, but not perfectly in the middle"): each skill lands at a seeded drift from the
+  last landing, mostly along the bed (sd ~0.3 m, max 0.85 m from the cross) and a little across (max 0.4 m), pulled back
+  towards the cross; Easy mode 0.8x. Own random stream (seed*53+11). The bed dip follows the athlete.
 - Open FIG questions: whether backward 41 and the barani are a repetition.
 
 ## Build order
