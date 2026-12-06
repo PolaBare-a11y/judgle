@@ -254,11 +254,10 @@
     l.easy = $('optEasy').checked;
     return l;
   }
-  // Double mini: some passes are spotter passes (straight jump into the spotter zone, then the pass), fixed by the routine number.
+  // Double mini: a backward first element is a spotter element (spotter jump first); forward is a mount.
   function spotterPasses(r) {
     if (r.disc !== 'DMT') return null;
-    var g = D.rng(r.seed * 13 + 5);
-    return r.passes.map(function () { return g() < 0.4; });
+    return r.passes.map(function (ps) { return ps[0].dir === 'B'; });
   }
   function loadViewer() {
     if (!viewer) return;

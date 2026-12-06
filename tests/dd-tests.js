@@ -189,13 +189,21 @@ module.exports = function (D) {
     if (rd.pair && rd.repeats && !sr[1].rows.some(function (x) { return x.repeatOf; })) dOut++;
   }
   t('DMT generator: pass totals in range', dOut === 0, dOut + ' passes out of range');
-  var flowBad = 0;
+  var flowBad = 0, spotters = 0, mounts = 0;
   for (var fs = 1; fs <= 150; fs++) D.generate({ disc: 'DMT', min: 2.5, max: 9, seed: fs, pair: true }).passes.forEach(function (ps) {
-    if (ps[0].dir === 'N' || ps[1].dir === 'N') return;
-    var flip = ps[0].tw.reduce(function (a, b) { return a + b; }, 0) % 2 === 1;
-    if (ps[1].dir !== (flip ? (ps[0].dir === 'F' ? 'B' : 'F') : ps[0].dir)) flowBad++;
+    var a = ps[0], b = ps[1], odd = a.tw.reduce(function (x, y) { return x + y; }, 0) % 2 === 1;
+    var need = a.dir === 'B' ? 'B' : a.dir === 'F' && odd ? 'B' : 'F';
+    if (b.dir !== need && !(b.dir === 'N' && need === 'F')) flowBad++;
+    if (a.dir === 'B') spotters++; if (a.dir === 'F') mounts++;
   });
-  t('DMT passes flow one way (dismount direction follows the mount\'s facing)', flowBad === 0, flowBad + ' passes');
+  t('DMT passes: forward mount (odd halves turn round) or backward spotter, dismount follows', flowBad === 0, flowBad + ' passes');
+  t('DMT passes include both mounts and spotter passes', spotters > 20 && mounts > 20, mounts + ' mounts, ' + spotters + ' spotters');
+  var dirBad = 0;
+  ['TRA', 'DMT'].forEach(function (d) { D.library(d).forEach(function (e) {
+    var T = e.tw.reduce(function (x, y) { return x + y; }, 0);
+    if (e.q >= 4 && T > 0 && (e.dir === 'F') !== (T % 2 === 1)) dirBad++;
+  }); });
+  t('Forward twisting somersaults have odd half twists, backward even', dirBad === 0, dirBad + ' skills');
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;

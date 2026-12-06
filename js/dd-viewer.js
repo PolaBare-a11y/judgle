@@ -401,8 +401,7 @@
     if (seg.v0 != null) { seg.v0 += (y1 - y0) / seg.dur; seg.v1 -= (y1 - y0) / seg.dur; }
     return seg;
   }
-  // Jump on: the athlete comes into shot from the run-up, falling onto the mounting zone and turning
-  // to face the way the first element goes.
+  // Jump on: the athlete comes into shot from the run-up, facing the double mini, and lands on the mounting zone.
   function makeJumpOn(parts, yaw1) {
     var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 1.1, dur = Math.sqrt(2 * Hd / G);
     return {
@@ -425,11 +424,12 @@
     (passLens && passLens.length ? passLens : [elements.length]).forEach(function (n, pi) {
       var pass = elements.slice(k, k + n); k += n;
       if (!pass.length) return;
-      var spot = !!(spotters && spotters[pi]) && pass.length > 1;
-      var yaw = pass[0].dir === 'B' ? 180 : 0;
+      // The athlete always faces the double mini to mount. A backward first element is a spotter element:
+      // a straight spotter jump with a half turn into the spotter zone comes first.
+      var spot = pass[0].dir === 'B', yaw = 0;
       var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, pose = P.landFeet, x = DMT.mount;
       var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotOut : DMT.spot }; });
-      if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
+      if (spot) hops.unshift({ el: { q: 0, tw: [1], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
       hops.forEach(function (h, i) {
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
         var want = el.dir === 'B' ? 180 : el.dir === 'F' ? 0 : null;

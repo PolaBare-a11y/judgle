@@ -51,11 +51,11 @@ skill, and the page marks the answers.
   landing speed is slowed evenly to the bottom and thrown back at the next skill's take-off speed, so
   speed carries smoothly between skills (dip capped ~0.8 m by shortening contact on big bounces).
 - Double mini in 3D: run-up, a ~42 deg mounting ramp joined to the flat bed (/-), a red zone in the middle,
-  landing mat. The athlete jumps into shot onto the ramp (turning to face back for a backward first element).
-  Mounter pass: mount into the spotter zone, dismount onto the mat. Spotter pass (about 40%, seeded): a straight
-  spotter jump into the spotter zone, the spotter element landing in the spotter zone, then the dismount.
-  The skill list labels each pass. Generated passes flow one way: the dismount's direction must match the
-  facing after the first element (odd half twists turn the athlete round).
+  landing mat. The athlete jumps into shot facing the double mini (always, user).
+- Double mini passes (user): mount skills are forward, usually twisting (Level 3 may do front somersault, front
+  somersault); spotter skills are backward, after a straight spotter jump with a half turn. Forward twisting
+  is odd halves, backward even (both apparatus; the library already follows it). So: forward mount with odd
+  halves -> backward dismount; front somersault mount -> forward dismount; spotter element -> backward dismount.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.
