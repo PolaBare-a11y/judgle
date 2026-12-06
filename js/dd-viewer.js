@@ -428,15 +428,14 @@
       var pass = elements.slice(k, k + n); k += n;
       if (!pass.length) return;
       // The athlete always faces the double mini to mount. A backward first element is a spotter element:
-      // a straight spotter jump with a half turn into the spotter zone comes first.
+      // a straight spotter jump (no turn: on double mini a half turn is a skill) into the spotter zone comes first.
+      // Travel is always along the track; the facing comes only from the skills' own twists.
       var spot = pass[0].dir === 'B', yaw = 0;
       var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, pose = P.landFeet, x = DMT.mount;
       var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotOut : DMT.spot }; });
-      if (spot) hops.unshift({ el: { q: 0, tw: [1], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
+      if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
       hops.forEach(function (h, i) {
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
-        var want = el.dir === 'B' ? 180 : el.dir === 'F' ? 0 : null;
-        if (want !== null && Math.abs(((yaw - want) % 360 + 540) % 360 - 180) > 90) yaw = want;   // keep travel along the track
         var yb0 = dmtBedY(x), yb1 = lastEl ? DMT.mat : dmtBedY(x1);
         var f = placeSeg(makeFlight(el, yaw, parts), x, x1, yb0, yb1, x);
         var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, Math.min(0.5, 3.2 / ((vIn + f.v0) / 2)), false, vIn, f.v0), x, x, yb0, yb0, x));

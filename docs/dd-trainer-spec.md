@@ -53,7 +53,7 @@ skill, and the page marks the answers.
 - Double mini in 3D: run-up, a ~42 deg mounting ramp joined to the flat bed (/-), a red zone in the middle,
   landing mat. The athlete jumps into shot facing the double mini (always, user).
 - Double mini passes (user): mount skills are forward, usually twisting (Level 3 may do front somersault, front
-  somersault); spotter skills are backward, after a straight spotter jump with a half turn. Forward twisting
+  somersault); spotter skills are backward, after a straight spotter jump (no turn: on DMT a half turn is a skill). Forward twisting
   is odd halves, backward even (both apparatus; the library already follows it). So: forward mount with odd
   halves -> backward dismount; front somersault mount -> forward dismount; spotter element -> backward dismount.
 - Forward twisting doubles (user): full in, the rest out: 821, 823, 825 (straight official codes too: 803/ 812/ = 821/,
