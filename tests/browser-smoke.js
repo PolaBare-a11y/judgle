@@ -854,6 +854,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess: coming back resumes with the answers', (await j.$$eval('.as-done', e => e.length)) === 3, await j.textContent('#sectionList'));
     await j.click('#btnSubmit'); await j.click('#btnConfirmSubmit');
     await j.waitForSelector('#resultView:not(.hidden)', { timeout: 5000 });
+    const held = await j.textContent('#resultCard');
+    check('assess: results held back until released', /once they are released/.test(held) && !/%/.test(held), held.slice(0, 200));
+    check('assess admin: course shows results not released', /results not released \(released when the course closes\)/.test(await p.textContent('#courseList')), await p.textContent('#courseList'));
+    await p.click('[data-course="release"]'); await p.waitForTimeout(400);
+    check('assess admin: Release results', /results released/.test(await p.textContent('#courseList')) && await p.$('[data-course="withdraw"]') !== null);
+    await j.reload(); await j.waitForSelector('#resultView:not(.hidden)', { timeout: 5000 });
     // 11 + 7 execution boxes right; DD: both codes and the first DD right, second DD and total wrong: 21 of 23
     const rt = await j.textContent('#resultCard');
     check('assess: full feedback after submitting (91.3%, pass)', /91\.3%/.test(rt) && /21 of 23 right/.test(rt) && /Pass/.test(rt), rt.slice(0, 200));
@@ -872,8 +878,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csvText = fs.readFileSync(await dl.path(), 'utf8');
     check('assess admin: CSV download', /NSW Advanced Silver May 2026,1,Jo Judge,12345,Submitted/.test(csvText), csvText.slice(0, 300));
+    // Copy the course for another state
+    await p.click('[data-tab="courses"]'); await p.click('[data-course="copy"]');
+    check('assess admin: Copy fills in the course as a copy (dates cleared)', await p.inputValue('#cName') === 'NSW Advanced Silver May 2026 (copy)' && await p.inputValue('#cCloses') === '' &&
+      await p.inputValue('#cFeedback') === 'full' && await p.inputValue('#cPass') === '70' && await p.isVisible('#copyNote'));
+    await p.fill('#cName', 'QLD Advanced Silver June 2026'); await p.click('#btnSaveCourse'); await p.waitForTimeout(400);
+    const codes = await p.$$eval('.aa-code', e => e.map(x => x.textContent));
+    const qld = await p.textContent('.aa-item:has-text("QLD Advanced Silver June 2026")');
+    check('assess admin: copy is its own course, new code, results not released', codes.length === 2 && codes[0] !== codes[1] && /results not released/.test(qld) && /Demo pack/.test(qld), qld);
+    await p.click('[data-tab="results"]'); await p.selectOption('#rCourse', { label: 'QLD Advanced Silver June 2026' }); await p.click('#btnLoadResults'); await p.waitForTimeout(400);
+    check('assess admin: the copy starts with no judges', /No judge has signed in/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
     await p.click('[data-tab="log"]');
-    check('assess admin: change log', /Added course NSW Advanced Silver May 2026/.test(await p.textContent('#logList')) && /GA Ed/.test(await p.textContent('#logList')));
+    check('assess admin: change log', /Added course NSW Advanced Silver May 2026/.test(await p.textContent('#logList')) && /GA Ed/.test(await p.textContent('#logList')) &&
+      /Released results for NSW/.test(await p.textContent('#logList')) && /Copied NSW Advanced Silver May 2026 to course QLD/.test(await p.textContent('#logList')));
     await ac.close(); }
 
   // 4. Position Analyser

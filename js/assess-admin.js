@@ -86,6 +86,16 @@
     if (c.closes && t > c.closes) return 'Closed ' + c.closes;
     return 'Open' + (c.closes ? ' until ' + c.closes : '');
   }
+  // Results reach judges only once released (by hand, or automatically when the course closes).
+  function isReleased(c) {
+    return !!c.released || (!!c.releaseOnClose && (!!c.closed || (!!c.closes && today() > c.closes)));
+  }
+  function releaseText(c) {
+    if (c.feedback === 'none') return 'judges see no results';
+    if (c.released) return 'results released';
+    if (isReleased(c)) return 'results released (course closed)';
+    return 'results not released' + (c.releaseOnClose ? ' (released when the course closes)' : '');
+  }
   function judgeLink(c) { return new URL('assess.html?code=' + fmtCode(c.code), location.href).href; }
 
   function renderCourses() {
@@ -93,8 +103,12 @@
     $('courseList').innerHTML = cs.length ? cs.map(function (c) {
       return '<li class="aa-item"><div class="aa-item-main"><div class="aa-item-name">' + esc(c.name) + '</div>' +
         '<div class="ig-muted">' + esc(packName(c.packId)) + ' · ' + esc(courseState(c)) + (c.passMark !== null ? ' · pass ' + c.passMark + '%' : '') + '</div>' +
+        '<div class="ig-muted aa-release' + (isReleased(c) && c.feedback !== 'none' ? ' on' : '') + '">' + esc(releaseText(c)) + '</div>' +
         '<div class="aa-code">' + esc(fmtCode(c.code)) + '</div></div><div class="aa-item-actions">' +
+        (c.feedback === 'none' ? '' : c.released ? '<button class="ig-btn" type="button" data-course="withdraw" data-id="' + c.id + '">Withdraw results</button>' :
+          '<button class="ig-btn ig-primary" type="button" data-course="release" data-id="' + c.id + '">Release results</button>') +
         '<button class="ig-btn" type="button" data-course="edit" data-id="' + c.id + '">Edit</button>' +
+        '<button class="ig-btn" type="button" data-course="copy" data-id="' + c.id + '">Copy</button>' +
         '<button class="ig-btn" type="button" data-course="link" data-id="' + c.id + '">Copy link</button>' +
         '<button class="ig-btn" type="button" data-course="results" data-id="' + c.id + '">Results</button>' +
         '<button class="ig-btn" type="button" data-course="code" data-id="' + c.id + '">New code</button>' +
@@ -102,22 +116,34 @@
     }).join('') : '<li class="ig-muted">No courses yet.' + (S.cfg.packs.length ? '' : ' Make an exam pack first.') + '</li>';
     $('cPack').innerHTML = S.cfg.packs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
   }
-  function editCourse(c) {
+  // copy: a fresh course from c (same pack and settings; new name, dates and code; no judges; results not released).
+  function editCourse(c, copy) {
     if (!S.cfg.packs.length) { message('Make an exam pack first (Exam packs tab).', 'err'); return; }
-    S.editingCourse = c || null;
-    $('courseFormTitle').textContent = c ? 'Edit ' + c.name : 'New course';
-    $('cName').value = c ? c.name : ''; $('cPack').value = c ? c.packId : S.cfg.packs[S.cfg.packs.length - 1].id;
-    $('cOpens').value = c ? c.opens : ''; $('cCloses').value = c ? c.closes : '';
+    S.editingCourse = c && !copy ? c : null;
+    S.copyOf = copy ? c.id : null;
+    $('courseFormTitle').textContent = copy ? 'Copy of ' + c.name : c ? 'Edit ' + c.name : 'New course';
+    $('cName').value = c ? (copy ? c.name + ' (copy)' : c.name) : ''; $('cPack').value = c ? c.packId : S.cfg.packs[S.cfg.packs.length - 1].id;
+    $('cOpens').value = c && !copy ? c.opens : ''; $('cCloses').value = c && !copy ? c.closes : '';
+    $('cReleaseOnClose').checked = c ? !!c.releaseOnClose : true;
+    $('copyNote').classList.toggle('hidden', !copy);
     $('cPass').value = c && c.passMark !== null ? c.passMark : '';
     $('cFeedback').value = c ? c.feedback : 'score';
-    $('cShuffle').checked = !!(c && c.shuffle); $('cClosed').checked = !!(c && c.closed);
+    $('cShuffle').checked = !!(c && c.shuffle); $('cClosed').checked = !!(c && c.closed && !copy);
     $('courseForm').classList.remove('hidden');
+    $('courseForm').scrollIntoView({ block: 'start' });
     $('cName').focus();
+    if (copy) $('cName').select();
   }
   function saveCourse() {
     var c = { id: S.editingCourse ? S.editingCourse.id : '', name: $('cName').value.trim(), packId: $('cPack').value, opens: $('cOpens').value, closes: $('cCloses').value,
-      passMark: $('cPass').value === '' ? null : Math.round(+$('cPass').value), feedback: $('cFeedback').value, shuffle: $('cShuffle').checked, closed: $('cClosed').checked };
-    change('saveCourse', { course: c }).then(function (cfg) {
+      passMark: $('cPass').value === '' ? null : Math.round(+$('cPass').value), feedback: $('cFeedback').value, shuffle: $('cShuffle').checked, closed: $('cClosed').checked,
+      releaseOnClose: $('cReleaseOnClose').checked };
+    if (S.copyOf) {
+      var from = S.cfg.courses.find(function (x) { return x.id === S.copyOf; });
+      if (from && c.name === from.name && !confirm('The copy has the same name as ' + from.name + '. Save it anyway?')) return;
+    }
+    change('saveCourse', { course: c, copyOf: S.copyOf || undefined }).then(function (cfg) {
+      S.copyOf = null;
       $('courseForm').classList.add('hidden');
       renderAll();
       var made = cfg.courses.find(function (x) { return x.id === cfg.lastId; });
@@ -127,6 +153,13 @@
   function courseAction(act, id) {
     var c = S.cfg.courses.find(function (x) { return x.id === id; }); if (!c) return;
     if (act === 'edit') editCourse(c);
+    else if (act === 'copy') editCourse(c, true);
+    else if (act === 'release' || act === 'withdraw') {
+      var rel = act === 'release';
+      if (!confirm(rel ? 'Release the results for ' + c.name + '? Judges who have submitted will see ' + (c.feedback === 'full' ? 'their score and every panel answer' : 'their score and pass / fail') +
+        '. Judges still sitting it could then hear the answers.' : 'Withdraw the results for ' + c.name + '? Judges will see "results not released yet" again.')) return;
+      change('release', { id: id, released: rel }).then(function () { renderAll(); message((rel ? 'Released results for ' : 'Withdrew results for ') + c.name + '.', 'ok'); }).catch(function () {});
+    }
     else if (act === 'link') {
       var link = judgeLink(c);
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { message('Copied: ' + link, 'ok'); },
@@ -569,7 +602,7 @@
     document.querySelector('.aa-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) setTab(b.getAttribute('data-tab')); });
     $('btnNewCourse').addEventListener('click', function () { editCourse(null); });
     $('btnSaveCourse').addEventListener('click', saveCourse);
-    $('btnCancelCourse').addEventListener('click', function () { $('courseForm').classList.add('hidden'); });
+    $('btnCancelCourse').addEventListener('click', function () { $('courseForm').classList.add('hidden'); S.copyOf = null; });
     $('courseList').addEventListener('click', function (e) { var b = e.target.closest('[data-course]'); if (b) courseAction(b.getAttribute('data-course'), b.getAttribute('data-id')); });
     $('packList').addEventListener('click', function (e) { var b = e.target.closest('[data-pack]'); if (b) packAction(b.getAttribute('data-pack'), b.getAttribute('data-id')); });
     $('btnNewPack').addEventListener('click', function () { openEditor(null); });

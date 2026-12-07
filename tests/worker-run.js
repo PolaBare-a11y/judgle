@@ -171,7 +171,12 @@ function eq(name, got, want) {
   eq('judge: autosave', (await apost('/assess/save', Object.assign({ answers: ans }, who))).status, 200);
   const again = await (await apost('/assess/join', Object.assign({}, who, { name: 'jo judge' }))).json();
   eq('judge: same name (any case) resumes saved answers, cleaned', [again.saved.answers[ids[0][1]].e[6], again.saved.answers[ids[0][1]].land, again.saved.submittedAt], [null, null, null]);
-  const sub = await (await apost('/assess/submit', Object.assign({ answers: ans }, who))).json();
+  const early = await (await apost('/assess/submit', Object.assign({ answers: ans }, who))).json();
+  eq('judge: results held back until released (no answers in the reply)', [early.result.level, /"items"|"pct"/.test(JSON.stringify(early))], ['pending', false]);
+  eq('judge: coming back before release still pending', (await (await apost('/assess/join', who)).json()).result.level, 'pending');
+  st = await (await admin('release', { id: course.id, released: true })).json();
+  eq('admin: release logged', st.log[0].text, 'Released results for NSW Advanced Silver May 2026');
+  const sub = { result: (await (await apost('/assess/join', who)).json()).result };
   // Items: R1 10 + landing = 11 (hits: 1,2,3,5,6,7,8,9 + landing 2 vs 1 = 9); R2 7 (6 hits); DD: 2 codes + 2 values + total = 5 (2 codes, 1 value) -> 9+6+3 = 18 of 23
   eq('judge: submit marks against the panel', [sub.result.hits, sub.result.count, sub.result.pct, sub.result.pass], [18, 23, 78.3, true]);
   const ar1 = sub.result.sections[0].routines.find(r => r.id === ids[0][0]);
@@ -182,12 +187,14 @@ function eq(name, got, want) {
   eq('judge: feedback has no titles either', /"title"/.test(JSON.stringify(sub.result)), false);
   eq('judge: E deductions: too much on average, spread', [sub.result.bias, sub.result.mad], [0.06, 0.29]);
   eq('judge: cannot change after submitting', (await apost('/assess/save', Object.assign({ answers: {} }, who))).status, 409);
+  eq('judge: cannot submit twice', (await apost('/assess/submit', Object.assign({ answers: ans }, who))).status, 409);
   eq('judge: sees their result when they come back', (await (await apost('/assess/join', who)).json()).result.pct, 78.3);
 
   // Second judge, feedback "score" only, then admin results
   await apost('/assess/submit', { code: course.code, name: 'Sam Spot', answers: { [ids[0][0]]: { e: [2, 1, 3, 2, 2, 1, 1, 2, 3, 2], land: 1 } } });
   await apost('/assess/save', { code: course.code, name: 'Kim Draft', answers: {} });
-  await admin('saveCourse', { course: Object.assign({}, course, { feedback: 'score' }) });
+  await admin('saveCourse', { course: Object.assign({}, course, { feedback: 'score', released: false }) });
+  eq('admin: saving a course keeps it released (only Release / Withdraw change that)', JSON.parse(akv.config).courses[0].released, true);
   const scoreOnly = (await (await apost('/assess/join', who)).json()).result;
   eq('judge: score-only feedback has no answers', [scoreOnly.level, scoreOnly.pct, JSON.stringify(scoreOnly).includes('"items"')], ['score', 78.3, false]);
   await admin('saveCourse', { course: Object.assign({}, course, { feedback: 'none' }) });
@@ -211,6 +218,21 @@ function eq(name, got, want) {
   eq('judge: after closing, a submitted judge can still see their result', (await apost('/assess/join', { code: c2.code, name: 'Sam Spot' })).status, 200);
   await admin('saveCourse', { course: Object.assign({}, c2, { opens: '2099-01-01', closes: '' }) });
   eq('judge: not open yet', (await (await apost('/assess/join', { code: c2.code, name: 'New One' })).json()).error, 'This course opens on 2099-01-01.');
+  // Copy: a fresh course, own code, nothing released, logged as a copy
+  st = await (await admin('saveCourse', { copyOf: c2.id, course: Object.assign({}, c2, { id: '', name: 'QLD Advanced Silver June 2026', opens: '', closes: '' }) })).json();
+  const cp = st.courses.find(c => c.name === 'QLD Advanced Silver June 2026');
+  eq('copy: new course with its own code, same pack, not released', [st.courses.length, cp.code !== c2.code, cp.packId === c2.packId, cp.released, cp.feedback], [2, true, true, false, 'none']);
+  eq('copy: logged', st.log[0].text, 'Copied NSW Advanced Silver May 2026 to course QLD Advanced Silver June 2026 (Advanced Silver exam)');
+  eq('copy: no judges carried over', (await (await apost('/assess/admin/results', { courseId: cp.id }, 'tuck')).json()).judges.length, 0);
+  await admin('deleteCourse', { id: cp.id });
+  // Withdraw, then release automatically when the course closes
+  await admin('release', { id: c2.id, released: false });
+  await admin('saveCourse', { course: Object.assign({}, c2, { opens: '', closes: '2020-01-01', feedback: 'score', releaseOnClose: false }) });
+  eq('release: withdrawn, closed, no automatic release: still pending', (await (await apost('/assess/join', { code: c2.code, name: 'Sam Spot' })).json()).result.level, 'pending');
+  await admin('saveCourse', { course: Object.assign({}, c2, { opens: '', closes: '2020-01-01', feedback: 'score', releaseOnClose: true }) });
+  eq('release: automatic once the course has closed', (await (await apost('/assess/join', { code: c2.code, name: 'Sam Spot' })).json()).result.level, 'score');
+  eq('release: automatic waits while the course is open', W.released({ releaseOnClose: true, closes: '2099-01-01' }, Date.now()), false);
+  eq('release: a course closed by hand counts as closed', W.released({ releaseOnClose: true, closed: true }, Date.now()), true);
   st = await (await admin('deleteCourse', { id: c2.id })).json();
   eq('admin: deleting a course deletes its judges\' answers', [st.courses.length, Object.keys(akv).filter(k => k.startsWith('sub:')).length, /and its 3 judge results/.test(st.log[0].text)], [0, 0, true]);
   eq('admin: unknown change', (await admin('nope')).status, 400);

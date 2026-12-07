@@ -62,6 +62,8 @@
         </div>
         <div class="ig-card hidden" id="courseForm">
           <h2 id="courseFormTitle">New course</h2>
+          <p class="ig-muted hidden" id="copyNote">A fresh course with the same exam pack and settings: rename it and set its dates. It gets its own code,
+            starts with no judges, and its results are not released.</p>
           <div class="aa-row">
             <label><span class="ig-label">Course name</span><input id="cName" class="ig-input" type="text" maxlength="120" placeholder="e.g. NSW Advanced Silver May 2026"></label>
             <label><span class="ig-label">Exam pack</span><select id="cPack" class="ig-select"></select></label>
@@ -79,6 +81,9 @@
                 <option value="full">Full feedback with the panel's answers</option>
               </select></label>
           </div>
+          <p class="aa-note">Judges only see results once they are released, so nobody who finishes early can pass on answers.</p>
+          <label class="aa-check"><input type="checkbox" id="cReleaseOnClose"> Release results automatically when the course closes
+            (otherwise press Release results on the course)</label>
           <label class="aa-check"><input type="checkbox" id="cShuffle"> Shuffle the routine order for each judge</label>
           <label class="aa-check"><input type="checkbox" id="cClosed"> Closed (judges can't sign in or change answers)</label>
           <div class="aa-actions">

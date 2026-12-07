@@ -352,6 +352,10 @@
     var r = S.result || { level: 'none' }, h = '<h2>Submitted</h2><p>Thanks, ' + esc(S.who.name) + '. Your answers for <strong>' + esc(S.course.name) + '</strong> were submitted' +
       (S.submittedAt ? ' on ' + esc(new Date(S.submittedAt).toLocaleString()) : '') + '.</p>';
     if (r.level === 'none') h += '<p class="ig-muted">Your course leader will give you your results.</p>';
+    else if (r.level === 'pending') {
+      h += '<p class="ig-muted">Your results will be here once they are released' + (r.releaseOnClose && r.closes ? ', after the course closes on ' + esc(r.closes) : ' by your course leader') +
+        '. Come back to this page and sign in with the same name and judge number.</p>';
+    }
     else {
       h += '<div class="as-big"><span>' + (r.pct === null ? '–' : r.pct + '%') + '</span><small>' + r.hits + ' of ' + r.count + ' right' +
         (r.pass === null || r.pass === undefined ? '' : ' · ' + (r.pass ? '<strong class="as-pass">Pass</strong>' : '<strong class="as-fail">Below the pass mark</strong>') + ' (' + r.passMark + '%)') + '</small></div>';

@@ -257,11 +257,12 @@ function slimEvent(M) {
    Judges sign in with a course code plus their name (and GA judge number). Every request carries them; no password.
      POST /assess/join    { code, name, gaNo }            the course, its routines (never the panel's answers) and anything saved
      POST /assess/save    { code, name, gaNo, answers }    autosave, until submitted
-     POST /assess/submit  { code, name, gaNo, answers }    final; what comes back is set per course (feedback)
+     POST /assess/submit  { code, name, gaNo, answers }    final; what comes back is set per course (feedback), and only once
+                                                           results are released (GA presses Release, or the course closes)
    GA admin (X-Admin-Password header = ASSESS_ADMIN_PASSWORD secret):
      POST /assess/admin/check
      POST /assess/admin/state                               exam packs (with answers), courses, change log
-     POST /assess/admin/change  { op, by, ... }             savePack, deletePack, saveCourse, newCode, deleteCourse, reopen, deleteJudge
+     POST /assess/admin/change  { op, by, ... }             savePack, deletePack, saveCourse, newCode, release, deleteCourse, reopen, deleteJudge
      POST /assess/admin/results { courseId }                every judge, marked against the panel's answers as they are now
                                                             (so a corrected answer re-marks everyone)
    Everything is in tenths: a 0.2 deduction is 2, a DD of 1.6 is 16. */
@@ -329,7 +330,7 @@ async function assess(request, env, url, cors, okOrigin) {
       judge: { name: name, gaNo: gaNo },
       pack: judgePack(pack, judgeKey(name, gaNo), course.shuffle),
       saved: sub ? { answers: sub.answers, savedAt: sub.savedAt, submittedAt: sub.submittedAt || null } : null,
-      result: sub && sub.submittedAt ? feedbackFor(course, pack, sub) : null
+      result: sub && sub.submittedAt ? feedbackFor(course, pack, sub, now) : null
     }, 200, cors);
   }
 
@@ -339,7 +340,7 @@ async function assess(request, env, url, cors, okOrigin) {
   if (path === '/assess/submit') next.submittedAt = next.savedAt;
   await env.ASSESS.put(key, JSON.stringify(next));
   if (path === '/assess/save') return json({ ok: true, savedAt: next.savedAt }, 200, cors);
-  return json({ ok: true, submittedAt: next.submittedAt, result: feedbackFor(course, pack, next) }, 200, cors);
+  return json({ ok: true, submittedAt: next.submittedAt, result: feedbackFor(course, pack, next, now) }, 200, cors);
 }
 
 async function readConfig(env) {
@@ -483,7 +484,8 @@ function cleanCourse(c, cfg) {
   if (opens && closes && closes < opens) return 'The course closes before it opens.';
   const pm = c.passMark === null || c.passMark === '' || c.passMark === undefined ? null : intIn(+c.passMark, 0, 100);
   return { id: okId(c.id) ? c.id : '', name: name, packId: c.packId, opens: opens, closes: closes, passMark: pm,
-    feedback: A_FEEDBACK.indexOf(c.feedback) > -1 ? c.feedback : 'none', shuffle: !!c.shuffle, closed: !!c.closed };
+    feedback: A_FEEDBACK.indexOf(c.feedback) > -1 ? c.feedback : 'none', shuffle: !!c.shuffle, closed: !!c.closed,
+    releaseOnClose: !!c.releaseOnClose, released: false };
 }
 
 async function applyAssessOp(env, cfg, body, now) {
@@ -512,10 +514,18 @@ async function applyAssessOp(env, cfg, body, now) {
     if (typeof c === 'string') return c;
     const i = cfg.courses.findIndex(function (x) { return x.id === c.id; });
     const pack = cfg.packs.find(function (p) { return p.id === c.packId; });
-    if (i > -1) { c.code = cfg.courses[i].code; c.createdAt = cfg.courses[i].createdAt; cfg.courses[i] = c; }
+    // Released results are only changed by the release op. A new course (or a copy) starts with its own code, no judges and
+    // results not released.
+    if (i > -1) { c.code = cfg.courses[i].code; c.createdAt = cfg.courses[i].createdAt; c.released = !!cfg.courses[i].released; cfg.courses[i] = c; }
     else { c.id = newId(now); c.code = newCourseCode(cfg); c.createdAt = at; cfg.courses.push(c); }
-    log('course', (i > -1 ? 'Changed' : 'Added') + ' course ' + c.name + ' (' + pack.name + (c.closed ? ', closed' : '') + ')');
+    const from = i < 0 && cfg.courses.find(function (x) { return x.id === body.copyOf; });
+    log('course', (i > -1 ? 'Changed' : from ? 'Copied ' + from.name + ' to' : 'Added') + ' course ' + c.name + ' (' + pack.name + (c.closed ? ', closed' : '') + ')');
     cfg.lastId = c.id;
+  } else if (op === 'release') {
+    const c = cfg.courses.find(function (x) { return x.id === body.id; });
+    if (!c) return 'That course is no longer there.';
+    c.released = !!body.released;
+    log('release', (c.released ? 'Released results for ' : 'Withdrew results for ') + c.name);
   } else if (op === 'newCode') {
     const c = cfg.courses.find(function (x) { return x.id === body.id; });
     if (!c) return 'That course is no longer there.';
@@ -617,9 +627,16 @@ function markPack(pack, answers) {
 
 function passed(course, m) { return course.passMark === null || course.passMark === undefined || m.pct === null ? null : m.pct >= course.passMark; }
 
+// Results reach judges only once released: GA presses Release, or (if set) the course has closed.
+// Until then nobody can read an answer from a judge who finished early.
+function released(course, now) {
+  return !!course.released || (!!course.releaseOnClose && (!!course.closed || (!!course.closes && aestDate(now) > course.closes)));
+}
+
 // What a judge sees after submitting, by the course's feedback setting.
-function feedbackFor(course, pack, sub) {
+function feedbackFor(course, pack, sub, now) {
   if (course.feedback === 'none') return { level: 'none' };
+  if (!released(course, now === undefined ? Date.now() : now)) return { level: 'pending', releaseOnClose: !!course.releaseOnClose, closes: course.closes || '' };
   const m = markPack(pack, sub.answers);
   const out = { level: course.feedback, pct: m.pct, hits: m.hits, count: m.count, pass: passed(course, m), passMark: course.passMark,
     sections: m.sections.filter(function (s) { return !s.practice; }).map(function (s) { return { id: s.id, type: s.type, disc: s.disc, pct: s.pct, hits: s.hits, count: s.count }; }) };

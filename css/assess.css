@@ -98,6 +98,7 @@ tr.as-miss td:last-child { color: var(--wgym-red); font-weight: 700; }
 .aa-item-main { min-width: 0; flex: 1 1 200px; }
 .aa-item-name { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
 .aa-item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.aa-release.on { color: var(--wgym-green); }
 .aa-code { font: 700 1rem/1.2 var(--font-mono); letter-spacing: .08em; color: var(--wgym-teal); }
 .aa-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
 .aa-row > label { flex: 1 1 140px; min-width: 0; }
