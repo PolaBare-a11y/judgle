@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Judge Assessment Admin - Judgle</title>
+  <meta name="jg-footer" content="Judge assessment admin for Gymnastics Australia Education. Panel answers stay on the server; judges never see them.">
+  <meta name="jg-help" content="assessAdmin">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/assess.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-purple)">
+    <div class="jg-header-title">
+      <h1>Assessment Admin</h1> <span class="jg-header-tag">GA Education</span>
+      <p class="jg-header-sub" id="headSub">Courses, exam packs and results</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot"></span><span id="statusText" class="ig-status"></span></span>
+      <button class="jg-header-btn hidden" type="button" id="btnSignOut">Sign out</button>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="message" class="as-message hidden" role="alert"></div>
+
+    <!-- Sign in -->
+    <section id="signIn" class="ig-card">
+      <h2>Admin sign-in</h2>
+      <form id="signInForm">
+        <label class="ig-label" for="adminPassword">Admin password</label>
+        <input id="adminPassword" class="ig-input" type="password" autocomplete="current-password" required>
+        <label class="ig-label" for="adminName">Your name (shown in the change log)</label>
+        <input id="adminName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+        <button class="ig-btn ig-primary as-wide" type="submit" id="btnSignIn">Sign in</button>
+      </form>
+    </section>
+
+    <div id="app" class="hidden">
+      <nav class="aa-tabs" aria-label="Admin sections">
+        <button class="ig-btn on" type="button" data-tab="courses">Courses</button>
+        <button class="ig-btn" type="button" data-tab="packs">Exam packs</button>
+        <button class="ig-btn" type="button" data-tab="results">Results</button>
+        <button class="ig-btn" type="button" data-tab="log">Change log</button>
+      </nav>
+
+      <!-- Courses -->
+      <section id="tab-courses">
+        <div class="ig-card">
+          <h2>Courses</h2>
+          <p class="ig-muted">Each course has its own code and uses one exam pack. Give judges the code, or the link.</p>
+          <ul class="aa-list" id="courseList"></ul>
+          <div class="aa-actions"><button class="ig-btn ig-primary" type="button" id="btnNewCourse">New course</button></div>
+        </div>
+        <div class="ig-card hidden" id="courseForm">
+          <h2 id="courseFormTitle">New course</h2>
+          <div class="aa-row">
+            <label><span class="ig-label">Course name</span><input id="cName" class="ig-input" type="text" maxlength="120" placeholder="e.g. NSW Advanced Silver May 2026"></label>
+            <label><span class="ig-label">Exam pack</span><select id="cPack" class="ig-select"></select></label>
+          </div>
+          <div class="aa-row">
+            <label><span class="ig-label">Opens (optional)</span><input id="cOpens" class="ig-input" type="date"></label>
+            <label><span class="ig-label">Closes (optional)</span><input id="cCloses" class="ig-input" type="date"></label>
+            <label><span class="ig-label">Pass mark % (optional)</span><input id="cPass" class="ig-input" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+          </div>
+          <div class="aa-row">
+            <label><span class="ig-label">After submitting, judges see</span>
+              <select id="cFeedback" class="ig-select">
+                <option value="none">Only that it was submitted</option>
+                <option value="score">Their score and pass / fail</option>
+                <option value="full">Full feedback with the panel's answers</option>
+              </select></label>
+          </div>
+          <label class="aa-check"><input type="checkbox" id="cShuffle"> Shuffle the routine order for each judge</label>
+          <label class="aa-check"><input type="checkbox" id="cClosed"> Closed (judges can't sign in or change answers)</label>
+          <div class="aa-actions">
+            <button class="ig-btn ig-primary" type="button" id="btnSaveCourse">Save course</button>
+            <button class="ig-btn" type="button" id="btnCancelCourse">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exam packs -->
+      <section id="tab-packs" class="hidden">
+        <div class="ig-card" id="packListCard">
+          <h2>Exam packs</h2>
+          <p class="ig-muted">An exam pack is a set of sections (execution or DD) with the routines, videos and the panel's answers.</p>
+          <ul class="aa-list" id="packList"></ul>
+          <div class="aa-actions"><button class="ig-btn ig-primary" type="button" id="btnNewPack">New exam pack</button></div>
+        </div>
+        <div class="ig-card hidden" id="packEditor">
+          <h2 id="packEditorTitle">Exam pack</h2>
+          <label class="ig-label" for="pName">Name</label>
+          <input id="pName" class="ig-input" type="text" maxlength="120" placeholder="e.g. Advanced Silver exam">
+          <p class="aa-note" id="packUsedNote"></p>
+          <div id="sections"></div>
+          <div class="aa-actions" id="addSectionBar">
+            <button class="ig-btn" type="button" data-add-section="E">Add execution section</button>
+            <button class="ig-btn" type="button" data-add-section="DD">Add DD section</button>
+          </div>
+          <div class="aa-sticky">
+            <button class="ig-btn" type="button" id="btnCancelPack">Close</button>
+            <button class="ig-btn ig-primary" type="button" id="btnSavePack">Save exam pack</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section id="tab-results" class="hidden">
+        <div class="ig-card">
+          <h2>Results</h2>
+          <div class="aa-row">
+            <label><span class="ig-label">Course</span><select id="rCourse" class="ig-select"></select></label>
+            <div class="aa-item-actions">
+              <button class="ig-btn ig-primary" type="button" id="btnLoadResults">Show results</button>
+              <button class="ig-btn" type="button" id="btnCsv" disabled>CSV</button>
+              <button class="ig-btn" type="button" id="btnCsvDetail" disabled>CSV (every answer)</button>
+            </div>
+          </div>
+          <p class="ig-muted" id="resultsNote">Marked against the panel's answers as they are now, so correcting an answer re-marks everyone.</p>
+          <div id="resultsTable"></div>
+        </div>
+        <div class="ig-card hidden" id="itemsCard">
+          <h2>Item analysis</h2>
+          <p class="ig-muted">How many judges got each answer. Highlighted rows: fewer than half of 3 or more judges agreed with the panel, so the panel's answer may be worth a second look.</p>
+          <div id="itemsTable"></div>
+        </div>
+      </section>
+
+      <!-- Log -->
+      <section id="tab-log" class="hidden">
+        <div class="ig-card">
+          <h2>Change log</h2>
+          <ul class="aa-log" id="logList"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/dd-rules.js"></script>
+  <script src="js/assess-rules.js"></script>
+  <script src="js/assess-video.js"></script>
+  <script src="js/assess-admin.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

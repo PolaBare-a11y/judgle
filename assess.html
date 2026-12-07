@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Judge Assessment - Judgle</title>
+  <meta name="jg-footer" content="Judge assessment for Gymnastics Australia Education. Marked on the server against the panel's answers.">
+  <meta name="jg-help" content="assess">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/assess.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-purple)">
+    <div class="jg-header-title">
+      <h1>Judge Assessment</h1>
+      <p class="jg-header-sub" id="headSub">Sign in with your course code</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="saveDot" class="ig-dot" title="Saved"></span><span id="saveText" class="ig-status"></span></span>
+      <button class="jg-header-btn hidden" type="button" id="btnList">Routines</button>
+      <button class="jg-header-btn hidden" type="button" id="btnSignOut">Sign out</button>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="previewBanner" class="as-banner hidden">Preview: this is what judges see. Nothing is saved, and Check shows the panel's answers.</div>
+    <div id="message" class="as-message hidden" role="alert"></div>
+
+    <!-- Sign in -->
+    <section id="signIn" class="ig-card">
+      <h2>Sign in</h2>
+      <form id="signInForm" autocomplete="on">
+        <label class="ig-label" for="code">Course code</label>
+        <input id="code" class="ig-input as-code-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required placeholder="e.g. ABCD-2345">
+        <label class="ig-label" for="judgeName">Your name</label>
+        <input id="judgeName" class="ig-input" type="text" autocomplete="name" maxlength="80" required>
+        <label class="ig-label" for="gaNo">GA judge number (if you have one)</label>
+        <input id="gaNo" class="ig-input" type="text" inputmode="numeric" autocomplete="off" maxlength="20">
+        <p class="ig-muted as-privacy">Your name, judge number and answers are kept by Judgle for Gymnastics Australia Education, to assess
+          this course. Ask your course leader how long results are kept. Use the same name and number to come back to a
+          routine you haven't finished.</p>
+        <button class="ig-btn ig-primary as-wide" type="submit" id="btnJoin">Start</button>
+      </form>
+    </section>
+
+    <!-- Routine list -->
+    <section id="overview" class="hidden">
+      <div class="ig-card">
+        <h2 id="courseName"></h2>
+        <p class="ig-muted" id="courseMeta"></p>
+        <div id="sectionList"></div>
+      </div>
+      <div class="ig-card" id="submitCard">
+        <h2>Submit</h2>
+        <p class="ig-muted" id="submitNote"></p>
+        <button class="ig-btn ig-primary as-wide" type="button" id="btnSubmit">Submit my answers</button>
+      </div>
+    </section>
+
+    <!-- One routine -->
+    <section id="routineView" class="hidden">
+      <div class="ig-card">
+        <p class="as-kicker" id="rvSection"></p>
+        <h2 id="rvTitle"></h2>
+        <div class="as-video" id="rvVideo"></div>
+        <p class="ig-muted as-video-note" id="rvVideoNote"></p>
+        <div id="rvBoxes"></div>
+        <div id="rvCheck" class="hidden"></div>
+        <div class="as-nav">
+          <button class="ig-btn" type="button" id="btnPrev">Previous</button>
+          <button class="ig-btn hidden" type="button" id="btnCheck">Check</button>
+          <button class="ig-btn ig-primary" type="button" id="btnNext">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- After submitting -->
+    <section id="resultView" class="hidden">
+      <div class="ig-card" id="resultCard"></div>
+    </section>
+  </main>
+
+  <dialog id="confirmDialog" class="as-dialog">
+    <form method="dialog">
+      <h2>Submit your answers?</h2>
+      <p id="confirmText"></p>
+      <div class="as-nav">
+        <button class="ig-btn" value="cancel">Not yet</button>
+        <button class="ig-btn ig-primary" value="ok" id="btnConfirmSubmit">Submit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/dd-rules.js"></script>
+  <script src="js/assess-rules.js"></script>
+  <script src="js/assess-video.js"></script>
+  <script src="js/assess.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

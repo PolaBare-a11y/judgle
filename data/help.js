@@ -396,5 +396,61 @@ window.JUDGLE_HELP = {
       'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
       'The link in your address bar opens this athlete, so you can bookmark it or send it on.'
     ]
+  },
+
+  assess: {
+    title: 'Judge Assessment',
+    purpose: 'A Gymnastics Australia Education assessment: watch each routine and type your execution deductions, or the DD codes and DD, then submit. Your answers are marked against the judging panel on the server.',
+    quick: [
+      'Type the course code your course leader gave you, your name and your GA judge number (if you have one), then tap Start.',
+      'Tap a routine, watch the video (as many times as you like), and type your answers in the boxes under it.',
+      'Execution: one box per skill in tenths (2 is 0.2, up to 5), and the landing (0, 1, 2, 3, 5 or 10). The next box opens as you type. Your E-Score shows when every box is filled.',
+      'DD: for each skill type the DD code (e.g. 42/ or 801<) and its DD (e.g. 0.6), then the routine\'s total DD.',
+      'Next and Previous move between routines; Routines goes back to the list, which shows what you have filled in.',
+      'When you are done, tap Submit my answers. After that you can\'t change them.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Routines', 'Back to the list of routines'], ['Check', 'Practice sections only: shows the panel\'s answers next to yours'],
+        ['Submit my answers', 'Sends your answers to be marked. Empty boxes count as wrong'], ['Sign out', 'Signs this phone out. Your saved answers stay on the server']
+      ] }
+    ],
+    tips: [
+      'Your answers are kept on this phone as you type and saved to the server every few seconds (the dot at the top turns green). If you lose signal, keep going: they are sent when you are back online.',
+      'To come back later, sign in with exactly the same name and judge number.',
+      'Practice sections are not marked.',
+      'If a video doesn\'t play, tap it once, or turn your phone sideways for full screen.'
+    ]
+  },
+
+  assessAdmin: {
+    title: 'Assessment Admin',
+    purpose: 'For Gymnastics Australia Education: build exam packs (sections, routines, videos and the panel\'s answers), make a course with its own code, and see the results with CSV downloads.',
+    quick: [
+      'Sign in with the admin password. Your name goes in the change log.',
+      'Exam packs: tap New exam pack, name it, and add execution or DD sections (TRP, DMT or TUM). A pack can mix them.',
+      'Each routine: a title, the Google Drive share link of its video (or copy the video from another routine), the skills performed (fewer for an interrupted routine: no landing), then the panel\'s answers.',
+      'Execution answers are in tenths with a tolerance either side (blank = the section default). Fast entry: type the whole line, e.g. 2 1 3 2 2 1 1 2 3 2 / 1, and tap Fill.',
+      'DD answers: type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly.',
+      'Preview as judge shows the routine as a judge sees it, with Check to test your answers. Then Save exam pack.',
+      'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; Copy link gives a link with the code in it.',
+      'Results: choose the course and tap Show results. CSV downloads one line per judge; CSV (every answer) one line per answer.'
+    ],
+    controls: [
+      { heading: 'Results', items: [
+        ['Score', 'Answers within the panel\'s tolerance (execution) or exactly right (DD), out of everything marked. Practice sections don\'t count'],
+        ['Too much / little', 'Average difference from the panel on execution boxes, in tenths. + means the judge deducts more than the panel'],
+        ['Average off', 'Average distance from the panel, in tenths'], ['Spread', 'How much the difference varies: lower is more consistent'],
+        ['Place', 'Among judges who have submitted: highest score first, then the smallest Average off'],
+        ['Item analysis', 'How many judges agreed with the panel on each answer. Highlighted rows are worth a second look'],
+        ['Let them change their answers', 'Re-opens a judge\'s submission'], ['New code', 'Stops the old course code working']
+      ] }
+    ],
+    tips: [
+      'The panel\'s answers stay on the server. Judges only get the videos and empty boxes (practice sections excepted).',
+      'Results are always marked against the panel\'s answers as they are now: correcting an answer re-marks everyone.',
+      'Share each Drive video as "Anyone with the link". A judge who copies the link can open it outside the page; that is fine while viewings are unlimited.',
+      'Deleting a course deletes every judge\'s answers in it. Download the CSV first.'
+    ]
   }
 };

@@ -7,7 +7,7 @@ const models = require('./fixtures/qualify-events.json');
 const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sporttech-proxy', 'worker.js'), 'utf8').replace('export default', 'var worker =');
 let upstreamCalls = 0;
 const ctx = vm.createContext({
-  Response, Headers, URL, JSON, Date, Math, console,
+  Response, Headers, URL, JSON, Date, Math, console, crypto, Uint8Array, Intl,
   fetch: async (u) => {
     upstreamCalls++;
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
@@ -114,6 +114,111 @@ function eq(name, got, want) {
   eq('event: unknown event', (await call('/qualify/event/00000000-0000-4000-8000-000000000000')).status, 404);
   eq('proxy still forwards results', (await call('/events/' + id + '/ovs/api/event?x=1')).status, 200);
   eq('proxy still refuses other paths', (await call('/admin')).status, 403);
+
+
+  /* ---------------- Judge assessment ---------------- */
+  const A = require('../js/assess-rules.js'), D = require('../js/dd-rules.js');
+  const akv = {};
+  const aEnv = { ASSESS_ADMIN_PASSWORD: 'tuck', ASSESS: {
+    get: async k => (k in akv ? akv[k] : null), put: async (k, v) => { akv[k] = v; }, delete: async k => { delete akv[k]; },
+    list: async ({ prefix, cursor }) => { const all = Object.keys(akv).filter(k => k.startsWith(prefix)).sort(); const from = +(cursor || 0);
+      return { keys: all.slice(from, from + 2).map(name => ({ name })), list_complete: from + 2 >= all.length, cursor: String(from + 2) }; } } };
+  const apost = (p, body, pw, origin) => W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+    headers: { Origin: origin || 'https://www.judgle.com', 'Content-Type': 'application/json', 'X-Admin-Password': pw || '' } }), aEnv, {});
+  const admin = (op, extra) => apost('/assess/admin/change', Object.assign({ op, by: 'GA Ed' }, extra), 'tuck');
+
+  eq('assess: no KV binding says so', (await W.worker.fetch(new Request('https://proxy.test/assess/join', { method: 'POST', body: '{}', headers: { Origin: 'https://www.judgle.com' } }), {}, {})).status, 501);
+  eq('assess: admin needs the password', (await apost('/assess/admin/state', {}, 'nope')).status, 401);
+  eq('assess: QUALIFY editor password does not open it', (await apost('/assess/admin/state', {}, 'jump')).status, 401);
+  eq('assess: other pages refused', (await apost('/assess/admin/state', {}, 'tuck', 'https://evil.example')).status, 403);
+  eq('assess: CORS allows the admin header', (await call('/assess/join', { method: 'OPTIONS' })).headers.get('Access-Control-Allow-Headers').includes('X-Admin-Password'), true);
+  eq('assess: empty to start', await (await apost('/assess/admin/state', {}, 'tuck')).json(), { version: 0, packs: [], courses: [], log: [] });
+
+  // Exam pack: TRP execution (complete routine with landing, and an interrupted one), DMT DD, and a practice section.
+  const canon = (d, c) => c.map(x => A.canonCode(d, x, D));
+  const pack = { name: 'Advanced Silver exam', sections: [
+    { type: 'E', disc: 'TRP', title: 'A TRP Execution', tol: 1, routines: [
+      { title: 'R1', video: { provider: 'drive', id: '1AbCdEfGhIjKlMnOpQrStUv' }, skills: 10, panel: { ded: [2, 1, 3, 2, 2, 1, 1, 2, 3, 2], tol: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0], land: 1, landTol: 1 } },
+      { title: 'R2 interrupted', video: { provider: 'drive', id: '<script>bad' }, skills: 7, panel: { ded: [1, 1, 1, 1, 1, 1, 1], land: 5 } }] },
+    { type: 'DD', disc: 'DMT', title: 'B DMT DD', routines: [
+      { title: 'P1', video: null, skills: 2, panel: { codes: ['801<', '42/'], canon: canon('DMT', ['801<', '42/']), dd: [28, 9], total: 37 } }] },
+    { type: 'E', disc: 'TUM', title: 'Practice', practice: true, routines: [{ title: 'T1', skills: 8, panel: { ded: [1, 1, 1, 1, 1, 1, 1, 1], land: 0 } }] }] };
+  let st = await (await admin('savePack', { pack })).json();
+  const pk = st.packs[0];
+  eq('assess: pack saved with ids and logged', [st.packs.length, /^[a-z0-9]+$/.test(pk.id), pk.sections.map(s => s.routines.length).join(), st.log[0].text], [1, true, '2,1,1', 'Added exam pack Advanced Silver exam (3 sections)']);
+  eq('assess: bad video link dropped', pk.sections[0].routines[1].video, null);
+  eq('assess: interrupted routine has no landing; blank tolerances take the section default', [pk.sections[0].routines[1].panel.land, pk.sections[0].routines[1].panel.tol[0]], [null, 1]);
+  eq('assess: course needs a pack', (await (await admin('saveCourse', { course: { name: 'X', packId: 'nope' } })).json()).error, 'Choose an exam pack.');
+  st = await (await admin('saveCourse', { course: { name: 'NSW Advanced Silver May 2026', packId: pk.id, feedback: 'full', passMark: 70, shuffle: true } })).json();
+  const course = st.courses[0];
+  eq('assess: course gets an 8 character code', /^[A-HJ-NP-Z2-9]{8}$/.test(course.code), true);
+  const who = { code: course.code.slice(0, 4).toLowerCase() + '-' + course.code.slice(4), name: '  Jo   Judge ', gaNo: '12345' };
+
+  // Judge
+  eq('judge: wrong code', (await apost('/assess/join', { code: 'NOPE', name: 'Jo' })).status, 404);
+  eq('judge: needs a name', (await apost('/assess/join', { code: course.code, name: '' })).status, 400);
+  const joined = await (await apost('/assess/join', who)).json();
+  const sent = JSON.stringify(joined.pack);
+  eq('judge: code works in any case with a dash; name tidied', [joined.course.name, joined.judge.name], ['NSW Advanced Silver May 2026', 'Jo Judge']);
+  eq('judge: panel answers are never sent (except practice)', [/"ded":\[2,1,3/.test(sent), /801</.test(sent), /"total":37/.test(sent), !!joined.pack.sections[2].routines[0].panel, !!joined.pack.sections[0].routines[0].panel], [false, false, false, true, false]);
+  eq('judge: nothing saved yet', [joined.saved, joined.result], [null, null]);
+  const ids = pk.sections.map(s => s.routines.map(r => r.id));
+  const ans = {};
+  ans[ids[0][0]] = { e: [2, 2, 3, 0, 2, 1, 1, 2, 3, 3], land: 2, secs: 95 };      // skill 4 too low by 0.2, skill 10 out (tolerance 0)
+  ans[ids[0][1]] = { e: [1, 1, 1, 1, 1, 1, 9], land: 5 };                           // 9 not allowed: blank; landing ignored (interrupted)
+  ans[ids[1][0]] = { codes: ['8-1<', '42'], canon: canon('DMT', ['8-1<', '42']), dd: [28, 8], total: 36 };
+  eq('judge: autosave', (await apost('/assess/save', Object.assign({ answers: ans }, who))).status, 200);
+  const again = await (await apost('/assess/join', Object.assign({}, who, { name: 'jo judge' }))).json();
+  eq('judge: same name (any case) resumes saved answers, cleaned', [again.saved.answers[ids[0][1]].e[6], again.saved.answers[ids[0][1]].land, again.saved.submittedAt], [null, null, null]);
+  const sub = await (await apost('/assess/submit', Object.assign({ answers: ans }, who))).json();
+  // Items: R1 10 + landing = 11 (hits: 1,2,3,5,6,7,8,9 + landing 2 vs 1 = 9); R2 7 (6 hits); DD: 2 codes + 2 values + total = 5 (2 codes, 1 value) -> 9+6+3 = 18 of 23
+  eq('judge: submit marks against the panel', [sub.result.hits, sub.result.count, sub.result.pct, sub.result.pass], [18, 23, 78.3, true]);
+  const ar1 = sub.result.sections[0].routines.find(r => r.title === 'R1');
+  eq('judge: full feedback shows each item', ar1.items.map(i => i.hit ? 1 : 0).join(''), '11101111101');
+  eq('judge: E-Score judge vs panel (tenths)', [ar1.ePanel, ar1.eJudge], [100 - 19 - 1, 100 - 19 - 2]);
+  eq('judge: DD codes match in any spelling', sub.result.sections[1].routines[0].items.map(i => i.kind + (i.hit ? '+' : '-')).join(' '), 'code+ dd+ code+ dd- total-');
+  eq('judge: practice not counted', sub.result.sections.length, 2);
+  eq('judge: E deductions: too much on average, spread', [sub.result.bias, sub.result.mad], [0.06, 0.29]);
+  eq('judge: cannot change after submitting', (await apost('/assess/save', Object.assign({ answers: {} }, who))).status, 409);
+  eq('judge: sees their result when they come back', (await (await apost('/assess/join', who)).json()).result.pct, 78.3);
+
+  // Second judge, feedback "score" only, then admin results
+  await apost('/assess/submit', { code: course.code, name: 'Sam Spot', answers: { [ids[0][0]]: { e: [2, 1, 3, 2, 2, 1, 1, 2, 3, 2], land: 1 } } });
+  await apost('/assess/save', { code: course.code, name: 'Kim Draft', answers: {} });
+  await admin('saveCourse', { course: Object.assign({}, course, { feedback: 'score' }) });
+  const scoreOnly = (await (await apost('/assess/join', who)).json()).result;
+  eq('judge: score-only feedback has no answers', [scoreOnly.level, scoreOnly.pct, JSON.stringify(scoreOnly).includes('"items"')], ['score', 78.3, false]);
+  await admin('saveCourse', { course: Object.assign({}, course, { feedback: 'none' }) });
+  eq('judge: no feedback', (await (await apost('/assess/join', who)).json()).result, { level: 'none' });
+  const res = await (await apost('/assess/admin/results', { courseId: course.id }, 'tuck')).json();
+  eq('results: every judge, placed (drafts last)', res.judges.map(j => [j.name, j.place, j.submittedAt ? 1 : 0]), [['Jo Judge', 1, 1], ['Sam Spot', 2, 1], ['Kim Draft', null, 0]]);
+  eq('results: unanswered items count as missed', [res.judges[1].hits, res.judges[1].count, res.judges[1].blank], [11, 23, 12]);
+  // Correcting the panel re-marks everyone
+  const fixed = JSON.parse(JSON.stringify(pk)); fixed.sections[1].routines[0].panel.dd[1] = 8; fixed.sections[1].routines[0].panel.total = 36;
+  st = await (await admin('savePack', { pack: fixed })).json();
+  eq('results: corrected answer re-marks (logged)', [(await (await apost('/assess/admin/results', { courseId: course.id }, 'tuck')).json()).judges[0].hits, /re-marked/.test(st.log[0].text)], [20, true]);
+  eq('admin: cannot delete a pack a course uses', (await (await admin('deletePack', { id: pk.id })).json()).error, 'A course uses this exam pack. Delete the course first.');
+  await admin('reopen', { courseId: course.id, key: res.judges[0].key });
+  eq('admin: reopen lets the judge change answers', (await apost('/assess/save', Object.assign({ answers: ans }, who))).status, 200);
+  const oldCode = course.code;
+  st = await (await admin('newCode', { id: course.id })).json();
+  eq('admin: new code; the old one stops working', [st.courses[0].code !== oldCode, (await apost('/assess/join', who)).status], [true, 404]);
+  const c2 = st.courses[0];
+  await admin('saveCourse', { course: Object.assign({}, c2, { closes: '2020-01-01' }) });
+  eq('judge: closed course says so', (await (await apost('/assess/save', { code: c2.code, name: 'Sam Spot', answers: {} })).json()).error, 'This course closed on 2020-01-01.');
+  eq('judge: after closing, a submitted judge can still see their result', (await apost('/assess/join', { code: c2.code, name: 'Sam Spot' })).status, 200);
+  await admin('saveCourse', { course: Object.assign({}, c2, { opens: '2099-01-01', closes: '' }) });
+  eq('judge: not open yet', (await (await apost('/assess/join', { code: c2.code, name: 'New One' })).json()).error, 'This course opens on 2099-01-01.');
+  st = await (await admin('deleteCourse', { id: c2.id })).json();
+  eq('admin: deleting a course deletes its judges\' answers', [st.courses.length, Object.keys(akv).filter(k => k.startsWith('sub:')).length, /and its 3 judge results/.test(st.log[0].text)], [0, 0, true]);
+  eq('admin: unknown change', (await admin('nope')).status, 400);
+  // Shuffle: same order for one judge every time, and routines differ between judges somewhere
+  const W2 = W.judgePack({ id: 'p', name: 'p', sections: [{ id: 's1', routines: Array.from({ length: 8 }, (_, i) => ({ id: 'r' + i })) }] }, 'a', true);
+  const W3 = W.judgePack({ id: 'p', name: 'p', sections: [{ id: 's1', routines: Array.from({ length: 8 }, (_, i) => ({ id: 'r' + i })) }] }, 'a', true);
+  const W4 = W.judgePack({ id: 'p', name: 'p', sections: [{ id: 's1', routines: Array.from({ length: 8 }, (_, i) => ({ id: 'r' + i })) }] }, 'b', true);
+  const ord = p => p.sections[0].routines.map(r => r.id).join();
+  eq('shuffle: steady for a judge, different between judges', [ord(W2) === ord(W3), ord(W2) !== ord(W4), ord(W2).split(',').sort().join() === 'r0,r1,r2,r3,r4,r5,r6,r7'], [true, true, true]);
+  eq('codesMatch: worker and page agree', ['01(seat)|01', '01(seat)|01(feet)', '42|42', '42|43', '|'].map(x => { const [a, b] = x.split('|'); return W.codesMatch(a, b) === A.codesMatch(a, b); }).every(Boolean), true);
 
   console.log(pass + ' worker tests passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

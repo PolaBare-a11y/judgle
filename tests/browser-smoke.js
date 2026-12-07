@@ -65,7 +65,7 @@ function sporttech(req, res, u, query) {
 const vm = require('vm');
 const qualifyKV = {};
 const qualifyWorker = (() => {
-  const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, fetch: async (u) => {
+  const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, crypto, Uint8Array, Intl, fetch: async (u) => {
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
     let m = ['qualify-events.json', 'qualify-details.json', 'athlete-events.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
       .reduce((a, b) => a.concat(b), []).find(e => e.Event.UUID === id);
@@ -78,6 +78,10 @@ const qualifyWorker = (() => {
   return ctx.worker;
 })();
 const qualifyEnv = { EDITOR_PASSWORD: 'jump', QUALIFY: { get: async k => qualifyKV[k] || null, put: async (k, v) => { qualifyKV[k] = v; }, delete: async k => { delete qualifyKV[k]; } } };
+// Judge assessment storage on the same worker: admin password "tuck".
+const assessKV = {};
+Object.assign(qualifyEnv, { ASSESS_ADMIN_PASSWORD: 'tuck', ASSESS: { get: async k => (k in assessKV ? assessKV[k] : null), put: async (k, v) => { assessKV[k] = v; }, delete: async k => { delete assessKV[k]; },
+  list: async ({ prefix }) => ({ keys: Object.keys(assessKV).filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }) } });
 async function qualifyStore(req, res) {
   const chunks = []; for await (const c of req) chunks.push(c);
   const headers = {}; for (const [k, v] of Object.entries(req.headers)) headers[k] = v;
@@ -89,13 +93,13 @@ async function qualifyStore(req, res) {
 }
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
-  if (u.startsWith('/sporttech/qualify/')) return qualifyStore(req, res);
+  if (u.startsWith('/sporttech/qualify/') || u.startsWith('/sporttech/assess/')) return qualifyStore(req, res);
   if (u.startsWith('/sporttech/')) return sporttech(req, res, u, req.url.split('?')[1] || ''); const f = path.join(root, u === '/' ? 'index.html' : u);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -177,7 +181,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ rtinput: 1, landings: 1, position: 1, judgle: 1, jed: 1 })); } catch (e) {} });
     await p.route(/youtube/, r => r.abort());
-    for (const pg of ['jed', 'rtinput', 'landings', 'judgle', 'position', 'qira', 'dd']) {
+    for (const pg of ['jed', 'rtinput', 'landings', 'judgle', 'position', 'qira', 'dd', 'assess', 'assess-admin']) {
       await p.goto(base + pg + '.html'); await p.waitForTimeout(150);
       check(pg + ': no inline on* event attributes left', await p.evaluate(() => [...document.querySelectorAll('*')].every(el => ![...el.attributes].some(a => /^on[a-z]+$/.test(a.name)))));
     }
@@ -222,7 +226,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1 })); } catch (e) {} });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1, assess: 1, assessAdmin: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
@@ -747,6 +751,119 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('jed: loaded HD routine has 10 rows, no landing, and keeps its saved zone', s.disc === 'HD' && s.rows === 10 && s.landing === 0 && /Left End/.test(s.zone), JSON.stringify(s));
       await lp.close(); }
     await hdCtx.close(); }
+
+  // 3e. Judge assessment: GA admin builds an exam pack and a course, a judge sits it, the admin sees the results.
+  { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+    await ac.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ assess: 1, assessAdmin: 1 })); } catch (e) {} });
+    await ac.route(/drive\.google\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>video</p>' }));
+    const p = await ac.newPage(); watch(p);
+    p.on('dialog', d => d.accept());
+    await p.goto(base + 'assess-admin.html');
+    await p.fill('#adminPassword', 'wrong'); await p.click('#btnSignIn'); await p.waitForTimeout(300);
+    check('assess admin: wrong password refused', /not right/.test(await p.textContent('#message')) && await p.isHidden('#app'), await p.textContent('#message'));
+    await p.fill('#adminPassword', 'tuck'); await p.fill('#adminName', 'GA Ed'); await p.click('#btnSignIn');
+    await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 });
+    check('assess admin: signs in', true);
+    await p.click('[data-tab="packs"]'); await p.click('#btnNewPack');
+    await p.fill('#pName', 'Demo pack');
+    await p.fill('[data-f="stitle"][data-s="0"]', 'A TRP Execution');
+    const vsel = '[data-f="video"][data-s="0"][data-r="0"]';
+    await p.fill(vsel, 'not a link'); await p.dispatchEvent(vsel, 'change');
+    check('assess admin: bad video link explained', /doesn't look like/.test(await p.textContent('#vn-0-0')));
+    await p.fill(vsel, 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/view?usp=sharing'); await p.dispatchEvent(vsel, 'change');
+    check('assess admin: Drive link read', /Video set/.test(await p.textContent('#vn-0-0')) && await p.$('#rt-0-0 [data-act="showVideo"]') !== null);
+    await p.click('#rt-0-0 [data-act="showVideo"]');
+    check('assess admin: Check the video shows the Drive preview player', await p.$eval('#mv-0-0 iframe', f => f.src) === 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/preview');
+    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 3 2 2 1 1 2 3'); await p.click('#rt-0-0 [data-act="fill"]');
+    check('assess admin: fast entry explains a short line', /Expected 10/.test(await p.textContent('#fn-0-0')));
+    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 3 2 2 1 1 2 3 2 / 1'); await p.press('#rt-0-0 [data-f="fast"]', 'Enter');
+    const ded = await p.$$eval('#rt-0-0 [data-f="ded"]', e => e.map(x => x.value).join(' '));
+    check('assess admin: fast entry fills the panel row and landing', ded === '2 1 3 2 2 1 1 2 3 2' && await p.inputValue('#rt-0-0 [data-f="land"]') === '1', ded);
+    check('assess admin: panel E-Score shown', /Panel deductions 2\.0 · panel E-Score 8\.0/.test(await p.textContent('#es-0-0')), await p.textContent('#es-0-0'));
+    await p.fill('#rt-0-0 [data-f="tolk"][data-k="9"]', '0');
+    await p.click('[data-act="addRoutine"][data-s="0"]');
+    await p.selectOption('#rt-0-1 [data-f="copy"]', '0.0');
+    check('assess admin: copy the video from another routine', /Video set/.test(await p.textContent('#vn-0-1')));
+    await p.selectOption('#rt-0-1 [data-f="skills"]', '7');
+    check('assess admin: interrupted routine has no landing', await p.$('#rt-0-1 [data-f="land"]') === null && (await p.$$('#rt-0-1 [data-f="ded"]')).length === 7);
+    await p.fill('#rt-0-1 [data-f="fast"]', '1 1 1 1 1 1 1'); await p.click('#rt-0-1 [data-act="fill"]');
+    await p.click('[data-add-section="DD"]');
+    await p.selectOption('[data-f="disc"][data-s="1"]', 'DMT');
+    await p.fill('[data-f="stitle"][data-s="1"]', 'B DMT DD');
+    await p.fill('#rt-1-0 [data-f="code"][data-k="0"]', '801<');
+    await p.fill('#rt-1-0 [data-f="code"][data-k="1"]', '42/');
+    check('assess admin: DD fills in from the code, and the total', [await p.inputValue('#rt-1-0 [data-f="dd"][data-k="0"]'), await p.inputValue('#rt-1-0 [data-f="dd"][data-k="1"]'), await p.inputValue('#rt-1-0 [data-f="total"]')].join() === '2.8,0.9,3.7');
+    const [pv] = await Promise.all([ac.waitForEvent('page'), p.click('#rt-0-0 [data-act="preview"]')]);
+    await pv.waitForSelector('#routineView:not(.hidden)', { timeout: 5000 });
+    check('assess preview: opens that routine as a judge sees it', await pv.isVisible('#previewBanner') && /Routine 1/.test(await pv.textContent('#rvTitle')) && await pv.isVisible('#btnCheck'));
+    await pv.click('#rvBoxes input[data-i="0"]'); await pv.keyboard.type('2132211232'); await pv.keyboard.type('1');
+    await pv.click('#btnCheck');
+    check('assess preview: Check marks against the unsaved answers', /11 of 11 right · panel E-Score 8\.0, yours 8\.0/.test(await pv.textContent('#rvCheck')), await pv.textContent('#rvCheck'));
+    await pv.close();
+    await p.click('#btnSavePack'); await p.waitForTimeout(400);
+    check('assess admin: exam pack saved', /Saved Demo pack/.test(await p.textContent('#message')), await p.textContent('#message'));
+    const stored = JSON.parse(assessKV.config).packs[0];
+    check('assess admin: stored as typed (tolerances filled from the section default)', JSON.stringify(stored.sections[0].routines[0].panel.tol) === '[1,1,1,1,1,1,1,1,1,0]' &&
+      stored.sections[0].routines[1].video.id === '1AbCdEfGhIjKlMnOpQrSt' && stored.sections[1].routines[0].panel.total === 37, JSON.stringify(stored.sections[0].routines[0].panel));
+    await p.click('[data-tab="courses"]'); await p.click('#btnNewCourse');
+    await p.fill('#cName', 'NSW Advanced Silver May 2026'); await p.selectOption('#cFeedback', 'full'); await p.fill('#cPass', '70');
+    await p.click('#btnSaveCourse'); await p.waitForTimeout(400);
+    const code = (await p.textContent('.aa-code')).trim();
+    check('assess admin: course made with a code', /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) && (await p.textContent('#message')).includes(code), code);
+
+    // Judge, on a phone
+    const jc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await jc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ assess: 1 })); } catch (e) {} });
+    await jc.route(/drive\.google\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>video</p>' }));
+    const j = await jc.newPage(); watch(j);
+    const bodies = []; j.on('response', async r => { if (/\/assess\//.test(r.url())) bodies.push(await r.text().catch(() => '')); });
+    await j.goto(base + 'assess.html?code=' + code);
+    check('assess: link fills in the course code', await j.inputValue('#code') === code);
+    await j.fill('#judgeName', 'Jo Judge'); await j.fill('#gaNo', '12345'); await j.click('#btnJoin');
+    await j.waitForSelector('#overview:not(.hidden)', { timeout: 5000 });
+    check('assess: lists the sections and routines', (await j.$$('.as-routine')).length === 3 && /NSW Advanced Silver May 2026/.test(await j.textContent('#courseName')));
+    check('assess: the panel\'s answers are not sent to the judge', bodies.length && !bodies.some(b => /"ded"|801<|"total"/.test(b)), bodies[0] && bodies[0].slice(0, 200));
+    await j.click('.as-routine[data-i="0"]');
+    check('assess: routine shows the Drive player', /\/preview$/.test(await j.$eval('#rvVideo iframe', f => f.src)));
+    await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('2132211232');
+    check('assess: typing a digit moves to the next box', await j.evaluate(() => document.activeElement.getAttribute('data-k')) === 'land');
+    await j.keyboard.type('4');
+    check('assess: landing 0.4 is refused', await j.$eval('#rvBoxes input[data-k="land"]', e => e.classList.contains('as-bad')));
+    await j.fill('#rvBoxes input[data-k="land"]', '1');
+    check('assess: E-Score once every box is filled', /your E-Score 8\.0/.test(await j.textContent('#scoreLine')), await j.textContent('#scoreLine'));
+    await j.click('#btnNext');
+    check('assess: interrupted routine, no landing box', (await j.$$('#rvBoxes input')).length === 7 && /Interrupted/.test(await j.textContent('#rvBoxes')));
+    await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('1111111');
+    await j.click('#btnNext');
+    await j.fill('#rvBoxes input[data-k="code"][data-i="0"]', '8-1<'); await j.fill('#rvBoxes input[data-k="dd"][data-i="0"]', '2.8');
+    await j.fill('#rvBoxes input[data-k="code"][data-i="1"]', '42'); await j.fill('#rvBoxes input[data-k="dd"][data-i="1"]', '0.8');
+    await j.fill('#rvBoxes input[data-k="total"]', '3.6');
+    check('assess: Check is not offered outside practice', await j.isHidden('#btnCheck'));
+    await j.waitForFunction(() => /Saved/.test(document.getElementById('saveText').textContent), null, { timeout: 11000 }).catch(() => {});
+    check('assess: answers autosave to the server', /Saved/.test(await j.textContent('#saveText')) && Object.keys(assessKV).some(k => k.startsWith('sub:')), await j.textContent('#saveText'));
+    await j.reload(); await j.waitForSelector('#overview:not(.hidden)', { timeout: 5000 });
+    check('assess: coming back resumes with the answers', (await j.$$eval('.as-done', e => e.length)) === 3, await j.textContent('#sectionList'));
+    await j.click('#btnSubmit'); await j.click('#btnConfirmSubmit');
+    await j.waitForSelector('#resultView:not(.hidden)', { timeout: 5000 });
+    // 11 + 7 execution boxes right; DD: both codes and the first DD right, second DD and total wrong: 21 of 23
+    const rt = await j.textContent('#resultCard');
+    check('assess: full feedback after submitting (91.3%, pass)', /91\.3%/.test(rt) && /21 of 23 right/.test(rt) && /Pass/.test(rt), rt.slice(0, 200));
+    const over = await j.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check('assess: result fits a 390px phone', over <= 1, over + 'px over');
+    await jc.close();
+
+    // Admin results
+    await p.click('[data-tab="results"]'); await p.click('#btnLoadResults');
+    await p.waitForSelector('#resultsTable table', { timeout: 5000 });
+    const row = await p.textContent('#resultsTable tbody tr');
+    check('assess admin: results list the judge with score and place', /Jo Judge/.test(row) && /91\.3%/.test(row) && /^1/.test(row.trim()), row);
+    check('assess admin: item analysis shown', (await p.$$('#itemsTable tbody tr')).length === 23);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
+    const csvText = fs.readFileSync(await dl.path(), 'utf8');
+    check('assess admin: CSV download', /NSW Advanced Silver May 2026,1,Jo Judge,12345,Submitted/.test(csvText), csvText.slice(0, 300));
+    await p.click('[data-tab="log"]');
+    check('assess admin: change log', /Added course NSW Advanced Silver May 2026/.test(await p.textContent('#logList')) && /GA Ed/.test(await p.textContent('#logList')));
+    await ac.close(); }
 
   // 4. Position Analyser
   const hush = () => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ position: 1 })); } catch (e) {} };

@@ -20,6 +20,8 @@ jobs:
         run: node tests/athlete-run.js
       - name: Proxy worker tests
         run: node tests/worker-run.js
+      - name: Judge assessment tests
+        run: node tests/assess-run.js
       - name: Offline cache check
         run: node tests/precache-check.js
       - name: Install browser

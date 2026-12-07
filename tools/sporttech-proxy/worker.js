@@ -12,6 +12,9 @@
                                               the event is finished (3 days after it ends), so it is only downloaded from Sporttech once.
       POST /qualify/event/<id>/refresh        editor: forget the kept copy (e.g. after a late score correction)
 
+   3. Judge assessment (needs the ASSESS KV binding and the ASSESS_ADMIN_PASSWORD secret), for assess.html and
+      assess-admin.html. The panel's answers stay here: judges only ever get videos and empty boxes. See "Assessment" below.
+
    Deploy and setup: see tools/sporttech-proxy/README.md. */
 
 const UPSTREAM = 'https://sporttech.io';
@@ -43,7 +46,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': okOrigin ? origin : ALLOWED_ORIGINS[0],
       'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password',
+      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password',
       'Access-Control-Expose-Headers': 'ETag, X-Qualify-Source',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin'
@@ -51,6 +54,7 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (url.pathname.startsWith('/qualify/')) return qualify(request, env, url, cors, okOrigin);
+    if (url.pathname.startsWith('/assess/')) return assess(request, env, url, cors, okOrigin);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Read-only proxy', { status: 405, headers: cors });
 
     const isList = EVENT_LIST.test(url.pathname);
@@ -244,4 +248,397 @@ function slimEvent(M) {
     });
   });
   return out;
+}
+
+/* ---------------- Judge assessment (assess.html, assess-admin.html) ----------------
+   KV (ASSESS binding):
+     config                       { version, packs, courses, log }: exam packs with the panel's answers, courses, change log
+     sub:<courseId>:<judge>       one judge's answers { name, gaNo, answers, startedAt, savedAt, submittedAt }
+   Judges sign in with a course code plus their name (and GA judge number). Every request carries them; no password.
+     POST /assess/join    { code, name, gaNo }            the course, its routines (never the panel's answers) and anything saved
+     POST /assess/save    { code, name, gaNo, answers }    autosave, until submitted
+     POST /assess/submit  { code, name, gaNo, answers }    final; what comes back is set per course (feedback)
+   GA admin (X-Admin-Password header = ASSESS_ADMIN_PASSWORD secret):
+     POST /assess/admin/check
+     POST /assess/admin/state                               exam packs (with answers), courses, change log
+     POST /assess/admin/change  { op, by, ... }             savePack, deletePack, saveCourse, newCode, deleteCourse, reopen, deleteJudge
+     POST /assess/admin/results { courseId }                every judge, marked against the panel's answers as they are now
+                                                            (so a corrected answer re-marks everyone)
+   Everything is in tenths: a 0.2 deduction is 2, a DD of 1.6 is 16. */
+
+const A_SKILLS = { TRP: 10, DMT: 2, TUM: 8 };
+const A_LANDING = [0, 1, 2, 3, 5, 10];
+const A_FEEDBACK = ['none', 'score', 'full'];
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O or 1/I
+const A_ID = /^[a-z0-9]{4,24}$/;
+function okId(v) { return typeof v === 'string' && A_ID.test(v); }
+const A_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function assess(request, env, url, cors, okOrigin) {
+  if (!env.ASSESS) return json({ error: 'Assessment storage is not set up (no ASSESS KV binding).' }, 501, cors);
+  if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405, cors);
+  if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: 'Not JSON.' }, 400, cors); }
+  body = body && typeof body === 'object' ? body : {};
+  const path = url.pathname, now = Date.now();
+
+  if (path.startsWith('/assess/admin/')) {
+    if (!env.ASSESS_ADMIN_PASSWORD) return json({ error: 'No admin password set (ASSESS_ADMIN_PASSWORD secret).' }, 501, cors);
+    if (!sameText(request.headers.get('X-Admin-Password') || '', env.ASSESS_ADMIN_PASSWORD)) return json({ error: 'Wrong admin password.' }, 401, cors);
+    if (path === '/assess/admin/check') return json({ ok: true }, 200, cors);
+    const cfg = await readConfig(env);
+    if (path === '/assess/admin/state') return json(cfg, 200, cors);
+    if (path === '/assess/admin/change') {
+      const err = await applyAssessOp(env, cfg, body, now);
+      if (err) return json({ error: err }, 400, cors);
+      cfg.version = (cfg.version || 0) + 1;
+      await env.ASSESS.put('config', JSON.stringify(cfg));
+      return json(cfg, 200, cors);
+    }
+    if (path === '/assess/admin/results') {
+      const course = cfg.courses.find(function (c) { return c.id === body.courseId; });
+      if (!course) return json({ error: 'That course is no longer there.' }, 404, cors);
+      const pack = cfg.packs.find(function (p) { return p.id === course.packId; });
+      if (!pack) return json({ error: 'The course\'s exam pack is no longer there.' }, 404, cors);
+      const subs = await listSubs(env, course.id);
+      return json({ course: course, pack: pack, judges: resultsTable(pack, course, subs) }, 200, cors);
+    }
+    return json({ error: 'Not found.' }, 404, cors);
+  }
+
+  // Judges
+  if (path !== '/assess/join' && path !== '/assess/save' && path !== '/assess/submit') return json({ error: 'Not found.' }, 404, cors);
+  const cfg = await readConfig(env);
+  const code = normCourseCode(body.code);
+  const course = code && cfg.courses.find(function (c) { return c.code === code; });
+  if (!course) return json({ error: 'That course code was not found. Check it with your course leader.' }, 404, cors);
+  const pack = cfg.packs.find(function (p) { return p.id === course.packId; });
+  if (!pack) return json({ error: 'This course has no exam pack yet.' }, 409, cors);
+  const name = str(body.name, 80).trim().replace(/\s+/g, ' '), gaNo = str(body.gaNo, 20).trim().replace(/\s+/g, '');
+  if (name.length < 2) return json({ error: 'Enter your name.' }, 400, cors);
+  const key = 'sub:' + course.id + ':' + judgeKey(name, gaNo);
+  const raw = await env.ASSESS.get(key);
+  const sub = raw ? JSON.parse(raw) : null;
+  const open = courseOpen(course, now);
+
+  if (path === '/assess/join') {
+    if (open !== 'open' && !(sub && sub.submittedAt)) return json({ error: open }, 403, cors);
+    return json({
+      course: { id: course.id, name: course.name, opens: course.opens, closes: course.closes, feedback: course.feedback, passMark: course.passMark },
+      judge: { name: name, gaNo: gaNo },
+      pack: judgePack(pack, judgeKey(name, gaNo), course.shuffle),
+      saved: sub ? { answers: sub.answers, savedAt: sub.savedAt, submittedAt: sub.submittedAt || null } : null,
+      result: sub && sub.submittedAt ? feedbackFor(course, pack, sub) : null
+    }, 200, cors);
+  }
+
+  if (open !== 'open') return json({ error: open }, 403, cors);
+  if (sub && sub.submittedAt) return json({ error: 'You have already submitted this assessment.' }, 409, cors);
+  const next = { name: name, gaNo: gaNo, answers: cleanAnswers(pack, body.answers), startedAt: (sub && sub.startedAt) || new Date(now).toISOString(), savedAt: new Date(now).toISOString(), submittedAt: null };
+  if (path === '/assess/submit') next.submittedAt = next.savedAt;
+  await env.ASSESS.put(key, JSON.stringify(next));
+  if (path === '/assess/save') return json({ ok: true, savedAt: next.savedAt }, 200, cors);
+  return json({ ok: true, submittedAt: next.submittedAt, result: feedbackFor(course, pack, next) }, 200, cors);
+}
+
+async function readConfig(env) {
+  const raw = await env.ASSESS.get('config');
+  const c = raw ? JSON.parse(raw) : null;
+  return c && c.packs ? c : { version: 0, packs: [], courses: [], log: [] };
+}
+
+async function listSubs(env, courseId) {
+  const out = [];
+  let cursor;
+  do {
+    const page = await env.ASSESS.list({ prefix: 'sub:' + courseId + ':', cursor: cursor });
+    for (const k of page.keys) {
+      const v = await env.ASSESS.get(k.name);
+      if (v) out.push(Object.assign({ key: k.name.slice(('sub:' + courseId + ':').length) }, JSON.parse(v)));
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  return out;
+}
+
+function normCourseCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); }
+function judgeKey(name, gaNo) { return encodeURIComponent((name.toLowerCase() + '|' + gaNo.toLowerCase()).slice(0, 120)); }
+function aestDate(now) { return new Date(now).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }); }
+
+// 'open', or why not (shown to the judge).
+function courseOpen(c, now) {
+  const today = aestDate(now);
+  if (c.closed) return 'This course is closed.';
+  if (c.opens && today < c.opens) return 'This course opens on ' + c.opens + '.';
+  if (c.closes && today > c.closes) return 'This course closed on ' + c.closes + '.';
+  return 'open';
+}
+
+function newCourseCode(cfg) {
+  for (;;) {
+    const b = new Uint8Array(8);
+    crypto.getRandomValues(b);
+    let c = '';
+    for (let i = 0; i < 8; i++) c += CODE_CHARS[b[i] % CODE_CHARS.length];
+    if (!cfg.courses.some(function (x) { return x.code === c; })) return c;
+  }
+}
+
+// The same order for a judge every time they open it, different between judges.
+function seeded(seed) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return function () { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// What a judge gets: the routines and videos. Panel answers only for practice sections (marked on the judge's device).
+function judgePack(pack, jKey, shuffle) {
+  return {
+    id: pack.id, name: pack.name,
+    sections: pack.sections.map(function (s) {
+      let rs = s.routines.slice();
+      if (shuffle && !s.practice) {
+        const rnd = seeded(jKey + s.id);
+        for (let i = rs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = rs[i]; rs[i] = rs[j]; rs[j] = t; }
+      }
+      return {
+        id: s.id, type: s.type, disc: s.disc, title: s.title, practice: !!s.practice,
+        routines: rs.map(function (r) {
+          const o = { id: r.id, title: r.title, video: r.video, skills: r.skills };
+          if (s.practice) o.panel = r.panel;
+          return o;
+        })
+      };
+    })
+  };
+}
+
+/* ---- Cleaning what comes in ---- */
+function intIn(v, lo, hi) { const n = typeof v === 'number' ? v : NaN; return Number.isInteger(n) && n >= lo && n <= hi ? n : null; }
+function cleanVideo(v) {
+  if (!v || typeof v !== 'object') return null;
+  if (v.provider === 'drive' && typeof v.id === 'string' && /^[\w-]{10,100}$/.test(v.id)) return { provider: 'drive', id: v.id };
+  if (v.provider === 'url' && typeof v.id === 'string' && /^https:\/\/[^\s"'<>]{1,500}$/.test(v.id)) return { provider: 'url', id: v.id };
+  return null;
+}
+function arr(v, n, f) { const a = Array.isArray(v) ? v : []; const out = []; for (let i = 0; i < n; i++) out.push(f(a[i])); return out; }
+
+function cleanAnswers(pack, raw) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  pack.sections.forEach(function (s) {
+    s.routines.forEach(function (r) {
+      const a = raw[r.id];
+      if (!a || typeof a !== 'object') return;
+      const secs = intIn(a.secs, 0, 86400) || 0;
+      if (s.type === 'E') {
+        out[r.id] = { e: arr(a.e, r.skills, function (x) { return intIn(x, 0, 5); }),
+          land: A_LANDING.indexOf(a.land) > -1 && r.skills === A_SKILLS[s.disc] ? a.land : null, secs: secs };
+      } else {
+        out[r.id] = { codes: arr(a.codes, r.skills, function (x) { return str(x, 30); }), canon: arr(a.canon, r.skills, function (x) { return str(x, 40); }),
+          dd: arr(a.dd, r.skills, function (x) { return intIn(x, 0, 250); }), total: intIn(a.total, 0, 400), secs: secs };
+      }
+    });
+  });
+  return out;
+}
+
+// Exam pack from the admin page. Blank panel answers are allowed (work in progress); those items aren't marked.
+function cleanPack(p, now) {
+  if (!p || typeof p !== 'object') return 'No exam pack.';
+  const name = str(p.name, 120).trim();
+  if (!name) return 'Give the exam pack a name.';
+  const sections = (Array.isArray(p.sections) ? p.sections.slice(0, 20) : []).map(function (s) {
+    const disc = A_SKILLS[s && s.disc] ? s.disc : 'TRP', type = s && s.type === 'DD' ? 'DD' : 'E', max = A_SKILLS[disc];
+    const tol = intIn(s && s.tol, 0, 5); const t = tol === null ? 1 : tol;
+    return {
+      id: okId(s && s.id) ? s.id : newId(now), type: type, disc: disc, title: str(s && s.title, 120).trim(), tol: t, practice: !!(s && s.practice),
+      routines: (Array.isArray(s && s.routines) ? s.routines.slice(0, 40) : []).map(function (r) {
+        const skills = intIn(r && r.skills, 1, max) || max, pn = (r && r.panel) || {};
+        const out = { id: okId(r && r.id) ? r.id : newId(now), title: str(r && r.title, 120).trim(), video: cleanVideo(r && r.video), skills: skills };
+        if (type === 'E') {
+          out.panel = { ded: arr(pn.ded, skills, function (x) { return intIn(x, 0, 5); }),
+            tol: arr(pn.tol, skills, function (x) { const v = intIn(x, 0, 5); return v === null ? t : v; }),
+            land: skills === max && A_LANDING.indexOf(pn.land) > -1 ? pn.land : null,
+            landTol: skills === max ? (intIn(pn.landTol, 0, 10) === null ? t : pn.landTol) : null };
+        } else {
+          out.panel = { codes: arr(pn.codes, skills, function (x) { return str(x, 30).trim(); }), canon: arr(pn.canon, skills, function (x) { return str(x, 40); }),
+            dd: arr(pn.dd, skills, function (x) { return intIn(x, 0, 250); }), total: intIn(pn.total, 0, 400) };
+        }
+        return out;
+      })
+    };
+  });
+  return { id: okId(p.id) ? p.id : newId(now), name: name, sections: sections };
+}
+
+function cleanCourse(c, cfg) {
+  if (!c || typeof c !== 'object') return 'No course.';
+  const name = str(c.name, 120).trim();
+  if (!name) return 'Give the course a name.';
+  if (!cfg.packs.some(function (p) { return p.id === c.packId; })) return 'Choose an exam pack.';
+  const opens = A_DATE.test(c.opens) ? c.opens : '', closes = A_DATE.test(c.closes) ? c.closes : '';
+  if (opens && closes && closes < opens) return 'The course closes before it opens.';
+  const pm = c.passMark === null || c.passMark === '' || c.passMark === undefined ? null : intIn(+c.passMark, 0, 100);
+  return { id: okId(c.id) ? c.id : '', name: name, packId: c.packId, opens: opens, closes: closes, passMark: pm,
+    feedback: A_FEEDBACK.indexOf(c.feedback) > -1 ? c.feedback : 'none', shuffle: !!c.shuffle, closed: !!c.closed };
+}
+
+async function applyAssessOp(env, cfg, body, now) {
+  const by = str(body.by, 40).trim();
+  const at = new Date(now).toISOString();
+  const log = function (action, text) { cfg.log.unshift({ at: at, by: by, action: action, text: text }); cfg.log.length = Math.min(cfg.log.length, LOG_MAX); };
+  const op = body.op;
+  if (op === 'savePack') {
+    const p = cleanPack(body.pack, now);
+    if (typeof p === 'string') return p;
+    const i = cfg.packs.findIndex(function (x) { return x.id === p.id; });
+    p.updatedAt = at; p.updatedBy = by;
+    if (i > -1) cfg.packs[i] = p; else cfg.packs.push(p);
+    const used = cfg.courses.filter(function (c) { return c.packId === p.id; }).length;
+    log('pack', (i > -1 ? 'Changed' : 'Added') + ' exam pack ' + p.name + ' (' + p.sections.length + ' section' + (p.sections.length === 1 ? '' : 's') + ')' +
+      (i > -1 && used ? '; results for ' + used + ' course' + (used === 1 ? '' : 's') + ' re-marked' : ''));
+    cfg.lastId = p.id;
+  } else if (op === 'deletePack') {
+    const i = cfg.packs.findIndex(function (x) { return x.id === body.id; });
+    if (i < 0) return 'That exam pack is no longer there.';
+    if (cfg.courses.some(function (c) { return c.packId === body.id; })) return 'A course uses this exam pack. Delete the course first.';
+    log('pack-delete', 'Deleted exam pack ' + cfg.packs[i].name);
+    cfg.packs.splice(i, 1);
+  } else if (op === 'saveCourse') {
+    const c = cleanCourse(body.course, cfg);
+    if (typeof c === 'string') return c;
+    const i = cfg.courses.findIndex(function (x) { return x.id === c.id; });
+    const pack = cfg.packs.find(function (p) { return p.id === c.packId; });
+    if (i > -1) { c.code = cfg.courses[i].code; c.createdAt = cfg.courses[i].createdAt; cfg.courses[i] = c; }
+    else { c.id = newId(now); c.code = newCourseCode(cfg); c.createdAt = at; cfg.courses.push(c); }
+    log('course', (i > -1 ? 'Changed' : 'Added') + ' course ' + c.name + ' (' + pack.name + (c.closed ? ', closed' : '') + ')');
+    cfg.lastId = c.id;
+  } else if (op === 'newCode') {
+    const c = cfg.courses.find(function (x) { return x.id === body.id; });
+    if (!c) return 'That course is no longer there.';
+    c.code = newCourseCode(cfg);
+    log('code', 'New code for ' + c.name + ' (the old one no longer works)');
+  } else if (op === 'deleteCourse') {
+    const i = cfg.courses.findIndex(function (x) { return x.id === body.id; });
+    if (i < 0) return 'That course is no longer there.';
+    const subs = await listSubs(env, body.id);
+    for (const s of subs) await env.ASSESS.delete('sub:' + body.id + ':' + s.key);
+    log('course-delete', 'Deleted course ' + cfg.courses[i].name + ' and its ' + subs.length + ' judge result' + (subs.length === 1 ? '' : 's'));
+    cfg.courses.splice(i, 1);
+  } else if (op === 'reopen' || op === 'deleteJudge') {
+    const c = cfg.courses.find(function (x) { return x.id === body.courseId; });
+    if (!c) return 'That course is no longer there.';
+    const k = 'sub:' + c.id + ':' + str(body.key, 400);
+    const raw = await env.ASSESS.get(k);
+    if (!raw) return 'That judge\'s answers are no longer there.';
+    const s = JSON.parse(raw);
+    if (op === 'reopen') { s.submittedAt = null; await env.ASSESS.put(k, JSON.stringify(s)); log('reopen', 'Let ' + s.name + ' change their answers in ' + c.name); }
+    else { await env.ASSESS.delete(k); log('judge-delete', 'Deleted ' + s.name + '\'s answers in ' + c.name); }
+  } else return 'Unknown change.';
+  return '';
+}
+
+/* ---- Marking ---- */
+function aBase(disc, skills) {                       // starting score in tenths (as js/judgle-rules.js baseScore)
+  if (disc === 'DMT') return skills >= 2 ? 100 : skills === 1 ? 80 : 0;
+  if (disc === 'TUM') return skills > 0 ? (skills + 2) * 10 : 0;
+  return skills * 10;
+}
+function codesMatch(panel, judge) {                  // as js/assess-rules.js codesMatch
+  if (!panel || !judge) return false;
+  return panel === judge || (/\(.*\)$/.test(panel) && !/\(.*\)$/.test(judge) && panel.replace(/\(.*\)$/, '') === judge);
+}
+
+// One routine: every marked item, and for execution the E-Score both ways.
+function markRoutine(s, r, a) {
+  a = a || {};
+  const items = [], landing = s.type === 'E' && r.skills === A_SKILLS[s.disc];
+  const pn = r.panel || {};
+  const add = function (kind, label, panel, judge, tol, show, judgeShow) {
+    if (panel === null || panel === undefined || panel === '') return;        // panel left blank: not marked
+    const has = judge !== null && judge !== undefined && judge !== '';
+    const diff = has && typeof panel === 'number' ? judge - panel : null;
+    const hit = kind === 'code' ? codesMatch(pn.canon[show], (a.canon || [])[show]) : has && Math.abs(diff) <= (tol || 0);
+    items.push({ kind: kind, label: label, panel: kind === 'code' ? pn.codes[show] : panel, judge: kind === 'code' ? judgeShow : judge, tol: tol, diff: diff, hit: !!hit });
+  };
+  const out = { id: r.id, title: r.title, items: items, secs: a.secs || 0 };
+  if (s.type === 'E') {
+    const e = a.e || [];
+    for (let i = 0; i < r.skills; i++) add('ded', 'Skill ' + (i + 1), pn.ded[i], e[i], pn.tol[i]);
+    if (landing) add('land', 'Landing', pn.land, a.land, pn.landTol);
+    const sum = function (d, l) { let t = 0; for (let i = 0; i < r.skills; i++) { if (d[i] === null || d[i] === undefined) return null; t += d[i]; } if (landing) { if (l === null || l === undefined) return null; t += l; } return t; };
+    const pd = sum(pn.ded, pn.land), jd = sum(e, a.land), base = aBase(s.disc, r.skills);
+    out.ePanel = pd === null ? null : Math.max(0, base - pd);
+    out.eJudge = jd === null ? null : Math.max(0, base - jd);
+  } else {
+    const codes = a.codes || [], dd = a.dd || [];
+    for (let i = 0; i < r.skills; i++) {
+      if (pn.codes[i]) add('code', 'Skill ' + (i + 1) + ' DD code', pn.codes[i], codes[i] || null, 0, i, codes[i] || null);
+      add('dd', 'Skill ' + (i + 1) + ' DD', pn.dd[i], dd[i], 0);
+    }
+    add('total', 'Total DD', pn.total, a.total, 0);
+  }
+  out.hits = items.filter(function (x) { return x.hit; }).length;
+  out.count = items.length;
+  return out;
+}
+
+function pct(h, n) { return n ? Math.round(1000 * h / n) / 10 : null; }
+
+// A judge's whole pack. Practice sections are marked but don't count.
+function markPack(pack, answers) {
+  answers = answers || {};
+  let hits = 0, count = 0, blank = 0;
+  const diffs = [];
+  const sections = pack.sections.map(function (s) {
+    const rs = s.routines.map(function (r) { return markRoutine(s, r, answers[r.id]); });
+    const h = rs.reduce(function (t, r) { return t + r.hits; }, 0), n = rs.reduce(function (t, r) { return t + r.count; }, 0);
+    if (!s.practice) {
+      hits += h; count += n;
+      rs.forEach(function (r) { r.items.forEach(function (it) {
+        if (it.judge === null || it.judge === undefined || it.judge === '') blank++;
+        if ((it.kind === 'ded' || it.kind === 'land') && it.diff !== null) diffs.push(it.diff);
+      }); });
+    }
+    return { id: s.id, title: s.title, type: s.type, disc: s.disc, practice: s.practice, hits: h, count: n, pct: pct(h, n), routines: rs };
+  });
+  const out = { hits: hits, count: count, pct: pct(hits, count), blank: blank, sections: sections, bias: null, mad: null, sd: null, eCount: diffs.length };
+  if (diffs.length) {
+    const mean = diffs.reduce(function (a, b) { return a + b; }, 0) / diffs.length;
+    out.bias = Math.round(mean * 100) / 100;                                                    // tenths: + deducts too much
+    out.mad = Math.round(diffs.reduce(function (a, b) { return a + Math.abs(b); }, 0) / diffs.length * 100) / 100;
+    out.sd = Math.round(Math.sqrt(diffs.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / diffs.length) * 100) / 100;
+  }
+  return out;
+}
+
+function passed(course, m) { return course.passMark === null || course.passMark === undefined || m.pct === null ? null : m.pct >= course.passMark; }
+
+// What a judge sees after submitting, by the course's feedback setting.
+function feedbackFor(course, pack, sub) {
+  if (course.feedback === 'none') return { level: 'none' };
+  const m = markPack(pack, sub.answers);
+  const out = { level: course.feedback, pct: m.pct, hits: m.hits, count: m.count, pass: passed(course, m), passMark: course.passMark,
+    sections: m.sections.filter(function (s) { return !s.practice; }).map(function (s) { return { title: s.title, type: s.type, disc: s.disc, pct: s.pct, hits: s.hits, count: s.count }; }) };
+  if (course.feedback === 'full') { out.sections = m.sections.filter(function (s) { return !s.practice; }); out.bias = m.bias; out.mad = m.mad; out.sd = m.sd; }
+  return out;
+}
+
+// Admin results: every judge marked, placed among those who submitted (best score first, then closest on average).
+function resultsTable(pack, course, subs) {
+  const rows = subs.map(function (s) {
+    const m = markPack(pack, s.answers);
+    return { key: s.key, name: s.name, gaNo: s.gaNo, startedAt: s.startedAt, savedAt: s.savedAt, submittedAt: s.submittedAt || null,
+      pct: m.pct, hits: m.hits, count: m.count, blank: m.blank, pass: passed(course, m), bias: m.bias, mad: m.mad, sd: m.sd, sections: m.sections, place: null };
+  });
+  const done = rows.filter(function (r) { return r.submittedAt; }).sort(function (a, b) {
+    return (b.pct || 0) - (a.pct || 0) || (a.mad === null ? 99 : a.mad) - (b.mad === null ? 99 : b.mad);
+  });
+  done.forEach(function (r, i) {
+    const prev = done[i - 1];
+    r.place = prev && prev.pct === r.pct && prev.mad === r.mad ? prev.place : i + 1;
+  });
+  return rows.sort(function (a, b) { return (a.place || 1e9) - (b.place || 1e9) || a.name.localeCompare(b.name); });
 }

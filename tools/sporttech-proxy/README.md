@@ -37,6 +37,26 @@ Uses the same storage: editors choose the events it loads (`athleteDefaults`), a
 Copies are version 3 (every round including finals and team rounds, plus HD, execution and rank): after updating
 `worker.js`, older copies are fetched again from Sporttech once.
 
+## Judge Assessment (assess.html, assess-admin.html) - about 5 minutes
+
+Keeps GA Education's exam packs (with the panel's answers), courses and every judge's answers, and does the marking, so the
+answers never reach a judge's phone. It has its own storage and its own password, separate from AGC Qualification.
+
+1. Cloudflare dashboard → **Storage & databases** → **KV** → **Create** a namespace called `judgle-assess`.
+2. Open the `sporttech-proxy` worker → **Settings** → **Bindings** → **Add** → **KV namespace**.
+   Variable name `ASSESS`, namespace `judgle-assess` → Save.
+3. Same **Settings** page → **Variables and secrets** → **Add** → type **Secret**, name `ASSESS_ADMIN_PASSWORD`,
+   value: the password GA admins will use → Save. (Not the same as `EDITOR_PASSWORD`.)
+4. **Edit code** → replace everything with the new `worker.js` → **Deploy**.
+5. Open `https://www.judgle.com/assess-admin.html` and sign in with that password.
+
+To change the password, edit the secret. Deleting the `judgle-assess` namespace deletes every course and result.
+What's kept: `config` (exam packs, courses, change log) and one `sub:<course>:<judge>` entry per judge (name, GA judge
+number, answers, when they started, saved and submitted). Results are worked out when they're viewed, not stored.
+Free plan limits: 1,000 saves a day. A judge's answers are saved when they pause typing, move to another routine or submit,
+and only when something changed: about 10 to 20 saves per judge, so roughly 50 to 100 judges a day. For bigger courses,
+the Workers paid plan (US$5 a month) allows far more.
+
 ## What it allows
 
 - `GET`/`HEAD` only for Sporttech. Everything else is refused, so it can't change anything on Sporttech.

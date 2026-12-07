@@ -5,6 +5,8 @@ integrity.html   Results Integrity dashboard for live Sporttech events (not link
 qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (not linked from index yet)
 athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (not linked from index yet)
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
+assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (not linked from index)
+assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (not linked from index)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -100,13 +102,33 @@ It writes `data/events/<id>.json` (Sporttech-shaped) and adds it to `data/events
 the Results books chip in the event picker. Needs pdfplumber. Reads Swiss Timing books (World Championships) and the WAGC
 layout. Skills done aren't in the books, so complete routines are estimated (see the script's header).
 
+## Judge Assessment (assess.html, assess-admin.html)
+
+For Gymnastics Australia Education. GA builds **exam packs** on the admin page: sections of execution (TRP, DMT, TUM:
+a deduction per skill and the landing, each with a tolerance either side of the panel's answer) or DD (each skill's DD
+code and DD, and the total, marked exactly). A **course** (e.g. NSW Advanced Silver May 2026) uses one pack and has its own
+code. Judges sign in on `assess.html` with the code (or the link `assess.html?code=XXXX-XXXX`), their name and GA judge
+number, type their answers and submit.
+
+- **The panel's answers stay on the server.** Storage and marking are in the Cloudflare Worker (`tools/sporttech-proxy/worker.js`,
+  `/assess/...`), with its own KV store and admin password (setup in `tools/sporttech-proxy/README.md`). Judges get only the
+  videos and the number of skills, except for practice sections, which they can check on their phone.
+- Results are always marked against the panel's answers as they are now: correcting an answer re-marks every judge.
+  Results: score, per section, too much / too little and consistency on execution, place, item analysis, CSV.
+- DD codes are compared in one standard spelling worked out with the DD Trainer's rules (`AssessRules.canonCode`), so the
+  same skill written another way still matches. `tests/assess-run.js` checks this against `DDRules.codeMatches`.
+- Videos: `js/assess-video.js` is the only file that knows where videos live (Google Drive `/preview` for now, or a direct
+  https video file). To move to Cloudflare R2, change the routine links (or add an `r2` provider there).
+- Answers are kept on the judge's phone as they type and saved to the server every few seconds.
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
-- `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies.
+- `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment.
+- `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.

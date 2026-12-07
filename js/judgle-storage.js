@@ -15,7 +15,11 @@
     helpSeen: 'judgle_help_seen_v1',
     sporttechProxy: 'judgle_integrity_proxy',      // proxy address, shared by integrity / qualify / athlete
     ddPrefs: 'judgle_dd_prefs',
-    qiraAudio: 'judgle_qira_audio'
+    qiraAudio: 'judgle_qira_audio',
+    assessJudge: 'judgle_assess_judge',            // judge assessment: course code, name, GA number (to come back)
+    assessDrafts: 'judgle_assess_drafts',          // answers typed but not yet saved to the server, per course and judge
+    assessAdmin: 'judgle_assess_admin',            // GA admin password and name on this device
+    assessPreview: 'judgle_assess_preview'         // exam pack the admin is previewing as a judge
   };
   function getJSON(key, fallback) {
     try { var raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; }
