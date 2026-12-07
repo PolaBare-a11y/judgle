@@ -211,12 +211,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
         ctx.fillText = (t, x, y) => { said.push(String(t)); return orig(t, x, y); };
         const ten = v => Array.from({ length: 10 }, () => v);
         try { drawEndSlateFrame(ctx, 1280, 720, { discipline: d, skillsPerformed: 10, skillDeductions: ten(1), skillFaults: ten([]), skillDDs: ten(''), landingDeduction: 0, landingFaults: [], slateTitle: '', watermarkText: '' }); } catch (e) { said.push('ERR ' + e.message); }
-        out[d] = said.filter(t => /SCORE|ERR/.test(t));
+        out[d] = said.filter(t => /SCORE|Breakdown|ERR/i.test(t));
       }
       return out;
     });
     check('jed: HD end card says NET H-SCORE', labels.HD.includes('NET H-SCORE'), JSON.stringify(labels.HD));
     check('jed: TRP end card still says NET E-SCORE', labels.TRP.includes('NET E-SCORE'), JSON.stringify(labels.TRP));
+    check('jed: default end card title is Routine HD Breakdown for HD, Execution for TRP', labels.HD.includes('Routine HD Breakdown') && labels.TRP.includes('Routine Execution Breakdown'), JSON.stringify(labels));
     await p.close(); }
 
   // 3. Phone width: no sideways scrolling on any page

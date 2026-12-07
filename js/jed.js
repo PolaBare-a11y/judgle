@@ -1951,6 +1951,8 @@
 
   // HD routines are scored as an H-Score; everything else is an E-Score.
   function scoreName(discipline) { return discipline === 'HD' ? 'H-Score' : 'E-Score'; }
+  // End card title when no custom title is set.
+  function defaultSlateTitle(discipline) { return discipline === 'HD' ? 'Routine HD Breakdown' : 'Routine Execution Breakdown'; }
 
   function drawEndSlateFrame(ctx, w, h, routineData, bgCanvas = null, cardAlpha = 1.0) {
     const themeCols = getThemeCanvasColors();
@@ -1969,7 +1971,7 @@
 
     const discFull = getDisciplineFullName(routineData.discipline);
     const customTitle = String(routineData.slateTitle || '').trim();
-    const headerTitle = customTitle || 'Routine Execution Breakdown';
+    const headerTitle = customTitle || defaultSlateTitle(routineData.discipline);
     const subMeta = `${routineData.skillsPerformed} Skill${routineData.skillsPerformed === 1 ? '' : 's'}${routineSuffix(routineData.discipline, routineData.skillsPerformed)}`;
 
     const rows = [];
@@ -3191,7 +3193,7 @@
     const discFull = getDisciplineFullName(currentDiscipline);
     const customTitle = (brandingState.slateTitle || '').trim();
     document.getElementById('endSlateKicker').textContent = `${discFull} • ROUTINE SUMMARY`;
-    document.getElementById('endSlateTitle').textContent = customTitle || 'Routine Execution Breakdown';
+    document.getElementById('endSlateTitle').textContent = customTitle || defaultSlateTitle(currentDiscipline);
     document.getElementById('endSlateSubMeta').textContent = `${skillsPerformed} Skill${skillsPerformed === 1 ? '' : 's'}${routineSuffix(currentDiscipline, skillsPerformed)}`;
     document.getElementById('endSlateScoreLabel').textContent = 'Net ' + scoreName(currentDiscipline);
     document.getElementById('endSlateNetScore').textContent = netScore.toFixed(1);
