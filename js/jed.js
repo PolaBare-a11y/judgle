@@ -981,6 +981,7 @@
 
     document.getElementById('totalDeductDisplay').textContent = totalDeduct.toFixed(1);
     document.getElementById('netScoreDisplay').textContent = netScore.toFixed(1);
+    document.getElementById('netScoreLabel').textContent = 'Net ' + scoreName(currentDiscipline);
 
     const listContainer = document.getElementById('reviewList');
     listContainer.innerHTML = '';
@@ -1948,6 +1949,9 @@
     ctx.restore();
   }
 
+  // HD routines are scored as an H-Score; everything else is an E-Score.
+  function scoreName(discipline) { return discipline === 'HD' ? 'H-Score' : 'E-Score'; }
+
   function drawEndSlateFrame(ctx, w, h, routineData, bgCanvas = null, cardAlpha = 1.0) {
     const themeCols = getThemeCanvasColors();
     const scale = Math.max(0.5, h / 720);
@@ -2065,7 +2069,7 @@
     ctx.textAlign = 'right';
     ctx.font = `800 ${10.5 * scale}px ${fontFamily}`;
     ctx.fillStyle = themeCols.green;
-    ctx.fillText('NET E-SCORE', pillX + pillW - 12 * scale, pillY + 7 * scale);
+    ctx.fillText(('Net ' + scoreName(routineData.discipline)).toUpperCase(), pillX + pillW - 12 * scale, pillY + 7 * scale);
 
     ctx.font = `900 ${28 * scale}px ${fontFamily}`;
     ctx.fillStyle = themeCols.green;
@@ -3189,6 +3193,7 @@
     document.getElementById('endSlateKicker').textContent = `${discFull} • ROUTINE SUMMARY`;
     document.getElementById('endSlateTitle').textContent = customTitle || 'Routine Execution Breakdown';
     document.getElementById('endSlateSubMeta').textContent = `${skillsPerformed} Skill${skillsPerformed === 1 ? '' : 's'}${routineSuffix(currentDiscipline, skillsPerformed)}`;
+    document.getElementById('endSlateScoreLabel').textContent = 'Net ' + scoreName(currentDiscipline);
     document.getElementById('endSlateNetScore').textContent = netScore.toFixed(1);
     document.getElementById('endSlateTotalDeduct').textContent = `Deductions: -${totalDeduct.toFixed(1)}`;
 
@@ -3766,7 +3771,7 @@
       div.innerHTML = `
         <div style="min-width:0;">
           <div style="font-weight:700; font-size:0.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.title || r.videoFileName)}</div>
-          <div class="meta">${escapeHtml(r.discipline)} • ${r.skills.length} skills • E: ${netScore.toFixed(1)}</div>
+          <div class="meta">${escapeHtml(r.discipline)} • ${r.skills.length} skills • ${r.discipline === 'HD' ? 'H' : 'E'}: ${netScore.toFixed(1)}</div>
         </div>
         <span class="bs-status-pill ${stClass}">${stText}</span>
       `;

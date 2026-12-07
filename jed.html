@@ -234,7 +234,7 @@
           </svg>
           5. Title Cards & Course Watermark
         </div>
-        <div class="section-desc">Add an opening title card, a full-screen closing summary title card with all routine deductions, DD, faults, and net E-Score, and a faint bottom-left watermark.</div>
+        <div class="section-desc">Add an opening title card, a full-screen closing summary title card with all routine deductions, DD, faults, and net E-Score (H-Score for HD), and a faint bottom-left watermark.</div>
 
         <div class="branding-fields-grid">
           <div class="branding-field-group">
@@ -270,7 +270,7 @@
               </label>
             </div>
             <div class="branding-label-row" style="margin-top:2px;">
-              <span style="font-size:0.68rem; text-transform:none; font-weight:500;">Full-screen breakdown of all skills, DD, faults &amp; net E-Score</span>
+              <span style="font-size:0.68rem; text-transform:none; font-weight:500;">Full-screen breakdown of all skills, DD, faults &amp; net E- or H-Score</span>
               <div class="slate-duration-pills" id="endSlateDurationPills">
                 <button type="button" class="duration-pill-btn" data-sec="3" data-on-click='["setEndSlateDuration", 3]'>3s</button>
                 <button type="button" class="duration-pill-btn selected" data-sec="4" data-on-click='["setEndSlateDuration", 4]'>4s</button>
@@ -471,7 +471,7 @@
         </div>
 
         <div class="score-box">
-          <span class="score-lbl">Net E-Score</span>
+          <span class="score-lbl" id="netScoreLabel">Net E-Score</span>
           <div class="score-val" id="netScoreDisplay">10.00</div>
         </div>
       </div>
@@ -531,7 +531,7 @@
                 <div id="endSlateSubMeta" class="end-slate-sub-meta">10 Skills + Landing</div>
               </div>
               <div class="end-slate-score-pill">
-                <div class="end-slate-score-lbl">Net E-Score</div>
+                <div class="end-slate-score-lbl" id="endSlateScoreLabel">Net E-Score</div>
                 <div id="endSlateNetScore" class="end-slate-score-val">9.50</div>
                 <div id="endSlateTotalDeduct" class="end-slate-deduct-sub">Deductions: -0.5</div>
               </div>

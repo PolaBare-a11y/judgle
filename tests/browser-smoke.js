@@ -198,6 +198,27 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('quiz: History button toggles the list', await p.evaluate(() => document.getElementById('hiddenVideos').style.display === 'block'));
     await p.close(); }
 
+  // 2e. JED: HD routines show an H-Score on the end card, other disciplines an E-Score
+  { const p = await ctx.newPage(); watch(p);
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
+    await p.goto(base + 'jed.html'); await p.waitForTimeout(200);
+    const labels = await p.evaluate(() => {
+      const out = {};
+      for (const d of ['HD', 'TRP']) {
+        const said = [];
+        const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+        const ctx = c.getContext('2d'); const orig = ctx.fillText.bind(ctx);
+        ctx.fillText = (t, x, y) => { said.push(String(t)); return orig(t, x, y); };
+        const ten = v => Array.from({ length: 10 }, () => v);
+        try { drawEndSlateFrame(ctx, 1280, 720, { discipline: d, skillsPerformed: 10, skillDeductions: ten(1), skillFaults: ten([]), skillDDs: ten(''), landingDeduction: 0, landingFaults: [], slateTitle: '', watermarkText: '' }); } catch (e) { said.push('ERR ' + e.message); }
+        out[d] = said.filter(t => /SCORE|ERR/.test(t));
+      }
+      return out;
+    });
+    check('jed: HD end card says NET H-SCORE', labels.HD.includes('NET H-SCORE'), JSON.stringify(labels.HD));
+    check('jed: TRP end card still says NET E-SCORE', labels.TRP.includes('NET E-SCORE'), JSON.stringify(labels.TRP));
+    await p.close(); }
+
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1 })); } catch (e) {} });
