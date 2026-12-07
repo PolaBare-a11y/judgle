@@ -162,6 +162,7 @@ function eq(name, got, want) {
   eq('judge: code works in any case with a dash; name tidied', [joined.course.name, joined.judge.name], ['NSW Advanced Silver May 2026', 'Jo Judge']);
   eq('judge: panel answers are never sent (except practice)', [/"ded":\[2,1,3/.test(sent), /801</.test(sent), /"total":37/.test(sent), !!joined.pack.sections[2].routines[0].panel, !!joined.pack.sections[0].routines[0].panel], [false, false, false, true, false]);
   eq('judge: nothing saved yet', [joined.saved, joined.result], [null, null]);
+  eq('judge: no section or routine titles sent (judges see Section A, Routine 1 of 2)', /A TRP Execution|"R1"|R2 interrupted|"title"/.test(sent), false);
   const ids = pk.sections.map(s => s.routines.map(r => r.id));
   const ans = {};
   ans[ids[0][0]] = { e: [2, 2, 3, 0, 2, 1, 1, 2, 3, 3], land: 2, secs: 95 };      // skill 4 too low by 0.2, skill 10 out (tolerance 0)
@@ -173,11 +174,12 @@ function eq(name, got, want) {
   const sub = await (await apost('/assess/submit', Object.assign({ answers: ans }, who))).json();
   // Items: R1 10 + landing = 11 (hits: 1,2,3,5,6,7,8,9 + landing 2 vs 1 = 9); R2 7 (6 hits); DD: 2 codes + 2 values + total = 5 (2 codes, 1 value) -> 9+6+3 = 18 of 23
   eq('judge: submit marks against the panel', [sub.result.hits, sub.result.count, sub.result.pct, sub.result.pass], [18, 23, 78.3, true]);
-  const ar1 = sub.result.sections[0].routines.find(r => r.title === 'R1');
+  const ar1 = sub.result.sections[0].routines.find(r => r.id === ids[0][0]);
   eq('judge: full feedback shows each item', ar1.items.map(i => i.hit ? 1 : 0).join(''), '11101111101');
   eq('judge: E-Score judge vs panel (tenths)', [ar1.ePanel, ar1.eJudge], [100 - 19 - 1, 100 - 19 - 2]);
   eq('judge: DD codes match in any spelling', sub.result.sections[1].routines[0].items.map(i => i.kind + (i.hit ? '+' : '-')).join(' '), 'code+ dd+ code+ dd- total-');
   eq('judge: practice not counted', sub.result.sections.length, 2);
+  eq('judge: feedback has no titles either', /"title"/.test(JSON.stringify(sub.result)), false);
   eq('judge: E deductions: too much on average, spread', [sub.result.bias, sub.result.mad], [0.06, 0.29]);
   eq('judge: cannot change after submitting', (await apost('/assess/save', Object.assign({ answers: {} }, who))).status, 409);
   eq('judge: sees their result when they come back', (await (await apost('/assess/join', who)).json()).result.pct, 78.3);

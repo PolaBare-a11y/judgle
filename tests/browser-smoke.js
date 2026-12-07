@@ -799,6 +799,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await pv.click('#rvBoxes input[data-i="0"]'); await pv.keyboard.type('2132211232'); await pv.keyboard.type('1');
     await pv.click('#btnCheck');
     check('assess preview: Check marks against the unsaved answers', /11 of 11 right · panel E-Score 8\.0, yours 8\.0/.test(await pv.textContent('#rvCheck')), await pv.textContent('#rvCheck'));
+    check('assess preview: section letter, discipline, E or DD, routine number', await pv.textContent('#rvSection') === 'Section A · Trampoline · Execution' && await pv.textContent('#rvTitle') === 'Routine 1 of 2',
+      await pv.textContent('#rvSection') + ' / ' + await pv.textContent('#rvTitle'));
+    check('assess preview: panel answer and green on each row', (await pv.$$('#rows .as-row.as-hit')).length === 11 && /0\.2±0\.1/.test(await pv.textContent('#rows .as-row[data-item="Skill 1"]')),
+      await pv.textContent('#rows .as-row[data-item="Skill 1"]'));
+    await pv.fill('#rvBoxes input[data-i="1"]', '4');
+    check('assess preview: changing a box re-marks the row (red, too much)', await pv.$eval('#rows .as-row[data-item="Skill 2"]', e => e.classList.contains('as-miss') && /▲/.test(e.textContent)));
     await pv.close();
     await p.click('#btnSavePack'); await p.waitForTimeout(400);
     check('assess admin: exam pack saved', /Saved Demo pack/.test(await p.textContent('#message')), await p.textContent('#message'));
@@ -822,7 +828,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await j.fill('#judgeName', 'Jo Judge'); await j.fill('#gaNo', '12345'); await j.click('#btnJoin');
     await j.waitForSelector('#overview:not(.hidden)', { timeout: 5000 });
     check('assess: lists the sections and routines', (await j.$$('.as-routine')).length === 3 && /NSW Advanced Silver May 2026/.test(await j.textContent('#courseName')));
-    check('assess: the panel\'s answers are not sent to the judge', bodies.length && !bodies.some(b => /"ded"|801<|"total"/.test(b)), bodies[0] && bodies[0].slice(0, 200));
+    check('assess: the panel\'s answers and the titles are not sent to the judge', bodies.length && !bodies.some(b => /"ded"|801<|"total"|A TRP Execution|"title"/.test(b)), bodies[0] && bodies[0].slice(0, 200));
+    check('assess: list shows Section A / B by discipline and type, routines by number', /Section A[^]*Trampoline · Execution[^]*Routine 1[^]*Routine 2[^]*Section B[^]*Double Mini-Trampoline · DD[^]*Routine 1/.test(await j.textContent('#sectionList')), await j.textContent('#sectionList'));
     await j.click('.as-routine[data-i="0"]');
     check('assess: routine shows the Drive player', /\/preview$/.test(await j.$eval('#rvVideo iframe', f => f.src)));
     await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('2132211232');
@@ -833,8 +840,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess: E-Score once every box is filled', /your E-Score 8\.0/.test(await j.textContent('#scoreLine')), await j.textContent('#scoreLine'));
     await j.click('#btnNext');
     check('assess: interrupted routine, no landing box', (await j.$$('#rvBoxes input')).length === 7 && /Interrupted/.test(await j.textContent('#rvBoxes')));
+    check('assess: one row per skill, numbered within the section', (await j.$$('#rows .as-row[data-item]')).length === 7 && await j.textContent('#rvTitle') === 'Routine 2 of 2');
     await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('1111111');
     await j.click('#btnNext');
+    check('assess: DD section heading', await j.textContent('#rvSection') === 'Section B · Double Mini-Trampoline · DD' && await j.textContent('#rvTitle') === 'Routine 1 of 1');
     await j.fill('#rvBoxes input[data-k="code"][data-i="0"]', '8-1<'); await j.fill('#rvBoxes input[data-k="dd"][data-i="0"]', '2.8');
     await j.fill('#rvBoxes input[data-k="code"][data-i="1"]', '42'); await j.fill('#rvBoxes input[data-k="dd"][data-i="1"]', '0.8');
     await j.fill('#rvBoxes input[data-k="total"]', '3.6');
@@ -848,6 +857,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // 11 + 7 execution boxes right; DD: both codes and the first DD right, second DD and total wrong: 21 of 23
     const rt = await j.textContent('#resultCard');
     check('assess: full feedback after submitting (91.3%, pass)', /91\.3%/.test(rt) && /21 of 23 right/.test(rt) && /Pass/.test(rt), rt.slice(0, 200));
+    check('assess: feedback rows coloured, named as the judge saw them', (await j.$$('.as-result-rows .as-row.as-miss')).length === 2 && (await j.$$('.as-result-rows .as-row.as-hit')).length === 21 &&
+      /Section B · Double Mini-Trampoline · DD/.test(rt) && /Routine 2 — 7 of 7/.test(rt), rt.slice(0, 400));
     const over = await j.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('assess: result fits a 390px phone', over <= 1, over + 'px over');
     await jc.close();

@@ -239,8 +239,8 @@
         '<div class="aa-row"><label><span class="ig-label">Type</span>' + sel('type', s.type, [['E', 'Execution'], ['DD', 'DD']], at) + '</label>' +
         '<label><span class="ig-label">Discipline</span>' + sel('disc', s.disc, [['TRP', 'Trampoline'], ['DMT', 'Double Mini'], ['TUM', 'Tumbling']], at) + '</label>' +
         (s.type === 'E' ? '<label><span class="ig-label">Default tolerance</span>' + sel('tol', s.tol, tenthsOpts(5), at) + '</label>' : '') + '</div>' +
-        '<div class="aa-row"><label><span class="ig-label">Title judges see</span><input class="ig-input" type="text" maxlength="120" data-f="stitle"' + at + ' value="' + esc(s.title) +
-        '" placeholder="e.g. Section A - TRP Execution"></label></div>' +
+        '<div class="aa-row"><label><span class="ig-label">Section name (for you: judges see Section ' + String.fromCharCode(65 + S.ed.sections.slice(0, si).filter(function (x) { return !x.practice; }).length) +
+        ')</span><input class="ig-input" type="text" maxlength="120" data-f="stitle"' + at + ' value="' + esc(s.title) + '" placeholder="e.g. TRP Execution"></label></div>' +
         '<label class="aa-check"><input type="checkbox" data-f="practice"' + at + (s.practice ? ' checked' : '') + '> Practice section (not marked; judges can check their answers, so the panel\'s answers are sent to them)</label>';
       s.routines.forEach(function (r, ri) { h += routineHtml(s, si, r, ri, max); });
       h += '<div class="aa-actions"><button class="ig-btn" type="button" data-act="addRoutine"' + at + '>Add routine</button></div></div>';
@@ -251,7 +251,7 @@
   function routineHtml(s, si, r, ri, max) {
     var at = ' data-s="' + si + '" data-r="' + ri + '"', pn = r.panel, h = '<div class="aa-routine" id="rt-' + si + '-' + ri + '">';
     var skillOpts = []; for (var k = max; k >= 1; k--) skillOpts.push([k, k === max ? k + ' (complete)' : k + ' (interrupted)']);
-    h += '<div class="aa-row"><label><span class="ig-label">Routine title</span><input class="ig-input" type="text" maxlength="120" data-f="rtitle"' + at + ' value="' + esc(r.title) + '"></label>' +
+    h += '<div class="aa-row"><label><span class="ig-label">Routine name (for you: judges see Routine ' + (ri + 1) + (s.routines.length > 1 ? ' of ' + s.routines.length : '') + ')</span><input class="ig-input" type="text" maxlength="120" data-f="rtitle"' + at + ' value="' + esc(r.title) + '"></label>' +
       '<label><span class="ig-label">Skills performed</span>' + sel('skills', r.skills, skillOpts, at) + '</label></div>';
     // Video
     var others = [];

@@ -27,21 +27,44 @@
 .as-video-note { margin: 6px 0 10px; }
 .as-hint { font-size: .8rem !important; color: var(--text-sub); margin: 0 0 8px !important; }
 
-.as-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
-.as-box { display: flex; flex-direction: column; gap: 3px; font-size: .7rem; color: var(--text-sub); text-align: center; }
-.as-box input { width: 100%; box-sizing: border-box; text-align: center; font: 700 1.25rem/1 var(--font-mono); padding: 10px 0; border-radius: 8px;
-  background: var(--surface-deep); border: 1px solid var(--border-col); color: var(--text-main); }
-.as-box.as-landing input { border-color: var(--wgym-pink); background: var(--landing-row-bg); }
-.as-box input:focus, .as-dd input:focus { outline: none; border-color: var(--wgym-blue); }
+/* Answer rows: one per skill. Columns: label, box, then panel and tick (only once answers are shown: .as-checked). */
+.as-rows { display: grid; gap: 5px; }
+.as-row { display: grid; grid-template-columns: 1fr 84px; align-items: center; gap: 4px 10px; padding: 5px 6px 5px 12px; border-radius: 8px;
+  background: var(--surface-deep); border: 1px solid var(--border-col); }
+.as-row-head { background: none; border-color: transparent; padding-top: 0; padding-bottom: 0; font-size: .7rem; color: var(--text-sub); font-weight: 600; }
+.as-row-head > span:nth-child(n+2) { text-align: center; }
+.as-row-label { font-size: .88rem; font-weight: 600; color: var(--text-main); }
+.as-row input, .as-val { width: 100%; box-sizing: border-box; text-align: center; font: 700 1.15rem/1 var(--font-mono); padding: 8px 0; border-radius: 7px;
+  background: var(--surface-2); border: 1px solid var(--border-col); color: var(--text-main); }
+.as-val { display: block; border-color: transparent; background: none; }
+.as-row input:focus { outline: none; border-color: var(--wgym-blue); }
+.as-row.as-landing { border-color: var(--wgym-pink); background: var(--landing-row-bg); }
+.as-col-panel, .as-col-mark { display: none; }
+.as-checked .as-row { grid-template-columns: 1fr 64px 72px 30px; }
+.as-checked .as-col-panel, .as-checked .as-col-mark { display: block; text-align: center; font-variant-numeric: tabular-nums; }
+.as-col-panel { font: 700 1rem/1.1 var(--font-mono); }
+.as-col-panel small { display: block; font: 500 .66rem/1.2 var(--font-ui); color: var(--text-sub); }
+.as-col-mark { font-weight: 800; font-size: 1.05rem; }
+.as-col-mark small { font-size: .7rem; margin-left: 1px; }
+.as-row.as-hit { background: var(--wgym-green-bg); border-color: var(--wgym-green); }
+.as-row.as-miss { background: var(--wgym-pink-bg); border-color: var(--wgym-red); }
+.as-row.as-hit .as-col-mark { color: var(--wgym-green); }
+.as-row.as-miss .as-col-mark { color: var(--wgym-red); }
 #rvBoxes input.as-bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
+
+/* DD rows: number, code, DD; the panel's answer goes on a line under the row */
+.as-dd-rows .as-row, .as-dd-rows.as-checked .as-row { grid-template-columns: 2.2em 1fr 76px; padding-left: 10px; }
+.as-dd-rows .as-row-head > span:nth-child(2) { text-align: left; }
+.as-dd-rows input[data-k="code"] { text-align: left; padding-left: 10px; font-size: 1rem; }
+.as-dd-rows .as-total .as-row-label { grid-column: 1 / 3; }
+.as-row-note { grid-column: 1 / -1; font-size: .76rem; color: var(--text-sub); }
+.as-row-note:empty { display: none; }
+.as-row input.as-in-hit { border-color: var(--wgym-green); }
+.as-row input.as-in-miss { border-color: var(--wgym-red); }
+.as-result-section { margin: 14px 0 4px; font-size: .9rem; }
+.as-result-rows { margin-top: 8px; }
 .as-score { font-size: .85rem !important; margin: 10px 0 0 !important; color: var(--text-sub); font-variant-numeric: tabular-nums; }
 
-.as-dd { width: 100%; border-collapse: collapse; font-size: .85rem; }
-.as-dd th { text-align: left; font-size: .72rem; color: var(--text-sub); font-weight: 600; padding: 0 4px 4px; }
-.as-dd td { padding: 3px 4px; }
-.as-dd td:first-child { width: 2.5em; color: var(--text-sub); }
-.as-dd input { width: 100%; box-sizing: border-box; font: 600 1rem/1 var(--font-mono); padding: 8px; border-radius: 7px; background: var(--surface-deep); border: 1px solid var(--border-col); color: var(--text-main); }
-.as-dd tr.as-total td { padding-top: 8px; font-weight: 700; color: var(--text-main); }
 
 .as-nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 14px; }
 .as-nav .ig-btn { flex: 1; padding: 10px; font-size: .88rem; }

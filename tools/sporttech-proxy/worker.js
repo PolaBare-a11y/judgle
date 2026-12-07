@@ -392,7 +392,8 @@ function seeded(seed) {
   return function () { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// What a judge gets: the routines and videos. Panel answers only for practice sections (marked on the judge's device).
+// What a judge gets: the routines and videos, in order (judges see "Section A", "Routine 2 of 3": no titles).
+// Panel answers only for practice sections (marked on the judge's device).
 function judgePack(pack, jKey, shuffle) {
   return {
     id: pack.id, name: pack.name,
@@ -403,9 +404,9 @@ function judgePack(pack, jKey, shuffle) {
         for (let i = rs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = rs[i]; rs[i] = rs[j]; rs[j] = t; }
       }
       return {
-        id: s.id, type: s.type, disc: s.disc, title: s.title, practice: !!s.practice,
+        id: s.id, type: s.type, disc: s.disc, practice: !!s.practice,
         routines: rs.map(function (r) {
-          const o = { id: r.id, title: r.title, video: r.video, skills: r.skills };
+          const o = { id: r.id, video: r.video, skills: r.skills };
           if (s.practice) o.panel = r.panel;
           return o;
         })
@@ -621,8 +622,15 @@ function feedbackFor(course, pack, sub) {
   if (course.feedback === 'none') return { level: 'none' };
   const m = markPack(pack, sub.answers);
   const out = { level: course.feedback, pct: m.pct, hits: m.hits, count: m.count, pass: passed(course, m), passMark: course.passMark,
-    sections: m.sections.filter(function (s) { return !s.practice; }).map(function (s) { return { title: s.title, type: s.type, disc: s.disc, pct: s.pct, hits: s.hits, count: s.count }; }) };
-  if (course.feedback === 'full') { out.sections = m.sections.filter(function (s) { return !s.practice; }); out.bias = m.bias; out.mad = m.mad; out.sd = m.sd; }
+    sections: m.sections.filter(function (s) { return !s.practice; }).map(function (s) { return { id: s.id, type: s.type, disc: s.disc, pct: s.pct, hits: s.hits, count: s.count }; }) };
+  if (course.feedback === 'full') {                  // every answer; titles left out (judges number routines themselves)
+    out.sections = m.sections.filter(function (s) { return !s.practice; }).map(function (s) {
+      return { id: s.id, type: s.type, disc: s.disc, pct: s.pct, hits: s.hits, count: s.count, routines: s.routines.map(function (r) {
+        return { id: r.id, items: r.items, hits: r.hits, count: r.count, ePanel: r.ePanel, eJudge: r.eJudge };
+      }) };
+    });
+    out.bias = m.bias; out.mad = m.mad; out.sd = m.sd;
+  }
   return out;
 }
 

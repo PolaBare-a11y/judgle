@@ -10,7 +10,7 @@
 
   var S = {
     base: '', who: null, course: null, pack: null, answers: {}, submittedAt: null, result: null,
-    flat: [], cur: -1, preview: false, saveTimer: null, shownAt: 0, dirty: false
+    flat: [], cur: -1, preview: false, saveTimer: null, shownAt: 0, dirty: false, checked: false
   };
 
   /* ---------- Server ---------- */
@@ -103,6 +103,7 @@
   function start() {
     S.flat = [];
     S.pack.sections.forEach(function (s) { s.routines.forEach(function (r) { S.flat.push({ s: s, r: r }); }); });
+    number();
     $('headSub').textContent = S.course.name + (S.preview ? '' : ' · ' + S.who.name);
     if (S.submittedAt) return showResult();
     renderOverview();
@@ -131,13 +132,13 @@
     $('courseMeta').textContent = S.preview ? 'Preview of ' + S.pack.name : bits.join(' · ');
     var html = '', idx = 0, blanks = 0;
     S.pack.sections.forEach(function (s) {
-      html += '<div class="as-section"><h3>' + esc(s.title || sectionName(s)) + (s.practice ? ' <span class="as-tag">Practice</span>' : '') +
-        '</h3><p class="ig-muted">' + esc(sectionName(s)) + (s.practice ? ' · not marked: use Check to see the answers' : '') + '</p><ol class="as-routines">';
+      html += '<div class="as-section"><h3>' + esc(s.label) + (s.practice ? ' <span class="as-tag">Not marked</span>' : '') +
+        '</h3><p class="ig-muted">' + esc(sectionName(s)) + (s.practice ? ' · use Check to see the answers' : '') + '</p><ol class="as-routines">';
       s.routines.forEach(function (r) {
         var f = filled(s, r);
         if (!s.practice) blanks += f.of - f.n;
         var st = f.n === f.of ? '<span class="as-done">Done</span>' : f.n ? f.n + ' of ' + f.of : 'Not started';
-        html += '<li><button type="button" class="as-routine" data-i="' + idx + '"><span>' + esc(r.title || 'Routine') + '</span><span class="ig-muted">' + st + '</span></button></li>';
+        html += '<li><button type="button" class="as-routine" data-i="' + idx + '"><span>Routine ' + r.num + '</span><span class="ig-muted">' + st + '</span></button></li>';
         idx++;
       });
       html += '</ol></div>';
@@ -148,6 +149,14 @@
       'Every box is filled. Once you submit you can\'t change your answers.';
   }
   function sectionName(s) { return (R.DISC_NAMES[s.disc] || s.disc) + ' · ' + (s.type === 'DD' ? 'DD' : 'Execution'); }
+  // Judges see sections by letter (practice sections aside) and routines by number, in the order they get them.
+  function number() {
+    var letter = 0;
+    S.pack.sections.forEach(function (s) {
+      s.label = s.practice ? 'Practice' : 'Section ' + String.fromCharCode(65 + letter++);
+      s.routines.forEach(function (r, i) { r.num = i + 1; r.of = s.routines.length; });
+    });
+  }
 
   /* ---------- One routine ---------- */
   function tallyTime() {
@@ -161,14 +170,14 @@
 
   function openRoutine(i) {
     tallyTime();
-    S.cur = i;
+    S.cur = i; S.checked = false;
     var it = S.flat[i], s = it.s, r = it.r;
     S.shownAt = Date.now();
-    $('rvSection').textContent = (s.title || sectionName(s)) + ' · ' + sectionName(s);
-    $('rvTitle').textContent = (r.title || 'Routine') + ' (' + (i + 1) + ' of ' + S.flat.length + ')';
-    $('rvVideo').innerHTML = V.embedHtml(r.video, r.title);
+    $('rvSection').textContent = s.label + ' · ' + sectionName(s);
+    $('rvTitle').textContent = 'Routine ' + r.num + ' of ' + r.of;
+    $('rvVideo').innerHTML = V.embedHtml(r.video, s.label + ' routine ' + r.num);
     $('rvVideoNote').textContent = r.video && r.video.provider === 'drive' ? 'If the video doesn\'t play, tap it once, or turn the phone sideways for full screen.' : '';
-    $('rvBoxes').innerHTML = s.type === 'E' ? execBoxes(s, r) : ddBoxes(s, r);
+    $('rvBoxes').innerHTML = s.type === 'E' ? execRows(s, r) : ddRows(s, r);
     $('rvCheck').classList.add('hidden'); $('rvCheck').innerHTML = '';
     $('btnCheck').classList.toggle('hidden', !(s.practice || S.preview) || !r.panel);
     $('btnPrev').disabled = i === 0;
@@ -177,29 +186,37 @@
     show('routineView');
   }
 
-  function execBoxes(s, r) {
-    var a = S.answers[r.id] || {}, h = '<p class="as-hint">Type each deduction in tenths: 2 is 0.2. Landing: 0, 1, 2, 3, 5 or 10.</p><div class="as-boxes">';
-    for (var i = 0; i < r.skills; i++) h += box('e', i, 'Skill ' + (i + 1), nz(a.e, i));
-    if (R.hasLanding(s.disc, r.skills)) h += box('land', 0, 'Landing', a.land === undefined ? null : a.land, true);
-    h += '</div><p class="as-score" id="scoreLine"></p>';
-    if (r.skills < R.SKILLS[s.disc]) h = '<p class="as-hint">Interrupted routine: ' + r.skills + ' skill' + (r.skills === 1 ? '' : 's') + ', no landing.</p>' + h;
-    return h;
+  // Execution: one row per skill, then the landing. Panel and tick columns show only when answers are shown.
+  function execRows(s, r) {
+    var a = S.answers[r.id] || {}, h = '';
+    if (r.skills < R.SKILLS[s.disc]) h += '<p class="as-hint">Interrupted routine: ' + r.skills + ' skill' + (r.skills === 1 ? '' : 's') + ', no landing.</p>';
+    h += '<p class="as-hint">Type each deduction in tenths: 2 is 0.2. Landing: 0, 1, 2, 3, 5 or 10.</p><div class="as-rows" id="rows">' +
+      '<div class="as-row as-row-head"><span>Skill</span><span>Deduction</span><span class="as-col-panel">Panel</span><span class="as-col-mark"></span></div>';
+    for (var i = 0; i < r.skills; i++) h += execRow('e', i, 'Skill ' + (i + 1), nz(a.e, i));
+    if (R.hasLanding(s.disc, r.skills)) h += execRow('land', 0, 'Landing', a.land === undefined ? null : a.land, true);
+    return h + '</div><p class="as-score" id="scoreLine"></p>';
   }
-  function box(k, i, label, v, landing) {
-    return '<label class="as-box' + (landing ? ' as-landing' : '') + '"><span>' + esc(label) + '</span><input type="text" inputmode="numeric" maxlength="3" autocomplete="off"' +
-      ' data-k="' + k + '" data-i="' + i + '" value="' + (v === null ? '' : v) + '" aria-label="' + esc(label) + ' deduction in tenths"></label>';
+  function execRow(k, i, label, v, landing) {
+    return '<div class="as-row' + (landing ? ' as-landing' : '') + '" data-item="' + label + '"><label class="as-row-label" for="in-' + k + i + '">' + label + '</label>' +
+      '<input id="in-' + k + i + '" type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-k="' + k + '" data-i="' + i + '" value="' + (v === null ? '' : v) + '">' +
+      '<span class="as-col-panel"></span><span class="as-col-mark"></span></div>';
   }
-  function ddBoxes(s, r) {
+  // DD: one row per skill (code and DD), then the total. When answers are shown, each box is coloured and the panel's
+  // answer is written under the row.
+  function ddRows(s, r) {
     var a = S.answers[r.id] || {}, codes = a.codes || [];
     var h = '<p class="as-hint">For each skill, type its DD code (e.g. ' + (s.disc === 'TUM' ? '22/ or ^' : '42/ or 801&lt;') + ') and its DD (e.g. 0.6). Then the routine\'s total DD.</p>' +
-      '<table class="as-dd"><thead><tr><th>Skill</th><th>DD code</th><th>DD</th></tr></thead><tbody>';
+      '<div class="as-rows as-dd-rows" id="rows"><div class="as-row as-row-head"><span>Skill</span><span>DD code</span><span>DD</span></div>';
     for (var i = 0; i < r.skills; i++) {
       var dd = nz(a.dd, i);
-      h += '<tr><td>' + (i + 1) + '</td><td><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" data-k="code" data-i="' + i + '" value="' + esc(codes[i] || '') + '" aria-label="Skill ' + (i + 1) + ' DD code"></td>' +
-        '<td><input type="text" inputmode="decimal" maxlength="4" autocomplete="off" data-k="dd" data-i="' + i + '" value="' + (dd === null ? '' : R.fmt(dd)) + '" aria-label="Skill ' + (i + 1) + ' DD"></td></tr>';
+      h += '<div class="as-row" data-skill="' + i + '"><span class="as-row-label">' + (i + 1) + '</span>' +
+        '<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" data-k="code" data-i="' + i + '" value="' + esc(codes[i] || '') + '" aria-label="Skill ' + (i + 1) + ' DD code">' +
+        '<input type="text" inputmode="decimal" maxlength="4" autocomplete="off" data-k="dd" data-i="' + i + '" value="' + (dd === null ? '' : R.fmt(dd)) + '" aria-label="Skill ' + (i + 1) + ' DD">' +
+        '<span class="as-row-note"></span></div>';
     }
-    h += '<tr class="as-total"><td colspan="2">Total DD</td><td><input type="text" inputmode="decimal" maxlength="4" autocomplete="off" data-k="total" data-i="0" value="' +
-      (a.total === null || a.total === undefined ? '' : R.fmt(a.total)) + '" aria-label="Total DD"></td></tr></tbody></table>';
+    h += '<div class="as-row as-total" data-skill="total"><span class="as-row-label">Total DD</span>' +
+      '<input type="text" inputmode="decimal" maxlength="4" autocomplete="off" data-k="total" data-i="0" value="' + (a.total === null || a.total === undefined ? '' : R.fmt(a.total)) + '" aria-label="Total DD">' +
+      '<span class="as-row-note"></span></div></div>';
     return h;
   }
 
@@ -229,6 +246,7 @@
     el.classList.toggle('as-bad', !ok);
     el.title = ok ? '' : k === 'e' ? 'Skill deductions are 0 to 5 tenths' : k === 'land' ? 'Landing is 0, 1, 2, 3, 5 or 10 tenths' : 'Type the DD like 1.6';
     updateScoreLine();
+    if (S.checked) check();
     saveSoon();
     if (k === 'e' && ok && /^\d$/.test(raw.trim())) nextBox(el);
   }
@@ -252,21 +270,46 @@
     line.textContent = 'Deductions ' + R.fmt(sum) + (all ? ' · your E-Score ' + R.fmt(Math.max(0, base - sum)) : ' · E-Score when every box is filled');
   }
 
-  // Practice (and admin preview): mark on this phone and show the panel's answers.
+  // Practice (and admin preview): mark on this phone and show the panel's answers on each row. Stays on while typing.
+  function mark(x) { return x.hit ? '✓' : '✗' + (x.diff > 0 ? '<small title="Deducted too much">▲</small>' : x.diff < 0 ? '<small title="Deducted too little">▼</small>' : ''); }
+  function panelText(x) { return esc(R.show(x.kind, x.panel)) + (x.tol ? '<small>±' + R.fmt(x.tol) + '</small>' : ''); }
   function check() {
-    var it = S.flat[S.cur], m = R.markRoutine(it.s, it.r, S.answers[it.r.id]);
+    var it = S.flat[S.cur], s = it.s, m = R.markRoutine(s, it.r, S.answers[it.r.id]), by = {};
+    m.items.forEach(function (x) { by[x.label] = x; });
+    S.checked = true;
+    $('rows').classList.add('as-checked');
+    if (s.type === 'E') {
+      [].forEach.call(document.querySelectorAll('#rows .as-row[data-item]'), function (row) {
+        var x = by[row.getAttribute('data-item')];
+        row.classList.toggle('as-hit', !!(x && x.hit)); row.classList.toggle('as-miss', !!(x && !x.hit));
+        row.querySelector('.as-col-panel').innerHTML = x ? panelText(x) : '–';
+        row.querySelector('.as-col-mark').innerHTML = x ? mark(x) : '';
+      });
+    } else {
+      [].forEach.call(document.querySelectorAll('#rows .as-row[data-skill]'), function (row) {
+        var k = row.getAttribute('data-skill'), xs = k === 'total' ? [['total', by['Total DD']]] :
+          [['code', by['Skill ' + (+k + 1) + ' DD code']], ['dd', by['Skill ' + (+k + 1) + ' DD']]];
+        var note = [], all = true;
+        xs.forEach(function (p) {
+          var input = row.querySelector('input[data-k="' + p[0] + '"]'), x = p[1];
+          input.classList.toggle('as-in-hit', !!(x && x.hit)); input.classList.toggle('as-in-miss', !!(x && !x.hit));
+          if (x) { note.push((p[0] === 'code' ? 'code ' : 'DD ') + esc(R.show(x.kind, x.panel)) + ' ' + (x.hit ? '✓' : '✗')); if (!x.hit) all = false; }
+        });
+        row.classList.toggle('as-hit', !!note.length && all); row.classList.toggle('as-miss', !!note.length && !all);
+        row.querySelector('.as-row-note').innerHTML = note.length ? 'Panel: ' + note.join(' · ') : '';
+      });
+    }
     $('rvCheck').innerHTML = '<p class="as-check-sum">' + m.hits + ' of ' + m.count + ' right' +
-      (m.ePanel !== undefined && m.ePanel !== null ? ' · panel E-Score ' + R.fmt(m.ePanel) + (m.eJudge !== null ? ', yours ' + R.fmt(m.eJudge) : '') : '') + '</p>' + itemsTable(m.items);
+      (m.ePanel !== undefined && m.ePanel !== null ? ' · panel E-Score ' + R.fmt(m.ePanel) + (m.eJudge !== null ? ', yours ' + R.fmt(m.eJudge) : '') : '') + '</p>';
     $('rvCheck').classList.remove('hidden');
   }
-  function itemsTable(items) {
-    return '<div class="ig-table-wrap"><table class="as-items"><thead><tr><th></th><th>Yours</th><th>Panel</th><th></th></tr></thead><tbody>' +
+  // Marked answers, read only (full feedback after submitting): the same rows, panel and tick on each.
+  function resultRows(items) {
+    return '<div class="as-rows as-checked as-result-rows"><div class="as-row as-row-head"><span></span><span>Yours</span><span class="as-col-panel">Panel</span><span class="as-col-mark"></span></div>' +
       items.map(function (x) {
-        var tol = x.tol ? ' <span class="ig-muted">±' + R.fmt(x.tol) + '</span>' : '';
-        var dir = x.diff ? (x.diff > 0 ? ' <span class="as-over">too much</span>' : ' <span class="as-under">too little</span>') : '';
-        return '<tr class="' + (x.hit ? 'as-hit' : 'as-miss') + '"><td>' + esc(x.label) + '</td><td>' + esc(R.show(x.kind, x.judge)) + '</td><td>' + esc(R.show(x.kind, x.panel)) + tol + '</td><td>' +
-          (x.hit ? '✓' : '✗' + dir) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+        return '<div class="as-row ' + (x.hit ? 'as-hit' : 'as-miss') + (x.kind === 'land' ? ' as-landing' : '') + '"><span class="as-row-label">' + esc(x.label.replace(/^Skill (\d+) /, '$1 ')) + '</span>' +
+          '<span class="as-val">' + esc(R.show(x.kind, x.judge)) + '</span><span class="as-col-panel">' + panelText(x) + '</span><span class="as-col-mark">' + mark(x) + '</span></div>';
+      }).join('') + '</div>';
   }
 
   function go(d) {
@@ -300,6 +343,11 @@
     }).then(function () { $('btnSubmit').disabled = false; });
   }
 
+  // Sections and routines in the result are named as the judge saw them (Section A, Routine 2: their own order).
+  function packSection(id) { return S.pack.sections.find(function (s) { return s.id === id; }); }
+  function sectionLabel(rs) { var s = packSection(rs.id); return (s ? s.label : 'Section') + ' · ' + sectionName(rs); }
+  function routineNum(s, id) { var r = s && s.routines.find(function (x) { return x.id === id; }); return r ? r.num : 0; }
+
   function showResult() {
     var r = S.result || { level: 'none' }, h = '<h2>Submitted</h2><p>Thanks, ' + esc(S.who.name) + '. Your answers for <strong>' + esc(S.course.name) + '</strong> were submitted' +
       (S.submittedAt ? ' on ' + esc(new Date(S.submittedAt).toLocaleString()) : '') + '.</p>';
@@ -308,14 +356,16 @@
       h += '<div class="as-big"><span>' + (r.pct === null ? '–' : r.pct + '%') + '</span><small>' + r.hits + ' of ' + r.count + ' right' +
         (r.pass === null || r.pass === undefined ? '' : ' · ' + (r.pass ? '<strong class="as-pass">Pass</strong>' : '<strong class="as-fail">Below the pass mark</strong>') + ' (' + r.passMark + '%)') + '</small></div>';
       h += '<div class="ig-table-wrap"><table class="as-items"><thead><tr><th>Section</th><th>Right</th><th>%</th></tr></thead><tbody>' +
-        r.sections.map(function (s) { return '<tr><td>' + esc(s.title || sectionName(s)) + '</td><td>' + s.hits + ' of ' + s.count + '</td><td>' + (s.pct === null ? '–' : s.pct) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+        r.sections.map(function (s) { return '<tr><td>' + esc(sectionLabel(s)) + '</td><td>' + s.hits + ' of ' + s.count + '</td><td>' + (s.pct === null ? '–' : s.pct) + '</td></tr>'; }).join('') + '</tbody></table></div>';
       if (r.level === 'full') {
         if (r.bias !== null && r.bias !== undefined) h += '<p class="ig-muted">Execution: on average you deducted ' + Math.abs(r.bias).toFixed(2) + ' tenths ' + (r.bias > 0 ? 'more' : r.bias < 0 ? 'less' : 'the same') +
           ' than the panel, and were ' + r.mad.toFixed(2) + ' tenths away per box.</p>';
         r.sections.forEach(function (s) {
-          s.routines.forEach(function (rt) {
-            h += '<details class="as-detail"><summary>' + esc((s.title || sectionName(s)) + ' · ' + (rt.title || 'Routine')) + ' — ' + rt.hits + ' of ' + rt.count +
-              (rt.ePanel !== undefined && rt.ePanel !== null ? ' · E-Score ' + (rt.eJudge === null ? '–' : R.fmt(rt.eJudge)) + ' (panel ' + R.fmt(rt.ePanel) + ')' : '') + '</summary>' + itemsTable(rt.items) + '</details>';
+          var ps = packSection(s.id);
+          h += '<h3 class="as-result-section">' + esc(sectionLabel(s)) + '</h3>';
+          s.routines.slice().sort(function (a, b) { return routineNum(ps, a.id) - routineNum(ps, b.id); }).forEach(function (rt) {
+            h += '<details class="as-detail"><summary>Routine ' + routineNum(ps, rt.id) + ' — ' + rt.hits + ' of ' + rt.count +
+              (rt.ePanel !== undefined && rt.ePanel !== null ? ' · E-Score ' + (rt.eJudge === null ? '–' : R.fmt(rt.eJudge)) + ' (panel ' + R.fmt(rt.ePanel) + ')' : '') + '</summary>' + resultRows(rt.items) + '</details>';
           });
         });
       }
