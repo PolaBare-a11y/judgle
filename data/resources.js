@@ -5,7 +5,7 @@ const resourceData = [
 		type: 'video',
 		title: 'TRP Instability Deductions - No Deduction',
 		description: 'A compilation of routine finishes with no outbounce or stability deductions',
-		videoId: '6NX9BeV8r2o', // Replace with actual YouTube video ID
+		videoId: '6NX9BeV8r2o',
 		tags: ['Execution']
 	},
 	{
@@ -45,7 +45,7 @@ const resourceData = [
 		type: 'video',
 		title: 'DMT Instability Deductions - No Deduction',
 		description: 'A compilation of routine finishes with no deductions for instability',
-		videoId: 'Nxg5WjYFfvM', // Replace with actual YouTube video ID
+		videoId: 'Nxg5WjYFfvM',
 		tags: ['Execution']
 	},
 	{
@@ -53,7 +53,7 @@ const resourceData = [
 		type: 'video',
 		title: 'DMT Instability Deductions - 0.1 Deduction',
 		description: 'A compilation of routine finishes with 0.1 deduction for instability',
-		videoId: 'ljnwU-s5pi8', // Replace with actual YouTube video ID
+		videoId: 'ljnwU-s5pi8',
 		tags: ['Execution']
 	},
 	{
@@ -61,7 +61,7 @@ const resourceData = [
 		type: 'video',
 		title: 'DMT Instability Deductions - 0.2 Deduction',
 		description: 'A compilation of routine finishes with 0.2 deduction for instability',
-		videoId: 'HJF5reAIkU4', // Replace with actual YouTube video ID
+		videoId: 'HJF5reAIkU4',
 		tags: ['Execution']
 	},
 	{
@@ -69,7 +69,7 @@ const resourceData = [
 		type: 'video',
 		title: 'DMT Instability Deductions - 0.3 Deduction',
 		description: 'A compilation of routine finishes with 0.3 deduction for instability',
-		videoId: '4P8YqcmX1xk', // Replace with actual YouTube video ID
+		videoId: '4P8YqcmX1xk',
 		tags: ['Execution']
 	},
 	{
@@ -77,7 +77,7 @@ const resourceData = [
 		type: 'video',
 		title: 'DMT Instability Deductions - 1.0 Deduction',
 		description: 'A compilation of routine finishes with 1.0 deduction for instability',
-		videoId: '9QfVUR-8ZpY', // Replace with actual YouTube video ID
+		videoId: '9QfVUR-8ZpY',
 		tags: ['Execution']
 	},
 	{
