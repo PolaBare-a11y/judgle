@@ -22,6 +22,10 @@
   }
 
   let currentInterface = 'grid'; // 'grid', 'swipe', 'multitouch', or 'recognizer'
+  // Handwriting / gesture ink: the theme's orange (css/theme.css), so it follows dark / light / mono.
+  function inkColour() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--wgym-orange').trim() || '#e68a00';
+  }
   let currentPresetKey = 'wgym';
   let activeRoutineZones = [...PRESETS.wgym];
   let phase = 'setup';
@@ -585,7 +589,7 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.beginPath();
         ctx.moveTo(e.clientX, e.clientY);
-        ctx.strokeStyle = '#e68a00';
+        ctx.strokeStyle = inkColour();
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -628,8 +632,8 @@
         const startPt = pointerPoints[0];
         const endPt = pointerPoints[pointerPoints.length - 1];
 
-        ctx.fillStyle = '#e68a00';
-        ctx.strokeStyle = '#e68a00';
+        ctx.fillStyle = inkColour();
+        ctx.strokeStyle = inkColour();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
@@ -756,7 +760,7 @@
       }
 
       if (mtCtx) {
-        mtCtx.fillStyle = '#e68a00';
+        mtCtx.fillStyle = inkColour();
         Array.from(e.touches).forEach(t => {
           mtCtx.beginPath();
           mtCtx.arc(t.clientX - rect.left, t.clientY - rect.top, 24, 0, 2 * Math.PI);
@@ -856,7 +860,7 @@
       if (recCtx) {
         recCtx.beginPath();
         recCtx.moveTo(x, y);
-        recCtx.strokeStyle = '#e68a00';
+        recCtx.strokeStyle = inkColour();
         recCtx.lineWidth = 8;
         recCtx.lineCap = 'round';
         recCtx.lineJoin = 'round';
@@ -1095,9 +1099,9 @@
           </div>
         ` : ''}
         <div class="value-controls-group">
-          ${isPerformed ? `<button class="btn-step" onclick="stepSkillValue(${i}, -1)">−</button>` : ''}
+          ${isPerformed ? `<button class="btn-step" data-on-click='["stepSkillValue", ${i}, -1]'>−</button>` : ''}
           <span class="sk-val ${valColorClass}">${isPerformed ? `-${val.toFixed(1)}` : '—'}</span>
-          ${isPerformed ? `<button class="btn-step" onclick="stepSkillValue(${i}, 1)">+</button>` : ''}
+          ${isPerformed ? `<button class="btn-step" data-on-click='["stepSkillValue", ${i}, 1]'>+</button>` : ''}
         </div>
       `;
       listContainer.appendChild(row);
@@ -1119,9 +1123,9 @@
         </div>
       ` : ''}
       <div class="value-controls-group">
-        ${isLandingActive ? `<button class="btn-step" onclick="stepLandingValue(-1)">−</button>` : ''}
+        ${isLandingActive ? `<button class="btn-step" data-on-click='["stepLandingValue", -1]'>−</button>` : ''}
         <span class="sk-val ${landingColorClass}">${isLandingActive ? `-${landingDeduction.toFixed(1)}` : '—'}</span>
-        ${isLandingActive ? `<button class="btn-step" onclick="stepLandingValue(1)">+</button>` : ''}
+        ${isLandingActive ? `<button class="btn-step" data-on-click='["stepLandingValue", 1]'>+</button>` : ''}
       </div>
     `;
     listContainer.appendChild(landingRow);
@@ -1365,7 +1369,7 @@
           </div>
           <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
             <span class="log-time">🕒 ${entry.time}</span>
-            <button class="btn-delete-log" onclick="deleteLogEntry(event, ${actualIndex})" title="Delete routine">🗑️</button>
+            <button class="btn-delete-log" data-on-click='["deleteLogEntry", "$event", ${actualIndex}]' title="Delete routine">🗑️</button>
           </div>
         </div>
         <div class="log-score-row">

@@ -15,7 +15,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var lsGet = JudgleStorage.getJSON, lsSet = JudgleStorage.setJSON;   // shared helpers (js/judgle-storage.js)
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  var esc = JudgleUtils.escapeHtml;   // shared (js/judgle-utils.js)
 
   var base = JudgleSporttech.proxyBase();   // shared proxy address (js/judgle-sporttech.js)
 

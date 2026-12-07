@@ -91,7 +91,7 @@
             Upload a side-on photo or pause a routine video clip to snap the <span class="text-slate-200 font-medium">Shoulder, Hip, Knee, and Ankle</span> centers, then drag any joint to refine angles.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-2.5">
-            <button type="button" onclick="document.getElementById('imageUpload').click()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition">
+            <button type="button" data-on-click='["@click", "imageUpload"]' class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition">
               Select Photo / Video
             </button>
             <button type="button" id="emptyDemoBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition">
@@ -452,6 +452,7 @@
 
 <script src="js/judgle-rules.js"></script>
 <script src="js/judgle-storage.js"></script>
+<script src="js/judgle-utils.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="js/position.js"></script>

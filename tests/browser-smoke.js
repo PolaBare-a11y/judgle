@@ -173,6 +173,31 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qira: page uses the suite font, the window keeps Segoe UI', await p.evaluate(() => /^-apple-system/.test(getComputedStyle(document.body).fontFamily) && /^"Segoe UI", Tahoma/.test(getComputedStyle(document.querySelector('.qira-app')).fontFamily)));
     await p.close(); }
 
+  // 2d. Shared data-on-* actions (replaced the inline onclick / oninput attributes)
+  { const p = await ctx.newPage(); watch(p);
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ rtinput: 1, landings: 1, position: 1, judgle: 1, jed: 1 })); } catch (e) {} });
+    await p.route(/youtube/, r => r.abort());
+    for (const pg of ['jed', 'rtinput', 'landings', 'judgle', 'position', 'qira', 'dd']) {
+      await p.goto(base + pg + '.html'); await p.waitForTimeout(150);
+      check(pg + ': no inline on* event attributes left', await p.evaluate(() => [...document.querySelectorAll('*')].every(el => ![...el.attributes].some(a => /^on[a-z]+$/.test(a.name)))));
+    }
+    await p.goto(base + 'rtinput.html'); await p.waitForTimeout(200);
+    await p.click('#discTumCard');
+    check('rtinput: discipline card click runs selectDiscipline (passes the element)', await p.evaluate(() => document.getElementById('discTumCard').classList.contains('selected') && !document.getElementById('discTrpCard').classList.contains('selected')));
+    await p.click('#btnHeaderLog');
+    const logOpen = await p.evaluate(() => { const m = document.getElementById('logModal') || document.querySelector('.log-modal'); return !!m && getComputedStyle(m).display !== 'none'; });
+    check('rtinput: header Log button opens the log', logOpen);
+    await p.goto(base + 'landings.html'); await p.waitForTimeout(300);
+    await p.click('#disc-TRP'); await p.waitForTimeout(150);
+    check('landings: discipline buttons work through data-on-click', await p.evaluate(() => document.getElementById('disc-TRP').classList.contains('bg-wgym-blue')));
+    await p.goto(base + 'position.html'); await p.waitForTimeout(200);
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 3000 }).catch(() => null), p.click('[data-on-click*="imageUpload"]')]);
+    check('position: upload button opens the file picker ("@click")', !!chooser);
+    await p.goto(base + 'judgle.html'); await p.waitForTimeout(200);
+    await p.click('#historyButton'); await p.waitForTimeout(100);
+    check('quiz: History button toggles the list', await p.evaluate(() => document.getElementById('hiddenVideos').style.display === 'block'));
+    await p.close(); }
+
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1 })); } catch (e) {} });

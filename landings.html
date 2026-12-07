@@ -32,31 +32,31 @@
       <!-- Controls Cluster: Discipline + Mode + Package Builder + Clean Accuracy Pill -->
       <div class="jg-header-actions">
         <div id="disc-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Discipline">
-          <button id="disc-DMT" type="button" onclick="setDiscipline('DMT')" class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-wgym-blue text-white shadow-sm">
+          <button id="disc-DMT" type="button" data-on-click='["setDiscipline", "DMT"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-wgym-blue text-white shadow-sm">
             DMT
           </button>
-          <button id="disc-TUM" type="button" onclick="setDiscipline('TUM')" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
+          <button id="disc-TUM" type="button" data-on-click='["setDiscipline", "TUM"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
             TUM
           </button>
-          <button id="disc-TRP" type="button" onclick="setDiscipline('TRP')" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
+          <button id="disc-TRP" type="button" data-on-click='["setDiscipline", "TRP"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
             TRP
           </button>
         </div>
 
         <div id="mode-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Training Mode">
-          <button id="mode-COMBINED" type="button" onclick="setMode('COMBINED')" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition bg-slate-800 text-white border border-slate-700/80">
+          <button id="mode-COMBINED" type="button" data-on-click='["setMode", "COMBINED"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition bg-slate-800 text-white border border-slate-700/80">
             Combined
           </button>
-          <button id="mode-PRIMARY" type="button" onclick="setMode('PRIMARY')" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
+          <button id="mode-PRIMARY" type="button" data-on-click='["setMode", "PRIMARY"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
             Zone
           </button>
-          <button id="mode-STABILITY" type="button" onclick="setMode('STABILITY')" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
+          <button id="mode-STABILITY" type="button" data-on-click='["setMode", "STABILITY"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
             Stability
           </button>
         </div>
 
         <!-- Package Builder Drawer Button -->
-        <button id="open-pkg-btn" type="button" onclick="togglePackageModal(true)" class="jg-header-btn">
+        <button id="open-pkg-btn" type="button" data-on-click='["togglePackageModal", true]' class="jg-header-btn">
           <span>📦 Package</span>
           <span id="pkg-count-pill" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">0</span>
         </button>
@@ -81,7 +81,7 @@
         <span id="session-coach-note" class="text-sky-200/90 italic hidden sm:inline"></span>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" onclick="exitSpecialSession()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">
+        <button type="button" data-on-click='["exitSpecialSession"]' class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200">
           Return to Random Practice
         </button>
       </div>
@@ -119,22 +119,22 @@
       <!-- Clean Playback & Capture Toolbar (Replay 1x, Slow-Mo 0.5x, + Package, Share) -->
       <div class="p-2.5 sm:p-3 bg-surface border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <button type="button" onclick="replayAnimation(1.0)" title="Shortcut: R" class="btn-tactile inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-slate-600 text-slate-100 text-xs font-bold shadow-xs">
+          <button type="button" data-on-click='["replayAnimation", 1.0]' title="Shortcut: R" class="btn-tactile inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-slate-600 text-slate-100 text-xs font-bold shadow-xs">
             <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             <span>Replay (1x)</span>
           </button>
 
-          <button type="button" onclick="replayAnimation(0.5)" title="Shortcut: S" class="btn-tactile inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-slate-600 text-slate-100 text-xs font-bold shadow-xs">
+          <button type="button" data-on-click='["replayAnimation", 0.5]' title="Shortcut: S" class="btn-tactile inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-slate-600 text-slate-100 text-xs font-bold shadow-xs">
             <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
             <span>Slow-Mo (0.5x)</span>
           </button>
         </div>
 		<!--
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="addCurrentScenarioToPackage()" title="Save this exact pass into your Training Package" class="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-bold">
+          <button type="button" data-on-click='["addCurrentScenarioToPackage"]' title="Save this exact pass into your Training Package" class="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-bold">
             <span>+ Package</span>
           </button>
-          <button type="button" onclick="shareCurrentScenario(false)" title="Copy link to share or query this exact pass" class="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] font-bold">
+          <button type="button" data-on-click='["shareCurrentScenario", false]' title="Copy link to share or query this exact pass" class="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] font-bold">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
             <span>Share</span>
           </button>
@@ -187,7 +187,7 @@
 
         <!-- Live Total Preview & Submit Action -->
         <div class="pt-1 border-t border-slate-800 flex flex-col gap-1.5">
-          <button id="submit-btn" type="button" onclick="submitRuling()" class="btn-tactile w-full py-2.5 sm:py-3 px-4 rounded-xl bg-wgym-blue hover:bg-sky-600 border border-sky-400/30 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2">
+          <button id="submit-btn" type="button" data-on-click='["submitRuling"]' class="btn-tactile w-full py-2.5 sm:py-3 px-4 rounded-xl bg-wgym-blue hover:bg-sky-600 border border-sky-400/30 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2">
             <span id="submit-btn-label">Submit Score (Zone — +0.0 + Stab — = 0.0)</span>
           </button>
         </div>
@@ -268,24 +268,24 @@
 
         <!-- Primary Navigation Row: Next Pass (or Replay Pass alongside Return to Random Practice in Shared Mode) -->
         <div id="result-bottom-actions" class="grid grid-cols-1 gap-2">
-          <button id="next-landing-btn" type="button" onclick="nextScenario()" title="Shortcut: Enter or Space" class="btn-tactile w-full py-2.5 sm:py-3 px-4 rounded-xl bg-wgym-green hover:bg-emerald-600 border border-emerald-400/30 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
+          <button id="next-landing-btn" type="button" data-on-click='["nextScenario"]' title="Shortcut: Enter or Space" class="btn-tactile w-full py-2.5 sm:py-3 px-4 rounded-xl bg-wgym-green hover:bg-emerald-600 border border-emerald-400/30 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
             <span id="next-landing-label">Next Pass</span>
             <span id="next-landing-arrow">&rarr;</span>
           </button>
 
-          <button id="bottom-random-btn" type="button" onclick="exitSpecialSession()" class="hidden btn-tactile w-full py-2.5 sm:py-3 px-4 rounded-xl bg-wgym-blue hover:bg-sky-600 border border-sky-400/30 text-white font-bold text-sm shadow-md items-center justify-center gap-1.5">
+          <button id="bottom-random-btn" type="button" data-on-click='["exitSpecialSession"]' class="hidden btn-tactile w-full py-2.5 sm:py-3 px-4 rounded-xl bg-wgym-blue hover:bg-sky-600 border border-sky-400/30 text-white font-bold text-sm shadow-md items-center justify-center gap-1.5">
             <span>Return to Random Practice</span>
           </button>
         </div>
 
         <!-- Secondary Bottom Row: Side-by-Side Share Scenario + Add to Package -->
         <div class="grid grid-cols-2 gap-2">
-          <button id="result-share-btn" type="button" onclick="shareCurrentScenario(true)" class="btn-tactile py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-700/60 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5">
+          <button id="result-share-btn" type="button" data-on-click='["shareCurrentScenario", true]' class="btn-tactile py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-700/60 text-sky-200 text-xs font-bold flex items-center justify-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
             <span>Share Scenario</span>
           </button>
 
-          <button id="result-add-pkg-btn" type="button" onclick="addCurrentScenarioToPackage()" class="btn-tactile py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-600/50 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
+          <button id="result-add-pkg-btn" type="button" data-on-click='["addCurrentScenarioToPackage"]' class="btn-tactile py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-600/50 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
             <span>+ Add to Package</span>
           </button>
         </div>
@@ -307,10 +307,10 @@
         <div id="pkg-sum-list" class="max-h-[260px] overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
 
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="restartActivePackage()" class="btn-tactile py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold">
+          <button type="button" data-on-click='["restartActivePackage"]' class="btn-tactile py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold">
             Restart Package
           </button>
-          <button type="button" onclick="exitSpecialSession()" class="btn-tactile py-2.5 px-3 rounded-xl bg-wgym-blue hover:bg-sky-600 border border-sky-400/30 text-white text-xs font-bold">
+          <button type="button" data-on-click='["exitSpecialSession"]' class="btn-tactile py-2.5 px-3 rounded-xl bg-wgym-blue hover:bg-sky-600 border border-sky-400/30 text-white text-xs font-bold">
             Return to Random Practice
           </button>
         </div>
@@ -331,7 +331,7 @@
             <p class="text-[11px] text-slate-400">Curate specific DMT, TUM &amp; TRP passes, annotate coaching notes, and share a playlist link</p>
           </div>
         </div>
-        <button type="button" onclick="togglePackageModal(false)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center">
+        <button type="button" data-on-click='["togglePackageModal", false]' class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center">
           ✕
         </button>
       </div>
@@ -342,15 +342,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-surface p-3 rounded-xl border border-slate-800">
           <div class="sm:col-span-7">
             <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Package Title</label>
-            <input id="pkg-title-input" type="text" value="WGYM Judging Calibration Drill" oninput="updatePackageMeta()" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:border-sky-500" placeholder="e.g. Advanced DMT Edge Cases" />
+            <input id="pkg-title-input" type="text" value="WGYM Judging Calibration Drill" data-on-input='["updatePackageMeta"]' class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:border-sky-500" placeholder="e.g. Advanced DMT Edge Cases" />
           </div>
           <div class="sm:col-span-5">
             <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Delivery Mode</label>
             <div class="grid grid-cols-2 gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800">
-              <button id="pkg-delivery-guided" type="button" onclick="setPackageDelivery('GUIDED')" class="py-1 px-2 rounded-md text-[11px] font-bold bg-wgym-blue text-white">
+              <button id="pkg-delivery-guided" type="button" data-on-click='["setPackageDelivery", "GUIDED"]' class="py-1 px-2 rounded-md text-[11px] font-bold bg-wgym-blue text-white">
                 Guided (Notes)
               </button>
-              <button id="pkg-delivery-exam" type="button" onclick="setPackageDelivery('EXAM')" class="py-1 px-2 rounded-md text-[11px] font-bold text-slate-400 hover:text-white">
+              <button id="pkg-delivery-exam" type="button" data-on-click='["setPackageDelivery", "EXAM"]' class="py-1 px-2 rounded-md text-[11px] font-bold text-slate-400 hover:text-white">
                 Assessment
               </button>
             </div>
@@ -361,7 +361,7 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400">Add Deliberate Teaching Archetype</span>
-            <button type="button" onclick="addCurrentScenarioToPackage(true)" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-[11px] font-bold">
+            <button type="button" data-on-click='["addCurrentScenarioToPackage", true]' class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-[11px] font-bold">
               + Capture Active Canvas Pass
             </button>
           </div>
@@ -372,7 +372,7 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Package Playlist (<span id="pkg-modal-count">0</span> Passes)</span>
-            <button type="button" onclick="clearPackageItems()" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300">
+            <button type="button" data-on-click='["clearPackageItems"]' class="text-[11px] font-semibold text-rose-400 hover:text-rose-300">
               Clear All
             </button>
           </div>
@@ -382,12 +382,12 @@
 
       <!-- Modal Footer Actions -->
       <div class="px-4 py-3 bg-surface border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="copyPackageShareLink()" class="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-600/60 text-sky-300 text-xs font-bold">
+        <button type="button" data-on-click='["copyPackageShareLink"]' class="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-600/60 text-sky-300 text-xs font-bold">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
           <span>Copy Shareable Package Link (?pkg=...)</span>
         </button>
 
-        <button type="button" onclick="launchPackageSession()" class="btn-tactile inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-wgym-green hover:bg-emerald-600 border border-emerald-400/30 text-white text-xs font-bold shadow-md">
+        <button type="button" data-on-click='["launchPackageSession"]' class="btn-tactile inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-wgym-green hover:bg-emerald-600 border border-emerald-400/30 text-white text-xs font-bold shadow-md">
           <span>▶ Run Package Now</span>
         </button>
       </div>
@@ -396,6 +396,7 @@
 
   <script src="js/judgle-rules.js"></script>
 <script src="js/judgle-storage.js"></script>
+<script src="js/judgle-utils.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="js/landings.js"></script>

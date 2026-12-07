@@ -27,11 +27,11 @@
       <span id="skillCounter" class="hidden">Skill 1 / 10</span>
     </div>
     <div class="jg-header-actions">
-      <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" onclick="finishRoutineEarly()">Finish Routine</button>
-      <button id="btnHeaderLog" type="button" class="jg-header-btn" onclick="openLogModal()">📋 Log (<span id="headerLogCountBadge">0</span>)</button>
+      <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" data-on-click='["finishRoutineEarly"]'>Finish Routine</button>
+      <button id="btnHeaderLog" type="button" class="jg-header-btn" data-on-click='["openLogModal"]'>📋 Log (<span id="headerLogCountBadge">0</span>)</button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
-      <button class="jg-header-btn" type="button" onclick="toggleFullscreen()">Fullscreen</button>
-      <button class="jg-header-btn" type="button" onclick="resetToSetup()">Reset</button>
+      <button class="jg-header-btn" type="button" data-on-click='["toggleFullscreen"]'>Fullscreen</button>
+      <button class="jg-header-btn" type="button" data-on-click='["resetToSetup"]'>Reset</button>
     </div>
   </header>
 
@@ -62,15 +62,15 @@
         <div class="section-desc">Select routine length (TRP: 10 skills, DMT: 2 skills, TUM: 8 skills).</div>
 
         <div class="preset-group" style="grid-template-columns: repeat(3, 1fr);">
-          <div class="preset-card selected" id="discTrpCard" onclick="selectDiscipline('TRP', this)">
+          <div class="preset-card selected" id="discTrpCard" data-on-click='["selectDiscipline", "TRP", "$el"]'>
             <h4>TRP</h4>
             <p>10 Skills + Landing</p>
           </div>
-          <div class="preset-card" id="discDmtCard" onclick="selectDiscipline('DMT', this)">
+          <div class="preset-card" id="discDmtCard" data-on-click='["selectDiscipline", "DMT", "$el"]'>
             <h4>DMT</h4>
             <p>2 Skills + Landing</p>
           </div>
-          <div class="preset-card" id="discTumCard" onclick="selectDiscipline('TUM', this)">
+          <div class="preset-card" id="discTumCard" data-on-click='["selectDiscipline", "TUM", "$el"]'>
             <h4>TUM</h4>
             <p>8 Skills + Landing</p>
           </div>
@@ -92,42 +92,42 @@
 
         <div class="section-subtitle">
           <span>Recognized Strokes <span style="font-weight:normal; text-transform:none; color:var(--wgym-blue);">(Tap digit to train)</span></span>
-          <button id="btnResetPatterns" class="btn-reset-patterns hidden" onclick="clearSavedCustomTemplates()">Reset Saved</button>
+          <button id="btnResetPatterns" class="btn-reset-patterns hidden" data-on-click='["clearSavedCustomTemplates"]'>Reset Saved</button>
         </div>
         <div class="num-guide-grid">
-          <div class="num-guide-card" onclick="openTemplateTrainer('0')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "0"]'>
             <div class="num-guide-digit">0</div>
             <div class="num-guide-val">-0.0 Deduct</div>
             <div class="num-guide-hint" id="hint-0"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('1')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "1"]'>
             <div class="num-guide-digit">1</div>
             <div class="num-guide-val">-0.1 Deduct</div>
             <div class="num-guide-hint" id="hint-1"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('2')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "2"]'>
             <div class="num-guide-digit">2</div>
             <div class="num-guide-val">-0.2 Deduct</div>
             <div class="num-guide-hint" id="hint-2"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('3')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "3"]'>
             <div class="num-guide-digit">3</div>
             <div class="num-guide-val">-0.3 Deduct</div>
             <div class="num-guide-hint" id="hint-3"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('4')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "4"]'>
             <div class="num-guide-digit">4</div>
             <div class="num-guide-val">-0.4 Deduct</div>
             <div class="num-guide-hint" id="hint-4"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('5')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "5"]'>
             <div class="num-guide-digit">5</div>
             <div class="num-guide-val">-0.5 Deduct</div>
             <div class="num-guide-hint" id="hint-5"><span>Tap to train</span></div>
           </div>
         </div>
 
-        <button class="btn-primary btn-recognizer-start" onclick="startRoutine('recognizer')" style="width:100%; margin-top:4px;">Start Number Recognition Judging</button>
+        <button class="btn-primary btn-recognizer-start" data-on-click='["startRoutine", "recognizer"]' style="width:100%; margin-top:4px;">Start Number Recognition Judging</button>
       </div>
 
       <!-- SECTION 1: GESTURE INTERFACE SECTION (SWIPE + MULTI-TOUCH SIDE-BY-SIDE) -->
@@ -180,7 +180,7 @@
               </div>
             </div>
 
-            <button class="btn-primary btn-swipe-start" onclick="startRoutine('swipe')" style="width:100%;">Start Swipe Judging</button>
+            <button class="btn-primary btn-swipe-start" data-on-click='["startRoutine", "swipe"]' style="width:100%;">Start Swipe Judging</button>
           </div>
 
           <!-- RIGHT SUB-CARD: MULTI-TOUCH RECOGNITION INTERFACE -->
@@ -197,7 +197,7 @@
               </div>
             </div>
 
-            <button class="btn-primary btn-multitouch-start" onclick="startRoutine('multitouch')" style="width:100%;">Start Multi-Touch Judging</button>
+            <button class="btn-primary btn-multitouch-start" data-on-click='["startRoutine", "multitouch"]' style="width:100%;">Start Multi-Touch Judging</button>
           </div>
 
         </div>
@@ -218,17 +218,17 @@
 
         <div class="section-subtitle">Select E-Judge Preset</div>
         <div class="preset-group">
-          <div class="preset-card selected" id="presetWgymCard" onclick="selectPreset('wgym', this)">
+          <div class="preset-card selected" id="presetWgymCard" data-on-click='["selectPreset", "wgym", "$el"]'>
             <h4>WGYM Standard</h4>
             <p>0.0, 0.1, 0.2, 0.3, 0.4, 0.5</p>
           </div>
-          <div class="preset-card" id="presetFlippedCard" onclick="selectPreset('flipped', this)">
+          <div class="preset-card" id="presetFlippedCard" data-on-click='["selectPreset", "flipped", "$el"]'>
             <h4>WGYM (Flipped)</h4>
             <p>Right-to-Left orientation</p>
           </div>
         </div>
 
-        <button class="btn-primary" onclick="startRoutine('grid')" style="width:100%; margin-top:4px;">Start Grid Judging</button>
+        <button class="btn-primary" data-on-click='["startRoutine", "grid"]' style="width:100%; margin-top:4px;">Start Grid Judging</button>
       </div>
       <div data-jg-footer-mount></div>
 
@@ -377,12 +377,12 @@
       </div>
 
       <div class="quick-override-bar">
-        <button class="quick-btn" onclick="quickSelectRecognized(0)">0.0</button>
-        <button class="quick-btn" onclick="quickSelectRecognized(1)">0.1</button>
-        <button class="quick-btn" onclick="quickSelectRecognized(2)">0.2</button>
-        <button class="quick-btn" onclick="quickSelectRecognized(3)">0.3</button>
-        <button class="quick-btn" onclick="quickSelectRecognized(4)">0.4</button>
-        <button class="quick-btn" onclick="quickSelectRecognized(5)">0.5</button>
+        <button class="quick-btn" data-on-click='["quickSelectRecognized", 0]'>0.0</button>
+        <button class="quick-btn" data-on-click='["quickSelectRecognized", 1]'>0.1</button>
+        <button class="quick-btn" data-on-click='["quickSelectRecognized", 2]'>0.2</button>
+        <button class="quick-btn" data-on-click='["quickSelectRecognized", 3]'>0.3</button>
+        <button class="quick-btn" data-on-click='["quickSelectRecognized", 4]'>0.4</button>
+        <button class="quick-btn" data-on-click='["quickSelectRecognized", 5]'>0.5</button>
       </div>
     </div>
 
@@ -390,11 +390,11 @@
     <div id="reviewScreen" class="review-screen hidden">
 
       <div class="review-log-nav" id="reviewLogNav">
-        <button class="btn-log-nav" id="btnNavPrev" onclick="cycleLogEntry(-1)">◀</button>
+        <button class="btn-log-nav" id="btnNavPrev" data-on-click='["cycleLogEntry", -1]'>◀</button>
         <div class="log-nav-title" id="logNavTitle">
           <span>📋</span> Routine #1 of 1 (<span id="logNavDisc">TRP</span>)
         </div>
-        <button class="btn-log-nav" id="btnNavNext" onclick="cycleLogEntry(1)">▶</button>
+        <button class="btn-log-nav" id="btnNavNext" data-on-click='["cycleLogEntry", 1]'>▶</button>
       </div>
 
       <!-- LOG TITLE / ATHLETE LABEL INPUT + RECENT CHIPS (ROLLING LAST 4) -->
@@ -407,10 +407,10 @@
             class="routine-title-input"
             placeholder="Tap to add athlete / routine title..."
             maxlength="40"
-            oninput="handleRoutineTitleInput()"
+            data-on-input='["handleRoutineTitleInput"]'
           />
           <span id="titleEditBadge" class="title-edit-badge">Optional</span>
-          <button type="button" id="btnClearTitle" class="btn-clear-title hidden" onclick="clearRoutineTitleInput()" title="Clear title">✕</button>
+          <button type="button" id="btnClearTitle" class="btn-clear-title hidden" data-on-click='["clearRoutineTitleInput"]' title="Clear title">✕</button>
         </div>
         <div id="recentTitleChips" class="recent-chips-row hidden"></div>
       </div>
@@ -419,9 +419,9 @@
         <div class="score-box">
           <span class="score-lbl">Skills</span>
           <div class="value-controls-group">
-            <button class="btn-step" onclick="adjustSkillsCount(-1)">−</button>
+            <button class="btn-step" data-on-click='["adjustSkillsCount", -1]'>−</button>
             <span class="sk-val" id="skillsCountDisplay" style="color:var(--wgym-blue);">10</span>
-            <button class="btn-step" onclick="adjustSkillsCount(1)">+</button>
+            <button class="btn-step" data-on-click='["adjustSkillsCount", 1]'>+</button>
           </div>
         </div>
 
@@ -439,9 +439,9 @@
       <div class="review-list" id="reviewList"></div>
 
       <div class="review-action-bar">
-        <button class="btn-primary" onclick="confirmAndNextRoutine()" style="flex: 1.2;">Confirm & Next Routine</button>
-        <button class="btn-primary btn-log-trigger" onclick="openLogModal()" style="flex: 0.9;">📋 Log (<span id="reviewLogCountBadge">0</span>)</button>
-        <button class="btn-primary btn-secondary" onclick="resetToSetup()" style="flex: 1;">Change Input Method</button>
+        <button class="btn-primary" data-on-click='["confirmAndNextRoutine"]' style="flex: 1.2;">Confirm & Next Routine</button>
+        <button class="btn-primary btn-log-trigger" data-on-click='["openLogModal"]' style="flex: 0.9;">📋 Log (<span id="reviewLogCountBadge">0</span>)</button>
+        <button class="btn-primary btn-secondary" data-on-click='["resetToSetup"]' style="flex: 1;">Change Input Method</button>
       </div>
     </div>
 
@@ -452,14 +452,14 @@
           <div class="log-title">
             <span>📋</span> Routine History Log
           </div>
-          <button class="btn-header" onclick="closeLogModal()">✕ Close</button>
+          <button class="btn-header" data-on-click='["closeLogModal"]'>✕ Close</button>
         </div>
 
         <div class="log-list-container" id="logListContainer"></div>
 
         <div class="log-actions-bar">
-          <button class="btn-primary btn-secondary" onclick="clearLogHistory()" style="flex: 1;">🗑️ Clear Log</button>
-          <button class="btn-primary" onclick="exportLogCSV()" style="flex: 1.2;">📥 Export Log (CSV)</button>
+          <button class="btn-primary btn-secondary" data-on-click='["clearLogHistory"]' style="flex: 1;">🗑️ Clear Log</button>
+          <button class="btn-primary" data-on-click='["exportLogCSV"]' style="flex: 1.2;">📥 Export Log (CSV)</button>
         </div>
       </div>
     </div>

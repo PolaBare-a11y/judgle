@@ -20,7 +20,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var lsGet = JudgleStorage.getJSON, lsSet = JudgleStorage.setJSON;   // shared helpers (js/judgle-storage.js)
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  var esc = JudgleUtils.escapeHtml;   // shared (js/judgle-utils.js)
   function clock(d) { return d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-'; }
   // Sporttech times carry the venue's offset ("2026-09-17T14:11:25+10:00"): show venue time as written.
   function venueTime(s) {

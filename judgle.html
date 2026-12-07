@@ -33,10 +33,10 @@
 			<p class="jg-header-sub">Judge real routines and compare with the panel</p>
 		</div>
 		<div class="jg-header-actions">
-			<button class="jg-header-btn" type="button" onclick="goHome()" title="Back to the latest quiz video"><i class="fas fa-play-circle" aria-hidden="true"></i> Quiz</button>
-			<button class="jg-header-btn" type="button" id="historyButton" onclick="toggleVideoHistory()"><i class="fas fa-history" aria-hidden="true"></i> History</button>
+			<button class="jg-header-btn" type="button" data-on-click='["goHome"]' title="Back to the latest quiz video"><i class="fas fa-play-circle" aria-hidden="true"></i> Quiz</button>
+			<button class="jg-header-btn" type="button" id="historyButton" data-on-click='["toggleVideoHistory"]'><i class="fas fa-history" aria-hidden="true"></i> History</button>
 			<a class="jg-header-btn" href="resources.html"><i class="fas fa-book" aria-hidden="true"></i> Resources</a>
-			<button class="jg-header-btn" type="button" onclick="restartQuiz()"><i class="fas fa-undo" aria-hidden="true"></i> Reset</button>
+			<button class="jg-header-btn" type="button" data-on-click='["restartQuiz"]'><i class="fas fa-undo" aria-hidden="true"></i> Reset</button>
 			<button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
 		</div>
 	</header>
@@ -53,10 +53,10 @@
 
 					<!-- Hidden videos (will be shown when clicking "View History") -->
 					<div id="hiddenVideos" style="display: none;">
-						<div class="video-item" onclick="loadVideo('vid2')">
+						<div class="video-item" data-on-click='["loadVideo", "vid2"]'>
 							<p>TRA 2</p>
 						</div>
-						<div class="video-item" onclick="loadVideo('vid3')">
+						<div class="video-item" data-on-click='["loadVideo", "vid3"]'>
 							<p>DMT</p>
 						</div>
 					</div>
@@ -78,7 +78,7 @@
 						<!-- Input fields will be dynamically generated here -->
 					</div>
 					<br>
-					<button type="button" id="submitButton" class="button" onclick="checkAnswers()">Submit</button>
+					<button type="button" id="submitButton" class="button" data-on-click='["checkAnswers"]'>Submit</button>
 				</form>
 
 				<!-- Result Section -->
@@ -102,6 +102,7 @@
 		</div>
 	</div>
     <script src="js/judgle-storage.js"></script>
+    <script src="js/judgle-utils.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="data/videos.js"></script>

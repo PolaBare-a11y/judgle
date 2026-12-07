@@ -551,8 +551,8 @@
           <span class="batch-item-disc">${escapeHtml(item.discipline)} (${item.skillsPerformed} sk)</span>
           <span class="batch-item-score">E: ${item.netScore.toFixed(1)}</span>
         </div>
-        <input type="text" class="batch-item-name-input" value="${escapeHtml(item.outputBaseName)}" placeholder="Output filename" oninput="updateBatchQueueItemName(${idx}, this.value)">
-        <button type="button" class="btn-remove-queue-item" title="Remove from queue" onclick="removeBatchQueueItem(${idx})">✕</button>
+        <input type="text" class="batch-item-name-input" value="${escapeHtml(item.outputBaseName)}" placeholder="Output filename" data-on-input='["updateBatchQueueItemName", ${idx}, "$value"]'>
+        <button type="button" class="btn-remove-queue-item" title="Remove from queue" data-on-click='["removeBatchQueueItem", ${idx}]'>✕</button>
       `;
       listEl.appendChild(row);
     });
@@ -946,7 +946,7 @@
     const cells = JudgleRules.HD_CELLS.map(c => {
       const isSel = sel && sel.id === c.id;
       const isCandidate = !sel && Math.round(c.value * 10) === Math.round(val * 10);
-      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)};grid-column:${c.col + 1} / span ${c.colSpan};grid-row:${c.row + 1}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="setSkillZone(${i}, '${c.id}')"></button>`;
+      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)};grid-column:${c.col + 1} / span ${c.colSpan};grid-row:${c.row + 1}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" data-on-click='["setSkillZone", ${i}, "${c.id}"]'></button>`;
     }).join('');
     const name = sel ? `${sel.label} (-${sel.value.toFixed(1)})` : 'Tap where it landed';
     return `<div class="zone-picker-strip"><div class="zone-picker" style="grid-template-columns:${cols}">${cells}</div><span class="zone-picker-name${sel ? ' set' : ''}">${name}</span></div>`;
@@ -996,7 +996,7 @@
 
       const pillsHtml = SKILL_FAULT_PRESETS.map(tag => {
         const isSel = selectedFaults.includes(tag);
-        return `<button type="button" class="fault-pill-btn ${isSel ? 'selected' : ''}" ${isPerformed ? '' : 'disabled'} onclick="toggleSkillFault(${i}, '${tag}', this)">${tag}</button>`;
+        return `<button type="button" class="fault-pill-btn ${isSel ? 'selected' : ''}" ${isPerformed ? '' : 'disabled'} data-on-click='["toggleSkillFault", ${i}, "${tag}", "$el"]'>${tag}</button>`;
       }).join('');
 
       row.innerHTML = `
@@ -1009,14 +1009,14 @@
             </div>
             <div class="dd-input-wrapper">
               <span class="dd-prefix-lbl">DD</span>
-              <input type="text" maxlength="20" class="dd-text-input" placeholder="—" value="${ddValue}" ${isPerformed ? '' : 'disabled'} oninput="updateSkillDD(${i}, this.value)">
+              <input type="text" maxlength="20" class="dd-text-input" placeholder="—" value="${ddValue}" ${isPerformed ? '' : 'disabled'} data-on-input='["updateSkillDD", ${i}, "$value"]'>
             </div>
           </div>
 
           <div class="value-controls-group">
-            ${isPerformed ? `<button class="btn-step" onclick="stepSkillValue(${i}, -1)">−</button>` : ''}
+            ${isPerformed ? `<button class="btn-step" data-on-click='["stepSkillValue", ${i}, -1]'>−</button>` : ''}
             <span class="sk-val">${isPerformed ? `-${val.toFixed(1)}` : '—'}</span>
-            ${isPerformed ? `<button class="btn-step" onclick="stepSkillValue(${i}, 1)">+</button>` : ''}
+            ${isPerformed ? `<button class="btn-step" data-on-click='["stepSkillValue", ${i}, 1]'>+</button>` : ''}
           </div>
         </div>
         ${hasFaultPills() ? `<div class="fault-pills-strip">${pillsHtml}</div>` : ''}
@@ -1030,7 +1030,7 @@
 
     const landingPillsHtml = LANDING_FAULT_PRESETS.map(tag => {
       const isSel = landingFaults.includes(tag);
-      return `<button type="button" class="fault-pill-btn ${isSel ? 'selected' : ''}" ${isLandingActive ? '' : 'disabled'} onclick="toggleLandingFault('${tag}', this)">${tag}</button>`;
+      return `<button type="button" class="fault-pill-btn ${isSel ? 'selected' : ''}" ${isLandingActive ? '' : 'disabled'} data-on-click='["toggleLandingFault", "${tag}", "$el"]'>${tag}</button>`;
     }).join('');
 
     landingRow.innerHTML = `
@@ -1044,9 +1044,9 @@
         </div>
 
         <div class="value-controls-group">
-          ${isLandingActive ? `<button class="btn-step" onclick="stepLandingValue(-1)">−</button>` : ''}
+          ${isLandingActive ? `<button class="btn-step" data-on-click='["stepLandingValue", -1]'>−</button>` : ''}
           <span class="sk-val">${isLandingActive ? `-${landingDeduction.toFixed(1)}` : '—'}</span>
-          ${isLandingActive ? `<button class="btn-step" onclick="stepLandingValue(1)">+</button>` : ''}
+          ${isLandingActive ? `<button class="btn-step" data-on-click='["stepLandingValue", 1]'>+</button>` : ''}
         </div>
       </div>
       <div class="fault-pills-strip">${landingPillsHtml}</div>
@@ -4393,3 +4393,9 @@
     document.getElementById('bsVidStatus').textContent = `${batchSyncState.videoFiles.length} video file(s) loaded`;
     bsMatchVideos();
   });
+
+// Filename box in the export dialog: Enter downloads (was an inline onkeydown).
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.getElementById('exportFilenameInput');
+  if (box) box.addEventListener('keydown', function (e) { if (e.key === 'Enter') confirmFilenameAndExport('download'); });
+});

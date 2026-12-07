@@ -4,7 +4,7 @@
    - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
      the Position Analyser uses them.
    - Other websites (e.g. video links, the Sporttech proxy) are never touched. */
-var VERSION = 'judgle-2026-12-07-07';
+var VERSION = 'judgle-2026-12-07-08';
 var NETWORK_TIMEOUT_MS = 4000;
 
 var PRECACHE = [

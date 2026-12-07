@@ -145,7 +145,7 @@
   }
 
   /* ---------- Render ---------- */
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var esc = JudgleUtils.escapeHtml;   // shared (js/judgle-utils.js)
 
   function render() {
     var r = state.round;

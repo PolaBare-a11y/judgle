@@ -1,9 +1,10 @@
-/* JUDGLE UTILS - small helpers shared by the tools: HTML escaping, audio/haptic feedback, swipe classifier. */
+/* JUDGLE UTILS - small helpers shared by the tools: HTML escaping, audio/haptic feedback, swipe classifier,
+   and the data-on-* action binder that replaces inline onclick / oninput / onchange attributes. */
 (function (root) {
   'use strict';
 
   function escapeHtml(str) {
-    return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   /* ---- Audio + haptic feedback ---- */
@@ -55,6 +56,40 @@
     if (path > 90 && net < 70 && (maxX - minX) > 30 && (maxY - minY) > 30) return 'circle';
     if (Math.abs(ny) >= Math.abs(nx)) return ny < 0 ? 'up' : 'down';
     return nx > 0 ? 'right' : 'left';
+  }
+
+  /* ---- Actions: data-on-click / data-on-input / data-on-change / data-on-keydown ----
+     Markup names a global function and its arguments as a JSON array instead of inline JS:
+       <button data-on-click='["selectDiscipline", "TRP", "$el"]'>          selectDiscipline('TRP', button)
+       <input  data-on-input='["updateSkillDD", 3, "$value"]'>              updateSkillDD(3, input.value)
+     Placeholders: "$el" the element, "$event" the event, "$value" el.value, "$checked" el.checked.
+     ["@click", "fileInputId"] clicks another element (for hidden file inputs).
+     One listener per event type on the document (capture phase, so it runs even inside panels that stop
+     propagation), handling the nearest element with the attribute. */
+  var ACTION_EVENTS = ['click', 'input', 'change', 'keydown'];
+  function runAction(type, e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-on-' + type + ']') : null;
+    if (!el) return;
+    var spec;
+    try { spec = JSON.parse(el.getAttribute('data-on-' + type)); } catch (err) { console.error('Bad data-on-' + type, el, err); return; }
+    if (!Array.isArray(spec) || !spec.length) return;
+    var args = spec.slice(1).map(function (a) {
+      if (a === '$el') return el;
+      if (a === '$event') return e;
+      if (a === '$value') return el.value;
+      if (a === '$checked') return el.checked;
+      return a;
+    });
+    if (spec[0] === '@click') { var t = document.getElementById(args[0]); if (t) t.click(); return; }
+    var fn = root[spec[0]];
+    if (typeof fn !== 'function') { console.error('data-on-' + type + ': no global function ' + spec[0]); return; }
+    fn.apply(el, args);
+  }
+  if (!root.__judgleActionsBound) {
+    root.__judgleActionsBound = true;
+    ACTION_EVENTS.forEach(function (type) {
+      document.addEventListener(type, function (e) { runAction(type, e); }, true);
+    });
   }
 
   root.JudgleUtils = { escapeHtml: escapeHtml };

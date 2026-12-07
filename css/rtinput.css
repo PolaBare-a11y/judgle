@@ -10,8 +10,8 @@ input, textarea {
       top: 54px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(244, 67, 54, 0.92);
-      color: #ffffff;
+      background: color-mix(in srgb, var(--wgym-red) 92%, transparent);
+      color: var(--on-accent);
       padding: 8px 18px;
       border-radius: 20px;
       font-size: 0.85rem;
@@ -308,7 +308,7 @@ input, textarea {
 
 .quick-btn:active {
       background: var(--wgym-blue);
-      color: #fff;
+      color: var(--on-accent);
     }
 
 .section-subtitle {
@@ -325,8 +325,8 @@ input, textarea {
     }
 
 .btn-reset-patterns {
-      background: rgba(244, 67, 54, 0.12);
-      border: 1px solid rgba(244, 67, 54, 0.45);
+      background: color-mix(in srgb, var(--wgym-red) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--wgym-red) 45%, transparent);
       color: var(--wgym-red);
       border-radius: 6px;
       padding: 2px 8px;
@@ -338,7 +338,7 @@ input, textarea {
 
 .btn-reset-patterns:active {
       background: var(--wgym-red);
-      color: #fff;
+      color: var(--on-accent);
     }
 
 .preset-group {
@@ -357,7 +357,7 @@ input, textarea {
 
 .preset-card.selected {
       border-color: var(--wgym-blue);
-      background: rgba(68, 149, 229, 0.15);
+      background: color-mix(in srgb, var(--wgym-blue) 15%, transparent);
     }
 
 .gesture-split-container {
@@ -469,7 +469,7 @@ input, textarea {
       width: 18px;
       height: 18px;
       stroke: var(--wgym-red);
-      filter: drop-shadow(0px 0px 4px rgba(244, 67, 54, 0.4));
+      filter: drop-shadow(0px 0px 4px color-mix(in srgb, var(--wgym-red) 40%, transparent));
     }
 
 .circle-val-label {
@@ -504,7 +504,7 @@ input, textarea {
 
 .num-guide-card:hover {
       border-color: var(--wgym-green);
-      background: rgba(155, 217, 139, 0.1);
+      background: color-mix(in srgb, var(--wgym-green) 10%, transparent);
     }
 
 .num-guide-val {
@@ -537,7 +537,7 @@ input, textarea {
 
 .btn-multitouch-start {
       background: linear-gradient(135deg, var(--wgym-orange), var(--wgym-pink));
-      color: #fff;
+      color: var(--on-accent);
     }
 
 .review-screen {
@@ -553,7 +553,7 @@ input, textarea {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #141321;
+      background: var(--surface-2);
       border: 1px solid var(--border-col);
       border-radius: 8px;
       padding: 4px 8px;
@@ -588,12 +588,12 @@ input, textarea {
 .btn-log-nav:disabled {
       opacity: 0.25;
       cursor: default;
-      border-color: #222;
+      border-color: var(--border-col);
     }
 
 .btn-log-nav:not(:disabled):active {
       background: var(--wgym-purple);
-      color: #fff;
+      color: var(--on-accent);
     }
 
 .review-title-section {
@@ -618,8 +618,8 @@ input, textarea {
 .review-title-input-row:focus-within {
       border-style: solid;
       border-color: var(--wgym-blue);
-      background: #1c1b30;
-      box-shadow: 0 0 0 2px rgba(68, 149, 229, 0.2);
+      background: var(--surface-3);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--wgym-blue) 20%, transparent);
     }
 
 .title-input-icon {
@@ -651,8 +651,8 @@ input, textarea {
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--wgym-blue);
-      background: rgba(68, 149, 229, 0.15);
-      border: 1px solid rgba(68, 149, 229, 0.35);
+      background: color-mix(in srgb, var(--wgym-blue) 15%, transparent);
+      border: 1px solid color-mix(in srgb, var(--wgym-blue) 35%, transparent);
       border-radius: 4px;
       padding: 2px 6px;
       pointer-events: none;
@@ -690,7 +690,7 @@ input, textarea {
     }
 
 .title-chip {
-      background: #1b192b;
+      background: var(--surface-2);
       border: 1px solid var(--border-col);
       color: var(--text-main);
       border-radius: 12px;
@@ -708,7 +708,7 @@ input, textarea {
 .title-chip:active {
       background: var(--wgym-blue);
       border-color: var(--wgym-blue);
-      color: #fff;
+      color: var(--on-accent);
     }
 
 .score-banner {
@@ -754,12 +754,12 @@ input, textarea {
 
 .review-row.landing-row {
       border-color: var(--wgym-pink);
-      background: rgba(220, 81, 131, 0.08);
+      background: color-mix(in srgb, var(--wgym-pink) 8%, transparent);
     }
 
 .landing-row.disabled-row {
-      border-color: #2c2430;
-      background: #0d0a12;
+      border-color: color-mix(in srgb, var(--wgym-pink) 18%, var(--border-col));
+      background: var(--surface-inset);
     }
 
 .sk-lbl {
@@ -857,7 +857,7 @@ input, textarea {
 .btn-step:active {
       background: var(--wgym-blue);
       border-color: var(--wgym-blue);
-      color: #fff;
+      color: var(--on-accent);
     }
 
 .review-action-bar {
@@ -868,9 +868,9 @@ input, textarea {
     }
 
 .btn-log-trigger {
-      background: linear-gradient(135deg, #2b283d, #1a1829);
+      background: linear-gradient(135deg, var(--surface-3), var(--surface-2));
       border: 1px solid var(--wgym-purple);
-      color: #fff;
+      color: var(--text-main);
       font-weight: 700;
     }
 
@@ -928,7 +928,7 @@ input, textarea {
 
 .log-entry-card:hover {
       border-color: var(--wgym-purple);
-      background: #201e33;
+      background: var(--surface-3);
     }
 
 .log-entry-card:active {
@@ -959,9 +959,9 @@ input, textarea {
     }
 
 .log-disc-tag {
-      background: rgba(125, 95, 179, 0.25);
+      background: color-mix(in srgb, var(--wgym-purple) 25%, transparent);
       border: 1px solid var(--wgym-purple);
-      color: #fff;
+      color: var(--on-accent);
       font-size: 0.65rem;
       padding: 2px 6px;
       border-radius: 4px;
@@ -974,7 +974,7 @@ input, textarea {
     }
 
 .btn-delete-log {
-      background: rgba(244, 67, 54, 0.15);
+      background: color-mix(in srgb, var(--wgym-red) 15%, transparent);
       border: 1px solid var(--wgym-red);
       color: var(--wgym-red);
       border-radius: 6px;
@@ -987,14 +987,14 @@ input, textarea {
 
 .btn-delete-log:hover, .btn-delete-log:active {
       background: var(--wgym-red);
-      color: #ffffff;
+      color: var(--on-accent);
     }
 
 .log-score-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #11101a;
+      background: var(--surface-deep);
       padding: 6px 10px;
       border-radius: 6px;
       margin-top: 2px;
@@ -1056,4 +1056,4 @@ input, textarea {
       margin-top: 2px;
     }
 
-.btn-cancel:active { background: var(--wgym-pink); color: #fff; }
+.btn-cancel:active { background: var(--wgym-pink); color: var(--on-accent); }

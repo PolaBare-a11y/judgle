@@ -17,9 +17,9 @@
         '<div class="trainer-subtitle">Draw your custom stroke pattern below</div></div>' +
         '<div class="trainer-canvas-wrapper"><canvas id="trainerCanvas" class="trainer-canvas"></canvas></div>' +
         '<div class="trainer-btn-group">' +
-          '<button type="button" class="trainer-btn btn-clear" onclick="clearTrainerCanvas()">Clear</button>' +
-          '<button type="button" class="trainer-btn btn-cancel" onclick="closeTemplateTrainer()">Cancel</button>' +
-          '<button type="button" class="trainer-btn btn-save" onclick="saveCustomTemplate()">Save Pattern</button>' +
+          '<button type="button" class="trainer-btn btn-clear" data-on-click=\'["clearTrainerCanvas"]\'>Clear</button>' +
+          '<button type="button" class="trainer-btn btn-cancel" data-on-click=\'["closeTemplateTrainer"]\'>Cancel</button>' +
+          '<button type="button" class="trainer-btn btn-save" data-on-click=\'["saveCustomTemplate"]\'>Save Pattern</button>' +
         '</div></div>';
     host.appendChild(el);
     modal = el; canvas = el.querySelector('#trainerCanvas'); ctx = canvas.getContext('2d');

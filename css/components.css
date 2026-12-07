@@ -44,6 +44,22 @@ body, html {
 
 .badge-review  { background: var(--wgym-green); color: #111; }
 
+/* Small secondary button used inside JED / judging interface panels (not the page header: see .jg-header-btn) */
+.btn-header {
+      background: var(--surface-3);
+      border: 1px solid var(--border-col);
+      color: var(--text-sub);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+.btn-header:active { background: var(--wgym-purple); color: var(--on-accent); }
+
 
 .jg-header-btn.btn-finish-routine {
       background: linear-gradient(135deg, var(--wgym-pink), var(--wgym-purple));

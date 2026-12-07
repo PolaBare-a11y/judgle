@@ -39,10 +39,10 @@
       <span id="skillCounter" class="hidden">Skill 1 / 10</span>
     </div>
     <div class="jg-header-actions">
-      <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" onclick="finishRoutineEarly()">Finish Early</button>
+      <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" data-on-click='["finishRoutineEarly"]'>Finish Early</button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
-      <button class="jg-header-btn" type="button" onclick="toggleFullscreen()">Fullscreen</button>
-      <button class="jg-header-btn" type="button" onclick="resetToSetup()">New Video</button>
+      <button class="jg-header-btn" type="button" data-on-click='["toggleFullscreen"]'>Fullscreen</button>
+      <button class="jg-header-btn" type="button" data-on-click='["resetToSetup"]'>New Video</button>
     </div>
   </header>
 
@@ -64,20 +64,20 @@
             <line x1="3" y1="18" x2="3.01" y2="18"></line>
           </svg>
           Batch Export Queue (<span id="batchQueueCountLabel">0</span>)
-          <button type="button" class="btn-reset-patterns" onclick="clearBatchQueue()">Clear Queue</button>
+          <button type="button" class="btn-reset-patterns" data-on-click='["clearBatchQueue"]'>Clear Queue</button>
         </div>
         <div class="section-desc">Edit individual output filenames below, continue judging additional routines, or bulk export all queued routines into separate standard MP4 video files.</div>
 
         <div id="batchQueueList" class="batch-queue-list"></div>
 
         <label class="branding-toggle-lbl" style="padding: 4px 2px; color: var(--wgym-orange);">
-          <input type="checkbox" id="batchSliceSkillsCheckbox" onchange="handleSliceSkillsSettingChange(this.checked)">
+          <input type="checkbox" id="batchSliceSkillsCheckbox" data-on-change='["handleSliceSkillsSettingChange", "$checked"]'>
           Also slice &amp; export individual skill clips (prev skill → +0.5s)
         </label>
 
         <div class="batch-actions-grid">
-          <button type="button" class="btn-primary btn-download" onclick="startBatchExport('standard')">🎬 Bulk Export Videos</button>
-          <button type="button" class="btn-primary btn-training" onclick="startBatchExport('training')">🎓 Bulk Export Training Videos</button>
+          <button type="button" class="btn-primary btn-download" data-on-click='["startBatchExport", "standard"]'>🎬 Bulk Export Videos</button>
+          <button type="button" class="btn-primary btn-training" data-on-click='["startBatchExport", "training"]'>🎓 Bulk Export Training Videos</button>
         </div>
       </div>
 
@@ -92,18 +92,18 @@
         </div>
         <div class="section-desc">Choose a video file from your device to record timestamped deductions.</div>
 
-        <div class="video-file-dropzone" onclick="document.getElementById('videoFileInput').click()">
+        <div class="video-file-dropzone" data-on-click='["@click", "videoFileInput"]'>
           <div class="dropzone-icon">🎬</div>
           <div class="dropzone-title">Click to Load Routine Video</div>
           <div class="dropzone-sub">Supports MP4, MOV, WebM video files</div>
           <div id="selectedVideoName" class="selected-video-badge hidden">No File Loaded</div>
         </div>
-        <input type="file" id="videoFileInput" accept="video/*" class="hidden" onchange="handleVideoFileSelected(event)">
+        <input type="file" id="videoFileInput" accept="video/*" class="hidden" data-on-change='["handleVideoFileSelected", "$event"]'>
 
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);">
           <span id="loadedJsonStatus" style="font-size:0.75rem; color:var(--text-sub);">Have an exported routine <code style="color:var(--wgym-blue);">.json</code> or <code style="color:var(--wgym-green);">.csv</code> file?</span>
-          <button type="button" class="btn-header" style="border-color:var(--wgym-green); color:var(--wgym-green); font-weight:700;" onclick="document.getElementById('routineJsonInput').click()">📂 Load Routine File</button>
-          <input type="file" id="routineJsonInput" accept=".json,.csv,application/json,text/csv" class="hidden" onchange="handleRoutineJsonSelected(event)">
+          <button type="button" class="btn-header" style="border-color:var(--wgym-green); color:var(--wgym-green); font-weight:700;" data-on-click='["@click", "routineJsonInput"]'>📂 Load Routine File</button>
+          <input type="file" id="routineJsonInput" accept=".json,.csv,application/json,text/csv" class="hidden" data-on-change='["handleRoutineJsonSelected", "$event"]'>
         </div>
       </div>
 
@@ -117,19 +117,19 @@
           2. Discipline & Routine Rules
         </div>
         <div class="preset-group preset-group-4" id="disciplineGroup">
-          <div class="preset-card selected" id="discTrpCard" onclick="selectDiscipline('TRP', this)">
+          <div class="preset-card selected" id="discTrpCard" data-on-click='["selectDiscipline", "TRP", "$el"]'>
             <h4>TRP</h4>
             <p>10 Skills + Landing</p>
           </div>
-          <div class="preset-card" id="discHdCard" onclick="selectDiscipline('HD', this)">
+          <div class="preset-card" id="discHdCard" data-on-click='["selectDiscipline", "HD", "$el"]'>
             <h4>HD</h4>
             <p>10 Skills, no Landing</p>
           </div>
-          <div class="preset-card" id="discDmtCard" onclick="selectDiscipline('DMT', this)">
+          <div class="preset-card" id="discDmtCard" data-on-click='["selectDiscipline", "DMT", "$el"]'>
             <h4>DMT</h4>
             <p>2 Skills + Landing</p>
           </div>
-          <div class="preset-card" id="discTumCard" onclick="selectDiscipline('TUM', this)">
+          <div class="preset-card" id="discTumCard" data-on-click='["selectDiscipline", "TUM", "$el"]'>
             <h4>TUM</h4>
             <p>8 Skills + Landing</p>
           </div>
@@ -147,43 +147,43 @@
             <circle cx="11" cy="11" r="2"></circle>
           </svg>
           3. Number Recogniser Pattern Trainer
-          <button id="btnResetPatterns" class="btn-reset-patterns hidden" onclick="resetSavedTemplates()">Reset Saved</button>
+          <button id="btnResetPatterns" class="btn-reset-patterns hidden" data-on-click='["resetSavedTemplates"]'>Reset Saved</button>
         </div>
         <div class="section-desc">Train custom stroke handwriting styles (saved automatically in browser storage). Landing scale uses 0, 1, 2, 3, 5, 10 (-0.0 to -1.0).</div>
 
         <div class="section-subtitle">Recognized Strokes <span style="font-weight:normal; text-transform:none; color:var(--wgym-blue);">(Click digit to train custom pattern)</span></div>
         <div class="num-guide-grid">
-          <div class="num-guide-card" onclick="openTemplateTrainer('0')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "0"]'>
             <div class="num-guide-digit">0</div>
             <div class="num-guide-val">-0.0 Deduct</div>
             <div class="num-guide-hint" id="hint-0"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('1')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "1"]'>
             <div class="num-guide-digit">1</div>
             <div class="num-guide-val">-0.1 Deduct</div>
             <div class="num-guide-hint" id="hint-1"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('2')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "2"]'>
             <div class="num-guide-digit">2</div>
             <div class="num-guide-val">-0.2 Deduct</div>
             <div class="num-guide-hint" id="hint-2"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('3')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "3"]'>
             <div class="num-guide-digit">3</div>
             <div class="num-guide-val">-0.3 Deduct</div>
             <div class="num-guide-hint" id="hint-3"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('4')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "4"]'>
             <div class="num-guide-digit">4</div>
             <div class="num-guide-val">-0.4 (Skill)</div>
             <div class="num-guide-hint" id="hint-4"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('5')">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "5"]'>
             <div class="num-guide-digit">5</div>
             <div class="num-guide-val">-0.5 Deduct</div>
             <div class="num-guide-hint" id="hint-5"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" onclick="openTemplateTrainer('10')" style="grid-column: span 2;">
+          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "10"]' style="grid-column: span 2;">
             <div class="num-guide-digit" style="color:var(--wgym-pink);">10</div>
             <div class="num-guide-val">-1.0 (Landing)</div>
             <div class="num-guide-hint" id="hint-10"><span>Tap to train</span></div>
@@ -204,9 +204,9 @@
         <div class="section-desc">Perform gesture swipes, write digits over the playing video, or type deductions directly using a PC keyboard / numpad.</div>
 
         <div class="input-mode-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:4px;">
-          <button class="btn-primary btn-swipe-start" onclick="startVideoJudging('swipe')">Directional Swipe</button>
-          <button class="btn-primary btn-recognizer-start" onclick="startVideoJudging('recognizer')">Number Recognizer</button>
-          <button class="btn-primary btn-keyboard-start keyboard-only-ui" onclick="startVideoJudging('keyboard')">⌨️ Keyboard / Numpad</button>
+          <button class="btn-primary btn-swipe-start" data-on-click='["startVideoJudging", "swipe"]'>Directional Swipe</button>
+          <button class="btn-primary btn-recognizer-start" data-on-click='["startVideoJudging", "recognizer"]'>Number Recognizer</button>
+          <button class="btn-primary btn-keyboard-start keyboard-only-ui" data-on-click='["startVideoJudging", "keyboard"]'>⌨️ Keyboard / Numpad</button>
         </div>
 
         <!-- Swipe & Keyboard Guide / Cheat Sheet Reminder -->
@@ -241,41 +241,41 @@
             <div class="branding-label-row">
               <span>Intro Title Card (Slate)</span>
               <label class="branding-toggle-lbl">
-                <input type="checkbox" id="introSlateEnabledCheckbox" onchange="handleBrandingSettingsChange()">
+                <input type="checkbox" id="introSlateEnabledCheckbox" data-on-change='["handleBrandingSettingsChange"]'>
                 Enable Intro Slate
               </label>
             </div>
-            <input type="text" id="introSlateTitleInput" class="branding-text-input" placeholder="e.g. TRP – National Level 5 Routine 1" maxlength="80" oninput="handleBrandingSettingsChange()">
+            <input type="text" id="introSlateTitleInput" class="branding-text-input" placeholder="e.g. TRP – National Level 5 Routine 1" maxlength="80" data-on-input='["handleBrandingSettingsChange"]'>
           </div>
 
           <div class="branding-field-group">
             <div class="branding-label-row">
               <span>Intro Slate Subtitle / Instructions</span>
               <div class="slate-duration-pills" id="slateDurationPills">
-                <button type="button" class="duration-pill-btn" data-sec="2" onclick="setIntroSlateDuration(2)">2s</button>
-                <button type="button" class="duration-pill-btn selected" data-sec="3" onclick="setIntroSlateDuration(3)">3s</button>
-                <button type="button" class="duration-pill-btn" data-sec="4" onclick="setIntroSlateDuration(4)">4s</button>
-                <button type="button" class="duration-pill-btn" data-sec="5" onclick="setIntroSlateDuration(5)">5s</button>
+                <button type="button" class="duration-pill-btn" data-sec="2" data-on-click='["setIntroSlateDuration", 2]'>2s</button>
+                <button type="button" class="duration-pill-btn selected" data-sec="3" data-on-click='["setIntroSlateDuration", 3]'>3s</button>
+                <button type="button" class="duration-pill-btn" data-sec="4" data-on-click='["setIntroSlateDuration", 4]'>4s</button>
+                <button type="button" class="duration-pill-btn" data-sec="5" data-on-click='["setIntroSlateDuration", 5]'>5s</button>
               </div>
             </div>
-            <input type="text" id="introSlateSubtitleInput" class="branding-text-input" placeholder="e.g. Pass 1: Judge Execution Only • Pass 2: Official Deductions" maxlength="120" oninput="handleBrandingSettingsChange()">
+            <input type="text" id="introSlateSubtitleInput" class="branding-text-input" placeholder="e.g. Pass 1: Judge Execution Only • Pass 2: Official Deductions" maxlength="120" data-on-input='["handleBrandingSettingsChange"]'>
           </div>
 
           <div class="branding-field-group" style="padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);">
             <div class="branding-label-row">
               <span>Closing Routine Summary Title Card</span>
               <label class="branding-toggle-lbl">
-                <input type="checkbox" id="endSlateEnabledCheckbox" checked onchange="handleBrandingSettingsChange()">
+                <input type="checkbox" id="endSlateEnabledCheckbox" checked data-on-change='["handleBrandingSettingsChange"]'>
                 Include End Title Card
               </label>
             </div>
             <div class="branding-label-row" style="margin-top:2px;">
               <span style="font-size:0.68rem; text-transform:none; font-weight:500;">Full-screen breakdown of all skills, DD, faults &amp; net E-Score</span>
               <div class="slate-duration-pills" id="endSlateDurationPills">
-                <button type="button" class="duration-pill-btn" data-sec="3" onclick="setEndSlateDuration(3)">3s</button>
-                <button type="button" class="duration-pill-btn selected" data-sec="4" onclick="setEndSlateDuration(4)">4s</button>
-                <button type="button" class="duration-pill-btn" data-sec="5" onclick="setEndSlateDuration(5)">5s</button>
-                <button type="button" class="duration-pill-btn" data-sec="6" onclick="setEndSlateDuration(6)">6s</button>
+                <button type="button" class="duration-pill-btn" data-sec="3" data-on-click='["setEndSlateDuration", 3]'>3s</button>
+                <button type="button" class="duration-pill-btn selected" data-sec="4" data-on-click='["setEndSlateDuration", 4]'>4s</button>
+                <button type="button" class="duration-pill-btn" data-sec="5" data-on-click='["setEndSlateDuration", 5]'>5s</button>
+                <button type="button" class="duration-pill-btn" data-sec="6" data-on-click='["setEndSlateDuration", 6]'>6s</button>
               </div>
             </div>
           </div>
@@ -284,7 +284,7 @@
             <div class="branding-label-row">
               <span>Bottom-Left Faint Watermark</span>
             </div>
-            <input type="text" id="watermarkTextInput" class="branding-text-input" placeholder="e.g. Gymnastics Australia – Judge Education" maxlength="70" oninput="handleBrandingSettingsChange()">
+            <input type="text" id="watermarkTextInput" class="branding-text-input" placeholder="e.g. Gymnastics Australia – Judge Education" maxlength="70" data-on-input='["handleBrandingSettingsChange"]'>
           </div>
         </div>
       </div>
@@ -301,7 +301,7 @@
         <div class="section-desc">Switch the interface between the default World Gymnastics ribbon palette, a bright Light mode, or a clean monochromatic theme. Exported videos use the Dark or Mono palette.</div>
 
         <div class="preset-group" style="grid-template-columns: repeat(3, 1fr);">
-          <div class="preset-card selected" id="themeDefaultCard" onclick="setColorScheme('default')">
+          <div class="preset-card selected" id="themeDefaultCard" data-on-click='["setColorScheme", "default"]'>
             <h4>Default (WGYM)</h4>
             <p>Full ribbon colour palette</p>
             <div class="theme-swatches">
@@ -312,7 +312,7 @@
               <span class="theme-swatch-dot" style="background:#e68a00;"></span>
             </div>
           </div>
-          <div class="preset-card" id="themeLightCard" onclick="setColorScheme('light')">
+          <div class="preset-card" id="themeLightCard" data-on-click='["setColorScheme", "light"]'>
             <h4>Light</h4>
             <p>Bright interface for daylight</p>
             <div class="theme-swatches">
@@ -323,7 +323,7 @@
               <span class="theme-swatch-dot" style="background:#c77700;"></span>
             </div>
           </div>
-          <div class="preset-card" id="themeMonoCard" onclick="setColorScheme('mono')">
+          <div class="preset-card" id="themeMonoCard" data-on-click='["setColorScheme", "mono"]'>
             <h4>Monochromatic</h4>
             <p>High-contrast greyscale</p>
             <div class="theme-swatches">
@@ -344,7 +344,7 @@
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
           </svg>
           7. Batch CSV Sync &amp; Bulk MP4 Export
-          <button type="button" class="btn-header" style="margin-left:auto;" onclick="downloadBatchSampleCsv()">📄 Sample CSV</button>
+          <button type="button" class="btn-header" style="margin-left:auto;" data-on-click='["downloadBatchSampleCsv"]'>📄 Sample CSV</button>
         </div>
         <div class="section-desc">
           Load a Master CSV (1 row per routine) and multi-select matching videos. Press <strong>SPACEBAR</strong> on Skill 1 — Skill 1 snaps uniformly to its closest purple trough dot, S2–S10 snap to consecutive purple dots, Landing = +3.0s, then add to the Batch Export Queue or bulk render MP4s directly.
@@ -382,8 +382,8 @@
                 <button type="button" id="bsBtnQueueRoutine" class="btn-header" style="border-color:var(--wgym-green); color:var(--wgym-green); font-weight:700;" disabled>➕ Confirm &amp; Add to Batch Queue</button>
               </div>
               <div class="bs-btn-group">
-                <button type="button" id="bsBtnExportStandard" class="btn-header" style="background:var(--wgym-green); color:#111; border:none; font-weight:800;" disabled onclick="startBatchExport('standard')">🎬 Bulk Export MP4s (0)</button>
-                <button type="button" id="bsBtnExportTraining" class="btn-header" style="background:var(--wgym-blue); color:#111; border:none; font-weight:800;" disabled onclick="startBatchExport('training')">🎓 Bulk Training MP4s (0)</button>
+                <button type="button" id="bsBtnExportStandard" class="btn-header" style="background:var(--wgym-green); color:#111; border:none; font-weight:800;" disabled data-on-click='["startBatchExport", "standard"]'>🎬 Bulk Export MP4s (0)</button>
+                <button type="button" id="bsBtnExportTraining" class="btn-header" style="background:var(--wgym-blue); color:#111; border:none; font-weight:800;" disabled data-on-click='["startBatchExport", "training"]'>🎓 Bulk Training MP4s (0)</button>
               </div>
             </div>
 
@@ -448,8 +448,8 @@
 
       <!-- BOTTOM VIDEO CONTROLS -->
       <div class="video-live-controls">
-        <button class="btn-hud-ctrl" onclick="togglePlayPauseLiveVideo()"><span id="playPauseIcon">⏸️</span> Pause</button>
-        <button class="btn-hud-ctrl" onclick="restartLiveVideo()">🔄 Restart</button>
+        <button class="btn-hud-ctrl" data-on-click='["togglePlayPauseLiveVideo"]'><span id="playPauseIcon">⏸️</span> Pause</button>
+        <button class="btn-hud-ctrl" data-on-click='["restartLiveVideo"]'>🔄 Restart</button>
       </div>
     </div>
 
@@ -459,9 +459,9 @@
         <div class="score-box">
           <span class="score-lbl">Skills</span>
           <div class="value-controls-group">
-            <button class="btn-step" onclick="adjustSkillsCount(-1)">−</button>
+            <button class="btn-step" data-on-click='["adjustSkillsCount", -1]'>−</button>
             <span class="sk-val" id="skillsCountDisplay" style="color:var(--wgym-blue);">10</span>
-            <button class="btn-step" onclick="adjustSkillsCount(1)">+</button>
+            <button class="btn-step" data-on-click='["adjustSkillsCount", 1]'>+</button>
           </div>
         </div>
 
@@ -479,11 +479,11 @@
       <div class="review-list" id="reviewList"></div>
 
       <div class="review-action-bar">
-        <button class="btn-primary" onclick="confirmAndEnterOverlayPlayback()" style="flex: 1.2; background: linear-gradient(135deg, var(--wgym-orange), var(--wgym-pink));">▶ Apply Overlay & Play</button>
-        <button class="btn-primary btn-queue-add" onclick="addCurrentRoutineToBatchQueue()" style="flex: 1.1;">➕ Add to Queue</button>
-        <button class="btn-primary btn-download" onclick="openFilenameModal('standard')" style="flex: 0.95;">🎬 Export MP4</button>
-        <button class="btn-primary btn-training" onclick="openFilenameModal('training')" style="flex: 1.1;">🎓 Create Training Video</button>
-        <button class="btn-primary btn-secondary" onclick="resetToSetup()" style="flex: 0.75;">New Video</button>
+        <button class="btn-primary" data-on-click='["confirmAndEnterOverlayPlayback"]' style="flex: 1.2; background: linear-gradient(135deg, var(--wgym-orange), var(--wgym-pink));">▶ Apply Overlay & Play</button>
+        <button class="btn-primary btn-queue-add" data-on-click='["addCurrentRoutineToBatchQueue"]' style="flex: 1.1;">➕ Add to Queue</button>
+        <button class="btn-primary btn-download" data-on-click='["openFilenameModal", "standard"]' style="flex: 0.95;">🎬 Export MP4</button>
+        <button class="btn-primary btn-training" data-on-click='["openFilenameModal", "training"]' style="flex: 1.1;">🎓 Create Training Video</button>
+        <button class="btn-primary btn-secondary" data-on-click='["resetToSetup"]' style="flex: 0.75;">New Video</button>
       </div>
     </div>
 
@@ -549,23 +549,23 @@
 
         <!-- END OF REPLAY CENTERED BOTTOM NAVIGATION BOX -->
         <div id="overlayEndNavBox" class="overlay-end-nav-box">
-          <button class="btn-summary-action" style="border-color:var(--wgym-green); color:var(--wgym-green);" onclick="addCurrentRoutineToBatchQueue()">➕ Add to Queue</button>
-          <button class="btn-summary-action" style="background:linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color:#111; border:none;" onclick="openFilenameModal('standard')">🎬 Export MP4</button>
-          <button class="btn-summary-action" style="background:linear-gradient(135deg, var(--wgym-purple), var(--wgym-blue)); color:#111; border:none;" onclick="openFilenameModal('training')">🎓 Create Training Video</button>
-          <button class="btn-summary-action" onclick="exitOverlayToReview()">✏️ Adjust Deductions</button>
-          <button class="btn-summary-action" onclick="restartOverlayPlayback()">🔁 Replay Video</button>
-          <button class="btn-summary-action" style="background:var(--danger-btn-bg); border-color:var(--wgym-pink); color:var(--wgym-pink);" onclick="resetToSetup()">🏠 Start Screen</button>
+          <button class="btn-summary-action" style="border-color:var(--wgym-green); color:var(--wgym-green);" data-on-click='["addCurrentRoutineToBatchQueue"]'>➕ Add to Queue</button>
+          <button class="btn-summary-action" style="background:linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color:#111; border:none;" data-on-click='["openFilenameModal", "standard"]'>🎬 Export MP4</button>
+          <button class="btn-summary-action" style="background:linear-gradient(135deg, var(--wgym-purple), var(--wgym-blue)); color:#111; border:none;" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
+          <button class="btn-summary-action" data-on-click='["exitOverlayToReview"]'>✏️ Adjust Deductions</button>
+          <button class="btn-summary-action" data-on-click='["restartOverlayPlayback"]'>🔁 Replay Video</button>
+          <button class="btn-summary-action" style="background:var(--danger-btn-bg); border-color:var(--wgym-pink); color:var(--wgym-pink);" data-on-click='["resetToSetup"]'>🏠 Start Screen</button>
         </div>
 
         <!-- BOTTOM PLAYBACK BAR -->
         <div class="playback-controls-bar">
-          <button class="btn-hud-ctrl" onclick="togglePlayPausePlayback()"><span id="pbPlayIcon">▶</span></button>
+          <button class="btn-hud-ctrl" data-on-click='["togglePlayPausePlayback"]'><span id="pbPlayIcon">▶</span></button>
           <div class="scrubber-track-wrapper">
-            <input type="range" id="pbScrubber" class="playback-scrubber" min="0" max="100" value="0" step="0.1" oninput="scrubPlaybackVideo(this.value)">
+            <input type="range" id="pbScrubber" class="playback-scrubber" min="0" max="100" value="0" step="0.1" data-on-input='["scrubPlaybackVideo", "$value"]'>
             <div id="scrubberDotsLayer" class="scrubber-dots-layer"></div>
           </div>
           <span id="pbTimeDisplay" style="font-size:0.75rem; font-family:monospace; color:var(--text-sub);">00:00 / 00:00</span>
-          <button class="btn-header" onclick="exitOverlayToReview()">Edit Deductions</button>
+          <button class="btn-header" data-on-click='["exitOverlayToReview"]'>Edit Deductions</button>
         </div>
       </div>
     </div>
@@ -582,7 +582,7 @@
         </div>
 
         <div class="filename-input-group">
-          <input type="text" id="exportFilenameInput" class="filename-text-input" placeholder="Routine_Judging_Video" onkeydown="if(event.key==='Enter') confirmFilenameAndExport('download')">
+          <input type="text" id="exportFilenameInput" class="filename-text-input" placeholder="Routine_Judging_Video">
           <span id="exportFileExtBadge" class="filename-ext-badge">.mp4</span>
         </div>
 
@@ -591,32 +591,32 @@
           <div class="branding-label-row">
             <span>Intro Title Card</span>
             <label class="branding-toggle-lbl">
-              <input type="checkbox" id="modalSlateEnabledCheckbox" onchange="syncModalSlateToSetup()">
+              <input type="checkbox" id="modalSlateEnabledCheckbox" data-on-change='["syncModalSlateToSetup"]'>
               Include Slate
             </label>
           </div>
-          <input type="text" id="modalSlateTitleInput" class="branding-text-input" placeholder="Intro Title (optional)" maxlength="80" oninput="syncModalSlateToSetup()">
-          <input type="text" id="modalSlateSubtitleInput" class="branding-text-input" placeholder="Intro Subtitle / Instructions (optional)" maxlength="120" oninput="syncModalSlateToSetup()">
+          <input type="text" id="modalSlateTitleInput" class="branding-text-input" placeholder="Intro Title (optional)" maxlength="80" data-on-input='["syncModalSlateToSetup"]'>
+          <input type="text" id="modalSlateSubtitleInput" class="branding-text-input" placeholder="Intro Subtitle / Instructions (optional)" maxlength="120" data-on-input='["syncModalSlateToSetup"]'>
           <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.06);">
             <span>Closing Routine Breakdown Card</span>
             <label class="branding-toggle-lbl">
-              <input type="checkbox" id="modalEndSlateEnabledCheckbox" checked onchange="syncModalSlateToSetup()">
+              <input type="checkbox" id="modalEndSlateEnabledCheckbox" checked data-on-change='["syncModalSlateToSetup"]'>
               Include End Card
             </label>
           </div>
           <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.06);">
             <span>Slice Individual Skill Clips</span>
             <label class="branding-toggle-lbl" style="color:var(--wgym-orange);">
-              <input type="checkbox" id="modalSliceSkillsCheckbox" onchange="handleSliceSkillsSettingChange(this.checked)">
+              <input type="checkbox" id="modalSliceSkillsCheckbox" data-on-change='["handleSliceSkillsSettingChange", "$checked"]'>
               Separate Clip Per Skill
             </label>
           </div>
         </div>
 
         <div class="trainer-btn-group">
-          <button class="trainer-btn btn-cancel" onclick="closeFilenameModal()">Cancel</button>
-          <button class="trainer-btn btn-save" onclick="confirmFilenameAndExport('download')">💾 Download</button>
-          <button class="trainer-btn btn-share-action" onclick="confirmFilenameAndExport('share')">📤 Share / Drive</button>
+          <button class="trainer-btn btn-cancel" data-on-click='["closeFilenameModal"]'>Cancel</button>
+          <button class="trainer-btn btn-save" data-on-click='["confirmFilenameAndExport", "download"]'>💾 Download</button>
+          <button class="trainer-btn btn-share-action" data-on-click='["confirmFilenameAndExport", "share"]'>📤 Share / Drive</button>
         </div>
       </div>
     </div>
@@ -636,7 +636,7 @@
         </div>
 
         <div class="trainer-btn-group" style="margin-top:4px;">
-          <button class="trainer-btn btn-cancel" onclick="cancelVideoExport()">Cancel Export</button>
+          <button class="trainer-btn btn-cancel" data-on-click='["cancelVideoExport"]'>Cancel Export</button>
         </div>
       </div>
     </div>
@@ -650,9 +650,9 @@
         </div>
 
         <div class="trainer-btn-group">
-          <button class="trainer-btn btn-cancel" onclick="closeShareReadyModal()">Close</button>
-          <button class="trainer-btn btn-clear" onclick="downloadPendingShareFile()">💾 Download</button>
-          <button id="btnTriggerNativeShare" class="trainer-btn btn-save" onclick="triggerNativeFileShare()">📤 Share / Drive</button>
+          <button class="trainer-btn btn-cancel" data-on-click='["closeShareReadyModal"]'>Close</button>
+          <button class="trainer-btn btn-clear" data-on-click='["downloadPendingShareFile"]'>💾 Download</button>
+          <button id="btnTriggerNativeShare" class="trainer-btn btn-save" data-on-click='["triggerNativeFileShare"]'>📤 Share / Drive</button>
         </div>
       </div>
     </div>
