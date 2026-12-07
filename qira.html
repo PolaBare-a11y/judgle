@@ -164,10 +164,10 @@
                     <div class="start-timer" id="startTimerText">0.0</div>
 
                     <!-- Shown during ROUTINE -->
-                    <table class="qira-table" id="liveRoutineTable" style="display:none;">
+                    <table class="qira-table" id="liveRoutineTable" hidden>
                       <thead>
                         <tr>
-                          <th style="width:28px;"></th>
+                          <th class="col-num"></th>
                           <th>ToF [s]</th>
                           <th>HD-Ded</th>
                           <th>HD</th>
@@ -280,7 +280,7 @@
                       <table class="qira-table">
                         <thead>
                           <tr>
-                            <th style="width:28px;"></th>
+                            <th class="col-num"></th>
                             <th>ToF [s]</th>
                             <th>HD-Ded</th>
                             <th>HD</th>
@@ -314,9 +314,9 @@
           <!-- Windows Bottom Status Bar -->
           <div class="win-statusbar">
             <span class="sb-chip" id="sbTramp">Tramp 1 selected</span>
-            <span class="sb-chip" style="color:#2e7d32;font-weight:600;">AutoSave on</span>
+            <span class="sb-chip sb-autosave">AutoSave on</span>
             <span class="sb-chip">Routine Information <span class="sb-green-dot"></span></span>
-            <span id="sbHint" style="color:#555;">Press SPACE to start (or ESC × 3 for Recovery)</span>
+            <span id="sbHint" class="sb-hint">Press SPACE to start (or ESC × 3 for Recovery)</span>
           </div>
 
           <!-- =================================================================
@@ -325,7 +325,7 @@
           <div class="recovery-backdrop" id="recoveryModal" role="dialog" aria-modal="true" aria-labelledby="recDialogTitle">
             <div class="win-dialog">
               <div class="win-dialog-titlebar">
-                <div style="display:flex;align-items:center;gap:6px;">
+                <div class="rec-hdr-group">
                   <span class="qira-icon">Q</span>
                   <span id="recDialogTitle">Recovery</span>
                 </div>
@@ -339,14 +339,14 @@
                     <button type="button" class="rec-tramp-btn active-t1" id="recBtnTramp1">Trampoline 1</button>
                     <button type="button" class="rec-tramp-btn" id="recBtnTramp2">Trampoline 2</button>
                   </div>
-                  <span id="recTimeRangeLabel" style="font-weight:600;color:#1e62d0;">0.0s – 115.0s</span>
+                  <span id="recTimeRangeLabel" class="rec-range-label">0.0s – 115.0s</span>
                 </div>
 
                 <!-- TOP GRAPH: Full Buffer Overview (3 Routines + Start Jumps + Breaks) + Range Slider -->
                 <div class="rec-graph-card">
                   <div class="rec-graph-hdr">
                     <span id="recTopTitle">Trampoline 1 — Full Buffer</span>
-                    <span style="font-weight:400;color:#666;">Force [N]</span>
+                    <span class="rec-axis-label">Force [N]</span>
                   </div>
                   <div class="rec-overview-canvas-wrap" id="recOverviewWrap">
                     <canvas id="recOverviewCanvas"></canvas>
@@ -363,7 +363,7 @@
                 <div class="rec-graph-card">
                   <div class="rec-graph-hdr">
                     <span>Skill Start Position</span>
-                    <span id="recDetectedBadge" style="color:#1e62d0;">10 skills selected</span>
+                    <span id="recDetectedBadge" class="rec-detected">10 skills selected</span>
                   </div>
 
                   <!-- Slider directly above bottom window dragging the vertical skill-start line -->
@@ -463,44 +463,19 @@
     <summary class="video-resources-summary">
       <div class="vr-summary-left">
         <span class="vr-badge">GUIDES</span>
-        <span>Video Resources — Software Demonstration &amp; Using a Backup</span>
+        <span>Video Resources — HD software and recovery</span>
       </div>
       <span class="vr-chevron" aria-hidden="true">▼</span>
     </summary>
-    <div class="video-resources-grid">
-      <!-- Video 1: Software Demonstration -->
-      <div class="video-card">
-        <div class="video-card-hdr">
-          <span class="video-card-title">1. Using the Qira Software</span>
-          <a class="video-card-link" href="https://www.youtube.com/watch?v=TWkk8dZDUqM" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
-        </div>
-        <div class="video-embed-frame" data-youtube-id="TWkk8dZDUqM">
-          <a class="yt-placeholder-box" href="https://www.youtube.com/watch?v=TWkk8dZDUqM" target="_blank" rel="noopener noreferrer">
-            <div class="yt-play-pill">▶</div>
-            <div class="yt-placeholder-label">1. Using the Qira Software</div>
-            <!--div class="yt-placeholder-sub">Replace PLACEHOLDER_DEMO with your YouTube Video ID</div>-->
-          </a>
-        </div>
-      </div>
-      <!-- Video 2: Using a Backup -->
-      <div class="video-card">
-        <div class="video-card-hdr">
-          <span class="video-card-title">2. Eurotramp HD Machine Recovery Process</span>
-          <a class="video-card-link" href="https://www.youtube.com/watch?v=Qq4HtR0FEMQ" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
-        </div>
-        <div class="video-embed-frame" data-youtube-id="Qq4HtR0FEMQ">
-          <a class="yt-placeholder-box" href="https://www.youtube.com/watch?v=Qq4HtR0FEMQ" target="_blank" rel="noopener noreferrer">
-            <div class="yt-play-pill">▶</div>
-            <div class="yt-placeholder-label">Eurotramp HD Machine Recovery Process</div>
-          </a>
-        </div>
-      </div>
-    </div>
+    <!-- Filled from data/resources.js (every resource tagged "HD") by js/qira.js -->
+    <div class="video-resources-grid" id="hdVideoGrid"></div>
+    <p class="vr-more"><a href="resources.html?tag=HD">More guides and videos in Resources &rarr;</a></p>
   </details>
   <script src="js/judgle-rules.js"></script>
 <script src="js/judgle-storage.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
+<script src="data/resources.js"></script>
 <script src="js/qira.js"></script>
 <script src="js/register-sw.js"></script>
 </body>

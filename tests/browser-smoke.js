@@ -158,6 +158,21 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('quiz: header Resources button links to resources.html', await p.$('.jg-header a.jg-header-btn[href="resources.html"]') !== null && await p.$('#resourceLibrary') === null);
     await p.close(); }
 
+  // 2c. Qira: video drawer comes from data/resources.js, audio setting is remembered
+  { const p = await ctx.newPage(); watch(p);
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ qira: 1 })); } catch (e) {} });
+    await p.route(/youtube/, r => r.abort());
+    await p.goto(base + 'qira.html'); await p.waitForTimeout(300);
+    const hd = await p.evaluate(() => resourceData.filter(r => (r.tags || []).includes('HD')).map(r => r.title));
+    const shown = await p.$$eval('#hdVideoGrid .video-card-title', e => e.map(x => x.textContent.replace(/^\d+\. /, '')));
+    check('qira: video drawer lists the HD resources', hd.length > 0 && JSON.stringify(hd) === JSON.stringify(shown), JSON.stringify(shown));
+    check('qira: drawer links to Resources (HD topic)', await p.$('.vr-more a[href="resources.html?tag=HD"]') !== null);
+    await p.click('#soundToggleBtn'); await p.reload(); await p.waitForTimeout(200);
+    check('qira: Audio OFF is remembered after a reload', (await p.textContent('#soundToggleBtn')).includes('OFF'));
+    await p.click('#soundToggleBtn');
+    check('qira: page uses the suite font, the window keeps Segoe UI', await p.evaluate(() => /^-apple-system/.test(getComputedStyle(document.body).fontFamily) && /^"Segoe UI", Tahoma/.test(getComputedStyle(document.querySelector('.qira-app')).fontFamily)));
+    await p.close(); }
+
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1 })); } catch (e) {} });

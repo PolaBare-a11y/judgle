@@ -1,12 +1,37 @@
   	
     (() => {
-      // Automatically upgrade placeholder cards into live YouTube embeds once real IDs are supplied
-      document.querySelectorAll(".video-embed-frame[data-youtube-id]").forEach((frame) => {
-        const vid = (frame.dataset.youtubeId || "").trim();
-        if (vid && !vid.startsWith("PLACEHOLDER")) {
-          frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}" title="YouTube video resource" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
-        }
-      });
+      // Video drawer: built from data/resources.js (every resource tagged "HD"), so videos are edited in one place.
+      (function buildHdVideos() {
+        const grid = document.getElementById("hdVideoGrid");
+        const list = (typeof resourceData !== "undefined" ? resourceData : [])
+          .filter((r) => r.type === "video" && r.videoId && (r.tags || []).indexOf("HD") > -1);
+        list.forEach((r, i) => {
+          const card = document.createElement("div");
+          card.className = "video-card";
+          const hdr = document.createElement("div");
+          hdr.className = "video-card-hdr";
+          const title = document.createElement("span");
+          title.className = "video-card-title";
+          title.textContent = (i + 1) + ". " + r.title;
+          const link = document.createElement("a");
+          link.className = "video-card-link";
+          link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(r.videoId);
+          link.target = "_blank"; link.rel = "noopener noreferrer";
+          link.textContent = "Watch on YouTube \u2197";
+          hdr.append(title, link);
+          const frame = document.createElement("div");
+          frame.className = "video-embed-frame";
+          const iframe = document.createElement("iframe");
+          iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(r.videoId);
+          iframe.title = r.title;
+          iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+          iframe.allowFullscreen = true;
+          iframe.loading = "lazy";
+          frame.appendChild(iframe);
+          card.append(hdr, frame);
+          grid.appendChild(card);
+        });
+      })();
 
       // =========================================================================
       // BOUNCE TEMPO SETTINGS (Adjust these two values in milliseconds)
@@ -259,7 +284,7 @@
       // --- State Variables ---
       const STATE_NAMES = ["READY", "START", "ROUTINE", "REVIEW"];
       let currentState = "READY";
-      let audioOn = true;
+      let audioOn = JudgleStorage.getJSON(JudgleStorage.KEYS.qiraAudio, true) !== false;   // remembered between visits
 
       let startTimestamp = 0;
       let startedAfterSec = 0.0;
@@ -966,7 +991,9 @@
         const logList = document.getElementById("logList");
         const row = document.createElement("div");
         row.className = "log-item";
-        row.innerHTML = `<span>📄</span><span>${stamp}_${lastName}_${firstName}.dat</span>`;
+        const icon = document.createElement("span"); icon.textContent = "📄";
+        const fname = document.createElement("span"); fname.textContent = `${stamp}_${lastName}_${firstName}.dat`;
+        row.replaceChildren(icon, fname);
         logList.prepend(row);
 
         athleteIdx++;
@@ -1273,8 +1300,22 @@
         ctx.stroke();
       }
 
+      // Trampoline panel colours: the frame, bed, floor and figure follow the suite theme (read from theme.css);
+      // Trampoline 1 blue / Trampoline 2 purple stay fixed to match the Qira window.
+      let STAGE = null;
+      function readStageColours() {
+        const probe = document.createElement("span");
+        probe.style.display = "none";
+        document.body.appendChild(probe);
+        const read = (v) => { probe.style.color = "var(" + v + ")"; return getComputedStyle(probe).color; };
+        STAGE = { floor: read("--border-col"), frame: read("--text-sub"), springs: read("--border-hover"), bed: read("--text-main"), pants: read("--text-main") };
+        probe.remove();
+      }
+      document.addEventListener("judgle-themechange", readStageColours);
+
       // --- Synchronized Gymnast + Eurotramp Canvas Renderer (Scales to Compact Mobile Strip) ---
       function renderGymnastStage(now) {
+        if (!STAGE) readStageColours();
         const canvas = document.getElementById("gymnastStageCanvas");
         const info = prepCanvas(canvas);
         if (!info) return;
@@ -1292,7 +1333,7 @@
         const bedRight = trampRight - 18;
         const bedRestY = floorY - (compact ? 26 : 52);
 
-        ctx.strokeStyle = "#334155";
+        ctx.strokeStyle = STAGE.floor;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(8, floorY);
@@ -1350,7 +1391,7 @@
         }
 
         // Eurotramp Frame & Legs
-        ctx.strokeStyle = "#94a3b8";
+        ctx.strokeStyle = STAGE.frame;
         ctx.lineWidth = compact ? 2.2 : 3;
         ctx.beginPath();
         ctx.moveTo(trampLeft + 6, floorY);
@@ -1370,7 +1411,7 @@
         ctx.fillRect(trampRight - 20, bedRestY - 3, 20, 6);
 
         // Springs
-        ctx.strokeStyle = "#cbd5e1";
+        ctx.strokeStyle = STAGE.springs;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(trampLeft + 18, bedRestY);
@@ -1380,7 +1421,7 @@
         ctx.stroke();
 
         // Trampoline Bed
-        ctx.strokeStyle = impactFlash > 0.1 ? (isTramp2Selected() ? "#c084fc" : "#38bdf8") : "#f8fafc";
+        ctx.strokeStyle = impactFlash > 0.1 ? (isTramp2Selected() ? "#c084fc" : "#38bdf8") : STAGE.bed;
         ctx.lineWidth = compact ? 2.4 : 3;
         ctx.beginPath();
         ctx.moveTo(bedLeft, bedRestY);
@@ -1416,9 +1457,9 @@
         ctx.scale(figScale, figScale);
         ctx.rotate(rotationRad);
 
-        const skin = "#fde68a";
-        const singlet = isTramp2Selected() ? "#c084fc" : "#38bdf8";
-        const pants = "#f8fafc";
+        const skin = "#f2c89b";   // reads on light and dark backgrounds
+        const singlet = isTramp2Selected() ? "#c084fc" : "#38bdf8";   // Trampoline 1 / 2 colours
+        const pants = (STAGE && STAGE.pants) || "#f8fafc";
 
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
@@ -1721,8 +1762,10 @@
 
       document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
         audioOn = !audioOn;
+        JudgleStorage.setJSON(JudgleStorage.KEYS.qiraAudio, audioOn);
         e.target.textContent = `Audio: ${audioOn ? "ON" : "OFF"}`;
       });
+      document.getElementById("soundToggleBtn").textContent = `Audio: ${audioOn ? "ON" : "OFF"}`;
 
       // Initial render of standing gymnast
       requestAnimationFrame((t) => renderGymnastStage(t));

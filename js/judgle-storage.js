@@ -14,7 +14,8 @@
     watchedResources: 'watchedResources',
     helpSeen: 'judgle_help_seen_v1',
     sporttechProxy: 'judgle_integrity_proxy',      // proxy address, shared by integrity / qualify / athlete
-    ddPrefs: 'judgle_dd_prefs'
+    ddPrefs: 'judgle_dd_prefs',
+    qiraAudio: 'judgle_qira_audio'
   };
   function getJSON(key, fallback) {
     try { var raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; }

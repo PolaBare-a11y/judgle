@@ -1,10 +1,11 @@
-/* Qira HDTS Simulator. Surround (page, top bar, video drawer) uses theme tokens;
-   the Qira Windows window and Eurotramp hardware keep their authentic colours. */
+/* Qira HDTS Simulator.
+   Everything around the window (page, monitor, trampoline panel, keyboard deck, video drawer) uses the suite
+   theme tokens. The Qira Windows window (.qira-app, the Recovery dialog) and the Eurotramp USB stop button keep
+   their authentic colours and Windows fonts in every theme. */
 
 :root {
-      --desk-bg: #18202c;
-      --bezel: #11161f;
-      --bezel-edge: #2c3545;
+      --bezel: var(--bar-bg);
+      --bezel-edge: var(--border-col);
       --win-bg: #f0f0f0;
       --win-panel: #ffffff;
       --win-border: #c8c8c8;
@@ -35,7 +36,7 @@
     }
 
 body {
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      font-family: var(--font-ui);
       background: radial-gradient(circle at top, var(--surface-3) 0%, var(--bg-dark) 100%);
       color: var(--text-main);
       min-height: 100vh;
@@ -91,7 +92,7 @@ body {
       transform: translateX(-50%);
       font-size: 0.62rem;
       letter-spacing: 0.25em;
-      color: #64748b;
+      color: var(--text-muted);
       font-weight: 700;
     }
 
@@ -102,26 +103,26 @@ body {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 6px #22c55e;
+      background: var(--wgym-green);
+      box-shadow: 0 0 6px var(--wgym-green);
     }
 
 .monitor-neck {
       width: 96px;
       height: 16px;
-      background: linear-gradient(180deg, #1e293b, #334155);
+      background: linear-gradient(180deg, var(--surface-3), var(--border-col));
     }
 
 .monitor-foot {
       width: 210px;
       height: 7px;
-      background: #475569;
+      background: var(--border-hover);
       border-radius: 4px 4px 0 0;
     }
 
 .gymnast-stage-card {
-      background: linear-gradient(180deg, #0f172a 0%, #162033 100%);
-      border: 2px solid #334155;
+      background: linear-gradient(180deg, var(--card-bg) 0%, var(--surface-2) 100%);
+      border: 2px solid var(--border-col);
       border-radius: 14px;
       padding: 10px;
       display: flex;
@@ -146,15 +147,15 @@ body {
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.05em;
-      color: #94a3b8;
+      color: var(--text-sub);
       padding-bottom: 6px;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 1px solid var(--border-col);
     }
 
 .gymnast-badge {
-      background: #1e293b;
-      color: #38bdf8;
-      border: 1px solid #334155;
+      background: var(--surface-3);
+      color: var(--wgym-blue);
+      border: 1px solid var(--border-col);
       border-radius: 5px;
       padding: 2px 6px;
       font-size: 0.68rem;
@@ -182,12 +183,13 @@ body {
       justify-content: space-between;
       align-items: center;
       font-size: 0.68rem;
-      color: #64748b;
+      color: var(--text-muted);
       padding-top: 6px;
-      border-top: 1px solid #1e293b;
+      border-top: 1px solid var(--border-col);
     }
 
 .qira-app {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
       background: var(--win-bg);
       color: var(--win-text);
       border: 1px solid #555;
@@ -1029,6 +1031,7 @@ body {
     }
 
 .win-dialog {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
       width: 100%;
       max-width: 720px;
       background: #f0f0f0;
@@ -1302,8 +1305,8 @@ body {
     }
 
 .keyboard-box {
-      background: #101622;
-      border: 2px solid #334155;
+      background: var(--surface-deep);
+      border: 2px solid var(--border-col);
       border-radius: 12px;
       padding: 10px 14px 12px;
       display: flex;
@@ -1331,11 +1334,11 @@ body {
     }
 
 .keycap {
-      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-      border: 1px solid #475569;
-      border-bottom: 4px solid #090d16;
+      background: linear-gradient(180deg, var(--surface-3) 0%, var(--surface-2) 100%);
+      border: 1px solid var(--border-hover);
+      border-bottom: 4px solid var(--surface-inset);
       border-radius: 6px;
-      color: #f8fafc;
+      color: var(--text-main);
       font-family: ui-monospace, monospace;
       font-weight: 700;
       font-size: 0.76rem;
@@ -1352,34 +1355,35 @@ body {
 .keycap:active, .keycap.pressed {
       transform: translateY(3px);
       border-bottom-width: 1px;
-      border-color: #38bdf8;
+      border-color: var(--wgym-blue);
     }
 
 .keycap small {
       font-size: 0.6rem;
-      color: #94a3b8;
+      color: var(--text-sub);
       font-weight: 500;
     }
 
 .keycap.esc-key {
-      border-color: #f59e0b;
+      border-color: var(--wgym-orange);
     }
 
 .keycap.esc-key small {
-      color: #fbbf24;
+      color: var(--wgym-orange);
     }
 
 .keycap.space-key {
       flex: 1;
       min-width: 150px;
       min-height: 46px;
-      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-      border-color: #60a5fa;
-      border-bottom: 5px solid #1e3a8a;
+      background: linear-gradient(180deg, var(--wgym-blue) 0%, color-mix(in srgb, var(--wgym-blue) 82%, #000) 100%);
+      border-color: color-mix(in srgb, var(--wgym-blue) 70%, #fff);
+      border-bottom: 5px solid color-mix(in srgb, var(--wgym-blue) 50%, #000);
+      color: var(--on-accent);
     }
 
 .keycap.space-key small {
-      color: #dbeafe;
+      color: color-mix(in srgb, var(--on-accent) 80%, transparent);
     }
 
 .inline-usb-btn {
@@ -1426,8 +1430,8 @@ body {
     }
 
 .usb-button-box {
-      background: #101622;
-      border: 2px solid #334155;
+      background: var(--surface-deep);
+      border: 2px solid var(--border-col);
       border-radius: 12px;
       padding: 8px;
       display: flex;
@@ -1470,7 +1474,7 @@ body {
 .usb-caption {
       font-size: 0.68rem;
       font-weight: 700;
-      color: #94a3b8;
+      color: var(--text-sub);
       text-align: center;
       letter-spacing: 0.03em;
     }
@@ -1599,8 +1603,8 @@ body {
       aspect-ratio: 16 / 9;
       border-radius: 7px;
       overflow: hidden;
-      background: linear-gradient(135deg, var(--surface-3) 0%, #0f172a 100%);
-      border: 1px solid #2c3545;
+      background: linear-gradient(135deg, var(--surface-3) 0%, var(--surface-deep) 100%);
+      border: 1px solid var(--border-col);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1614,49 +1618,23 @@ body {
       border: 0;
     }
 
-.yt-placeholder-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 14px;
-      gap: 6px;
-      color: var(--text-sub);
-      text-decoration: none;
-      width: 100%;
-      height: 100%;
+.vr-more {
+      margin: 0;
+      padding: 0 16px 14px;
+      font-size: 0.8rem;
     }
 
-.yt-placeholder-box:hover .yt-play-pill {
-      transform: scale(1.06);
-      background: #ef4444;
-    }
+.vr-more a { color: var(--wgym-blue); text-decoration: none; font-weight: 600; }
+.vr-more a:hover { text-decoration: underline; }
 
-.yt-play-pill {
-      width: 48px;
-      height: 34px;
-      border-radius: 9px;
-      background: #dc2626;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.95rem;
-      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.4);
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-
-.yt-placeholder-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-.yt-placeholder-sub {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
+/* Small Qira-window details that used to be inline styles (authentic window colours) */
+.sb-chip.sb-autosave { color: #2e7d32; font-weight: 600; }
+.sb-hint { color: #555; }
+.rec-range-label { font-weight: 600; color: #1e62d0; }
+.rec-axis-label { font-weight: 400; color: #666; }
+.rec-detected { color: #1e62d0; }
+.rec-hdr-group { display: flex; align-items: center; gap: 6px; }
+.qira-table th.col-num { width: 28px; }
 
 @media (max-width: 780px) {
       body {
