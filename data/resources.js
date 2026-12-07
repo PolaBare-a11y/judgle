@@ -13,15 +13,15 @@ const resourceData = [
 		type: 'video',
 		title: 'TRP Instability Deductions - 0.1 Deduction',
 		description: 'A compilation of routine finishes with 0.1 for outbounce or stability deductions',
-		videoId: '1RbzrN0n8dE', // Replace with actual YouTube video ID
+		videoId: 'Qs65j_Tos7Q',
 		tags: ['Execution']
 	},
 	{
 		id: 'res5',
 		type: 'video',
 		title: 'TRP Instability Deductions - 0.2 Deduction',
-		description: 'A compilation of routine finishes with 0.1 for outbounce or stability deductions',
-		videoId: 'dQw4w9WgXcQ', // Replace with actual YouTube video ID
+		description: 'A compilation of routine finishes with 0.2 for instability (outbounce included)',
+		videoId: '1RbzrN0n8dE',
 		tags: ['Execution']
 	},
 	{
