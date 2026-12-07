@@ -95,7 +95,7 @@
                 group: "learn",
                 title: "Resources",
                 description: "CJP/DD rules, reference sheets & deduction video library",
-                url: "judgle.html?view=resources",
+                url: "resources.html",
                 icon: "fas fa-book-open",
                 badge: "Library",
                 theme: "teal",

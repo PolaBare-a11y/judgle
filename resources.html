@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resources - Judgle</title>
+  <meta name="jg-footer" content="Reference sheets and example videos. Official documents always take precedence.">
+  <meta name="jg-help" content="resources">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/resources.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-teal)">
+    <div class="jg-header-title">
+      <h1>Resources</h1>
+      <p class="jg-header-sub">Reference sheets and deduction example videos</p>
+    </div>
+    <div class="jg-header-actions">
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main class="rs-main">
+    <section class="rs-bar" aria-label="Filter resources">
+      <div class="rs-chips" id="tagChips" role="group" aria-label="Topic"></div>
+      <label class="rs-check" for="hideWatched"><input type="checkbox" id="hideWatched"> Hide watched</label>
+    </section>
+    <p class="rs-count" id="rsCount" aria-live="polite"></p>
+    <div class="rs-grid" id="rsGrid"></div>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="data/resources.js"></script>
+  <script src="js/resources.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

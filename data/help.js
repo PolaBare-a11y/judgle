@@ -264,26 +264,44 @@ window.JUDGLE_HELP = {
   },
 
   judgle: {
-    title: 'Judgle Video Quiz & Resources',
-    purpose: 'Watch a routine, enter your deductions, and see how close you are to the official result. The library holds guides and reference videos.',
+    title: 'Judgle Video Quiz',
+    purpose: 'Watch a routine, enter your deductions, and see how close you are to the official result.',
     quick: [
-      'The latest video loads automatically. Use the history icon to pick an older one.',
+      'The latest video loads automatically. Tap History to pick an older one.',
       'Watch the routine and type each deduction. The boxes move on by themselves.',
       'The last box is the landing.',
       'Tap Submit. Green is an exact match, yellow is within the accepted range, and the table explains each element.'
     ],
     controls: [
-      { heading: 'Top icons', items: [
-        ['House', 'Reset and return to the quiz'], ['Half-circle', 'Cycle the theme'], ['Undo arrow', 'Clear your answers'],
-        ['Clock', 'Show older videos'], ['Book', 'Open the Resource Library']
-      ] },
-      { heading: 'Resource Library', items: [
-        ['Tag buttons', 'Filter by topic'], ['Circle on a card', 'Mark a resource as watched'], ['Cross', 'Back to the quiz']
+      { heading: 'Header buttons', items: [
+        ['Quiz', 'Back to the latest video, answers cleared'], ['History', 'Show older videos'],
+        ['Resources', 'Open the Resources page (guides and example videos)'], ['Reset', 'Clear your answers'], ['Theme', 'Cycle dark, light and mono']
       ] }
     ],
     tips: [
       'Skill boxes accept 0 to 5 (tenths). The landing box accepts 0, 1, 2, 3, 5 or 10.',
       'Quiz scores are practice scores while this tool is in development.'
+    ]
+  },
+
+  resources: {
+    title: 'Resources',
+    purpose: 'Reference sheets (CJP, DD, execution) and example videos for each deduction, in one place.',
+    quick: [
+      'Pick a topic to narrow the list, or All to see everything.',
+      'Tap a video to play it here. PDFs and links open in a new tab.',
+      'Tap Mark as watched when you are done; watched items move to the end of the list.',
+      'Tick Hide watched to see only what you have not watched yet.'
+    ],
+    controls: [
+      { heading: 'Page', items: [
+        ['Topic buttons', 'Show one topic, or All'], ['Hide watched', 'Leave out what you have watched'],
+        ['Mark as watched', 'Tick a resource off (saved on this device)']
+      ] }
+    ],
+    tips: [
+      'Share a topic: the address updates when you pick one (for example resources.html?tag=Execution).',
+      'Videos need internet; the rest of the page works offline once it has been opened.'
     ]
   },
 

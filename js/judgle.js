@@ -1,9 +1,10 @@
+		// The resource library moved to its own page: send old links (judgle.html?view=resources) there.
+		if (new URLSearchParams(location.search).get('view') === 'resources') location.replace('resources.html');
+
         
 
 		// Predefined video data with correct answers and explanations for each video
         /* videoData now lives in data/videos.js */
-		// Resource Library Data
-		/* resourceData now lives in data/resources.js */
 		// Valid entries for each box
         const validEntries = {
             first10: [0, 1, 2, 3, 4, 5],
@@ -12,7 +13,6 @@
 		
 		const videoKeys = Object.keys(videoData);
 		currentVideoId = videoKeys[videoKeys.length - 1]; // Last video
-		let activeTagFilters = [];
 
 		
 		window.onload = () => {
@@ -21,18 +21,6 @@
 			currentVideoId = availableVideos[availableVideos.length-1];
 			loadVideo(currentVideoId);
 			populateHistoryList();
-			initializeResourceLibrary();
-
-			// Check URL parameter for direct resource library access
-			const urlParams = new URLSearchParams(window.location.search);
-			if (urlParams.get('view') === 'resources') {
-				// Open resource library directly
-				const resourceLibrary = document.getElementById('resourceLibrary');
-				const mainContent = document.getElementById('mainContent');
-				mainContent.style.display = 'none';
-				resourceLibrary.classList.remove('hidden');
-				resourceLibrary.classList.add('fade-in');
-			}
 		};
 		
 		function toggleHelpMenu() {
@@ -51,219 +39,6 @@
 			}
 		}
 
-		// Resource Library Functions
-		function toggleResourceLibrary() {
-			const resourceLibrary = document.getElementById('resourceLibrary');
-			const mainContent = document.getElementById('mainContent');
-			
-			if (resourceLibrary.classList.contains('hidden')) {
-				// Show resource library
-				mainContent.classList.add('fade-out');
-				setTimeout(() => {
-					mainContent.style.display = 'none';
-					resourceLibrary.classList.remove('hidden');
-					resourceLibrary.classList.add('fade-in');
-					// Update URL without reloading page
-					history.pushState({view: 'resources'}, '', '?view=resources');
-				}, 300);
-			} else {
-				// Show main content
-				resourceLibrary.classList.remove('fade-in');
-				resourceLibrary.classList.add('fade-out');
-				setTimeout(() => {
-					resourceLibrary.classList.add('hidden');
-					resourceLibrary.classList.remove('fade-out');
-					mainContent.style.display = 'block';
-					mainContent.classList.remove('fade-out');
-					mainContent.classList.add('fade-in');
-					// Update URL to remove parameter
-					history.pushState({view: 'quiz'}, '', window.location.pathname);
-				}, 300);
-			}
-		}
-
-		// Handle browser back/forward buttons
-		window.addEventListener('popstate', function(event) {
-			const resourceLibrary = document.getElementById('resourceLibrary');
-			const mainContent = document.getElementById('mainContent');
-			const urlParams = new URLSearchParams(window.location.search);
-			
-			if (urlParams.get('view') === 'resources') {
-				// Show resources
-				if (resourceLibrary.classList.contains('hidden')) {
-					mainContent.style.display = 'none';
-					resourceLibrary.classList.remove('hidden');
-					resourceLibrary.classList.add('fade-in');
-				}
-			} else {
-				// Show main content
-				if (!resourceLibrary.classList.contains('hidden')) {
-					resourceLibrary.classList.add('hidden');
-					mainContent.style.display = 'block';
-					mainContent.classList.add('fade-in');
-				}
-			}
-		});
-
-		function initializeResourceLibrary() {
-			generateTagFilters();
-			renderResources();
-		}
-
-		function generateTagFilters() {
-			const allTags = new Set();
-			resourceData.forEach(resource => {
-				resource.tags.forEach(tag => allTags.add(tag));
-			});
-
-			const tagFiltersContainer = document.getElementById('tagFilters');
-			tagFiltersContainer.innerHTML = '';
-
-			allTags.forEach(tag => {
-				const tagButton = document.createElement('button');
-				tagButton.className = 'tag-filter-btn';
-				tagButton.textContent = tag;
-				tagButton.onclick = () => toggleTagFilter(tag, tagButton);
-				tagFiltersContainer.appendChild(tagButton);
-			});
-		}
-
-		function toggleTagFilter(tag, button) {
-			if (activeTagFilters.includes(tag)) {
-				activeTagFilters = activeTagFilters.filter(t => t !== tag);
-				button.classList.remove('active');
-			} else {
-				activeTagFilters.push(tag);
-				button.classList.add('active');
-			}
-			renderResources();
-		}
-
-		function clearTagFilters() {
-			activeTagFilters = [];
-			document.querySelectorAll('.tag-filter-btn').forEach(btn => {
-				btn.classList.remove('active');
-			});
-			renderResources();
-		}
-
-		function renderResources() {
-			const resourceGrid = document.getElementById('resourceGrid');
-			resourceGrid.innerHTML = '';
-
-			// Filter resources
-			let filteredResources = resourceData;
-			if (activeTagFilters.length > 0) {
-				filteredResources = resourceData.filter(resource => 
-					activeTagFilters.some(tag => resource.tags.includes(tag))
-				);
-			}
-
-			// Sort: unwatched first, then watched
-			const watchedStatus = JudgleStorage.getJSON(JudgleStorage.KEYS.watchedResources, null) || {};
-			filteredResources.sort((a, b) => {
-				const aWatched = watchedStatus[a.id] || false;
-				const bWatched = watchedStatus[b.id] || false;
-				return aWatched - bWatched;
-			});
-
-			// Render resources
-			filteredResources.forEach(resource => {
-				const resourceCard = createResourceCard(resource, watchedStatus[resource.id] || false);
-				resourceGrid.appendChild(resourceCard);
-			});
-
-			if (filteredResources.length === 0) {
-				resourceGrid.innerHTML = '<p class="no-resources">No resources match the selected filters.</p>';
-			}
-		}
-
-		function createResourceCard(resource, isWatched) {
-			const card = document.createElement('div');
-			card.className = 'resource-card';
-			if (isWatched) card.classList.add('watched');
-
-			const watchIcon = document.createElement('div');
-			watchIcon.className = 'watch-status';
-			watchIcon.innerHTML = isWatched ? '<i class="fas fa-check-circle"></i>' : '<i class="far fa-circle"></i>';
-			watchIcon.onclick = () => toggleWatchStatus(resource.id);
-
-			const title = document.createElement('h3');
-			title.textContent = resource.title;
-
-			const description = document.createElement('p');
-			description.className = 'resource-description';
-			description.textContent = resource.description;
-
-			const tagsContainer = document.createElement('div');
-			tagsContainer.className = 'resource-tags';
-			resource.tags.forEach(tag => {
-				const tagSpan = document.createElement('span');
-				tagSpan.className = 'resource-tag';
-				tagSpan.textContent = tag;
-				tagsContainer.appendChild(tagSpan);
-			});
-
-			let contentElement;
-			if (resource.type === 'video') {
-				contentElement = document.createElement('div');
-				contentElement.className = 'resource-video';
-				contentElement.innerHTML = `
-					<iframe 
-						src="https://www.youtube.com/embed/${resource.videoId}" 
-						frameborder="0" 
-						allowfullscreen
-						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-					></iframe>
-				`;
-			} else if (resource.type === 'pdf') {
-				contentElement = document.createElement('a');
-				contentElement.className = 'resource-link';
-				contentElement.href = resource.url;
-				contentElement.target = '_blank';
-				contentElement.innerHTML = '<i class="fas fa-file-pdf"></i> Open PDF';
-			} else if (resource.type === 'link') {
-				contentElement = document.createElement('a');
-				contentElement.className = 'resource-link';
-				contentElement.href = resource.url;
-				contentElement.target = '_blank';
-				contentElement.innerHTML = '<i class="fas fa-external-link-alt"></i> Open Link';
-			}
-
-			card.appendChild(watchIcon);
-			card.appendChild(title);
-			card.appendChild(description);
-			card.appendChild(tagsContainer);
-			card.appendChild(contentElement);
-
-			return card;
-		}
-
-		function toggleWatchStatus(resourceId) {
-			const watchedStatus = JudgleStorage.getJSON(JudgleStorage.KEYS.watchedResources, null) || {};
-			watchedStatus[resourceId] = !watchedStatus[resourceId];
-			JudgleStorage.setJSON(JudgleStorage.KEYS.watchedResources, watchedStatus);
-			renderResources();
-		}
-
-		function copyResourceLink() {
-			const url = window.location.origin + window.location.pathname + '?view=resources';
-			navigator.clipboard.writeText(url).then(() => {
-				// Show a temporary success message
-				const btn = document.querySelector('.share-link-btn');
-				const originalHTML = btn.innerHTML;
-				btn.innerHTML = '<i class="fas fa-check"></i> Link Copied!';
-				btn.style.background = '#28a745';
-				setTimeout(() => {
-					btn.innerHTML = originalHTML;
-					btn.style.background = '';
-				}, 2000);
-			}).catch(err => {
-				// Fallback for older browsers
-				alert('Copy this link: ' + url);
-			});
-		}
-						
 		// Get available videos (released ones)
 		function getAvailableVideos() {
 			const today = new Date().toLocaleDateString('en-CA'); // Get today's date in YYYY-MM-DD format
@@ -513,15 +288,6 @@
 		}
 		
 		function goHome() {
-			// Hide resource library if it's open
-			const resourceLibrary = document.getElementById('resourceLibrary');
-			const mainContent = document.getElementById('mainContent');
-			
-			if (!resourceLibrary.classList.contains('hidden')) {
-				resourceLibrary.classList.add('hidden');
-				mainContent.style.display = 'block';
-			}
-			
 			// Close video history if it's open
 			const hiddenVideos = document.getElementById('hiddenVideos');
 			if (hiddenVideos.style.display !== 'none') {

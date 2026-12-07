@@ -94,8 +94,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -131,9 +131,36 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('index: groups Learn 1, Practice 3, Live 1, Create 1 (Video Quiz hidden)', cards.join(' ') === 'Learn:1 Practice:3 Live judging:1 Create:1', cards.join(' '));
     await p.close(); }
 
+  // 2b. Resources page (split out of the Video Quiz)
+  { const p = await ctx.newPage(); watch(p);
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, resources: 1, judgle: 1 })); } catch (e) {} });
+    await p.route(/youtube|ytimg/, r => r.abort());
+    await p.goto(base + 'index.html');
+    check('index: Resources card opens resources.html', await p.$eval('.project-card[href="resources.html"]', () => true).catch(() => false));
+    await p.goto(base + 'resources.html'); await p.waitForTimeout(300);
+    const n = await p.$$eval('.rs-card', c => c.length);
+    check('resources: lists every resource in data/resources.js', n === await p.evaluate(() => resourceData.length) && n > 0, String(n));
+    await p.click('.rs-chip:has-text("CJP")');
+    check('resources: topic chip filters and updates the address', (await p.$$eval('.rs-card', c => c.length)) === 1 && /tag=CJP/.test(p.url()), p.url());
+    await p.click('.rs-chip:has-text("All")');
+    const firstId = await p.evaluate(() => resourceData[0].title);
+    await p.click('.rs-card:first-child .rs-watch');
+    const after = await p.$$eval('.rs-card', c => [c[0].querySelector('.rs-title').textContent, c[c.length - 1].querySelector('.rs-title').textContent, c[c.length - 1].classList.contains('watched')]);
+    check('resources: marking watched moves the card to the end', after[0] !== firstId && after[1] === firstId && after[2], JSON.stringify(after));
+    check('resources: watched tick uses the old quiz key, so earlier ticks carry over', await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('watchedResources'))).length === 1));
+    await p.check('#hideWatched');
+    check('resources: Hide watched leaves the watched card out', (await p.$$eval('.rs-card', c => c.length)) === n - 1);
+    await p.click('.rs-card:first-child .rs-play'); await p.waitForTimeout(100);
+    check('resources: tapping a video swaps in the player', await p.$('.rs-card:first-child iframe') !== null);
+    await p.goto(base + 'judgle.html?view=resources'); await p.waitForURL(/resources\.html/);
+    check('quiz: old ?view=resources links redirect to resources.html', /resources\.html/.test(p.url()), p.url());
+    await p.goto(base + 'judgle.html'); await p.waitForTimeout(200);
+    check('quiz: header Resources button links to resources.html', await p.$('.jg-header a.jg-header-btn[href="resources.html"]') !== null && await p.$('#resourceLibrary') === null);
+    await p.close(); }
+
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1 })); } catch (e) {} });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }

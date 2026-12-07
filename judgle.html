@@ -35,28 +35,11 @@
 		<div class="jg-header-actions">
 			<button class="jg-header-btn" type="button" onclick="goHome()" title="Back to the latest quiz video"><i class="fas fa-play-circle" aria-hidden="true"></i> Quiz</button>
 			<button class="jg-header-btn" type="button" id="historyButton" onclick="toggleVideoHistory()"><i class="fas fa-history" aria-hidden="true"></i> History</button>
-			<button class="jg-header-btn" type="button" onclick="toggleResourceLibrary()"><i class="fas fa-book" aria-hidden="true"></i> Resources</button>
+			<a class="jg-header-btn" href="resources.html"><i class="fas fa-book" aria-hidden="true"></i> Resources</a>
 			<button class="jg-header-btn" type="button" onclick="restartQuiz()"><i class="fas fa-undo" aria-hidden="true"></i> Reset</button>
 			<button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
 		</div>
 	</header>
-
-	<!-- Resource Library Section -->
-	<div id="resourceLibrary" class="resource-library hidden">
-		<div class="resource-header">
-			<h2>Resource Library</h2>
-			<i class="fas fa-times resource-close-icon" title="Close Resource Library" onclick="toggleResourceLibrary()"></i>
-			<!--<button class="share-link-btn" onclick="copyResourceLink()" title="Copy shareable link to resource library">
-				<i class="fas fa-share-alt"></i> Share Resource Link
-			</button>-->
-			<div class="tag-filter-container">
-				<span class="filter-label">Filter by tag:</span>
-				<div id="tagFilters" class="tag-filters"></div>
-				<button class="clear-filters-btn" onclick="clearTagFilters()">Clear Filters</button>
-			</div>
-		</div>
-		<div id="resourceGrid" class="resource-grid"></div>
-	</div>
 
 	<!-- Main Content -->
 	<div id="mainContent">
@@ -122,7 +105,6 @@
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="data/videos.js"></script>
-<script src="data/resources.js"></script>
 <script src="js/judgle.js"></script>
 <script src="js/register-sw.js"></script>
 </body>

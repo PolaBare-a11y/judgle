@@ -4,6 +4,7 @@ index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, posit
 integrity.html   Results Integrity dashboard for live Sporttech events (not linked from index yet)
 qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (not linked from index yet)
 athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (not linked from index yet)
+resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -15,7 +16,7 @@ js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- 
        theme.js             theme switcher, home button, footer
        judgle-help.js       the ? button (top-right) and tabbed help sheet
        <page>.js            page-specific code
-data/  videos.js (quiz videos)  resources.js (resource library)  <- add content here
+data/  videos.js (quiz videos)  resources.js (Resources page)  <- add content here
        help.js (the wording of every tool's help window)  <- edit help text here
 tests/ rules-test.html (open in a browser after editing rules; all lines should be green)
        run.js (same tests: node tests/run.js)

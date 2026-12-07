@@ -127,62 +127,6 @@ h5 { color: var(--text-sub); font-weight: 500; }
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
 
-/* ---- Resource library ---- */
-.resource-library { padding: 20px; max-width: 1400px; margin: 0 auto; }
-.resource-library.hidden { display: none; }
-.resource-header { text-align: center; margin-bottom: 30px; position: relative; }
-.resource-header h2 { font-size: 2rem; margin-bottom: 20px; }
-.resource-close-icon {
-  position: absolute; top: 0; right: 20px; padding: 10px;
-  font-size: 2rem; cursor: pointer; color: var(--wgym-red);
-  transition: transform 0.3s;
-}
-.resource-close-icon:hover { transform: scale(1.2); }
-
-.tag-filter-container { display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; }
-.filter-label { font-weight: 700; font-size: 1.1rem; }
-.tag-filters { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.tag-filter-btn {
-  padding: 8px 16px; border: 2px solid var(--wgym-blue); background: transparent; color: var(--wgym-blue);
-  border-radius: 20px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s;
-}
-.tag-filter-btn:hover, .tag-filter-btn.active { background: var(--wgym-blue); color: var(--on-accent); }
-.clear-filters-btn {
-  padding: 8px 16px; background: var(--wgym-red); color: var(--on-accent);
-  border: none; border-radius: 20px; cursor: pointer; font-size: 0.9rem; transition: opacity 0.2s;
-}
-.clear-filters-btn:hover { opacity: 0.85; }
-.share-link-btn {
-  display: inline-block; padding: 10px 20px; margin-bottom: 20px; border: none; border-radius: 8px;
-  background: var(--wgym-blue); color: var(--on-accent); font-size: 0.95rem; cursor: pointer;
-}
-.share-link-btn i { margin-right: 8px; }
-
-.resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 25px; padding: 20px 0; }
-.resource-card {
-  position: relative; padding: 20px; border-radius: 12px; text-align: left;
-  background: var(--card-bg); border: 1px solid var(--border-col); box-shadow: var(--shadow-card);
-  transition: transform 0.3s, box-shadow 0.3s;
-}
-.resource-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
-.resource-card.watched { opacity: 0.7; }
-.resource-card h3 { margin: 0 0 10px; padding-right: 35px; font-size: 1.3rem; color: var(--text-main); }
-.watch-status { position: absolute; top: 15px; right: 15px; font-size: 1.5rem; cursor: pointer; color: var(--wgym-green); transition: transform 0.2s; }
-.watch-status i.far { color: var(--text-muted); }
-.watch-status:hover { transform: scale(1.2); }
-.resource-description { margin-bottom: 15px; font-size: 0.95rem; line-height: 1.5; color: var(--text-sub); }
-.resource-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
-.resource-tag { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 500; background: var(--wgym-blue-bg); color: var(--wgym-blue); }
-.resource-video { width: 100%; aspect-ratio: 16 / 9; margin-top: 15px; border-radius: 8px; overflow: hidden; }
-.resource-video iframe { width: 100%; height: 100%; border: none; }
-.resource-link {
-  display: inline-block; margin-top: 15px; padding: 12px 20px; border-radius: 8px;
-  background: var(--wgym-blue); color: var(--on-accent); text-decoration: none; transition: opacity 0.2s;
-}
-.resource-link:hover { opacity: 0.85; }
-.resource-link i { margin-right: 8px; }
-.no-resources { text-align: center; font-size: 1.2rem; color: var(--text-sub); padding: 40px; }
-
 /* ---- Mobile ---- */
 @media (max-width: 768px) {
   .video-list { flex-direction: column; align-items: center; }
@@ -190,7 +134,4 @@ h5 { color: var(--text-sub); font-weight: 500; }
   .button { font-size: 0.9rem; padding: 8px 12px; }
   .video-container { width: 90%; max-width: none; }
   #helpMenu { font-size: 0.8rem; }
-  .resource-grid { grid-template-columns: 1fr; }
-  .tag-filter-container { flex-direction: column; align-items: flex-start; }
-  .tag-filters { width: 100%; }
 }
