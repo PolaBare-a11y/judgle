@@ -126,9 +126,9 @@
           <div class="aa-row">
             <label><span class="ig-label">Course</span><select id="rCourse" class="ig-select"></select></label>
             <div class="aa-item-actions">
-              <button class="ig-btn ig-primary" type="button" id="btnLoadResults">Show results</button>
-              <button class="ig-btn" type="button" id="btnCsv" disabled>CSV</button>
-              <button class="ig-btn" type="button" id="btnCsvDetail" disabled>CSV (every answer)</button>
+              <button class="ig-btn aa-icon" type="button" id="btnLoadResults" title="Refresh results" aria-label="Refresh results"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+              <button class="ig-btn aa-dl" type="button" id="btnCsv" disabled title="Download a CSV with one line per judge"><i class="fa-solid fa-download" aria-hidden="true"></i> Summary</button>
+              <button class="ig-btn aa-dl" type="button" id="btnCsvDetail" disabled title="Download a CSV with one line per answer"><i class="fa-solid fa-download" aria-hidden="true"></i> Answers</button>
             </div>
           </div>
           <p class="ig-muted" id="resultsNote">Marked against the panel's answers as they are now, so correcting an answer re-marks everyone.</p>

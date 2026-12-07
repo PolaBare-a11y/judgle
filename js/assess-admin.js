@@ -73,6 +73,8 @@
     document.querySelectorAll('.aa-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     ['courses', 'packs', 'results', 'log'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
     message('');
+    // Results load as soon as the tab opens (and whenever another course is picked).
+    if (t === 'results' && $('rCourse').value && (!S.results || S.results.course.id !== $('rCourse').value)) loadResults();
   }
 
   /* ---------- Courses ---------- */
@@ -171,7 +173,7 @@
       var link = judgeLink(c);
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { message('Copied: ' + link, 'ok'); },
         function () { message('Judges\' link: ' + link, 'ok'); });
-    } else if (act === 'results') { setTab('results'); $('rCourse').value = id; loadResults(); }
+    } else if (act === 'results') { $('rCourse').value = id; if (S.tab === 'results') loadResults(); else setTab('results'); }
     else if (act === 'code') {
       if (!confirm('Make a new code for ' + c.name + '? The old code stops working; judges already signed in need the new one.')) return;
       change('newCode', { id: id }).then(function () { renderCourses(); message('New code for ' + c.name + '.', 'ok'); }).catch(function () {});
@@ -490,7 +492,8 @@
     if (cur && S.cfg.courses.some(function (c) { return c.id === cur; })) $('rCourse').value = cur;
   }
   function loadResults() {
-    var id = $('rCourse').value; if (!id) return;
+    var id = $('rCourse').value; if (!id) { $('resultsTable').innerHTML = ''; return; }
+    if (S.results && S.results.course.id !== id) { S.results = null; $('resultsTable').innerHTML = '<p class="ig-muted">Loading...</p>'; $('itemsCard').classList.add('hidden'); $('btnCsv').disabled = $('btnCsvDetail').disabled = true; }
     status('wait', 'Loading...');
     post('/assess/admin/results', { courseId: id }).then(function (d) {
       S.results = d; status('ok', 'Results loaded');
@@ -521,7 +524,8 @@
     });
     h += '</tbody></table></div>';
     js.forEach(function (j, n) {
-      h += '<details class="as-detail"><summary>' + esc(j.name) + ' — ' + (j.pct === null ? '–' : j.pct + '%') + (j.submittedAt ? '' : ' (not submitted)') + '</summary>' +
+      h += '<details class="as-detail aa-judge"><summary>' + esc(j.name) + ' — ' + (j.pct === null ? '–' : j.pct + '%') + (j.submittedAt ? '' : ' (not submitted)') + '</summary>' +
+        '<button class="aa-x" type="button" data-judge="delete" data-n="' + n + '" title="Delete ' + esc(j.name) + '\'s answers" aria-label="Delete ' + esc(j.name) + '\'s answers"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>' +
         '<p class="ig-muted">Started ' + esc(new Date(j.startedAt).toLocaleString()) + ' · last saved ' + esc(new Date(j.savedAt).toLocaleString()) + ' · about ' + mins(j) + ' min on the routines</p>';
       j.sections.forEach(function (s) {
         s.routines.forEach(function (r) {
@@ -529,8 +533,7 @@
             (r.ePanel !== undefined && r.ePanel !== null ? ' · E-Score ' + (r.eJudge === null ? '–' : R.fmt(r.eJudge)) + ' (panel ' + R.fmt(r.ePanel) + ')' : '') + '</p>' + itemsTable(r.items);
         });
       });
-      h += '<div class="aa-actions">' + (j.submittedAt ? '<button class="ig-btn" type="button" data-judge="reopen" data-n="' + n + '">Let them change their answers</button>' : '') +
-        '<button class="ig-btn" type="button" data-judge="delete" data-n="' + n + '">Delete their answers</button></div></details>';
+      h += (j.submittedAt ? '<div class="aa-actions"><button class="ig-btn" type="button" data-judge="reopen" data-n="' + n + '">Let them change their answers</button></div>' : '') + '</details>';
     });
     $('resultsTable').innerHTML = h;
     renderItems();
@@ -626,6 +629,7 @@
       S.ed.sections.push(newSection(b.getAttribute('data-add-section'))); S.dirty = true; renderEditor();
     });
     $('btnLoadResults').addEventListener('click', loadResults);
+    $('rCourse').addEventListener('change', loadResults);
     $('btnCsv').addEventListener('click', csvSummary);
     $('btnCsvDetail').addEventListener('click', csvDetail);
     $('resultsTable').addEventListener('click', function (e) { var b = e.target.closest('[data-judge]'); if (b) judgeAction(b.getAttribute('data-judge'), +b.getAttribute('data-n')); });

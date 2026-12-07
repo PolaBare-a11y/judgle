@@ -870,14 +870,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await jc.close();
 
     // Admin results
-    await p.click('[data-tab="results"]'); await p.click('#btnLoadResults');
+    await p.click('[data-tab="results"]');
     await p.waitForSelector('#resultsTable table', { timeout: 5000 });
+    check('assess admin: results load when the tab opens (no Show button)', true);
     const row = await p.textContent('#resultsTable tbody tr');
     check('assess admin: results list the judge with score and place', /Jo Judge/.test(row) && /91\.3%/.test(row) && /^1/.test(row.trim()), row);
     check('assess admin: item analysis shown', (await p.$$('#itemsTable tbody tr')).length === 23);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
     const csvText = fs.readFileSync(await dl.path(), 'utf8');
     check('assess admin: CSV download', /NSW Advanced Silver May 2026,1,Jo Judge,12345,Submitted/.test(csvText), csvText.slice(0, 300));
+    const [dl2] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsvDetail')]);
+    check('assess admin: Answers CSV (one line per answer)', fs.readFileSync(await dl2.path(), 'utf8').trim().split('\n').length === 24);
+    await p.click('.aa-judge summary');
+    check('assess admin: open judge card has the X to delete and the text button to reopen', await p.isVisible('.aa-judge[open] > .aa-x') && await p.isVisible('.aa-judge[open] [data-judge="reopen"]'));
     // Copy the course for another state
     await p.click('[data-tab="courses"]'); await p.click('[data-course="copy"]');
     check('assess admin: Copy fills in the course as a copy (dates cleared)', await p.inputValue('#cName') === 'NSW Advanced Silver May 2026 (copy)' && await p.inputValue('#cCloses') === '' &&
@@ -886,7 +891,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const codes = await p.$$eval('.aa-code', e => e.map(x => x.textContent));
     const qld = await p.textContent('.aa-item:has-text("QLD Advanced Silver June 2026")');
     check('assess admin: copy is its own course, new code, results not released', codes.length === 2 && codes[0] !== codes[1] && /results not released/.test(qld) && /Demo pack/.test(qld), qld);
-    await p.click('[data-tab="results"]'); await p.selectOption('#rCourse', { label: 'QLD Advanced Silver June 2026' }); await p.click('#btnLoadResults'); await p.waitForTimeout(400);
+    await p.click('[data-tab="results"]'); await p.selectOption('#rCourse', { label: 'QLD Advanced Silver June 2026' }); await p.waitForTimeout(400);
     check('assess admin: the copy starts with no judges', /No judge has signed in/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
     await p.click('[data-tab="log"]');
     check('assess admin: change log', /Added course NSW Advanced Silver May 2026/.test(await p.textContent('#logList')) && /GA Ed/.test(await p.textContent('#logList')) &&

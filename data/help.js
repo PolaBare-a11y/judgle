@@ -437,7 +437,7 @@ window.JUDGLE_HELP = {
       'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with the code in it.',
       'Running the same exam in another state or month: tap the copy icon on a course, rename it and set its dates. The copy has its own code, no judges and unreleased results.',
       'Judges see their results only once you tap Release results (or, if ticked, when the course closes), so nobody who finishes early can pass on answers.',
-      'Results: choose the course and tap Show results. CSV downloads one line per judge; CSV (every answer) one line per answer.'
+      'Results: open the Results tab and choose the course; results load straight away (circling arrows to refresh). Download Summary gives a CSV with one line per judge; Answers, one line per answer.'
     ],
     controls: [
       { heading: 'Results', items: [
@@ -451,7 +451,8 @@ window.JUDGLE_HELP = {
       { heading: 'Course and exam pack icons', items: [
         ['Pencil', 'Edit'], ['Copy icon', 'Copy as a new course (or exam pack)'], ['Link', 'Copy the judges\' link, with the course code in it'],
         ['Chart', 'The course\'s results'], ['Circling arrows', 'New code: the old code stops working at once (answers are kept)'],
-        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it'],
+        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it. On an open judge\'s results: delete that judge\'s answers'],
+        ['Download Summary / Answers', 'Results as a CSV: one line per judge, or one line per answer'],
         ['Release results / Withdraw results', 'Lets judges who have submitted see their results (as the course\'s feedback setting says), or hides them again'],
         ['Copy a course', 'A fresh course with the same exam pack and settings: new name, dates and code, no judges']
       ] }
