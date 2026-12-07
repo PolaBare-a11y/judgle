@@ -1,6 +1,6 @@
 /* ==========================================================================
    DIFFICULTY TRAINER RULES (dd.html)
-   Difficulty (DD), WGYM notation, repetition and routine generation for
+   Difficulty (DD), DD code notation, repetition and routine generation for
    Trampoline (TRA) and Double Mini-Trampoline (DMT).
    Source: WGYM Trampoline Gymnastics Code of Points 2025-2028
      TRA: Part I §14 (repetition), §17.1 (difficulty), Part II B and C (principles, examples)
@@ -85,7 +85,7 @@
     return [Math.floor(T / 2), Math.ceil(T / 2)];
   }
 
-  /* ---------- WGYM notation ---------- */
+  /* ---------- DD code notation ---------- */
   function code(disc, el) {
     if (disc === 'TUM') return codeTUM(el);
     var T = halfTwists(el);
@@ -722,7 +722,7 @@
     });
   }
 
-  // Read a typed WGYM code into { q, tw, shape }, or null. "801o", "8-1o", "8 01 o", "12001<", "410" (DMT 5/1 twist).
+  // Read a typed DD code into { q, tw, shape }, or null. "801o", "8-1o", "8 01 o", "12001<", "410" (DMT 5/1 twist).
   function parseCode(str) {
     var t = normCode(str), shape = '';
     if (/[o<\/^]$/.test(t)) { shape = t.slice(-1); t = t.slice(0, -1); }

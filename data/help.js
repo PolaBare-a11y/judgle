@@ -106,11 +106,11 @@ window.JUDGLE_HELP = {
 
   dd: {
     title: 'Difficulty Trainer',
-    purpose: 'Practise WGYM notation and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
+    purpose: 'Practise DD codes and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
     quick: [
       'Choose Trampoline (10 skills), Double mini (one pass, or two with Competition pair in Options) or Tumbling (an 8-element pass).',
       'Pick an ALP level and routine, a DD range, or Custom DD range. A new routine starts straight away.',
-      'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its WGYM code and its DD.',
+      'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its DD code and its DD value.',
       'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
     ],
     controls: [
@@ -134,7 +134,7 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
-      'The code does not say forward or backward, but the DD can: backward doubles and triples get a bonus on trampoline (§17.1.6.1).',
+      'The DD code does not say forward or backward, but the DD can: backward doubles and triples get a bonus on trampoline (§17.1.6.1).',
       'Twisting doubles get extra beyond 720° of twist; twisting triples beyond 360° (§17.1.6.2-3).',
       'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
       'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',

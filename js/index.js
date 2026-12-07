@@ -47,7 +47,7 @@
                 group: "practice",
                 order: 5,
                 title: "Difficulty Trainer",
-                description: "Write WGYM codes and DD for generated TRA routines and DMT passes in your chosen DD range",
+                description: "Write DD codes and work out the DD for generated TRA routines and DMT passes in your chosen DD range",
                 url: "dd.html",
                 icon: "fas fa-calculator",
                 badge: "Trainer",

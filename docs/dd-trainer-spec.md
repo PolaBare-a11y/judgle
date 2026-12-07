@@ -5,8 +5,8 @@ Status: agreed design, not built yet. Source of rules: WGYM Trampoline Gymnastic
 21 July 2025 exists; check it for changes before building.
 
 ## What it is
-A practice page for writing WGYM notation and working out difficulty (DD). The user picks a discipline and a
-DD range. The page builds a routine, plays it on a 3D figure, the user writes the WGYM code and DD for each
+A practice page for writing DD code notation and working out difficulty (DD). The user picks a discipline and a
+DD range. The page builds a routine, plays it on a 3D figure, the user writes the DD code and DD for each
 skill, and the page marks the answers.
 
 ## Decisions
@@ -17,20 +17,20 @@ skill, and the page marks the answers.
 | TRA round | 10-skill routine. |
 | DMT round | Single pass (mounting or spotter element + dismount) by default. "Competition pair" setting generates 2 passes and can include repeats. |
 | Audience | Easy mode by default (chest and back coloured differently, clean shapes). Hard-mode toggle: plain colours, borderline shapes. |
-| Answers | User types the WGYM code AND the DD for each skill. Both are marked. Direction (forward/backward) is not entered; a wrong direction shows up as a wrong DD. |
-| Marking | WGYM code per skill, DD per skill, repeat rules. Total DD shown, not marked separately. |
+| Answers | User types the DD code AND the DD for each skill. Both are marked. Direction (forward/backward) is not entered; a wrong direction shows up as a wrong DD. |
+| Marking | DD code per skill, DD per skill, repeat rules. Total DD shown, not marked separately. |
 | Location | New page `dd.html` with its own card on the home page. Add it to `PRECACHE` in `sw.js`. |
 | Tests | DD engine tested against the CoP table values below, in `tests/run.js`. |
 
 ## Architecture
-- `js/dd-rules.js`: parse a WGYM code into quarters, half twists per somersault, shape; compute DD for TRA and
+- `js/dd-rules.js`: parse a DD code into quarters, half twists per somersault, shape; compute DD for TRA and
   DMT; check repetitions. Classic script (no modules), same as the rest of the suite.
 - Routine generator: a skill library where each skill has direction, take-off position and landing position
   (feet, seat, front, back), so skill N lands where skill N+1 can start. DMT skills land on feet only.
   Random choice until the routine total lands in the DD range. Seeded, so a routine can be shared by number.
   Options: include repeats, borderline shapes, twist placement (e.g. 820o vs 802o).
 - 3D viewer: Three.js self-hosted in `vendor/` (works offline). A jointed mannequin animated procedurally from
-  the WGYM code: somersault rotation, twist about the long axis, hip and knee angles set by shape. Camera presets
+  the DD code: somersault rotation, twist about the long axis, hip and knee angles set by shape. Camera presets
   (judges' panel, side, free orbit), slow motion, step through skills, replay a skill.
   The take-off direction must be obvious, because it changes DD on TRA (backward bonus).
 - Possible reuse: `judgle-recognizer.js` for handwritten codes (would need `/`, `<`, `o`, `-` symbols).
@@ -138,7 +138,7 @@ skill, and the page marks the answers.
 4. Borderline shapes, repeats, shareable seeds, DMT competition pair.
 5. Tumbling.
 
-## WGYM notation
+## DD code notation
 Quarter somersaults, then half twists in each somersault, then shape: `o` tuck, `<` pike, `/` straight.
 TRA writes no-twist as 0 (`801o`); DMT tables use a dash (`8-1o`). Accept both.
 Direction is NOT in the code: `801o` can be forward or backward.
@@ -228,7 +228,7 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Arms coming away from the body, e.g. at the kick-out. §13.6 allows up to 45° (barani, full, multiple
   somersaults with 1/2 out) or 90° (more than a full twist, other multiple twisting somersaults).
 - Legs apart, flexed feet (§13.3), hands not below the knees in tuck or pike (§13.5), thighs not close to the body (§13.4).
-- Settings: off, light, realistic. The answer key lists which faults were shown (for awareness only; marking stays WGYM code and DD).
+- Settings: off, light, realistic. The answer key lists which faults were shown (for awareness only; marking stays DD code and DD).
 
 ### Athlete variety
 - Random female or male figure each routine, with different body proportions.
@@ -258,7 +258,7 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 
 ### Movement reference from video
 Best input for modelling realistic motion (all disciplines, essential for tumbling):
-- Short clips, one skill per clip, labelled with the WGYM code (e.g. `roundoff.mp4`, `flic.mp4`, `whip.mp4`, `40o.mp4`).
+- Short clips, one skill per clip, labelled with the DD code (e.g. `roundoff.mp4`, `flic.mp4`, `whip.mp4`, `40o.mp4`).
 - Filmed side-on, perpendicular to the track or bed, camera still (tripod), whole body in frame the whole time,
   50/60 fps or higher, good light, plain background if possible.
 - A front/end-on clip as well for twisting skills and the round-off (its turn is hard to see side-on).

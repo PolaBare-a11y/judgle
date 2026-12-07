@@ -1,6 +1,6 @@
 /* ==========================================================================
    DIFFICULTY TRAINER (dd.html)
-   Builds a routine (TRA) or pass (DMT) in a chosen DD range, asks for the WGYM code and DD
+   Builds a routine (TRA) or pass (DMT) in a chosen DD range, asks for the DD code and DD
    of each skill, and marks the answers. Rules and generation live in js/dd-rules.js.
    ========================================================================== */
 (function () {
@@ -176,7 +176,7 @@
           '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +
           '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') + '</div>' +
           '<div class="dd-inputs">' +
-            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="WGYM code" aria-label="WGYM code for skill ' + n + '">' +
+            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DD code" aria-label="DD code for skill ' + n + '">' +
             '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
           '</div>' +
           '<div class="dd-result"></div>' +
@@ -221,7 +221,7 @@
         '<span class="dd-ans"><b>' + esc(row.code) + '</b> · DD ' + D.fmt(row.dd) + '</span>' + note;
     });
     var sum = '', total = all.length;
-    if (!revealOnly) sum += '<div class="dd-score"><span>Codes <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
+    if (!revealOnly) sum += '<div class="dd-score"><span>DD codes <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
     state.scored.forEach(function (p, i) {
       var label = state.round.disc === 'TRA' ? 'Routine' : (state.round.pair ? 'Pass ' + (i + 1) : 'Pass');
       sum += '<div class="dd-total">' + label + ' DD <b>' + D.fmt(p.total) + '</b>' +
@@ -381,7 +381,7 @@
   function playLab() {
     if (state.disc === 'TUM') {
       var tp = D.parseTUM($('labCode').value);
-      if (!tp) { $('labInfo').textContent = 'Could not read that code. Try (, F, ^, 2., --/, 22/, 2--<.'; return; }
+      if (!tp) { $('labInfo').textContent = 'Could not read that DD code. Try (, F, ^, 2., --/, 22/, 2--<.'; return; }
       $('labInfo').textContent = D.codeTUM(tp) + ' · TUM DD ' + D.fmt(D.ddTUM(tp));
       $('vSkill').dataset.lab = '1';
       viewer.load([tp], state.round ? lookFor(state.round) : null, { disc: 'TUM' });
@@ -389,7 +389,7 @@
       return;
     }
     var p = D.parseCode($('labCode').value);
-    if (!p) { $('labInfo').textContent = 'Could not read that code. Try 40o, 42/, 801<, 12000o.'; return; }
+    if (!p) { $('labInfo').textContent = 'Could not read that DD code. Try 40o, 42/, 801<, 12000o.'; return; }
     var el = { q: p.q, tw: p.tw, dir: labDir, shape: p.shape, from: 'feet', to: 'feet' };
     if (p.q % 4) { $('labInfo').textContent = 'The lab plays feet-to-feet skills (whole somersaults) for now.'; return; }
     $('labInfo').textContent = D.describe('TRA', el) + ' · TRA DD ' + D.fmt(D.dd('TRA', el)) + ' · DMT DD ' + D.fmt(D.dd('DMT', el));
