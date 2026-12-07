@@ -79,5 +79,21 @@ const resourceData = [
 		description: 'A compilation of routine finishes with 1.0 deduction for instability',
 		videoId: '9QfVUR-8ZpY', // Replace with actual YouTube video ID
 		tags: ['Execution']
+	},
+	{
+		id: 'res11',
+		type: 'video',
+		title: 'Using the Qira Software',
+		description: 'A walk-through of the Eurotramp Qira HD software: starting a routine, reviewing it and reading the results. Practise it in the Qira HD Simulator.',
+		videoId: 'TWkk8dZDUqM',
+		tags: ['HD']
+	},
+	{
+		id: 'res12',
+		type: 'video',
+		title: 'Eurotramp HD Machine Recovery Process',
+		description: 'What to do when the HD machine fails mid-competition: switching to the backup and recovering the results.',
+		videoId: 'Qq4HtR0FEMQ',
+		tags: ['HD']
 	}
 ];
