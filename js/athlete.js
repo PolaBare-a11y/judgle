@@ -734,9 +734,9 @@
       var foc = S.cmpFocus === c.p.key;
       return '<span class="at-chip-ath' + (noDisc ? ' at-dim' : '') + (foc ? ' at-focus' : '') + '"><button type="button" class="at-chip-focus" data-cmp-focus="' + esc(c.p.key) + '" aria-pressed="' + foc + '" title="Highlight on the chart">' + keySvg(c.i) + ' ' + esc(c.p.name) + '</button>' +
         (noDisc ? ' <small>no ' + S.disc + ' results</small>' : '') +
-        '<button type="button" class="at-chip-x" data-cmp-open="' + esc(c.p.key) + '" title="Open ' + esc(c.p.name) + ' on their own" aria-label="Open ' + esc(c.p.name) + '">&#8599;</button>' +
-        (c.i ? '<button type="button" class="at-chip-x" data-cmp-remove="' + esc(c.p.key) + '" aria-label="Remove ' + esc(c.p.name) + '">&times;</button>' : '') + '</span>';
-    }).join('') + '<button type="button" class="qa-link at-cmp-end" id="btnCompareEnd">End compare</button>' : '';
+        '<button type="button" class="at-chip-x" data-cmp-open="' + esc(c.p.key) + '" title="Open ' + esc(c.p.name) + ' on their own" aria-label="Open ' + esc(c.p.name) + '"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>' +
+        (c.i ? '<button type="button" class="at-chip-x" data-cmp-remove="' + esc(c.p.key) + '" title="Remove ' + esc(c.p.name) + '" aria-label="Remove ' + esc(c.p.name) + '"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>' : '') + '</span>';
+    }).join('') + '<button type="button" class="ig-btn ig-ibtn at-cmp-end" id="btnCompareEnd" title="End compare" aria-label="End compare"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>' : '';
   }
   function renderCompareList() {
     var q = Q.normName($('compareSearch').value.trim()), taken = everyone().map(function (p) { return p.key; });
@@ -951,7 +951,7 @@
     var merged = (p.mergedFrom || []).map(function (m) {
       var item = (S.merges || []).filter(function (x) { return x.key === p.key && (x.others || []).indexOf(m.key) > -1; })[0];
       return '<div class="qa-merge-item"><div><strong>' + esc(m.name) + '</strong><br><span class="ig-muted">' + esc([m.yob ? 'born ' + m.yob : '', (m.clubs || []).join(' / ')].filter(Boolean).join(', ') +
-        (item && item.by ? ' · merged by ' + item.by : '')) + '</span></div>' + (item ? '<button type="button" class="ig-btn" data-unmerge="' + esc(item.id) + '">Undo</button>' : '') + '</div>';
+        (item && item.by ? ' · merged by ' + item.by : '')) + '</span></div>' + (item ? '<button type="button" class="ig-btn ig-ibtn" data-unmerge="' + esc(item.id) + '" title="Undo this merge" aria-label="Undo this merge"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>' : '') + '</div>';
     });
     $('mergeDone').innerHTML = merged.length ? '<h3 class="qa-sub">Merged into this athlete</h3>' + merged.join('') : '';
     renderMergeFound();
@@ -1136,7 +1136,7 @@
   }
   function renderPicked() {
     $('selected').innerHTML = S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
-      return '<span class="qa-chip">' + esc(e.name || e.id) + ' <small>' + esc(e.begin ? e.begin.slice(0, 4) : '') + '</small><button type="button" data-unpick="' + esc(e.id) + '" aria-label="Remove">&times;</button></span>';
+      return '<span class="qa-chip">' + esc(e.name || e.id) + ' <small>' + esc(e.begin ? e.begin.slice(0, 4) : '') + '</small><button type="button" data-unpick="' + esc(e.id) + '" title="Remove" aria-label="Remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>';
     }).join('');
     $('pickedCount').textContent = S.picked.length + ' event' + (S.picked.length === 1 ? '' : 's');
     var same = S.picked.map(function (e) { return e.id; }).sort().join() === S.events.map(function (e) { return e.id; }).sort().join();

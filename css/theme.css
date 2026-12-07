@@ -225,6 +225,8 @@ html { background: var(--bg-dark); }
 .jg-header-btn:active { background: var(--wgym-purple); color: var(--on-accent); }
 .jg-header-btn.is-primary { background: var(--wgym-blue); border-color: var(--wgym-blue); color: var(--on-accent); }
 .jg-header-btn.is-hidden, .jg-header-btn.hidden { display: none; }
+/* Icon-only header button (theme toggle, refresh, etc.): square, label in title / aria-label */
+.jg-header-btn.jg-icon-only { width: 30px; padding: 0; justify-content: center; font-size: 13px; }
 .jg-header-status { display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px/1 var(--font-ui); color: var(--text-sub); }
 
 /* Full-screen tools: one fixed 44px row */
@@ -242,6 +244,7 @@ html { background: var(--bg-dark); }
   .jg-header.jg-header-home { padding-left: 12px; }
   .jg-header-actions { gap: 5px; }
   .jg-header-btn { height: 28px; padding: 0 8px; font-size: 10.5px; }
+  .jg-header-btn.jg-icon-only, .jg-header-app .jg-header-btn.jg-icon-only { width: 28px; padding: 0; font-size: 12px; }
   .jg-header-app h1 { display: none; }   /* phase badge is enough on a phone */
   .jg-header-app .jg-header-title { padding-left: 6px; }
   .jg-header-app .jg-header-title svg { display: none; }

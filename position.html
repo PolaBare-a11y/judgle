@@ -8,6 +8,7 @@
   <meta name="jg-help" content="position">
   <script src="data/meta.js"></script>
   <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/position.css">
   <!-- MediaPipe Pose (client-side). Needs an internet connection; without it the page uses manual joint markers. -->
@@ -228,16 +229,16 @@
           <div class="flex flex-wrap items-center gap-2">
             <!-- Rotate Silhouette Controls -->
             <div class="inline-flex items-center rounded-lg bg-slate-800 p-0.5 border border-slate-700" title="Rotate silhouette around hip">
-              <button type="button" id="rotateLeftBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 transition" title="Rotate Left 15°">↺ 15°</button>
-              <button type="button" id="rotateRightBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 transition" title="Rotate Right 15°">↻ 15°</button>
+              <button type="button" id="rotateLeftBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 transition" title="Rotate left 15°" aria-label="Rotate left 15 degrees"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+              <button type="button" id="rotateRightBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 transition" title="Rotate right 15°" aria-label="Rotate right 15 degrees"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
             </div>
 
             <!-- Zoom & Pan Controls -->
             <div class="inline-flex items-center rounded-lg bg-slate-800 p-0.5 border border-slate-700" title="Zoom & Pan Canvas">
-              <button type="button" id="zoomOutBtn" disabled class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition" title="Zoom Out">−</button>
+              <button type="button" id="zoomOutBtn" disabled class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition" title="Zoom out" aria-label="Zoom out"><i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i></button>
               <span id="zoomLevelLabel" class="px-1.5 text-[11px] font-mono text-slate-300 select-none">100%</span>
-              <button type="button" id="zoomInBtn" disabled class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition" title="Zoom In">+</button>
-              <button type="button" id="resetViewBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 border-l border-slate-700 ml-0.5 transition" title="Reset Pan & Zoom">Fit</button>
+              <button type="button" id="zoomInBtn" disabled class="px-2 py-1 rounded-md font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition" title="Zoom in" aria-label="Zoom in"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
+              <button type="button" id="resetViewBtn" disabled class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white disabled:opacity-40 border-l border-slate-700 ml-0.5 transition" title="Fit: reset pan and zoom" aria-label="Fit: reset pan and zoom"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
             </div>
 
             <span class="hidden xl:inline text-[11px] text-slate-500">Drag joints • Pinch/Scroll to zoom • Drag canvas to pan</span>

@@ -306,7 +306,7 @@
     if (!S.eventId) { dot.className = 'ig-dot'; txt.textContent = 'Not connected'; return; }
     var next = S.auto ? ' · next in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's'
       : ' · auto refresh off' + (eventFinished() ? ' (event finished)' : '');
-    if (S.error) { dot.className = 'ig-dot err'; txt.textContent = S.error + (S.auto ? ' · retry in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's' : ' · tap Check now to retry'); return; }
+    if (S.error) { dot.className = 'ig-dot err'; txt.textContent = S.error + (S.auto ? ' · retry in ' + Math.max(0, Math.round((S.nextAt - Date.now()) / 1000)) + 's' : ' · tap the refresh button to retry'); return; }
     if (!S.lastCheck) { dot.className = 'ig-dot wait'; txt.textContent = 'Connecting...'; return; }
     dot.className = S.auto ? 'ig-dot ok' : 'ig-dot';
     txt.textContent = 'Checked ' + clock(S.lastCheck) + (S.lastChange ? ' · last change ' + clock(S.lastChange) + (S.lastUpdate ? ' (' + S.lastUpdate + ')' : '') : '') +

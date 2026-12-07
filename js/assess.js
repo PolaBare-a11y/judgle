@@ -181,7 +181,12 @@
     $('rvCheck').classList.add('hidden'); $('rvCheck').innerHTML = '';
     $('btnCheck').classList.toggle('hidden', !(s.practice || S.preview) || !r.panel);
     $('btnPrev').disabled = i === 0;
-    $('btnNext').textContent = i === S.flat.length - 1 ? 'Finish' : 'Next';
+    // Last routine: the word Finish (it leaves the routines); otherwise a chevron.
+    var last = i === S.flat.length - 1, nx = $('btnNext');
+    nx.innerHTML = last ? 'Finish' : '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';
+    nx.classList.toggle('as-nav-icon', !last);
+    nx.title = last ? 'Finish: back to the list to submit' : 'Next routine';
+    nx.setAttribute('aria-label', last ? 'Finish' : 'Next routine');
     updateScoreLine();
     show('routineView');
   }

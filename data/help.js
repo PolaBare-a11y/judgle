@@ -22,7 +22,7 @@ window.JUDGLE_HELP = {
       { heading: 'On every tool', items: [
         ['House icon (top-left)', 'Back to this page.'],
         ['? icon (top-right)', 'Help for the tool you are on.'],
-        ['Theme button', 'Cycles Dark, Light and Mono.']
+        ['Theme button (moon, sun or half circle)', 'Cycles Dark, Light and Mono.']
       ] }
     ],
     tips: [
@@ -130,7 +130,7 @@ window.JUDGLE_HELP = {
         ['Level', 'Custom DD range, or an ALP level. Double mini levels are two passes with the level\'s combined DD (Levels 1-2: spotter passes only). Trampoline: Levels 1-2 give the compulsory routine, Level 3 the set 1st routine. Levels 4-7 build a 1st routine to the level\'s requirements; 2nd routines use the level\'s DD band'],
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],
         ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1). The video pauses after pass 1: tap Pass 2 when ready'],
-        ['Routine #', 'Every routine has a number. Load it, or Copy link, to share the same routine']
+        ['Routine #', 'Every routine has a number. Load it, or tap the link icon to copy a link, to share the same routine']
       ] }
     ],
     tips: [
@@ -204,7 +204,7 @@ window.JUDGLE_HELP = {
         ['Drag a joint marker', 'Fine-tune the angle'],
         ['Pinch or scroll', 'Zoom in and out'],
         ['Drag the canvas', 'Pan the image'],
-        ['Rotate 15 degrees, Fit', 'Turn the image, or reset zoom and pan']
+        ['Curved arrows', 'Rotate the silhouette 15 degrees'], ['Magnifying glasses', 'Zoom out or in'], ['Expand icon', 'Fit: reset zoom and pan']
       ] },
       { heading: 'Detection options', items: [
         ['Focus: Top 65%, Top 80%, Full, Draw Box', 'Limit detection to the athlete when coaches or spotters are in frame'],
@@ -275,7 +275,7 @@ window.JUDGLE_HELP = {
     controls: [
       { heading: 'Header buttons', items: [
         ['Quiz', 'Back to the latest video, answers cleared'], ['History', 'Show older videos'],
-        ['Resources', 'Open the Resources page (guides and example videos)'], ['Reset', 'Clear your answers'], ['Theme', 'Cycle dark, light and mono']
+        ['Resources', 'Open the Resources page (guides and example videos)'], ['Reset', 'Clear your answers'], ['Theme (moon, sun or half circle)', 'Cycle dark, light and mono']
       ] }
     ],
     tips: [
@@ -319,8 +319,8 @@ window.JUDGLE_HELP = {
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Change event', 'Back to the event list'], ['Open / All / Reviewed', 'Which flags to list'],
-        ['Auto refresh', 'Keep checking Sporttech for changes (off for finished events)'], ['Check every', 'How often to ask Sporttech for changes'], ['Check now', 'Download the results straight away'],
+        ['Calendar icon (top)', 'Change event: back to the event list'], ['Open / All / Reviewed', 'Which flags to list'],
+        ['Auto refresh', 'Keep checking Sporttech for changes (off for finished events)'], ['Check every', 'How often to ask Sporttech for changes'], ['Circling arrows', 'Check now: download the results straight away'],
         ['Reviewed', 'Mark a flag as dealt with (Undo puts it back)']
       ] }
     ],
@@ -341,25 +341,26 @@ window.JUDGLE_HELP = {
       'Check the AGC year, then tap Check qualification.',
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
-      'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. Expand all opens every card.',
+      'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. The double arrow (Expand all) opens every card.',
       'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division groups athletes under each division reached (one line per discipline), then To check and Not qualified.',
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
       'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
-      'Use CSV to download the list as it is filtered.'
+      'Use the download icon to get the list as it is filtered (CSV).'
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Events', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
+        ['Calendar icon (top)', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
         ['By athlete / By club / By state / By division', 'How the list is grouped. Club, state and division groups start closed: tap a heading to open it. By state: the state from Australian Championships (as a details-only event) when known, otherwise the host of most of an athlete\'s events (not counting Gymnastics Australia\'s); best division first'], ['Club list', 'Athletes who have represented that club'],
         ['Event list', 'Athletes who competed at that event, with what they met there (★)'],
         ['Include those who can\'t qualify', 'Athletes whose competitions can\'t give any AGC division at their age (e.g. Level 4) are hidden; tick to show them'], ['Host list', 'Athletes who competed at events run by that body'],
-        ['Merge', 'Join records that belong to the same athlete. Undo under Merges and not-the-same'],
+        ['Merge', 'Join records that belong to the same athlete. Undo with the curved arrow under Merges and not-the-same'],
         ['Scores / Details only', 'On a chosen event: Details only uses it just for year of birth and gender (e.g. last year\'s AGC). Searching finds earlier events; they start as Details only'],
         ['Make these the default for everyone', 'Editors: the chosen events load and are checked for anyone opening the page without a link'],
         ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password once'],
-        ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo under Merges and not-the-same'],
-        ['CSV', 'Download what is listed']
+        ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo with the curved arrow under Merges and not-the-same'],
+        ['Double arrow', 'Expand all (or collapse all)'], ['Download icon', 'Download what is listed (CSV)'],
+        ['Circling arrows (on a saved event)', 'Refresh copy: fetch the results again, e.g. after a late correction'], ['Curved arrow', 'Undo a merge or a not-the-same']
       ] }
     ],
     tips: [
@@ -387,6 +388,8 @@ window.JUDGLE_HELP = {
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
         ['+ Compare', 'Add up to five more athletes: a head-to-head table and a line per athlete on the chart. Tap a name to highlight that athlete'],
+        ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
+        ['Curved arrow (Same athlete?)', 'Undo a merge'],
         ['Editor sign-in', 'Under Events loaded: editors choose the events everyone sees (the same password as AGC Qualification)']
       ] }
     ],
@@ -406,13 +409,13 @@ window.JUDGLE_HELP = {
       'Sections are lettered (Section A, B...) and say the discipline and whether it is execution or DD. Tap a routine, watch the video (as many times as you like), and type your answers in the rows under it.',
       'Execution: one row per skill, deduction in tenths (2 is 0.2, up to 5), then the landing (0, 1, 2, 3, 5 or 10). The next box opens as you type. Your E-Score shows when every box is filled.',
       'DD: for each skill type the DD code (e.g. 42/ or 801<) and its DD (e.g. 0.6), then the routine\'s total DD.',
-      'Next and Previous move between routines; Routines goes back to the list, which shows what you have filled in.',
+      'The arrows move between routines (on the last routine, Finish); the list icon at the top goes back to the list, which shows what you have filled in.',
       'When you are done, tap Submit my answers. After that you can\'t change them.',
       'Results appear once your course leader releases them (often after the course closes). Sign in again with the same name and judge number to see them.'
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Routines', 'Back to the list of routines'], ['Check', 'Practice sections only: shows the panel\'s answer on each row, green when you are within it, red when not (▲ too much, ▼ too little)'],
+        ['‹ ›', 'Previous and next routine. On the last routine the right arrow becomes Finish'], ['List icon (top)', 'Back to the list of routines'], ['Check', 'Practice sections only: shows the panel\'s answer on each row, green when you are within it, red when not (▲ too much, ▼ too little)'],
         ['Submit my answers', 'Sends your answers to be marked. Empty boxes count as wrong'], ['Sign out', 'Signs this phone out. Your saved answers stay on the server']
       ] }
     ],

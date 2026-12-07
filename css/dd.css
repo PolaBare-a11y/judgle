@@ -38,6 +38,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
   display: inline-flex; align-items: center; gap: 7px; }
 .dd-btn-primary { background: var(--wgym-blue); color: var(--on-accent); }
 .dd-btn-ghost { background: var(--surface-3); border-color: var(--border-col); color: var(--text-main); }
+.dd-btn.dd-btn-icon { width: 38px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .dd-btn:hover { filter: brightness(1.1); }
 
 .dd-quiz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

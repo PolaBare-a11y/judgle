@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script src="data/meta.js"></script>
   <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/integrity.css">
   <link rel="stylesheet" href="css/assess.css">
@@ -24,7 +25,7 @@
     </div>
     <div class="jg-header-actions">
       <span class="jg-header-status"><span id="saveDot" class="ig-dot" title="Saved"></span><span id="saveText" class="ig-status"></span></span>
-      <button class="jg-header-btn hidden" type="button" id="btnList">Routines</button>
+      <button class="jg-header-btn jg-icon-only hidden" type="button" id="btnList" title="Back to the list of routines" aria-label="Back to the list of routines"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
       <button class="jg-header-btn hidden" type="button" id="btnSignOut">Sign out</button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
     </div>
@@ -75,9 +76,9 @@
         <div id="rvBoxes"></div>
         <div id="rvCheck" class="hidden"></div>
         <div class="as-nav">
-          <button class="ig-btn" type="button" id="btnPrev">Previous</button>
+          <button class="ig-btn as-nav-icon" type="button" id="btnPrev" title="Previous routine" aria-label="Previous routine"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
           <button class="ig-btn hidden" type="button" id="btnCheck">Check</button>
-          <button class="ig-btn ig-primary" type="button" id="btnNext">Next</button>
+          <button class="ig-btn ig-primary as-nav-icon" type="button" id="btnNext" title="Next routine" aria-label="Next routine"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>
