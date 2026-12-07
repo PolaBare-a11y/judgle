@@ -98,21 +98,28 @@
   }
   function judgeLink(c) { return new URL('assess.html?code=' + fmtCode(c.code), location.href).href; }
 
+  // Small icon buttons (Font Awesome). The label is read out by screen readers and shown on hover.
+  function icon(kind, act, id, fa, label) {
+    return '<button class="ig-btn aa-icon" type="button" data-' + kind + '="' + act + '" data-id="' + id + '" title="' + label + '" aria-label="' + label + '"><i class="fa-solid ' + fa + '" aria-hidden="true"></i></button>';
+  }
+  function deleteX(kind, id, label) {
+    return '<button class="aa-x" type="button" data-' + kind + '="delete" data-id="' + id + '" title="' + label + '" aria-label="' + label + '"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+  }
+
   function renderCourses() {
     var cs = S.cfg.courses;
     $('courseList').innerHTML = cs.length ? cs.map(function (c) {
-      return '<li class="aa-item"><div class="aa-item-main"><div class="aa-item-name">' + esc(c.name) + '</div>' +
+      return '<li class="aa-item aa-has-x">' + deleteX('course', c.id, 'Delete course') + '<div class="aa-item-main"><div class="aa-item-name">' + esc(c.name) + '</div>' +
         '<div class="ig-muted">' + esc(packName(c.packId)) + ' · ' + esc(courseState(c)) + (c.passMark !== null ? ' · pass ' + c.passMark + '%' : '') + '</div>' +
         '<div class="ig-muted aa-release' + (isReleased(c) && c.feedback !== 'none' ? ' on' : '') + '">' + esc(releaseText(c)) + '</div>' +
         '<div class="aa-code">' + esc(fmtCode(c.code)) + '</div></div><div class="aa-item-actions">' +
-        (c.feedback === 'none' ? '' : c.released ? '<button class="ig-btn" type="button" data-course="withdraw" data-id="' + c.id + '">Withdraw results</button>' :
-          '<button class="ig-btn ig-primary" type="button" data-course="release" data-id="' + c.id + '">Release results</button>') +
-        '<button class="ig-btn" type="button" data-course="edit" data-id="' + c.id + '">Edit</button>' +
-        '<button class="ig-btn" type="button" data-course="copy" data-id="' + c.id + '">Copy</button>' +
-        '<button class="ig-btn" type="button" data-course="link" data-id="' + c.id + '">Copy link</button>' +
-        '<button class="ig-btn" type="button" data-course="results" data-id="' + c.id + '">Results</button>' +
-        '<button class="ig-btn" type="button" data-course="code" data-id="' + c.id + '">New code</button>' +
-        '<button class="ig-btn" type="button" data-course="delete" data-id="' + c.id + '">Delete</button></div></li>';
+        icon('course', 'edit', c.id, 'fa-pen', 'Edit course') +
+        icon('course', 'copy', c.id, 'fa-copy', 'Copy as a new course') +
+        icon('course', 'link', c.id, 'fa-link', 'Copy the judges\' link') +
+        icon('course', 'results', c.id, 'fa-chart-column', 'Results') +
+        icon('course', 'code', c.id, 'fa-rotate', 'New code (the old one stops working)') +
+        (c.feedback === 'none' ? '' : c.released ? '<button class="ig-btn aa-text" type="button" data-course="withdraw" data-id="' + c.id + '">Withdraw results</button>' :
+          '<button class="ig-btn ig-primary" type="button" data-course="release" data-id="' + c.id + '">Release results</button>') + '</div></li>';
     }).join('') : '<li class="ig-muted">No courses yet.' + (S.cfg.packs.length ? '' : ' Make an exam pack first.') + '</li>';
     $('cPack').innerHTML = S.cfg.packs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
   }
@@ -180,12 +187,11 @@
     $('packList').innerHTML = ps.length ? ps.map(function (p) {
       var used = S.cfg.courses.filter(function (c) { return c.packId === p.id; }).length, n = 0;
       p.sections.forEach(function (s) { n += s.routines.length; });
-      return '<li class="aa-item"><div class="aa-item-main"><div class="aa-item-name">' + esc(p.name) + '</div><div class="ig-muted">' +
+      return '<li class="aa-item aa-has-x">' + deleteX('pack', p.id, 'Delete exam pack') + '<div class="aa-item-main"><div class="aa-item-name">' + esc(p.name) + '</div><div class="ig-muted">' +
         p.sections.length + ' section' + (p.sections.length === 1 ? '' : 's') + ', ' + n + ' routine' + (n === 1 ? '' : 's') +
         (used ? ' · used by ' + used + ' course' + (used === 1 ? '' : 's') : '') + '</div></div><div class="aa-item-actions">' +
-        '<button class="ig-btn" type="button" data-pack="edit" data-id="' + p.id + '">Edit</button>' +
-        '<button class="ig-btn" type="button" data-pack="copy" data-id="' + p.id + '">Copy</button>' +
-        '<button class="ig-btn" type="button" data-pack="delete" data-id="' + p.id + '">Delete</button></div></li>';
+        icon('pack', 'edit', p.id, 'fa-pen', 'Edit exam pack') +
+        icon('pack', 'copy', p.id, 'fa-copy', 'Copy as a new exam pack') + '</div></li>';
     }).join('') : '<li class="ig-muted">No exam packs yet.</li>';
   }
   function packAction(act, id) {

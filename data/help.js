@@ -434,8 +434,8 @@ window.JUDGLE_HELP = {
       'Execution answers are in tenths with a tolerance either side (blank = the section default). Fast entry: type the whole line, e.g. 2 1 3 2 2 1 1 2 3 2 / 1, and tap Fill.',
       'DD answers: type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly.',
       'Preview as judge shows the routine as a judge sees it, with Check to test your answers. Then Save exam pack.',
-      'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; Copy link gives a link with the code in it.',
-      'Running the same exam in another state or month: tap Copy on a course, rename it and set its dates. The copy has its own code, no judges and unreleased results.',
+      'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with the code in it.',
+      'Running the same exam in another state or month: tap the copy icon on a course, rename it and set its dates. The copy has its own code, no judges and unreleased results.',
       'Judges see their results only once you tap Release results (or, if ticked, when the course closes), so nobody who finishes early can pass on answers.',
       'Results: choose the course and tap Show results. CSV downloads one line per judge; CSV (every answer) one line per answer.'
     ],
@@ -446,9 +446,14 @@ window.JUDGLE_HELP = {
         ['Average off', 'Average distance from the panel, in tenths'], ['Spread', 'How much the difference varies: lower is more consistent'],
         ['Place', 'Among judges who have submitted: highest score first, then the smallest Average off'],
         ['Item analysis', 'How many judges agreed with the panel on each answer. Highlighted rows are worth a second look'],
-        ['Let them change their answers', 'Re-opens a judge\'s submission'], ['New code', 'Stops the old course code working'],
+        ['Let them change their answers', 'Re-opens a judge\'s submission']
+      ] },
+      { heading: 'Course and exam pack icons', items: [
+        ['Pencil', 'Edit'], ['Copy icon', 'Copy as a new course (or exam pack)'], ['Link', 'Copy the judges\' link, with the course code in it'],
+        ['Chart', 'The course\'s results'], ['Circling arrows', 'New code: the old code stops working at once (answers are kept)'],
+        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it'],
         ['Release results / Withdraw results', 'Lets judges who have submitted see their results (as the course\'s feedback setting says), or hides them again'],
-        ['Copy', 'A fresh course with the same exam pack and settings: new name, dates and code, no judges']
+        ['Copy a course', 'A fresh course with the same exam pack and settings: new name, dates and code, no judges']
       ] }
     ],
     tips: [
