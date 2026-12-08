@@ -380,13 +380,16 @@ window.JUDGLE_HELP = {
       'The top row shows the highest level competed, the ALP level passed and how many routines were completed.',
       'Each tile shows the best result, with the 12-month average and the latest result underneath. The arrow shows whether the latest is above or below the average.',
       'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
-      'Every result, at the bottom, lists each round with all its routines.'
+      'Every result, at the bottom, lists each round with all its routines.',
+      'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
+      'Skill by skill, under the chart, shows the average execution deduction on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
+        ['Skill by skill ticks', 'R1 / R2 / F (Pass 1 / Pass 2 / F): which routines get a line. CJP penalty: the landing penalty point (double mini, tumbling). 5 skill / 8 skill: tumbling pass length'],
         ['+ Compare', 'Add up to five more athletes: a head-to-head table and a line per athlete on the chart. Tap a name to highlight that athlete'],
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
@@ -396,6 +399,7 @@ window.JUDGLE_HELP = {
     tips: [
       'HD deductions are harsher from AUS National Clubs 2026 (September 2026), so HD only counts from then; earlier HD is faded on the chart.',
       'Time of flight, HD and execution only use complete routines, so an interrupted routine does not pull them down.',
+      'Skill by skill only uses competitions judged skill by skill on Sporttech. Ones that put the whole deduction in the A column, and results books, are left out. Time of flight and HD are only published as routine totals, so they cannot be shown per skill.',
       'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
       'The link in your address bar opens this athlete, so you can bookmark it or send it on.'
     ]

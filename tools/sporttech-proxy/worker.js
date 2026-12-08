@@ -37,8 +37,9 @@ const Q_EVENT = new RegExp('^/qualify/event/(' + UUID + ')(/refresh)?$');
 
 const FULL_QUERY = ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']
   .map(function (x) { return 'fetch_' + x + '=true'; }).join('&');
-const SLIM_VERSION = 'v4';                 // change when slimEvent keeps different fields (old copies are then ignored);
+const SLIM_VERSION = 'v5';                 // change when slimEvent keeps different fields (old copies are then ignored);
                                            // also bump CACHE_V in js/athlete.js (copies kept in the browser)
+                                           // v5: skill-by-skill execution deductions (Deducts_G, as a list of 12) and the CJP penalty (PenaltyT)
                                            // v4: year of birth only (no full dates of birth kept)
                                            // v3: team rounds kept too (team finals on the athlete dashboard)
                                            // v2: every round (finals too), HD, execution and rank, for athlete.html
@@ -273,7 +274,16 @@ function slimEvent(M) {
           const p = perfs[pid]; if (!p) return;
           out.Performances[pid] = { Athletes: p.Athletes || [], Frames: p.Frames || [] };
           (p.Athletes || []).forEach(function (aid) { if (athletes[aid]) out.Athletes[aid] = slimAthlete(athletes[aid]); });
-          (p.Frames || []).forEach(function (fid) { if (frames[fid]) out.Frames[fid] = pick(frames[fid], ['State', 'SubState', 'NElements', 'DifficultyT_G', 'MarkTTT_G', 'TimeTMS_G', 'Displacement_G', 'ETotalT_G', 'Rank_G']); });
+          (p.Frames || []).forEach(function (fid) {
+            const f = frames[fid]; if (!f) return;
+            const o = out.Frames[fid] = pick(f, ['State', 'SubState', 'NElements', 'DifficultyT_G', 'MarkTTT_G', 'TimeTMS_G', 'Displacement_G', 'ETotalT_G', 'Rank_G', 'PenaltyT']);
+            // Skill-by-skill execution (skills 1-10, landing, A column), only when something was entered.
+            const d = f.Deducts_G;
+            if (d && typeof d === 'object') {
+              const list = []; for (let i = 0; i < 12; i++) { const v = Array.isArray(d) ? d[i] : d[String(i)]; list.push(typeof v === 'number' ? v : 0); }
+              if (list.some(function (v) { return v; })) o.Deducts_G = list;
+            }
+          });
         });
       });
     });
