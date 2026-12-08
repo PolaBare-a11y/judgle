@@ -602,13 +602,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const skBox = await p.$eval('#skillChart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + 44 + (r.width - 58) / 11 * 8.5, y: r.top + 80 }; });
     await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
     const skTip = await p.textContent('#skillTip');
-    check('skill by skill: tooltip per skill, one E judge (R2 skill 9: panel 0.4 and 0.5 -> 0.2 and 0.3, average 0.2)', /^Skill 9/.test(skTip) && /R2 E 0\.2 \(0\.2–0\.3, 2 routines\)/.test(skTip), skTip);
+    check('skill by skill: tooltip per skill, one E judge, 2 decimals (R2 skill 9: panel 0.4 and 0.5 -> 0.20 and 0.25)', /^Skill 9/.test(skTip) && /R2 E 0\.23 \(0\.20–0\.25, 2 routines\)/.test(skTip), skTip);
     if (process.env.SKILL_SHOT) await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-trp.png' });
     await p.check('[data-skill="combine"]');
     check('skill by skill: Combine shows one line for the ticked routines', (await p.$$eval('#skillChart path.at-line', e => e.length)) === 1 &&
       /R1 \+ R2 \+ F together, 5 routines/.test(await p.textContent('#skillChart')), await p.textContent('#skillChart .at-ptitle'));
     await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
-    check('skill by skill: combined tooltip pools the routines (5 complete)', /R1 \+ R2 \+ F E 0\.2 \(0\.1–0\.3, 5 routines\)/.test(await p.textContent('#skillTip')), await p.textContent('#skillTip'));
+    check('skill by skill: combined tooltip pools the routines (5 complete)', /R1 \+ R2 \+ F E 0\.20 \(0\.15–0\.25, 5 routines\)/.test(await p.textContent('#skillTip')), await p.textContent('#skillTip'));
     await p.uncheck('[data-skill="combine"]');
     check('skill by skill: legend shows how many routines each line has', /R1 \(2\)R2 \(2\)F \(1\)/.test(await p.textContent('#skillChart .at-panel')), await p.textContent('#skillChart .at-panel'));
     check('skill by skill: notes behind the ? (hidden until tapped)', await p.$eval('#skillNote', e => e.classList.contains('hidden')), 'note shown');

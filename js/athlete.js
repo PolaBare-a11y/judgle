@@ -986,7 +986,7 @@
   function skillName(k) { return k === 'f' ? 'F' : (S.disc === 'TRP' ? 'R' : 'Pass ') + k.slice(1); }
   function passWord(k) { return (S.disc === 'TRP' ? 'routine' : 'pass') + (k > 1 ? (S.disc === 'TRP' ? 's' : 'es') : ''); }
   function skOn(id) { var v = S.show['sk:' + id]; return v == null ? true : !!v; }   // everything, Combine included, starts on
-  function skFmt(v) { return v == null ? '-' : (v / 10).toFixed(1); }
+  function skFmt(v, dp) { return v == null ? '-' : (v / 10).toFixed(dp || 1); }   // chart: 1 decimal place; hover: 2
   // Execution as one E judge would give it: Sporttech's per-skill figure counts two E scores, so halve it (landing too).
   // The CJP penalty isn't an E deduction and stays as it is.
   function perJudge(prof) {
@@ -1125,7 +1125,7 @@
       var e = i === 'land' ? s.prof.land : i === 'pen' ? s.prof.pen : s.prof.e[i];
       var key = s.c ? keySvg(s.c.i) + ' ' : '';
       html += '<div class="at-tip-row"><span class="at-tip-name">' + key + esc(s.name) + '</span> ' +
-        (e && e.n ? (i === 'pen' ? 'CJP' : 'E') + ' <b>' + skFmt(e.avg) + '</b>' + (e.n > 1 ? ' <span class="ig-muted">(' + skFmt(e.min) + '–' + skFmt(e.max) + ', ' + e.n + ' ' + passWord(2) + ')</span>' : ' <span class="ig-muted">(1 ' + passWord(1) + ')</span>') : '<span class="ig-muted">no complete ' + passWord(2) + '</span>') + '</div>';
+        (e && e.n ? (i === 'pen' ? 'CJP' : 'E') + ' <b>' + skFmt(e.avg, 2) + '</b>' + (e.n > 1 ? ' <span class="ig-muted">(' + skFmt(e.min, 2) + '–' + skFmt(e.max, 2) + ', ' + e.n + ' ' + passWord(2) + ')</span>' : ' <span class="ig-muted">(1 ' + passWord(1) + ')</span>') : '<span class="ig-muted">no complete ' + passWord(2) + '</span>') + '</div>';
     });
     return html;
   }
