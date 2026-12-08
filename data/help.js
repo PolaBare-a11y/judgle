@@ -389,7 +389,7 @@ window.JUDGLE_HELP = {
         ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
-        ['Combine (chart)', 'One line per number through every routine, instead of a line each for R1, R2 and F'],
+        ['Combine (chart)', 'On to start with: one line per number through every routine. Untick for a line each for R1, R2 and F'],
         ['Skill by skill ticks', 'R1 / R2 / F (Pass 1 / Pass 2 / F): which routines get a line. Combine: one line for the ticked routines together. CJP penalty: the landing penalty point (double mini, tumbling). 5 skill / 8 skill: tumbling pass length'],
         ['+ Compare', 'Add up to five more athletes: a head-to-head table and a line per athlete on the chart. Tap a name to highlight that athlete'],
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],

@@ -565,11 +565,11 @@
     var h = { 1: 240, 2: 170, 3: 130, 4: 105 }[n] || 88;
     return phone ? Math.min(h, n === 1 ? 190 : n === 2 ? 140 : h) : h;
   }
-  /* Lines in a panel. Combine off (the default): each number gets a line per routine, R1, R2 and F (double mini and
+  /* Lines in a panel. Combine off: each number gets a line per routine, R1, R2 and F (double mini and
      tumbling: Pass 1, Pass 2 and F; numbers for both passes together: Q and F), in the routine score's colours. Combine
-     on: one line through every result. The routine score keeps its own lines; completion is one line per competition. */
+     on (the default): one line through every result. The routine score keeps its own lines; completion is one line per competition. */
   var SPLIT_NAME = { r1: 'R1', r2: 'R2', fin: 'F', q: 'Q' };
-  function combined() { return !!S.show.combine; }
+  function combined() { return S.show.combine == null ? true : !!S.show.combine; }   // Combine is on to start with
   function splitLines(P, m) {
     var one = [{ id: m.metric.id, legend: LEGEND[m.metric.id] || m.metric.short, pts: m.points }];
     if (combined() || P.panel.id === 'score' || m.metric.perEvent) return one;

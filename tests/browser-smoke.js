@@ -577,8 +577,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const tipBox = await p.$eval('#chartTip', e => { const t = e.getBoundingClientRect(), c = document.querySelector('.at-cross').getBoundingClientRect(); return t.right <= c.left + 1 || t.left >= c.right - 1; });
     check('athlete: tooltip sits beside the crosshair, not over it', tipBox, 'overlaps');
     check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /R2 50\.000 · DD 7\.0 · ToF 15\.200 · HD 8\.70 · E 16\.5/.test(tip) && /Completed 2 of 2 routines/.test(tip), tip);
-    // Over time: a line per routine (R1, R2, F) on every number by default; Combine: one line
+    // Over time: Combine (the default) gives one line per number; off, a line per routine (R1, R2, F)
     await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    check('chart: Combine is on to start with', await p.isChecked('[data-show="combine"]'), 'off');
+    await p.uncheck('[data-show="combine"]'); await p.waitForTimeout(100);
     const tofPanel = async () => p.$$eval('#chart .at-panel', gs => { const g = gs.find(x => /^Time of flight/.test(x.querySelector('.at-ptitle').textContent)); return { text: g.textContent, lines: g.querySelectorAll('path.at-line').length }; });
     const tp = await tofPanel();
     check('chart: ToF split into R1, R2 and F lines (Combine off; one final, so F is a dot)', /^Time of flightR1R2F/.test(tp.text) && tp.lines === 2, JSON.stringify(tp));
@@ -586,7 +588,6 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const tc = await tofPanel();
     check('chart: Combine gives one line, no legend', /^Time of flight[\d.]/.test(tc.text) && tc.lines === 1, JSON.stringify(tc));
     check('chart: Combine leaves the routine score lines alone', /^Routine scoreR1R2F/.test(await p.$eval('#chart .at-panel', g => g.textContent)), await p.$eval('#chart .at-panel', g => g.textContent));
-    await p.uncheck('[data-show="combine"]'); await p.waitForTimeout(100);
     if (process.env.SKILL_SHOT) await (await p.$('.at-chart-card')).screenshot({ path: process.env.SKILL_SHOT + '-top.png' });
     // Skill by skill (under the chart): R1 / R2 / F lines, skills 1-10 and landing
     await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
