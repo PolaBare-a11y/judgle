@@ -183,6 +183,13 @@ eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc'
 
 eq('World Cup / World Championships marked', ['FIG Trampoline World Cup Baku 2026', '2025 Trampoline World Championships', 'World Age Group Competitions 2025', 'AUS National Clubs 2026'].map(t => A.WORLD_EVENT.test(t)), [true, true, false, false]);
 eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.event.title), ['World Cup Overseas 2026']);
+// HD at WGYM events: new rules only from 1 Nov 2026, so a World Cup between National Clubs and then is shown, not counted
+const wcOct = JSON.parse(JSON.stringify(models[2])); wcOct.Event.StartDate = '2026-10-20T08:00:00+01:00';
+const avaOct = A.analyse(models.slice(0, 2).concat([wcOct]), { meta: meta }).people.find(p => p.name === 'Ava Arc');
+const hdOct = pick(A.dashboard(avaOct, 'TRP', 'QF'), 'hd');
+eq('HD: World Cup before 1 Nov 2026 not counted', [hdOct.points.filter(p => p.record.event.world).length > 0, hdOct.points.every(p => p.old), hdOct.summary], [true, true, null]);
+eq('HD: World Cup from 1 Nov 2026 counted', pick(A.dashboard(ava, 'TRP', 'QF'), 'hd').points.filter(p => p.record.event.world).map(p => p.old), [false, false]);
+eq('HD: non-WGYM rules date unchanged', A.HD_RULE_FROM, '2026-09-17');
 
 // The club shown with the name skips state teams
 eq('state teams', ['QLD', 'Team NSW', 'Queensland State Team', 'Gymnastics Victoria', 'W.A.', 'Australia', 'Sunshine Coast Trampoline', 'Victorian Gymnastics Academy'].map(A.isStateTeam), [true, true, true, true, true, true, false, false]);
