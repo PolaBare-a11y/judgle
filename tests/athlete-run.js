@@ -217,16 +217,16 @@ eq('visiting nations: codes and names', ['NZL', 'New Zealand', 'Team Japan', 'GB
   eq('book: Worlds Q and Q2 routines (Batty)', marks(who('Brock Batty'), 'Senior Men TRP', /World Championships 2025/), [[60200, 61720, 59650]]);
   const skills = (n, ev) => who(n).records.filter(r => ev.test(r.event.title)).map(r => r.routines.map(x => x.elements));
   eq('book: Arosa skills counted from the deductions (Batty Q 7, 10, Q2 10)', skills('Brock Batty', /Arosa/)[0], [7, 10, 10]);
-  eq('book: GymResult skills from # (Batty Riccione Q 9, 10, Q2 10)', skills('Brock Batty', /Riccione/)[0], [9, 10, 10]);
+  eq('book: GymResult skills from # (Batty Riccione Q 9, 10, Q2 10)', skills('Brock Batty', /Riccione 2026/)[0], [9, 10, 10]);
   eq('book: GymResult neutral athlete keeps her year of birth (Lebedeva)', who('Iana Lebedeva').yob, 2001);
   eq('book: year of birth from the entry list', [who('Brock Batty').yob, who('Katerina Goranova').yob], [2007, 2014]);
   eq('book: nation, not club', who('Brock Batty').nations, ['AUS']);
-  eq('book: short routine estimated incomplete', who('Nicolas Diaz Ballas').records.filter(r => r.disc === 'TRP')[0].routines.map(x => x.complete), [true, false]);
+  eq('book: short routine estimated incomplete', who('Nicolas Diaz Ballas').records.filter(r => r.disc === 'TRP' && /World Championships 2025/.test(r.event.title))[0].routines.map(x => x.complete), [true, false]);
   eq('book: DMT team final kept as F', who('Nicolas Diaz Ballas').records.filter(r => r.team).map(r => [r.phase, r.routines[0].mark]), [['F', 28600]]);
   eq('book: WAGC age group read as Youth U13', who('Katerina Goranova').records[0].source.div, 'Y13');
   eq('book: WAGC finals (Izvekava 50.880)', who('Emiliya Izvekava').records.filter(r => r.phase === 'F').map(r => r.routines[0].mark), [50880]);
-  eq('book: Junior Worlds read as Junior U17, two-line surname joined', [who('Xoey Butterworth Pascoe').records[0].source.div, who('Xoey Butterworth Pascoe').yob], ['JU17', 2009]);
-  eq('book: Worlds flagged as a world event', who('Brock Batty').records[0].event.world, true);
+  eq('book: Junior Worlds read as Junior U17, two-line surname joined', [who('Xoey Butterworth Pascoe').records.find(r => /Junior World Championships 2025/.test(r.event.title)).source.div, who('Xoey Butterworth Pascoe').yob], ['JU17', 2009]);
+  eq('book: Worlds flagged as a world event', who('Brock Batty').records.find(r => /World Championships 2025/.test(r.event.title)).event.world, true);
 }
 
 // Formatting
