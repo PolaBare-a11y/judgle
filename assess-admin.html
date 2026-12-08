@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
+  <!-- Content-Security-Policy: only this site's own scripts, and requests only to the Judgle Worker (DEFAULT_PROXY in
+       js/judgle-sporttech.js; change both together), so a ?proxy= link can't send passwords or answers anywhere else. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://sporttech-proxy.jed-spear.workers.dev; frame-src https://drive.google.com https://docs.google.com https://accounts.google.com; media-src https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Judge Assessment Admin - Judgle</title>
   <meta name="jg-footer" content="Judge assessment admin for Gymnastics Australia Education. Panel answers stay on the server; judges never see them.">
   <meta name="jg-help" content="assessAdmin">
@@ -41,6 +44,8 @@
         <input id="adminPassword" class="ig-input" type="password" autocomplete="current-password" required>
         <label class="ig-label" for="adminName">Your name (shown in the change log)</label>
         <input id="adminName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+        <label class="ig-check jg-remember" for="rememberMe"><input type="checkbox" id="rememberMe"> Keep me signed in on this device for 30 days</label>
+        <p class="ig-muted jg-remember-note">Leave it unticked on a shared or public device: you're signed out when you close the tab.</p>
         <button class="ig-btn ig-primary as-wide" type="submit" id="btnSignIn">Sign in</button>
       </form>
     </section>
@@ -167,6 +172,7 @@
   </main>
 
   <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
   <script src="js/judgle-utils.js"></script>
   <script src="js/judgle-sporttech.js"></script>
   <script src="data/help.js"></script>

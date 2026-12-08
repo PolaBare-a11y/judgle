@@ -357,7 +357,7 @@ window.JUDGLE_HELP = {
         ['Merge', 'Join records that belong to the same athlete. Undo with the curved arrow under Merges and not-the-same'],
         ['Scores / Details only', 'On a chosen event: Details only uses it just for year of birth and gender (e.g. last year\'s AGC). Searching finds earlier events; they start as Details only'],
         ['Make these the default for everyone', 'Editors: the chosen events load and are checked for anyone opening the page without a link'],
-        ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password once'],
+        ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password. Tick Keep me signed in to stay signed in on this device for 30 days'],
         ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo with the curved arrow under Merges and not-the-same'],
         ['Double arrow', 'Expand all (or collapse all)'], ['Download icon', 'Download what is listed (CSV)'],
         ['Circling arrows (on a saved event)', 'Refresh copy: fetch the results again, e.g. after a late correction'], ['Curved arrow', 'Undo a merge or a not-the-same']
@@ -421,7 +421,7 @@ window.JUDGLE_HELP = {
     ],
     tips: [
       'Your answers are kept on this phone as you type and saved to the server every few seconds (the dot at the top turns green). If you lose signal, keep going: they are sent when you are back online.',
-      'To come back later, sign in with exactly the same name and judge number (or email).',
+      'To come back later, sign in with exactly the same name and judge number (or email). Tick Keep me signed in (only on your own phone) to skip that for 30 days.',
       'Practice sections are not marked.',
       'If a video doesn\'t play, tap it once, or turn your phone sideways for full screen.'
     ]
@@ -431,7 +431,7 @@ window.JUDGLE_HELP = {
     title: 'Assessment Admin',
     purpose: 'For Gymnastics Australia Education: build exam packs (sections, routines, videos and the panel\'s answers), make a course with its own code, and see the results with CSV downloads.',
     quick: [
-      'Sign in with the admin password. Your name goes in the change log. Start with Exam packs, then make the courses that use them.',
+      'Sign in with the admin password. Your name goes in the change log. Tick Keep me signed in to stay signed in on this device for 30 days; otherwise you\'re signed out when you close the tab. Start with Exam packs, then make the courses that use them.',
       'Exam packs: tap New exam pack, name it, and add execution or DD sections (TRP, DMT or TUM). A pack can mix them.',
       'Each routine: a name for your own records (judges only see Section A, Routine 1 of 3...), the Google Drive share link of its video (or copy the video from another routine), the skills performed (fewer for an interrupted routine: no landing), then the panel\'s answers.',
       'Execution answers are in tenths with a tolerance either side (blank = the section default). Fast entry fills the boxes as you type the line, e.g. 2 1 3 2 2 1 1 2 3 2 / 1 (- for a blank); changing a box changes the line too.',

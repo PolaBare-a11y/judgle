@@ -27,15 +27,18 @@ keeping merges on each device.
    value: the editor password you'll give out → Save.
 4. **Edit code** → replace everything with the new `worker.js` → **Deploy**.
 
-To change the password, edit the secret. Editors are asked for it once per device. Event copies are kept from
+To change the password, edit the secret. Editors sign in the same way as GA admins (see "Signing in" below). Event copies are kept from
 3 days after an event ends; an editor can refresh one from "Events and competitions" on the page.
 Free plan limits (1,000 saves and 100,000 reads a day) are far above what this needs.
 
 ## Athlete Dashboard (athlete.html)
 
 Uses the same storage: editors choose the events it loads (`athleteDefaults`), and it reads the same kept event copies.
-Copies are version 3 (every round including finals and team rounds, plus HD, execution and rank): after updating
-`worker.js`, older copies are fetched again from Sporttech once.
+Copies are version 4 (every round including finals and team rounds, plus HD, execution and rank; for each athlete only
+name, club, gender and **year** of birth, never the full date): after updating `worker.js`, older copies are fetched again
+from Sporttech once. Old version 3 copies (which held full dates of birth) stay in KV until deleted: in the dashboard,
+open the `judgle-qualify` namespace and delete the keys that start with `event:v3:` (and `event:v2:`, if any).
+The Athlete Dashboard deletes its older copies on each device by itself.
 
 ## Judge Assessment (assess.html, assess-admin.html) - about 5 minutes
 
@@ -50,12 +53,29 @@ answers never reach a judge's phone. It has its own storage and its own password
 4. **Edit code** → replace everything with the new `worker.js` → **Deploy**.
 5. Open `https://www.judgle.com/assess-admin.html` and sign in with that password.
 
-To change the password, edit the secret. Deleting the `judgle-assess` namespace deletes every course and result.
-What's kept: `config` (exam packs, courses, change log) and one `sub:<course>:<judge>` entry per judge (name, GA judge
-number, answers, when they started, saved and submitted). Results are worked out when they're viewed, not stored.
+To change the password, edit the secret: that also signs every admin out. Deleting the `judgle-assess` namespace deletes
+every course and result. What's kept: `config` (exam packs, courses, change log), one `sub:<course>:<judge>` entry per
+judge (name, GA judge number, answers, when they started, saved and submitted), `sessionKey` (a random key the Worker
+makes to sign admin sign-ins; the `judgle-qualify` namespace has its own for editors) and short-lived `fail:...` counts (below). Results are worked out when they're viewed, not stored.
+
 Free plan limits: 1,000 saves a day. A judge's answers are saved when they pause typing, move to another routine or submit,
 and only when something changed: about 10 to 20 saves per judge, so roughly 50 to 100 judges a day. For bigger courses,
 the Workers paid plan (US$5 a month) allows far more.
+
+## Signing in (editors and GA admins alike)
+
+The password is typed once and the Worker swaps it for a signed sign-in, which is all the page keeps: never the password.
+It lasts 12 hours and ends when the tab is closed, or, with "Keep me signed in on this device" ticked, 30 days on that device.
+Signing in on AGC Qualification also signs in on the Athlete Dashboard (same password). The change log names whoever signed in.
+Changing a password signs everyone using it out. Judges get the same box on assess.html (their course code, name and number
+are kept until the tab is closed, or 30 days). Page side: `js/judgle-signin.js`.
+
+## Passwords: wrong guesses
+
+After 10 wrong passwords from one internet address, that address is refused for 15 minutes (the editor and admin passwords
+are counted separately), even with the right password. Counts are kept in KV as `fail:<editor|admin>:<address>` and delete
+themselves after 15 minutes; nothing more is saved while an address is locked out, so guessing can't use up the daily saves.
+Use a long password (four or five random words) all the same.
 
 ## What it allows
 

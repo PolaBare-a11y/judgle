@@ -161,8 +161,10 @@
       <p class="ig-muted">Merges and "not the same" pairs are shared with everyone using this page. Changing them needs the editor password.</p>
       <label class="ig-label" for="editorPassword">Editor password</label>
       <input id="editorPassword" class="ig-input" type="password" autocomplete="current-password" required>
-      <label class="ig-label" for="editorName">Your name (shown in the change log, optional)</label>
+      <label class="ig-label" for="editorName">Your name (shown in the change log)</label>
       <input id="editorName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+      <label class="ig-check jg-remember" for="rememberMe"><input type="checkbox" id="rememberMe"> Keep me signed in on this device for 30 days</label>
+      <p class="ig-muted jg-remember-note">Leave it unticked on a shared or public device: you're signed out when you close the tab.</p>
       <p id="editorError" class="qa-flag-text" role="alert"></p>
       <div class="qa-run">
         <button class="ig-btn" type="button" id="btnEditorCancel">Cancel</button>
@@ -179,6 +181,7 @@
   </div>
 
   <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
   <script src="js/judgle-utils.js"></script>
   <script src="js/judgle-sporttech.js"></script>
   <script src="data/help.js"></script>

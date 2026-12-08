@@ -81,12 +81,14 @@
   function whoBody(extra) { return Object.assign({ code: S.who.code, name: S.who.name, gaNo: S.who.gaNo }, extra || {}); }
 
   /* ---------- Sign in ---------- */
-  function join(who) {
+  // who: { code, name, gaNo }, plus expires when it's a sign-in kept from before (js/judgle-signin.js: until the tab
+  // closes, or 30 days with "Keep me signed in"; coming back doesn't make it last longer).
+  function join(who, remember) {
     message('');
     $('btnJoin').disabled = true;
-    return api('/assess/join', who).then(function (d) {
+    return api('/assess/join', { code: who.code, name: who.name, gaNo: who.gaNo }).then(function (d) {
       S.who = { code: who.code, name: d.judge.name, gaNo: d.judge.gaNo };
-      ST.setJSON(K.assessJudge, S.who);
+      window.JudgleSignIn.save(K.assessJudge, Object.assign({ expires: who.expires }, S.who), remember);
       S.course = d.course; S.pack = d.pack;
       S.submittedAt = d.saved && d.saved.submittedAt; S.result = d.result;
       S.answers = (d.saved && d.saved.answers) || {};
@@ -389,8 +391,8 @@
     tallyTime();
     saveNow();
     S.who = null; S.course = null; S.pack = null; S.answers = {}; S.cur = -1;
-    ST.remove(K.assessJudge);
-    $('judgeName').value = ''; $('gaNo').value = ''; $('code').value = '';
+    window.JudgleSignIn.clear(K.assessJudge);
+    $('judgeName').value = ''; $('gaNo').value = ''; $('code').value = ''; $('rememberMe').checked = false;
     $('headSub').textContent = 'Sign in with your course code';
     show('signIn');
   }
@@ -399,7 +401,7 @@
     S.base = window.JudgleSporttech.proxyBase();
     $('signInForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      join({ code: $('code').value.trim(), name: $('judgeName').value.trim(), gaNo: $('gaNo').value.trim() });
+      join({ code: $('code').value.trim(), name: $('judgeName').value.trim(), gaNo: $('gaNo').value.trim() }, $('rememberMe').checked);
     });
     $('sectionList').addEventListener('click', function (e) {
       var b = e.target.closest('.as-routine'); if (b) openRoutine(+b.getAttribute('data-i'));
@@ -433,11 +435,11 @@
       if (ri > -1) openRoutine(ri);
       return;
     }
-    var who = ST.getJSON(K.assessJudge, null), code = q.get('code');
+    var who = window.JudgleSignIn.load(K.assessJudge), code = q.get('code');
     if (code) $('code').value = code;
     if (who && who.code && who.name && (!code || R.normCourseCode(code) === R.normCourseCode(who.code))) {
-      $('code').value = who.code; $('judgeName').value = who.name; $('gaNo').value = who.gaNo || '';
-      join(who);
+      $('code').value = who.code; $('judgeName').value = who.name; $('gaNo').value = who.gaNo || ''; $('rememberMe').checked = !!who.remember;
+      join(who, !!who.remember);
     } else show('signIn');
   }
 
