@@ -6,7 +6,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  var Q = window.QualifyRules, IR = window.IntegrityRules;
+  var Q = window.QualifyRules, IR = window.IntegrityRules, SI = window.JudgleSignIn;
 
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy address is shared with Results Integrity; this page keeps its own event list (it needs the hosts).
@@ -588,11 +588,14 @@
       S.merges = withIds(lsGet(LS.merges, [])); S.notSame = withIds(lsGet(LS.notSame, []));
     });
   }
-  function post(path, body) {
-    return fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': S.editor ? S.editor.password : '' },
+  // password: only when signing in; every other change carries the editor's sign-in (js/judgle-signin.js).
+  function post(path, body, password) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (password) headers['X-Editor-Password'] = password; else if (S.editor) headers['X-Editor-Session'] = S.editor.token;
+    return fetch(base + path, { method: 'POST', headers: headers,
       body: JSON.stringify(body || {}) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (r.status === 401) { S.editor = null; lsSet(LS.editor, null); }
+        if (r.status === 401) { S.editor = null; SI.clear(LS.editor); }
         if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; throw e; }
         return j;
       });
@@ -613,13 +616,13 @@
       alert('Could not save the change: ' + (e && e.message || e));
     });
   }
-  // Editor password (and an optional name for the change log), asked once per device.
+  // Editor password and name for the change log, swapped for a sign-in: 12 hours, or 30 days with "Keep me signed in".
   function signIn() {
     if (S.editor) return Promise.resolve();
     return new Promise(function (resolve, reject) {
       var dlg = $('editorDialog'), form = $('editorForm');
       $('editorError').textContent = '';
-      $('editorName').value = (lsGet(LS.editor + '_name', '') || '');
+      $('editorName').value = (lsGet(LS.editor + '_name', '') || ''); $('rememberMe').checked = false;
       function done(ok) {
         form.removeEventListener('submit', submit); $('btnEditorCancel').removeEventListener('click', cancel);
         dlg.close();
@@ -627,10 +630,9 @@
       }
       function submit(ev) {
         ev.preventDefault();
-        var pw = $('editorPassword').value, name = $('editorName').value.trim().slice(0, 40);
-        S.editor = { password: pw, name: name };
-        post('/qualify/editor').then(function () {
-          lsSet(LS.editor, S.editor); lsSet(LS.editor + '_name', name);
+        var pw = $('editorPassword').value, name = $('editorName').value.trim().slice(0, 40), remember = $('rememberMe').checked;
+        post('/qualify/editor', { name: name, remember: remember }, pw).then(function (d) {
+          S.editor = SI.save(LS.editor, { token: d.token, name: d.name, expires: d.expires }, remember); lsSet(LS.editor + '_name', name);
           $('editorPassword').value = '';
           return uploadLocal();
         }).then(function () { done(true); renderMerges(); }, function (e) {
@@ -651,7 +653,7 @@
       lsSet(LS.uploaded, true); setDecisions(d); analyse(); render();
     });
   }
-  function signOut() { S.editor = null; lsSet(LS.editor, null); renderMerges(); }
+  function signOut() { S.editor = null; SI.clear(LS.editor); renderMerges(); }
   function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function renderMerges() {
     $('mergeCountTotal').textContent = S.merges.length + S.notSame.length;
@@ -745,7 +747,7 @@
     $('divFilter').addEventListener('change', function () { S.div = this.value; if (S.div === 'none' && S.status === 'in') document.querySelector('[data-status="all"]').click(); else render(); });
     $('nameFilter').addEventListener('input', function () { S.text = this.value.trim(); render(); });
     $('btnCsv').addEventListener('click', csv);
-    S.editor = lsGet(LS.editor, null);
+    S.editor = SI.load(LS.editor);
     $('mergesCard').addEventListener('click', function (e) {
       if (e.target.id === 'btnSignIn') signIn().catch(function () {});
       if (e.target.id === 'btnSignOut') signOut();

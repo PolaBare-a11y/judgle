@@ -48,6 +48,8 @@
         <input id="judgeName" class="ig-input" type="text" autocomplete="name" maxlength="80" required>
         <label class="ig-label" for="gaNo">Judge number or email (if you have one)</label>
         <input id="gaNo" class="ig-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120">
+        <label class="ig-check jg-remember" for="rememberMe"><input type="checkbox" id="rememberMe"> Keep me signed in on this device for 30 days</label>
+        <p class="ig-muted jg-remember-note">Leave it unticked on a shared or public device: you're signed out when you close the tab.</p>
         <p class="ig-muted as-privacy">Your name, judge number or email and answers are kept by Judgle for Gymnastics Australia Education, to assess
           this course. Ask your course leader how long results are kept. Use the same name and number (or email) to come back to a
           routine you haven't finished.</p>
@@ -104,6 +106,7 @@
   </dialog>
 
   <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
   <script src="js/judgle-utils.js"></script>
   <script src="js/judgle-sporttech.js"></script>
   <script src="data/help.js"></script>

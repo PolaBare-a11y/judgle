@@ -295,6 +295,28 @@ function eq(name, got, want) {
   const dot = await (await apost('/assess/admin/check', { name: 'J. Smith' }, 'tuck')).json();
   eq('session: a name with a dot works', [(await sess('/assess/admin/state', dot.token)).status, dot.name], [200, 'J. Smith']);
   eq('session: the key is random and kept in KV', /^[0-9a-f]{64}$/.test(akv.sessionKey), true);
+  const keep = await (await apost('/assess/admin/check', { name: 'GA Ed', remember: true }, 'tuck')).json();
+  eq('session: "Keep me signed in" lasts 30 days', [Math.round((keep.expires - Date.now()) / 864e5), keep.remember, (await sess('/assess/admin/state', keep.token)).status], [30, true, 200]);
+
+  // Editors sign in the same way (AGC Qualification, Athlete Dashboard)
+  const ed = await (await post('/qualify/editor', { name: 'Jed', remember: false }, 'jump')).json();
+  eq('editor session: password gives a 12-hour sign-in', [ed.ok, ed.name, Math.round((ed.expires - Date.now()) / 36e5)], [true, 'Jed', 12]);
+  const epost = (p, body, token) => call(p, { method: 'POST', body: JSON.stringify(body || {}), headers: { Origin: 'https://www.judgle.com', 'Content-Type': 'application/json', 'X-Editor-Session': token } });
+  const ed2 = await (await epost('/qualify/decisions', { op: 'notsame', by: 'Not Jed', item: { a: 'x1', b: 'x2' } }, ed.token)).json();
+  eq('editor session: makes changes, logged under who signed in', [ed2.notSame.length > 0, ed2.log[0].by], [true, 'Jed']);
+  eq('editor session: 30 days when kept', Math.round(((await (await post('/qualify/editor', { name: 'Jed', remember: true }, 'jump')).json()).expires - Date.now()) / 864e5), 30);
+  eq('editor session: a changed sign-in is refused', (await epost('/qualify/decisions', { op: 'notsame', item: { a: 'x3', b: 'x4' } }, ed.token.replace('Jed', 'Bob'))).status, 401);
+  env.EDITOR_PASSWORD = 'pike';
+  eq('editor session: changing the editor password signs editors out', (await epost('/qualify/decisions', { op: 'notsame', item: { a: 'x3', b: 'x4' } }, ed.token)).status, 401);
+  env.EDITOR_PASSWORD = 'jump';
+  eq('sessions: an editor sign-in does not open admin', (await sess('/assess/admin/state', ed.token)).status, 401);
+  eq('sessions: an admin sign-in does not open editing', (await epost('/qualify/decisions', { op: 'notsame', item: { a: 'x5', b: 'x6' } }, chk.token)).status, 401);
+  { const shared = {}; const kv = { get: async k => shared[k] || null, put: async (k, v) => { shared[k] = v; }, delete: async k => { delete shared[k]; } };
+    const e1 = { EDITOR_PASSWORD: 'same', ASSESS_ADMIN_PASSWORD: 'same', QUALIFY: kv, ASSESS: Object.assign({ list: async () => ({ keys: [], list_complete: true }) }, kv) };
+    const go = (p, h) => W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: '{}', headers: Object.assign({ Origin: 'https://www.judgle.com', 'Content-Type': 'application/json' }, h) }), e1, {});
+    const t = (await (await go('/qualify/editor', { 'X-Editor-Password': 'same' })).json()).token;
+    eq('sessions: kept apart even with the same password and storage', (await go('/assess/admin/state', { 'X-Admin-Session': t })).status, 401); }
+  eq('session: CORS allows both sign-in headers', (await call('/assess/join', { method: 'OPTIONS' })).headers.get('Access-Control-Allow-Headers').includes('X-Editor-Session'), true);
   eq('session: CORS allows the sign-in header', (await call('/assess/join', { method: 'OPTIONS' })).headers.get('Access-Control-Allow-Headers').includes('X-Admin-Session'), true);
 
   // Lockout: 10 wrong passwords from one address, then 15 minutes refused (even the right one); other addresses unaffected

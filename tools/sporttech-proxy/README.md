@@ -27,7 +27,7 @@ keeping merges on each device.
    value: the editor password you'll give out → Save.
 4. **Edit code** → replace everything with the new `worker.js` → **Deploy**.
 
-To change the password, edit the secret. Editors are asked for it once per device. Event copies are kept from
+To change the password, edit the secret. Editors sign in the same way as GA admins (see "Signing in" below). Event copies are kept from
 3 days after an event ends; an editor can refresh one from "Events and competitions" on the page.
 Free plan limits (1,000 saves and 100,000 reads a day) are far above what this needs.
 
@@ -56,13 +56,19 @@ answers never reach a judge's phone. It has its own storage and its own password
 To change the password, edit the secret: that also signs every admin out. Deleting the `judgle-assess` namespace deletes
 every course and result. What's kept: `config` (exam packs, courses, change log), one `sub:<course>:<judge>` entry per
 judge (name, GA judge number, answers, when they started, saved and submitted), `sessionKey` (a random key the Worker
-makes to sign admin sign-ins) and short-lived `fail:...` counts (below). Results are worked out when they're viewed, not stored.
+makes to sign admin sign-ins; the `judgle-qualify` namespace has its own for editors) and short-lived `fail:...` counts (below). Results are worked out when they're viewed, not stored.
 
-Admins type the password once. The Worker then gives that device a sign-in that lasts 12 hours, and only that is kept
-on the device, never the password. The change log names whoever signed in.
 Free plan limits: 1,000 saves a day. A judge's answers are saved when they pause typing, move to another routine or submit,
 and only when something changed: about 10 to 20 saves per judge, so roughly 50 to 100 judges a day. For bigger courses,
 the Workers paid plan (US$5 a month) allows far more.
+
+## Signing in (editors and GA admins alike)
+
+The password is typed once and the Worker swaps it for a signed sign-in, which is all the page keeps: never the password.
+It lasts 12 hours and ends when the tab is closed, or, with "Keep me signed in on this device" ticked, 30 days on that device.
+Signing in on AGC Qualification also signs in on the Athlete Dashboard (same password). The change log names whoever signed in.
+Changing a password signs everyone using it out. Judges get the same box on assess.html (their course code, name and number
+are kept until the tab is closed, or 30 days). Page side: `js/judgle-signin.js`.
 
 ## Passwords: wrong guesses
 

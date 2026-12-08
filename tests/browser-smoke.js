@@ -395,6 +395,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.waitForFunction(() => !document.getElementById('editorDialog').open, null, { timeout: 3000 }).catch(() => {});
     await p.waitForTimeout(300);
     check('qualify: Not the same person clears the pair; the phone\'s merge (Ivy) was uploaded', await names() === 'Matthew French|Matthew French', await names());
+    const qk = await p.evaluate(() => ({ tab: JSON.parse(sessionStorage.getItem('judgle_qualify_editor') || 'null'), device: localStorage.getItem('judgle_qualify_editor') }));
+    check('qualify: editor sign-in kept for this tab only (box not ticked), never the password', !!qk.tab && !!qk.tab.token && qk.tab.name === 'Tester' && qk.device === null && !JSON.stringify(qk).includes('jump'), JSON.stringify(qk));
+    check('qualify: the sign-in form has "Keep me signed in", unticked', await p.$eval('#rememberMe', e => !e.checked) && /Keep me signed in on this device for 30 days/.test(await p.textContent('#editorDialog')));
     check('qualify: pair listed for undo, with who', /Sophie Brown[\s\S]*by Tester/.test(await p.textContent('#notSameList')), await p.textContent('#notSameList'));
     check('qualify: change log', /Tester[\s\S]*Not the same person[\s\S]*Tester[\s\S]*Added 1 merge/.test(await p.textContent('#logList')), await p.textContent('#logList'));
     check('qualify: stored on the proxy', JSON.parse(qualifyKV.decisions).notSame.length === 1 && JSON.parse(qualifyKV.decisions).merges.length === 1, qualifyKV.decisions);
@@ -613,6 +616,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: close button returns to the list', await p.$eval('#dash', e => e.classList.contains('hidden')) && !/athlete=/.test(p.url()) && (await p.$$('.at-item')).length > 0, p.url());
     // Editor event picker filters
     await p.evaluate(() => localStorage.setItem('judgle_qualify_editor', JSON.stringify({ password: 'jump', name: 'Tester' })));
+    await p.reload(); await p.waitForTimeout(300);
+    check('athlete: an editor password kept by an older version is forgotten', await p.evaluate(() => localStorage.getItem('judgle_qualify_editor')) === null);
+    await p.evaluate(() => fetch('/sporttech/qualify/editor', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' }, body: JSON.stringify({ name: 'Tester', remember: true }) })
+      .then(r => r.json()).then(d => window.JudgleSignIn.save('judgle_qualify_editor', { token: d.token, name: d.name, expires: d.expires }, true)));
     await p.reload(); await p.click('#eventsCard summary');
     await p.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
     const evNames = async () => p.$$eval('#eventList .ig-event-name', e => e.map(x => x.textContent));
@@ -772,12 +779,23 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.fill('#adminPassword', 'tuck'); await p.fill('#adminName', 'GA Ed'); await p.click('#btnSignIn');
     await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 });
     check('assess admin: signs in', true);
-    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_assess_admin') || 'null'));
-    check('assess admin: keeps a 12-hour sign-in on the device, never the password', !!kept && /^\d{13}\./.test(kept.token) && kept.name === 'GA Ed' && !JSON.stringify(kept).includes('tuck') && !('password' in kept), JSON.stringify(kept));
-    { const p2 = await ac.newPage(); watch(p2); await p2.goto(base + 'assess-admin.html');
-      await p2.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
-      check('assess admin: still signed in on reopening, without the password', await p2.isVisible('#app') && /Signed in as GA Ed/.test(await p2.textContent('#statusText')));
-      await p2.close(); }
+    const kept = await p.evaluate(() => ({ tab: JSON.parse(sessionStorage.getItem('judgle_assess_admin') || 'null'), device: localStorage.getItem('judgle_assess_admin') }));
+    check('assess admin: not ticked: a 12-hour sign-in kept for this tab only, never the password', !!kept.tab && /^\d{13}\./.test(kept.tab.token) && kept.tab.name === 'GA Ed' &&
+      kept.device === null && !JSON.stringify(kept).includes('tuck') && Math.round((kept.tab.expires - Date.now()) / 36e5) === 12, JSON.stringify(kept));
+    await p.reload(); await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
+    check('assess admin: still signed in after reloading the tab', await p.isVisible('#app') && /Signed in as GA Ed/.test(await p.textContent('#statusText')));
+    { const p2 = await ac.newPage(); watch(p2); await p2.goto(base + 'assess-admin.html'); await p2.waitForTimeout(400);
+      check('assess admin: not ticked: another tab asks to sign in', await p2.isHidden('#app') && !(await p2.isChecked('#rememberMe')));
+      await p2.fill('#adminPassword', 'tuck'); await p2.fill('#adminName', 'GA Ed'); await p2.check('#rememberMe'); await p2.click('#btnSignIn');
+      await p2.waitForSelector('#app:not(.hidden)', { timeout: 5000 });
+      const dev = await p2.evaluate(() => JSON.parse(localStorage.getItem('judgle_assess_admin') || 'null'));
+      check('assess admin: "Keep me signed in" keeps a 30-day sign-in on the device', !!dev && dev.remember === true && Math.round((dev.expires - Date.now()) / 864e5) === 30 && !JSON.stringify(dev).includes('tuck'), JSON.stringify(dev));
+      const p3 = await ac.newPage(); watch(p3); await p3.goto(base + 'assess-admin.html');
+      await p3.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
+      check('assess admin: kept: a new tab is already signed in', await p3.isVisible('#app'));
+      await p3.click('#btnSignOut');
+      check('assess admin: signing out forgets it on the device', await p3.evaluate(() => localStorage.getItem('judgle_assess_admin') === null && sessionStorage.getItem('judgle_assess_admin') === null));
+      await p3.close(); await p2.close(); }
     await p.click('[data-tab="packs"]'); await p.click('#btnNewPack');
     await p.fill('#pName', 'Demo pack');
     await p.fill('[data-f="stitle"][data-s="0"]', 'A TRP Execution');
@@ -854,8 +872,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const bodies = []; j.on('response', async r => { if (/\/assess\//.test(r.url())) bodies.push(await r.text().catch(() => '')); });
     await j.goto(base + 'assess.html?code=' + code);
     check('assess: link fills in the course code', await j.inputValue('#code') === code);
+    check('assess: the sign-in form has "Keep me signed in", unticked', await j.$eval('#rememberMe', e => !e.checked));
     await j.fill('#judgeName', 'Jo Judge'); await j.fill('#gaNo', '12345'); await j.click('#btnJoin');
     await j.waitForSelector('#overview:not(.hidden)', { timeout: 5000 });
+    check('assess: not ticked: the judge is kept for this tab only', await j.evaluate(() => !!JSON.parse(sessionStorage.getItem('judgle_assess_judge') || 'null') && localStorage.getItem('judgle_assess_judge') === null));
     check('assess: lists the sections and routines', (await j.$$('.as-routine')).length === 3 && /NSW Advanced Silver May 2026/.test(await j.textContent('#courseName')));
     check('assess: the panel\'s answers and the titles are not sent to the judge', bodies.length && !bodies.some(b => /"ded"|801<|"total"|A TRP Execution|"title"/.test(b)), bodies[0] && bodies[0].slice(0, 200));
     check('assess: list shows Section A / B by discipline and type, routines by number', /Section A[^]*Trampoline · Execution[^]*Routine 1[^]*Routine 2[^]*Section B[^]*Double Mini-Trampoline · DD[^]*Routine 1/.test(await j.textContent('#sectionList')), await j.textContent('#sectionList'));

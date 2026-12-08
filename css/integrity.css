@@ -57,6 +57,10 @@ main { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 16px 28px; b
 .ig-seg button + button { border-left: 1px solid var(--border-col); }
 .ig-seg button.on { background: var(--wgym-blue); color: var(--on-accent); }
 .ig-check { display: inline-flex; align-items: center; gap: 6px; color: var(--text-sub); }
+/* "Keep me signed in" under every sign-in form (js/judgle-signin.js) */
+.jg-remember { display: flex; gap: 8px; margin: 12px 0 2px; font-size: .88rem; color: var(--text-main); cursor: pointer; }
+.jg-remember input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--wgym-blue); }
+.ig-muted.jg-remember-note { margin: 0 0 14px 26px; font-size: .76rem; line-height: 1.4; }
 #btnRefresh { margin-left: auto; }
 
 .ig-issues { display: flex; flex-direction: column; }

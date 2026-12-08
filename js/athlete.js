@@ -1037,11 +1037,15 @@
       : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> to choose the events.';
     $('editorPicker').classList.toggle('hidden', !(S.shared && S.editor));
   }
-  function post(path, body) {
-    return fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': S.editor ? S.editor.password : '' }, body: JSON.stringify(body || {}) })
+  // password: only when signing in; every other change carries the editor's sign-in (js/judgle-signin.js, shared with
+  // AGC Qualification: signing in on either page signs in on both).
+  function post(path, body, password) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (password) headers['X-Editor-Password'] = password; else if (S.editor) headers['X-Editor-Session'] = S.editor.token;
+    return fetch(base + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (r.status === 401) { S.editor = null; lsSet(LS.editor, null); }
+          if (r.status === 401) { S.editor = null; window.JudgleSignIn.clear(LS.editor); }
           if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; throw e; }
           return j;
         });
@@ -1051,14 +1055,14 @@
     if (S.editor) return Promise.resolve();
     return new Promise(function (resolve, reject) {
       var dlg = $('editorDialog'), form = $('editorForm');
-      $('editorError').textContent = ''; $('editorName').value = lsGet(LS.editor + '_name', '') || '';
+      $('editorError').textContent = ''; $('editorName').value = lsGet(LS.editor + '_name', '') || ''; $('rememberMe').checked = false;
       function done(ok) { form.removeEventListener('submit', submit); $('btnEditorCancel').removeEventListener('click', cancel); dlg.close(); if (ok) resolve(); else reject({ cancelled: true }); }
       function submit(ev) {
         ev.preventDefault();
-        var name = $('editorName').value.trim().slice(0, 40);
-        S.editor = { password: $('editorPassword').value, name: name };
-        post('/qualify/editor').then(function () {
-          lsSet(LS.editor, S.editor); lsSet(LS.editor + '_name', name); $('editorPassword').value = ''; done(true);
+        var name = $('editorName').value.trim().slice(0, 40), remember = $('rememberMe').checked;
+        post('/qualify/editor', { name: name, remember: remember }, $('editorPassword').value).then(function (d) {
+          S.editor = window.JudgleSignIn.save(LS.editor, { token: d.token, name: d.name, expires: d.expires }, remember);
+          lsSet(LS.editor + '_name', name); $('editorPassword').value = ''; done(true);
         }, function (e) { S.editor = null; $('editorError').textContent = e.status === 401 ? 'That password is not right.' : e.status === 429 ? e.message : 'Could not check the password: ' + e.message; });
       }
       function cancel() { done(false); }
@@ -1172,7 +1176,7 @@
     var params = new URLSearchParams(location.search);
     if (/^(TRP|DMT|TUM)$/.test(params.get('disc') || '')) S.disc = params.get('disc');
     if (/^(Q|F|QF)$/.test(params.get('phase') || '')) S.phase = params.get('phase');
-    S.editor = lsGet(LS.editor, null);
+    S.editor = window.JudgleSignIn.load(LS.editor);
 
     $('athleteSearch').addEventListener('input', function () { S.search = this.value.trim(); S.listOpen = true; renderList(); });
     $('athleteSearch').addEventListener('focus', function () { S.listOpen = true; renderList(); });
@@ -1254,7 +1258,7 @@
     });
     $('editorBox').addEventListener('click', function (e) {
       if (e.target.id === 'btnSignIn') signIn().then(openPicker, function () {});
-      if (e.target.id === 'btnSignOut') { S.editor = null; lsSet(LS.editor, null); renderEvents(); }
+      if (e.target.id === 'btnSignOut') { S.editor = null; window.JudgleSignIn.clear(LS.editor); renderEvents(); }
     });
     $('eventSearch').addEventListener('input', renderEventList);
     $('evWhere').addEventListener('click', function (e) { var b = e.target.closest('[data-where]'); if (b) setEvFilter('where', b.getAttribute('data-where')); });

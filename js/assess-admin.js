@@ -1,12 +1,12 @@
 /* JUDGE ASSESSMENT ADMIN (assess-admin.html) - for GA Education: courses and their codes, exam packs (sections,
    routines, videos and the panel's answers), results with CSV, and the change log.
    Everything is stored by the Worker (tools/sporttech-proxy/worker.js, /assess/admin/...) behind the admin password.
-   The password is sent once, to /assess/admin/check, which returns a signed sign-in (12 hours). Only that sign-in is kept
-   on the device (K.assessAdmin), never the password.
+   The password is sent once, to /assess/admin/check, which returns a signed sign-in (12 hours, or 30 days with "Keep me
+   signed in"), kept by js/judgle-signin.js under K.assessAdmin. The password is never kept.
    Deductions and tolerances are typed in tenths (2 = 0.2), as judges type them; DD in points (1.6). */
 (function () {
   'use strict';
-  var R = window.AssessRules, V = window.AssessVideo, ST = window.JudgleStorage, K = ST.KEYS;
+  var R = window.AssessRules, V = window.AssessVideo, ST = window.JudgleStorage, K = ST.KEYS, SI = window.JudgleSignIn;
   var esc = window.JudgleUtils.escapeHtml;
   function $(id) { return document.getElementById(id); }
 
@@ -22,7 +22,7 @@
     return fetch(S.base + path, { method: 'POST', cache: 'no-store', headers: headers,
       body: JSON.stringify(body || {}) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (r.status === 401) { S.admin = null; ST.remove(K.assessAdmin); }
+        if (r.status === 401) { S.admin = null; SI.clear(K.assessAdmin); }
         if (!r.ok) { var e = new Error(d.error || ('The server replied ' + r.status)); e.status = r.status; throw e; }
         return d;
       });
@@ -36,7 +36,7 @@
   }
   function fail(e) {
     status('err', 'Not saved');
-    if (e.status === 401) { signedOut(); message('Your sign-in has ended (after 12 hours, or the admin password was changed). Sign in again.', 'err'); }
+    if (e.status === 401) { signedOut(); message('Your sign-in has ended (it ran out, or the admin password was changed). Sign in again.', 'err'); }
     else message(e.status ? e.message : 'Could not reach the Judgle server.', 'err');
     throw e;
   }
@@ -49,11 +49,10 @@
   function status(kind, text) { $('liveDot').className = 'ig-dot' + (kind ? ' ' + kind : ''); $('statusText').textContent = text || ''; }
 
   /* ---------- Sign in ---------- */
-  function signIn(pw, name) {
+  function signIn(pw, name, remember) {
     $('btnSignIn').disabled = true;
-    return post('/assess/admin/check', { name: name }, pw).then(function (d) {
-      S.admin = { token: d.token, name: d.name, expires: d.expires };
-      ST.setJSON(K.assessAdmin, S.admin);
+    return post('/assess/admin/check', { name: name, remember: remember }, pw).then(function (d) {
+      S.admin = SI.save(K.assessAdmin, { token: d.token, name: d.name, expires: d.expires }, remember);
       return opened();
     }).catch(function (e) {
       S.admin = null;
@@ -72,7 +71,7 @@
     });
   }
   function signedOut() {
-    S.admin = null; ST.remove(K.assessAdmin);
+    S.admin = null; SI.clear(K.assessAdmin);
     $('signIn').classList.remove('hidden'); $('app').classList.add('hidden'); $('btnSignOut').classList.add('hidden');
     status('', '');
   }
@@ -704,7 +703,7 @@
   /* ---------- Start ---------- */
   function init() {
     S.base = window.JudgleSporttech.proxyBase();
-    $('signInForm').addEventListener('submit', function (e) { e.preventDefault(); signIn($('adminPassword').value, $('adminName').value.trim().slice(0, 40)); });
+    $('signInForm').addEventListener('submit', function (e) { e.preventDefault(); signIn($('adminPassword').value, $('adminName').value.trim().slice(0, 40), $('rememberMe').checked); });
     $('btnSignOut').addEventListener('click', function () { if (S.dirty && !confirm('Sign out without saving the exam pack?')) return; closeEditor(true); signedOut(); });
     document.querySelector('.aa-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) setTab(b.getAttribute('data-tab')); });
     $('btnNewCourse').addEventListener('click', function () { editCourse(null); });
@@ -742,15 +741,15 @@
     $('resultsTable').addEventListener('click', function (e) { var b = e.target.closest('[data-judge]'); if (b) judgeAction(b.getAttribute('data-judge'), +b.getAttribute('data-n')); });
     window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
-    // A sign-in kept on this device, while it lasts. (Older versions kept the password itself: forget that.)
-    var saved = ST.getJSON(K.assessAdmin, null);
-    if (saved && saved.token && saved.expires > Date.now()) {
+    // A sign-in kept on this device (or in this browser session), while it lasts.
+    var saved = SI.load(K.assessAdmin);
+    if (saved && saved.token) {
       S.admin = saved; $('adminName').value = saved.name || '';
       opened().catch(function (e) {
         signedOut();
         message(e.status === 401 ? 'Your sign-in has ended. Sign in again.' : e.status ? e.message : 'Could not reach the Judgle server.', 'err');
       });
-    } else if (saved) ST.remove(K.assessAdmin);
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
