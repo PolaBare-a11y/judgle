@@ -145,7 +145,7 @@
       { id: 'passDd', label: 'Single pass DD', short: 'Pass DD', unit: 'dd', phases: 'QF' },
       { id: 'e', label: 'Execution (pass)', short: 'E', unit: 'e', phases: 'QF', note: 'complete passes' },
       // CJP penalty on a pass: in double mini and tumbling mostly the landing (landing area), so it tracks landing accuracy.
-      { id: 'pen', label: 'Landing penalty (CJP)', short: 'CJP', unit: 'pen', phases: 'QF', lower: true, note: 'complete passes; lower is better' }
+      { id: 'pen', label: 'Landing penalty (CJP)', short: 'Landing penalty', unit: 'pen', phases: 'QF', lower: true, note: 'complete passes; lower is better' }
     ].concat(COMPLETION)
   };
   METRICS.TUM = METRICS.DMT;

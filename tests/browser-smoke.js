@@ -640,7 +640,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: DMT tiles: landing penalty where trampoline has ToF + HD (lowest is best)', dq === 'Qualification total|DD|Single pass|Landing penalty (CJP)' && /^Landing penalty \(CJP\)0\.1/.test(await p.$eval('.at-kpi-pair .at-kpi-part:last-child', e => e.textContent)), dq + ' ' + await p.$eval('.at-kpi-pair', e => e.textContent));
     const dX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
     check('skill by skill DMT: two skills, landing and CJP penalty', dX === '1 2 L CJP' && /CJP penalty/.test(await p.textContent('#skillToggles')) && /Execution per skill, landing and CJP penalty/.test(await p.textContent('#skillChart')), dX);
-    check('DMT: CJP landing penalty over time is a tick (off by default)', !!(await p.$('[data-show="pen"]')) && !(await p.isChecked('[data-show="pen"]')), 'no tick');
+    check('DMT: CJP landing penalty over time is a tick (off by default)', !!(await p.$('[data-show="pen"]')) && !(await p.isChecked('[data-show="pen"]')) && /Landing penalty/.test(await p.$eval('[data-show="pen"]', e => e.parentNode.textContent)), 'no tick');
     await p.fill('#athleteSearch', 'tia'); await p.click('.at-item:has-text("Tia Tumble")'); await p.waitForTimeout(200);
     const tX = async () => p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
     const tTrack = await p.$$eval('#skillToggles [data-track]', e => e.map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join('|'));
