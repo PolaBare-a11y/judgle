@@ -1209,7 +1209,7 @@
     $('resultsTable').innerHTML = '<tr><th>Date</th><th>Event</th><th>Competition</th><th>Round</th><th>' + (S.disc === 'TRP' ? 'Routines' : 'Passes') + '</th></tr>' +
       recs.map(function (r) {
         var lv = A.recordLevel(r);
-        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.world ? ' <span class="at-world-tag" title="WGYM-sanctioned (international) event">WGYM</span>' : '') + '</td><td>' + esc(r.comp.title) + (r.team ? ' <span class="qa-badge">Team</span>' : '') +
+        return '<tr><td>' + esc(dateText(r.event.date)) + '</td><td>' + link(r.event.title, eventUrl(r.event.id, r.disc)) + (r.event.world ? ' <span class="at-world-tag" title="WGYM-sanctioned (international) event">WGYM</span>' : r.event.overseas ? ' <span class="qa-badge">Overseas</span>' : '') + '</td><td>' + esc(r.comp.title) + (r.team ? ' <span class="qa-badge">Team</span>' : '') +
           (lv ? '<br><span class="ig-muted">' + esc(lv.label) + '</span>' : '') + '</td><td>' + link(r.stage, roundUrl(r)) + '</td><td>' +
           (r.routines.length ? r.routines.map(function (x) { return '<div><span class="ig-muted">' + (S.disc === 'TRP' ? 'R' : 'P') + x.n + '</span> ' + routineText(S.disc, x) + '</div>'; }).join('') : '<span class="ig-muted">Did not start</span>') +
           '</td></tr>';

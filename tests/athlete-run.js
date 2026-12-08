@@ -182,7 +182,7 @@ eq('DMT: April 2022 left out, AGC May 2022 counted', w22.people.find(p => p.name
 eq('TRP results before 2022 kept', withOld.people.find(p => p.name === 'Ava Arc').records.length, ava.records.length + 2);
 
 eq('WGYM-sanctioned events marked', ['FIG Trampoline World Cup Baku 2026', '2025 Trampoline World Championships', 'World Age Group Competitions 2025', 'The World Games Chengdu 2025', '2026 Oceania Championships', 'AUS National Clubs 2026', 'QLD State Championships', 'Gold Coast Cup'].map(t => A.WORLD_EVENT.test(t)), [true, true, true, true, true, false, false, false]);
-eq('overseas events marked WGYM whatever the name', A.analyse([Object.assign(JSON.parse(JSON.stringify(models[0])), { Event: Object.assign({}, models[0].Event, { Title: 'NZ Open', UUID: 'nz' }) })], { meta: [{ id: 'nz', host: 'Other' }] }).people.map(p => p.records.length > 0 && p.records.every(r => r.event.world)).every(Boolean), true);
+eq('overseas events not marked WGYM by host alone (NZ Open)', A.analyse([Object.assign(JSON.parse(JSON.stringify(models[0])), { Event: Object.assign({}, models[0].Event, { Title: 'NZ Open', UUID: 'nz' }) })], { meta: [{ id: 'nz', host: 'Other' }] }).people.map(p => p.records.length > 0 && p.records.every(r => r.event.overseas && !r.event.world)).every(Boolean), true);
 eq('world flag on records', ava.records.filter(r => r.event.world).map(r => r.event.title), ['World Cup Overseas 2026']);
 // HD at WGYM events: new rules only from 1 Nov 2026, so a World Cup between National Clubs and then is shown, not counted
 const wcOct = JSON.parse(JSON.stringify(models[2])); wcOct.Event.StartDate = '2026-10-20T08:00:00+01:00';
