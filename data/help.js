@@ -450,6 +450,7 @@ window.JUDGLE_HELP = {
         ['Average off', 'Average distance from the panel, in tenths'], ['Spread', 'How much the difference varies: lower is more consistent'],
         ['Place', 'Among judges who have submitted: highest score first, then the smallest Average off'],
         ['Item analysis', 'How many judges agreed with the panel on each answer. Highlighted rows are worth a second look'],
+        ['? beside Results or Item analysis', 'Shows or hides what the columns mean'],
         ['Let them change their answers', 'Re-opens a judge\'s submission']
       ] },
       { heading: 'Course and exam pack icons', items: [

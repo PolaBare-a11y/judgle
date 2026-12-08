@@ -106,6 +106,11 @@ tr.as-miss td:last-child { color: var(--wgym-red); font-weight: 700; }
 .aa-item-actions .ig-btn.ig-primary, .aa-item-actions .aa-text { height: 34px; }
 .aa-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: 6px; background: none; color: var(--text-sub); font-size: 1rem; cursor: pointer; }
+.aa-h2 { display: flex; align-items: center; gap: 6px; }
+.aa-help { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
+  background: none; color: var(--text-sub); font-size: .95rem; cursor: pointer; }
+.aa-help:hover, .aa-help:focus-visible, .aa-help[aria-expanded="true"] { color: var(--text-main); background: var(--surface-3); outline: none; }
+.aa-help-text { margin-top: 0; }
 .aa-dl { height: 34px; display: inline-flex; align-items: center; gap: 6px; }
 .aa-dl:disabled, .aa-icon:disabled { opacity: .45; cursor: default; }
 .as-detail.aa-judge { position: relative; }

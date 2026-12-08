@@ -122,7 +122,10 @@
       <!-- Results -->
       <section id="tab-results" class="hidden">
         <div class="ig-card">
-          <h2>Results</h2>
+          <h2 class="aa-h2">Results <button class="aa-help" type="button" data-help="resultsHelp" aria-expanded="false" aria-controls="resultsHelp" title="What the results mean" aria-label="What the results mean"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h2>
+          <p class="ig-muted aa-help-text hidden" id="resultsHelp">Marked against the panel's answers as they are now, so correcting an answer re-marks everyone.
+            Too much / too little: average difference from the panel on execution boxes, in tenths (+ deducts more than the panel).
+            Average off: average distance. Spread: how much that difference varies (lower is more consistent).</p>
           <div class="aa-row">
             <label><span class="ig-label">Course</span><select id="rCourse" class="ig-select"></select></label>
             <div class="aa-item-actions">
@@ -131,12 +134,12 @@
               <button class="ig-btn aa-dl" type="button" id="btnCsvDetail" disabled title="Download a CSV with one line per answer"><i class="fa-solid fa-download" aria-hidden="true"></i> Answers</button>
             </div>
           </div>
-          <p class="ig-muted" id="resultsNote">Marked against the panel's answers as they are now, so correcting an answer re-marks everyone.</p>
+          <p class="ig-muted" id="resultsNote"></p>
           <div id="resultsTable"></div>
         </div>
         <div class="ig-card hidden" id="itemsCard">
-          <h2>Item analysis</h2>
-          <p class="ig-muted">How many judges got each answer. Highlighted rows: fewer than half of 3 or more judges agreed with the panel, so the panel's answer may be worth a second look.</p>
+          <h2 class="aa-h2">Item analysis <button class="aa-help" type="button" data-help="itemsHelp" aria-expanded="false" aria-controls="itemsHelp" title="What item analysis means" aria-label="What item analysis means"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h2>
+          <p class="ig-muted aa-help-text hidden" id="itemsHelp">How many judges got each answer. Highlighted rows: fewer than half of 3 or more judges agreed with the panel, so the panel's answer may be worth a second look.</p>
           <div id="itemsTable"></div>
         </div>
       </section>

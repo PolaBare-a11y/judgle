@@ -73,6 +73,8 @@
     document.querySelectorAll('.aa-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     ['packs', 'courses', 'results', 'log'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
     message('');
+    document.querySelectorAll('.aa-help-text').forEach(function (p) { p.classList.add('hidden'); });
+    document.querySelectorAll('[data-help]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
     // Results load as soon as the tab opens (and whenever another course is picked).
     if (t === 'results' && $('rCourse').value && (!S.results || S.results.course.id !== $('rCourse').value)) loadResults();
   }
@@ -561,8 +563,7 @@
   function renderResults() {
     var d = S.results, js = d.judges, sections = d.pack.sections.filter(function (s) { return !s.practice; });
     var done = js.filter(function (j) { return j.submittedAt; }).length;
-    $('resultsNote').textContent = done + ' submitted, ' + (js.length - done) + ' not yet. ' + (d.course.passMark !== null ? 'Pass mark ' + d.course.passMark + '%. ' : '') +
-      'Too much / too little: average difference from the panel on execution boxes, in tenths (+ deducts more than the panel). Average off: average distance. Spread: how much that difference varies (lower is more consistent).';
+    $('resultsNote').textContent = done + ' submitted, ' + (js.length - done) + ' not yet. ' + (d.course.passMark !== null ? 'Pass mark ' + d.course.passMark + '%.' : '');
     $('btnCsv').disabled = $('btnCsvDetail').disabled = !js.length;
     if (!js.length) { $('resultsTable').innerHTML = '<p class="ig-muted">No judge has signed in to this course yet.</p>'; $('itemsCard').classList.add('hidden'); return; }
     var h = '<div class="ig-table-wrap"><table><thead><tr><th>Place</th><th>Judge</th><th>Score</th>' + (d.course.passMark !== null ? '<th>Pass</th>' : '') +
@@ -686,6 +687,12 @@
     $('btnLoadResults').addEventListener('click', loadResults);
     $('rCourse').addEventListener('change', loadResults);
     $('btnCsv').addEventListener('click', csvSummary);
+    // ? beside a heading shows or hides its explanation.
+    $('tab-results').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-help]'); if (!b) return;
+      var open = $(b.getAttribute('data-help')).classList.toggle('hidden') === false;
+      b.setAttribute('aria-expanded', String(open));
+    });
     $('btnCsvDetail').addEventListener('click', csvDetail);
     $('resultsTable').addEventListener('click', function (e) { var b = e.target.closest('[data-judge]'); if (b) judgeAction(b.getAttribute('data-judge'), +b.getAttribute('data-n')); });
     window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
