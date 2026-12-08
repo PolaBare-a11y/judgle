@@ -508,6 +508,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.uncheck('#showDupes');
     check('athlete: Overseas adds them', await list() === 'Ava Arc|Dee Mini|Olga Over|Sam Senior', await list());
     await p.uncheck('#showOverseas');
+    await p.click('.at-li:has-text("Sam Senior") .at-fav');
+    check('athlete: starring a favourite brings it to the top', await list() === 'Sam Senior|Ava Arc|Dee Mini' && (await p.$$eval('.at-fav.on', e => e.length)) === 1, await list());
+    await p.reload(); await p.waitForFunction(() => document.querySelectorAll('.at-item').length > 0, null, { timeout: 6000 }).catch(() => {});
+    check('athlete: favourites kept on this device', await list() === 'Sam Senior|Ava Arc|Dee Mini', await list());
+    await p.click('.at-fav.on');
+    check('athlete: unstarring puts it back in order', await list() === 'Ava Arc|Dee Mini|Sam Senior' && (await p.$$eval('.at-fav.on', e => e.length)) === 0, await list());
     await p.selectOption('#clubFilter', { label: 'Kingborough Gymsports' });
     const clubNames = async () => p.$$eval('#clubTable .at-club-name', e => e.map(x => x.textContent).join('|'));
     check('club view: shown for a chosen club, list hidden', !(await p.$eval('#clubCard', e => e.classList.contains('hidden'))) && await p.$eval('#athleteList', e => e.classList.contains('hidden')), 'no club view');

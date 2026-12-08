@@ -9,7 +9,7 @@
 
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy, editor sign-in and the Sporttech event list are shared with AGC Qualification.
-  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last', evFilter: 'judgle_athlete_event_filter', range: 'judgle_athlete_range' };
+  var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last', evFilter: 'judgle_athlete_event_filter', range: 'judgle_athlete_range', favs: 'judgle_athlete_favourites' };
   var LIST_MAX = 80, EV_MAX = 150;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -27,7 +27,8 @@
     range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
     vs: [], cmpScore: 'r2', clubDisc: null, clubSort: { col: 'score', dir: -1 }, clubPick: [],            // compare: other athletes' keys (up to 2), score line shown
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
-    list: null, picked: [], books: []             // editor: Sporttech event list, events being chosen
+    list: null, picked: [], books: [],            // editor: Sporttech event list, events being chosen
+    favs: lsGet(LS.favs, [])                      // starred athletes' keys: shown first in the athlete list
   };
 
   // Links to Sporttech (new tab), as on AGC Qualification.
@@ -185,9 +186,21 @@
     }
     return true;
   }
+  // Favourites: starred athletes come first in the list (kept on this device). A key merged into another record still counts.
+  function isFav(p) {
+    return S.favs.indexOf(p.key) > -1 || (p.mergedFrom || []).some(function (m) { return S.favs.indexOf(m.key) > -1; });
+  }
+  function toggleFav(p) {
+    var keys = [p.key].concat((p.mergedFrom || []).map(function (m) { return m.key; }));
+    if (isFav(p)) S.favs = S.favs.filter(function (k) { return keys.indexOf(k) < 0; });
+    else S.favs.push(p.key);
+    lsSet(LS.favs, S.favs);
+  }
   function renderList() {
     if (!S.result) return;
-    var all = S.result.people.filter(matches), shown = all.slice(0, LIST_MAX);
+    var all = S.result.people.filter(matches);
+    all = all.filter(isFav).concat(all.filter(function (p) { return !isFav(p); }));
+    var shown = all.slice(0, LIST_MAX);
     var open = (S.listOpen || !S.person) && !(S.club !== 'all' && !S.person && !S.search);
     renderClub();
     $('athleteList').classList.toggle('hidden', !open);
@@ -195,7 +208,9 @@
     if (!open) return;
     $('athleteList').innerHTML = shown.map(function (p) {
       var on = S.person && S.person.key === p.key;
-      return '<li><button type="button" class="at-item' + (on ? ' on' : '') + '" data-key="' + esc(p.key) + '" role="option" aria-selected="' + on + '">' +
+      var fav = isFav(p);
+      return '<li class="at-li"><button type="button" class="at-fav' + (fav ? ' on' : '') + '" data-fav="' + esc(p.key) + '" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove ' : 'Add ') + esc(p.name) + (fav ? ' from' : ' to') + ' favourites" title="' + (fav ? 'Remove from favourites' : 'Favourite: show first in the list') + '">' + (fav ? '\u2605' : '\u2606') + '</button>' +
+        '<button type="button" class="at-item' + (on ? ' on' : '') + '" data-key="' + esc(p.key) + '" role="option" aria-selected="' + on + '">' +
         '<span class="at-item-name">' + esc(p.name) + (isDupe(p) ? ' <span class="at-dupe" title="Same or similar name as another athlete">?</span>' : '') + '</span>' +
         '<span class="at-item-meta">' + esc([p.club || p.nations[0] || '', p.yob ? 'born ' + p.yob : ''].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="at-item-discs">' + p.discs.map(function (d) { return '<span class="qa-badge">' + d + '</span>'; }).join('') + '</span></button></li>';
@@ -1177,6 +1192,12 @@
     $('showDupes').addEventListener('change', function () { S.dupes = this.checked; S.listOpen = true; renderList(); });
     $('showOverseas').addEventListener('change', function () { S.overseas = this.checked; S.listOpen = true; clubOptions(); renderList(); });
     $('athleteList').addEventListener('click', function (e) {
+      var f = e.target.closest('[data-fav]');
+      if (f) {
+        var q = personByKey(f.getAttribute('data-fav'));
+        if (q) { toggleFav(q); renderList(); var nb = $('athleteList').querySelector('[data-fav="' + CSS.escape(q.key) + '"]'); if (nb) nb.focus(); }
+        return;
+      }
       var b = e.target.closest('[data-key]'); if (!b) return;
       var p = S.result.people.filter(function (x) { return x.key === b.getAttribute('data-key'); })[0];
       if (p) choose(p);
