@@ -505,7 +505,7 @@
     $('chartToggles').innerHTML = panelsFor(D).map(function (x) {
       var id = x.panel.id;
       return '<label class="at-toggle"><input type="checkbox" data-show="' + id + '"' + (isOn(id) ? ' checked' : '') + '> ' + esc(x.short) + '</label>';
-    }).join('') + (S.cmp && S.disc === 'TRP' ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score line">' + cmpScoreOptions().map(function (o) {
+    }).join('') + (S.cmp ? '' : '<span class="at-toggle-sep" aria-hidden="true"></span><label class="at-toggle" title="One line through every routine, instead of a line per routine (R1, R2, F)"><input type="checkbox" data-show="combine"' + (combined() ? ' checked' : '') + '> Combine</label>') + (S.cmp && S.disc === 'TRP' ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score line">' + cmpScoreOptions().map(function (o) {
       return '<button type="button" data-cmp-score="' + o[0] + '"' + (S.cmpScore === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</span>' :
       hasTotal ? '<span class="ig-seg at-score-mode" role="group" aria-label="Score shows">' +
       '<button type="button" data-score="routines"' + (scoreMode() === 'routines' ? ' class="on"' : '') + '>Routines</button>' +
@@ -565,6 +565,26 @@
     var h = { 1: 240, 2: 170, 3: 130, 4: 105 }[n] || 88;
     return phone ? Math.min(h, n === 1 ? 190 : n === 2 ? 140 : h) : h;
   }
+  /* Lines in a panel. Combine off: each number gets a line per routine, R1, R2 and F (double mini and
+     tumbling: Pass 1, Pass 2 and F; numbers for both passes together: Q and F), in the routine score's colours. Combine
+     on (the default): one line through every result. The routine score keeps its own lines; completion is one line per competition. */
+  var SPLIT_NAME = { r1: 'R1', r2: 'R2', fin: 'F', q: 'Q' };
+  function combined() { return S.show.combine == null ? true : !!S.show.combine; }   // Combine is on to start with
+  function splitLines(P, m) {
+    var one = [{ id: m.metric.id, legend: LEGEND[m.metric.id] || m.metric.short, pts: m.points }];
+    if (combined() || P.panel.id === 'score' || m.metric.perEvent) return one;
+    var by = {}, order = ['r1', 'r2', 'q', 'fin'];
+    m.points.forEach(function (p) {
+      var k = p.record.phase === 'F' ? 'fin' : p.routine === 1 ? 'r1' : p.routine === 2 ? 'r2' : 'q';
+      (by[k] = by[k] || []).push(p);
+    });
+    var keys = order.filter(function (k) { return by[k]; });
+    if (keys.length < 2) return one;
+    return keys.map(function (k) {
+      var name = S.disc !== 'TRP' && (k === 'r1' || k === 'r2') ? 'Pass ' + k.slice(1) : SPLIT_NAME[k];
+      return { id: k === 'q' ? m.metric.id : k, legend: name, pts: by[k] };
+    });
+  }
   function drawChart(D) {
     var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
     var rg = chartRange(D);
@@ -596,14 +616,16 @@
       var g = svgEl('g', { class: 'at-panel' }, svg);
       var title = svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g);
       title.textContent = P.label + (ruleFrom ? ' (counted from ' + monthText(ruleFrom) + ')' : '');
-      // Legend for panels with more than one series: marker + name, after the title.
-      if (P.series.length > 1) {
+      // Lines: a series each, or (Combine off) a line per routine within a number.
+      var lines = []; P.series.forEach(function (m) { splitLines(P, m).forEach(function (l) { l.m = m; lines.push(l); }); });
+      // Legend for panels with more than one line: marker + name, after the title.
+      if (lines.length > 1) {
         var lx = L + title.getComputedTextLength() + 18;
-        P.series.forEach(function (m) {
-          var id = m.metric.id;
-          marker(g, id, lx + 4, y0 - 13, false, '');
+        lines.forEach(function (l) {
+          var id = l.id;
+          marker(g, id, lx + 4, y0 - 13, id === 'fin' && P.panel.id !== 'score', '');
           var tx = svgEl('text', { x: lx + 12, y: y0 - 9, class: 'at-legend-text' }, g);
-          tx.textContent = (LEGEND[id] || m.metric.short) + (id === 'r2' && m.points.some(function (p) { return p.record.senior; }) ? ' / Senior: Q1' : '');
+          tx.textContent = l.legend + (P.panel.id === 'score' && id === 'r2' && l.pts.some(function (p) { return p.record.senior; }) ? ' / Senior: Q1' : '');
           lx += 12 + tx.getComputedTextLength() + 14;
         });
       }
@@ -620,8 +642,8 @@
       P.series.forEach(function (m) {
         var id = m.metric.id, s = m.summary, slot = SLOT[id] || 's2';
         var counted = m.points.filter(function (p) { return !p.old; });
-        // 12-month average (one-series panels only, to keep shared panels readable)
-        if (P.series.length === 1 && s && s.n > 1 && counted.length && t(s.to) >= lo) {
+        // 12-month average (one-line panels only, to keep shared panels readable)
+        if (lines.length === 1 && s && s.n > 1 && counted.length && t(s.to) >= lo) {
           var ax1 = x(s.from && t(s.from) > lo ? s.from : counted[0].date), ax2 = x(t(s.to) > hi ? counted[counted.length - 1].date : s.to);
           svgEl('line', { x1: ax1, x2: Math.max(ax2, ax1 + 8), y1: y(s.avg), y2: y(s.avg), class: 'at-avg' }, g);
         }
@@ -630,14 +652,17 @@
           var ev = perEvent(list); if (ev.length < 2) return;
           svgEl('path', { d: ev.map(function (p, k) { return (k ? 'L' : 'M') + x(p.date).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' '), class: cls }, g);
         }
-        path(m.points.filter(function (p) { return p.old; }), 'at-line at-line-old');
-        path(counted, 'at-line at-' + slot + (id === 'skills' ? ' at-dashed' : ''));
-        m.points.forEach(function (p) {
-          // Final rounds sit a little right of the qualification dots of the same competition, so neither hides the other.
-          var nudge = !m.metric.perEvent && p.record.phase === 'F' ? ({ 7: 14, 4: 14, 5: 21 }[p.record.stageKind] || 7) : 0;
-          // World Cup / World Championships: a red border on the dot (it keeps its series colour inside).
-          var el = marker(g, id, x(p.date) + nudge, y(p.value), p.record.phase === 'F' && !m.metric.perEvent, (p.old ? ' at-pt-old' : '') + (p.record.event.world ? ' at-world' : ''));
-          el.setAttribute('data-date', p.date); plotted.push(p.date);
+        lines.filter(function (l) { return l.m === m; }).forEach(function (l) {
+          var lslot = SLOT[l.id] || 's2';
+          path(l.pts.filter(function (p) { return p.old; }), 'at-line at-line-old');
+          path(l.pts.filter(function (p) { return !p.old; }), 'at-line at-' + lslot + (l.id === 'skills' ? ' at-dashed' : ''));
+          l.pts.forEach(function (p) {
+            // Final rounds sit a little right of the qualification dots of the same competition, so neither hides the other.
+            var nudge = !m.metric.perEvent && p.record.phase === 'F' ? ({ 7: 14, 4: 14, 5: 21 }[p.record.stageKind] || 7) : 0;
+            // World Cup / World Championships: a red border on the dot (it keeps its series colour inside).
+            var el = marker(g, l.id, x(p.date) + nudge, y(p.value), p.record.phase === 'F' && !m.metric.perEvent, (p.old ? ' at-pt-old' : '') + (p.record.event.world ? ' at-world' : ''));
+            el.setAttribute('data-date', p.date); plotted.push(p.date);
+          });
         });
         // Personal best: a star above it (with its value on one-series panels)
         if (s && inRange(s.best.date, rg) && u !== 'pct') {
@@ -960,8 +985,8 @@
   var SKILL_KEYS = ['r1', 'r2', 'f'], SKILL_MARK = { r1: 'r1', r2: 'r2', f: 'fin', all: 'all' }, SKILL_SLOT = { r1: 's1', r2: 's2', f: 's3', all: 's2' };
   function skillName(k) { return k === 'f' ? 'F' : (S.disc === 'TRP' ? 'R' : 'Pass ') + k.slice(1); }
   function passWord(k) { return (S.disc === 'TRP' ? 'routine' : 'pass') + (k > 1 ? (S.disc === 'TRP' ? 's' : 'es') : ''); }
-  function skOn(id) { var v = S.show['sk:' + id]; return v == null ? id !== 'combine' : !!v; }   // Combine starts off
-  function skFmt(v) { return v == null ? '-' : (v / 10).toFixed(1); }
+  function skOn(id) { var v = S.show['sk:' + id]; return v == null ? true : !!v; }   // everything, Combine included, starts on
+  function skFmt(v, dp) { return v == null ? '-' : (v / 10).toFixed(dp || 1); }   // chart: 1 decimal place; hover: 2
   // Execution as one E judge would give it: Sporttech's per-skill figure counts two E scores, so halve it (landing too).
   // The CJP penalty isn't an E deduction and stays as it is.
   function perJudge(prof) {
@@ -1100,7 +1125,7 @@
       var e = i === 'land' ? s.prof.land : i === 'pen' ? s.prof.pen : s.prof.e[i];
       var key = s.c ? keySvg(s.c.i) + ' ' : '';
       html += '<div class="at-tip-row"><span class="at-tip-name">' + key + esc(s.name) + '</span> ' +
-        (e && e.n ? (i === 'pen' ? 'CJP' : 'E') + ' <b>' + skFmt(e.avg) + '</b>' + (e.n > 1 ? ' <span class="ig-muted">(' + skFmt(e.min) + '–' + skFmt(e.max) + ', ' + e.n + ' ' + passWord(2) + ')</span>' : ' <span class="ig-muted">(1 ' + passWord(1) + ')</span>') : '<span class="ig-muted">no complete ' + passWord(2) + '</span>') + '</div>';
+        (e && e.n ? (i === 'pen' ? 'CJP' : 'E') + ' <b>' + skFmt(e.avg, 2) + '</b>' + (e.n > 1 ? ' <span class="ig-muted">(' + skFmt(e.min, 2) + '–' + skFmt(e.max, 2) + ', ' + e.n + ' ' + passWord(2) + ')</span>' : ' <span class="ig-muted">(1 ' + passWord(1) + ')</span>') : '<span class="ig-muted">no complete ' + passWord(2) + '</span>') + '</div>';
     });
     return html;
   }

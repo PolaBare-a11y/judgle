@@ -577,8 +577,22 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const tipBox = await p.$eval('#chartTip', e => { const t = e.getBoundingClientRect(), c = document.querySelector('.at-cross').getBoundingClientRect(); return t.right <= c.left + 1 || t.left >= c.right - 1; });
     check('athlete: tooltip sits beside the crosshair, not over it', tipBox, 'overlaps');
     check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /R2 50\.000 · DD 7\.0 · ToF 15\.200 · HD 8\.70 · E 16\.5/.test(tip) && /Completed 2 of 2 routines/.test(tip), tip);
+    // Over time: Combine (the default) gives one line per number; off, a line per routine (R1, R2, F)
+    await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    check('chart: Combine is on to start with', await p.isChecked('[data-show="combine"]'), 'off');
+    await p.uncheck('[data-show="combine"]'); await p.waitForTimeout(100);
+    const tofPanel = async () => p.$$eval('#chart .at-panel', gs => { const g = gs.find(x => /^Time of flight/.test(x.querySelector('.at-ptitle').textContent)); return { text: g.textContent, lines: g.querySelectorAll('path.at-line').length }; });
+    const tp = await tofPanel();
+    check('chart: ToF split into R1, R2 and F lines (Combine off; one final, so F is a dot)', /^Time of flightR1R2F/.test(tp.text) && tp.lines === 2, JSON.stringify(tp));
+    await p.check('[data-show="combine"]'); await p.waitForTimeout(100);
+    const tc = await tofPanel();
+    check('chart: Combine gives one line, no legend', /^Time of flight[\d.]/.test(tc.text) && tc.lines === 1, JSON.stringify(tc));
+    check('chart: Combine leaves the routine score lines alone', /^Routine scoreR1R2F/.test(await p.$eval('#chart .at-panel', g => g.textContent)), await p.$eval('#chart .at-panel', g => g.textContent));
+    if (process.env.SKILL_SHOT) await (await p.$('.at-chart-card')).screenshot({ path: process.env.SKILL_SHOT + '-top.png' });
     // Skill by skill (under the chart): R1 / R2 / F lines, skills 1-10 and landing
     await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    check('skill by skill: Combine is on to start with', await p.isChecked('[data-skill="combine"]'), 'off');
+    await p.uncheck('[data-skill="combine"]');
     const skTicks = await p.$$eval('#skillToggles label', e => e.map(x => x.textContent.trim()).join('|'));
     check('skill by skill: routine and chart ticks', skTicks === 'R1|R2|F|Combine', skTicks);
     const skX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
@@ -588,13 +602,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const skBox = await p.$eval('#skillChart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + 44 + (r.width - 58) / 11 * 8.5, y: r.top + 80 }; });
     await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
     const skTip = await p.textContent('#skillTip');
-    check('skill by skill: tooltip per skill, one E judge (R2 skill 9: panel 0.4 and 0.5 -> 0.2 and 0.3, average 0.2)', /^Skill 9/.test(skTip) && /R2 E 0\.2 \(0\.2–0\.3, 2 routines\)/.test(skTip), skTip);
+    check('skill by skill: tooltip per skill, one E judge, 2 decimals (R2 skill 9: panel 0.4 and 0.5 -> 0.20 and 0.25)', /^Skill 9/.test(skTip) && /R2 E 0\.23 \(0\.20–0\.25, 2 routines\)/.test(skTip), skTip);
     if (process.env.SKILL_SHOT) await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-trp.png' });
     await p.check('[data-skill="combine"]');
     check('skill by skill: Combine shows one line for the ticked routines', (await p.$$eval('#skillChart path.at-line', e => e.length)) === 1 &&
       /R1 \+ R2 \+ F together, 5 routines/.test(await p.textContent('#skillChart')), await p.textContent('#skillChart .at-ptitle'));
     await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
-    check('skill by skill: combined tooltip pools the routines (5 complete)', /R1 \+ R2 \+ F E 0\.2 \(0\.1–0\.3, 5 routines\)/.test(await p.textContent('#skillTip')), await p.textContent('#skillTip'));
+    check('skill by skill: combined tooltip pools the routines (5 complete)', /R1 \+ R2 \+ F E 0\.20 \(0\.15–0\.25, 5 routines\)/.test(await p.textContent('#skillTip')), await p.textContent('#skillTip'));
     await p.uncheck('[data-skill="combine"]');
     check('skill by skill: legend shows how many routines each line has', /R1 \(2\)R2 \(2\)F \(1\)/.test(await p.textContent('#skillChart .at-panel')), await p.textContent('#skillChart .at-panel'));
     check('skill by skill: notes behind the ? (hidden until tapped)', await p.$eval('#skillNote', e => e.classList.contains('hidden')), 'note shown');
