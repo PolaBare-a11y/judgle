@@ -985,7 +985,7 @@
   var SKILL_KEYS = ['r1', 'r2', 'f'], SKILL_MARK = { r1: 'r1', r2: 'r2', f: 'fin', all: 'all' }, SKILL_SLOT = { r1: 's1', r2: 's2', f: 's3', all: 's2' };
   function skillName(k) { return k === 'f' ? 'F' : (S.disc === 'TRP' ? 'R' : 'Pass ') + k.slice(1); }
   function passWord(k) { return (S.disc === 'TRP' ? 'routine' : 'pass') + (k > 1 ? (S.disc === 'TRP' ? 's' : 'es') : ''); }
-  function skOn(id) { var v = S.show['sk:' + id]; return v == null ? id !== 'combine' : !!v; }   // Combine starts off
+  function skOn(id) { var v = S.show['sk:' + id]; return v == null ? true : !!v; }   // everything, Combine included, starts on
   function skFmt(v) { return v == null ? '-' : (v / 10).toFixed(1); }
   // Execution as one E judge would give it: Sporttech's per-skill figure counts two E scores, so halve it (landing too).
   // The CJP penalty isn't an E deduction and stays as it is.

@@ -591,6 +591,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     if (process.env.SKILL_SHOT) await (await p.$('.at-chart-card')).screenshot({ path: process.env.SKILL_SHOT + '-top.png' });
     // Skill by skill (under the chart): R1 / R2 / F lines, skills 1-10 and landing
     await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    check('skill by skill: Combine is on to start with', await p.isChecked('[data-skill="combine"]'), 'off');
+    await p.uncheck('[data-skill="combine"]');
     const skTicks = await p.$$eval('#skillToggles label', e => e.map(x => x.textContent.trim()).join('|'));
     check('skill by skill: routine and chart ticks', skTicks === 'R1|R2|F|Combine', skTicks);
     const skX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
