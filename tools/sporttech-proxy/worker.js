@@ -65,7 +65,7 @@ export default {
     };
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (url.pathname.startsWith('/qualify/')) return qualify(request, env, url, cors, okOrigin);
+    if (url.pathname.startsWith('/qualify/')) return qualify(request, env, url, cors, okOrigin, ctx);
     if (url.pathname.startsWith('/assess/')) return assess(request, env, url, cors, okOrigin);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Read-only proxy', { status: 405, headers: cors });
 
@@ -98,7 +98,7 @@ function json(data, status, cors, extra) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, cors, extra || {}) });
 }
 
-async function qualify(request, env, url, cors, okOrigin) {
+async function qualify(request, env, url, cors, okOrigin, ctx) {
   if (!env.QUALIFY) return json({ error: 'Shared storage is not set up (no QUALIFY KV binding).' }, 501, cors);
   const path = url.pathname, method = request.method;
 
@@ -118,6 +118,8 @@ async function qualify(request, env, url, cors, okOrigin) {
   if (path === '/qualify/editor' && writes) {
     let body = {};
     try { body = (await request.json()) || {}; } catch (e) { /* no name */ }
+    const tidy = dropOldCopies(env.QUALIFY);                 // once per SLIM_VERSION, after the reply is sent
+    if (ctx && ctx.waitUntil) ctx.waitUntil(tidy); else await tidy;
     return json(await signInReply(env.QUALIFY, 'editor', env.EDITOR_PASSWORD, session, body, Date.now()), 200, cors);
   }
 
@@ -245,6 +247,30 @@ function applyOp(d, body, now) {
   } else return 'Unknown change.';
   d.version = (d.version || 0) + 1;
   return '';
+}
+
+// Event copies from an older SLIM_VERSION are never read again (and v3 and before held full dates of birth): delete them.
+// Runs when an editor signs in, until it has seen every key; then 'tidied' notes the version so it doesn't run again
+// until SLIM_VERSION changes. At most TIDY_MAX deletes a time, to stay well inside the free plan's daily saves.
+const TIDY_MAX = 300;
+async function dropOldCopies(kv) {
+  try {
+    if ((await kv.get('tidied')) === SLIM_VERSION) return 0;
+    const keep = 'event:' + SLIM_VERSION + ':';
+    // Find them first, then delete (deleting while paging through the list could skip some).
+    const old = [];
+    let cursor;
+    for (;;) {
+      const page = await kv.list({ prefix: 'event:', cursor: cursor });
+      page.keys.forEach(function (k) { if (!k.name.startsWith(keep)) old.push(k.name); });
+      if (old.length > TIDY_MAX || page.list_complete) break;
+      cursor = page.cursor;
+    }
+    const now = old.slice(0, TIDY_MAX);
+    for (const name of now) await kv.delete(name);
+    if (old.length <= TIDY_MAX) await kv.put('tidied', SLIM_VERSION);
+    return now.length;
+  } catch (e) { return 0; }           // never in the way of signing in; tried again next time
 }
 
 // Finished = more than FINISHED_DAYS after the end date (or a week after the start when there is no end date).
