@@ -13,6 +13,8 @@
 
    EDIT HERE:
      HD_RULE_FROM   first day of the harsher HD deductions (HD numbers before it are shown, not counted)
+     HD_WORLD_RULE_FROM  first day WGYM events (World Cups / World Championships) use them: HD at a WGYM event
+                    before it is shown, not counted, even after HD_RULE_FROM
      AVG_MONTHS     how far back "average" looks, from the athlete's latest result
      ALP            Australian Levels Program pass marks (GA TRP ALP 2025 and Beyond, Version 1)
      INTL_LEVEL     international stream division -> the ALP level it counts as (the ALP's 1st routine equivalents)
@@ -24,9 +26,10 @@
   // Results before these dates aren't used: DMT and TUM moved to two counting E scores from the 2022 Australian
   // Championships (11-25 May 2022), so older marks don't compare.
   var DISC_FROM = { DMT: '2022-05-11', TUM: '2022-05-11' };
-  var HD_RULE_FROM = '2026-09-17';
+  var HD_RULE_FROM = '2026-09-17';         // AUS National Clubs 2026, the first event with the harsher HD deductions
+  var HD_WORLD_RULE_FROM = '2026-11-01';   // the new rules at WGYM events (World Cups / World Championships)
   // World Cups and World Championships (a potentially harsher judging panel): marked on the chart.
-  var WORLD_EVENT = /world\s*cup|world\s*(championships|champs)\b|\bworlds\b/i;   // AUS National Clubs 2026, the first event with the harsher HD deductions
+  var WORLD_EVENT = /world\s*cup|world\s*(championships|champs)\b|\bworlds\b/i;
   var AVG_MONTHS = 12;
 
   /* ALP pass marks, as written in the ALP (points). Each level: [code, [[format, where, marks], ...]] - any one alternative passes.
@@ -135,7 +138,7 @@
       { id: 'total', label: 'Qualification total', short: 'Q total', unit: 'score', phases: 'Q', note: '1st + 2nd routine (not Senior)' },
       { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: '2nd routines (Senior: better routine) and finals' },
       { id: 'tof', label: 'Time of flight', short: 'ToF', unit: 'tof', phases: 'QF', note: 'complete routines' },
-      { id: 'hd', label: 'HD', short: 'HD', unit: 'hd', phases: 'QF', note: 'complete routines', ruleFrom: HD_RULE_FROM },
+      { id: 'hd', label: 'HD', short: 'HD', unit: 'hd', phases: 'QF', note: 'complete routines', ruleFrom: HD_RULE_FROM, worldRuleFrom: HD_WORLD_RULE_FROM },
       { id: 'e', label: 'Execution', short: 'E', unit: 'e', phases: 'QF', note: 'complete routines' }
     ].concat(COMPLETION),
     DMT: [
@@ -329,7 +332,13 @@
   }
 
   // Every point for one metric: [{ date, value, record, routine, old }] in date order.
-  // old: before the metric's rule change (HD before AUS National Clubs 2026): shown, but not in best / average / latest.
+  // old: before the metric's rule change (HD before AUS National Clubs 2026, or at a WGYM event before 1 Nov 2026):
+  // shown, but not in best / average / latest.
+  function isOld(metric, ev) {
+    if (!ev.date) return false;
+    if (metric.ruleFrom && ev.date < metric.ruleFrom) return true;
+    return !!(metric.worldRuleFrom && ev.world && ev.date < metric.worldRuleFrom);
+  }
   function points(records, metric, phase) {
     var out = [], list = records.filter(function (r) { return phaseOk(r, phase); }).slice().sort(byDate);
     if (metric.perEvent) {
@@ -344,7 +353,7 @@
     }
     list.forEach(function (r) {
       (values(r)[metric.id] || []).forEach(function (v) {
-        out.push({ date: r.event.date, value: v.value, record: r, routine: v.routine, old: !!(metric.ruleFrom && r.event.date && r.event.date < metric.ruleFrom) });
+        out.push({ date: r.event.date, value: v.value, record: r, routine: v.routine, old: isOld(metric, r.event) });
       });
     });
     return out;
@@ -580,7 +589,7 @@
   }
 
   var API = {
-    HD_RULE_FROM: HD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
+    HD_RULE_FROM: HD_RULE_FROM, HD_WORLD_RULE_FROM: HD_WORLD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam, isOtherNation: isOtherNation,
     fmt: fmt, metricLabel: metricLabel, skillDeducts: skillDeducts, skillProfile: skillProfile, skillTracks: skillTracks, routineKey: routineKey, monthsBefore: monthsBefore, byDate: byDate
