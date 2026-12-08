@@ -405,13 +405,13 @@ window.JUDGLE_HELP = {
     title: 'Judge Assessment',
     purpose: 'A Gymnastics Australia Education assessment: watch each routine and type your execution deductions, or the DD codes and DD, then submit. Your answers are marked against the judging panel on the server.',
     quick: [
-      'Type the course code your course leader gave you, your name and your GA judge number (if you have one), then tap Start.',
+      'Type the course code your course leader gave you, your name and your judge number or email (if you have one), then tap Start. Some courses are only open to judges on the course\'s list: use the number or email your course organiser has for you.',
       'Sections are lettered (Section A, B...) and say the discipline and whether it is execution or DD. Tap a routine, watch the video (as many times as you like), and type your answers in the rows under it.',
       'Execution: one row per skill, deduction in tenths (2 is 0.2, up to 5), then the landing (0, 1, 2, 3, 5 or 10). The next box opens as you type. Your E-Score shows when every box is filled.',
       'DD: for each skill type the DD code (e.g. 42/ or 801<) and its DD (e.g. 0.6), then the routine\'s total DD.',
       'The arrows move between routines (on the last routine, Finish); the list icon at the top goes back to the list, which shows what you have filled in.',
       'When you are done, tap Submit my answers. After that you can\'t change them.',
-      'Results appear once your course leader releases them (often after the course closes). Sign in again with the same name and judge number to see them.'
+      'Results appear once your course leader releases them (often after the course closes). Sign in again with the same name and judge number (or email) to see them.'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -421,7 +421,7 @@ window.JUDGLE_HELP = {
     ],
     tips: [
       'Your answers are kept on this phone as you type and saved to the server every few seconds (the dot at the top turns green). If you lose signal, keep going: they are sent when you are back online.',
-      'To come back later, sign in with exactly the same name and judge number.',
+      'To come back later, sign in with exactly the same name and judge number (or email).',
       'Practice sections are not marked.',
       'If a video doesn\'t play, tap it once, or turn your phone sideways for full screen.'
     ]
@@ -439,7 +439,8 @@ window.JUDGLE_HELP = {
       'DD answers: type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly.',
       'Preview as judge shows the routine as a judge sees it, with Check to test your answers. Then Save exam pack.',
       'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with the code in it.',
-      'Running the same exam in another state or month: tap the copy icon on a course, rename it and set its dates. The copy has its own code, no judges and unreleased results.',
+      'Who can sign in: anyone with the code, or only judges on the course\'s list. Paste the list one judge per line (from a spreadsheet is fine): a name, then a judge number, an email, or both. Judges sign in with either; their name comes from the list.',
+      'Running the same exam in another state or month: tap the copy icon on a course, rename it and set its dates. The copy has its own code, no judges, an empty judge list and unreleased results.',
       'Judges see their results only once you tap Release results (or, if ticked, when the course closes), so nobody who finishes early can pass on answers.',
       'Results: open the Results tab and choose the course; results load straight away (circling arrows to refresh). Download Summary gives a CSV with one line per judge; Answers, one line per answer.'
     ],
@@ -450,6 +451,7 @@ window.JUDGLE_HELP = {
         ['Average off', 'Average distance from the panel, in tenths'], ['Spread', 'How much the difference varies: lower is more consistent'],
         ['Place', 'Among judges who have submitted: highest score first, then the smallest Average off'],
         ['Item analysis', 'How many judges agreed with the panel on each answer. Highlighted rows are worth a second look'],
+        ['Not started', 'On the course\'s list of judges but hasn\'t signed in yet'], ['Not on the list', 'Started, then taken off the list: their answers are kept but they can\'t sign in again'],
         ['? beside Results or Item analysis', 'Shows or hides what the columns mean'],
         ['Let them change their answers', 'Re-opens a judge\'s submission']
       ] },

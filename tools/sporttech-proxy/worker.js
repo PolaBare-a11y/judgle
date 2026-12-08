@@ -254,7 +254,9 @@ function slimEvent(M) {
    KV (ASSESS binding):
      config                       { version, packs, courses, log }: exam packs with the panel's answers, courses, change log
      sub:<courseId>:<judge>       one judge's answers { name, gaNo, answers, startedAt, savedAt, submittedAt }
-   Judges sign in with a course code plus their name (and GA judge number). Every request carries them; no password.
+   Judges sign in with a course code plus their name and judge number or email (gaNo). Every request carries them; no password.
+   A course can be restricted to a list of judges (restrict, roster [{ name, no, email }]): then the number or email must be on
+   the list, the name comes from the list, and the judge's answers are kept under their list entry.
      POST /assess/join    { code, name, gaNo }            the course, its routines (never the panel's answers) and anything saved
      POST /assess/save    { code, name, gaNo, answers }    autosave, until submitted
      POST /assess/submit  { code, name, gaNo, answers }    final; what comes back is set per course (feedback), and only once
@@ -274,6 +276,8 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O or 1/I
 const A_ID = /^[a-z0-9]{4,24}$/;
 function okId(v) { return typeof v === 'string' && A_ID.test(v); }
 const A_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ROSTER_MAX = 1000;
+const A_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 async function assess(request, env, url, cors, okOrigin) {
   if (!env.ASSESS) return json({ error: 'Assessment storage is not set up (no ASSESS KV binding).' }, 501, cors);
@@ -303,7 +307,7 @@ async function assess(request, env, url, cors, okOrigin) {
       const pack = cfg.packs.find(function (p) { return p.id === course.packId; });
       if (!pack) return json({ error: 'The course\'s exam pack is no longer there.' }, 404, cors);
       const subs = await listSubs(env, course.id);
-      return json({ course: course, pack: pack, judges: resultsTable(pack, course, subs) }, 200, cors);
+      return json({ course: course, pack: pack, judges: resultsTable(pack, course, subs), notStarted: notStarted(course, subs) }, 200, cors);
     }
     return json({ error: 'Not found.' }, 404, cors);
   }
@@ -316,9 +320,19 @@ async function assess(request, env, url, cors, okOrigin) {
   if (!course) return json({ error: 'That course code was not found. Check it with your course leader.' }, 404, cors);
   const pack = cfg.packs.find(function (p) { return p.id === course.packId; });
   if (!pack) return json({ error: 'This course has no exam pack yet.' }, 409, cors);
-  const name = str(body.name, 80).trim().replace(/\s+/g, ' '), gaNo = str(body.gaNo, 20).trim().replace(/\s+/g, '');
-  if (name.length < 2) return json({ error: 'Enter your name.' }, 400, cors);
-  const key = 'sub:' + course.id + ':' + judgeKey(name, gaNo);
+  let name = str(body.name, 80).trim().replace(/\s+/g, ' ');
+  const gaNo = str(body.gaNo, 120).trim().replace(/\s+/g, '');
+  let jKey, shown = gaNo;
+  if (course.restrict) {
+    if (!gaNo) return json({ error: 'This course is only open to judges on its list. Enter your judge number or email.' }, 400, cors);
+    const entry = rosterFind(course, gaNo);
+    if (!entry) return json({ error: 'You\'re not on the list for this course. Check your judge number or email, or contact the course organiser.' }, 403, cors);
+    name = entry.name; jKey = rosterKey(entry); shown = entry.no || entry.email;
+  } else {
+    if (name.length < 2) return json({ error: 'Enter your name.' }, 400, cors);
+    jKey = judgeKey(name, gaNo);
+  }
+  const key = 'sub:' + course.id + ':' + jKey;
   const raw = await env.ASSESS.get(key);
   const sub = raw ? JSON.parse(raw) : null;
   const open = courseOpen(course, now);
@@ -328,7 +342,7 @@ async function assess(request, env, url, cors, okOrigin) {
     return json({
       course: { id: course.id, name: course.name, opens: course.opens, closes: course.closes, feedback: course.feedback, passMark: course.passMark },
       judge: { name: name, gaNo: gaNo },
-      pack: judgePack(pack, judgeKey(name, gaNo), course.shuffle),
+      pack: judgePack(pack, jKey, course.shuffle),
       saved: sub ? { answers: sub.answers, savedAt: sub.savedAt, submittedAt: sub.submittedAt || null } : null,
       result: sub && sub.submittedAt ? feedbackFor(course, pack, sub, now) : null
     }, 200, cors);
@@ -336,7 +350,7 @@ async function assess(request, env, url, cors, okOrigin) {
 
   if (open !== 'open') return json({ error: open }, 403, cors);
   if (sub && sub.submittedAt) return json({ error: 'You have already submitted this assessment.' }, 409, cors);
-  const next = { name: name, gaNo: gaNo, answers: cleanAnswers(pack, body.answers), startedAt: (sub && sub.startedAt) || new Date(now).toISOString(), savedAt: new Date(now).toISOString(), submittedAt: null };
+  const next = { name: name, gaNo: shown, answers: cleanAnswers(pack, body.answers), startedAt: (sub && sub.startedAt) || new Date(now).toISOString(), savedAt: new Date(now).toISOString(), submittedAt: null };
   if (path === '/assess/submit') next.submittedAt = next.savedAt;
   await env.ASSESS.put(key, JSON.stringify(next));
   if (path === '/assess/save') return json({ ok: true, savedAt: next.savedAt }, 200, cors);
@@ -365,6 +379,28 @@ async function listSubs(env, courseId) {
 
 function normCourseCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); }
 function judgeKey(name, gaNo) { return encodeURIComponent((name.toLowerCase() + '|' + gaNo.toLowerCase()).slice(0, 120)); }
+// The list of judges for a restricted course. Numbers and emails are compared without spaces or capitals.
+function normWho(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+function rosterFind(course, typed) {
+  const t = normWho(typed);
+  return t ? (course.roster || []).find(function (e) { return (e.no && normWho(e.no) === t) || (e.email && e.email === t); }) : null;
+}
+// Kept under the number when there is one, so signing in with either the number or the email finds the same answers.
+function rosterKey(e) { return encodeURIComponent('list|' + (e.no ? 'n:' + normWho(e.no) : 'e:' + e.email)); }
+function cleanRoster(list) {
+  const out = [], seen = {};
+  (Array.isArray(list) ? list : []).forEach(function (e) {
+    if (!e || typeof e !== 'object' || out.length >= ROSTER_MAX) return;
+    const name = str(e.name, 80).trim().replace(/\s+/g, ' '), no = str(e.no, 20).replace(/\s+/g, ''), em = normWho(str(e.email, 120));
+    const email = A_EMAIL.test(em) ? em : '';
+    if (!name || (!no && !email)) return;
+    const ids = [no && 'n:' + normWho(no), email && 'e:' + email].filter(Boolean);
+    if (ids.some(function (i) { return seen[i]; })) return;
+    ids.forEach(function (i) { seen[i] = true; });
+    out.push({ name: name, no: no, email: email });
+  });
+  return out;
+}
 function aestDate(now) { return new Date(now).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }); }
 
 // 'open', or why not (shown to the judge).
@@ -482,10 +518,11 @@ function cleanCourse(c, cfg) {
   if (!cfg.packs.some(function (p) { return p.id === c.packId; })) return 'Choose an exam pack.';
   const opens = A_DATE.test(c.opens) ? c.opens : '', closes = A_DATE.test(c.closes) ? c.closes : '';
   if (opens && closes && closes < opens) return 'The course closes before it opens.';
+  if (c.restrict && !cleanRoster(c.roster).length) return 'Add at least one judge to the list, or let anyone with the code sign in.';
   const pm = c.passMark === null || c.passMark === '' || c.passMark === undefined ? null : intIn(+c.passMark, 0, 100);
   return { id: okId(c.id) ? c.id : '', name: name, packId: c.packId, opens: opens, closes: closes, passMark: pm,
     feedback: A_FEEDBACK.indexOf(c.feedback) > -1 ? c.feedback : 'none', shuffle: !!c.shuffle, closed: !!c.closed,
-    releaseOnClose: !!c.releaseOnClose, released: false };
+    releaseOnClose: !!c.releaseOnClose, released: false, restrict: !!c.restrict, roster: cleanRoster(c.roster) };
 }
 
 async function applyAssessOp(env, cfg, body, now) {
@@ -519,7 +556,8 @@ async function applyAssessOp(env, cfg, body, now) {
     if (i > -1) { c.code = cfg.courses[i].code; c.createdAt = cfg.courses[i].createdAt; c.released = !!cfg.courses[i].released; cfg.courses[i] = c; }
     else { c.id = newId(now); c.code = newCourseCode(cfg); c.createdAt = at; cfg.courses.push(c); }
     const from = i < 0 && cfg.courses.find(function (x) { return x.id === body.copyOf; });
-    log('course', (i > -1 ? 'Changed' : from ? 'Copied ' + from.name + ' to' : 'Added') + ' course ' + c.name + ' (' + pack.name + (c.closed ? ', closed' : '') + ')');
+    log('course', (i > -1 ? 'Changed' : from ? 'Copied ' + from.name + ' to' : 'Added') + ' course ' + c.name + ' (' + pack.name + (c.closed ? ', closed' : '') +
+      (c.restrict ? ', ' + c.roster.length + ' judge' + (c.roster.length === 1 ? '' : 's') + ' on the list' : '') + ')');
     cfg.lastId = c.id;
   } else if (op === 'release') {
     const c = cfg.courses.find(function (x) { return x.id === body.id; });
@@ -651,11 +689,21 @@ function feedbackFor(course, pack, sub, now) {
   return out;
 }
 
+// Judges on a restricted course's list who haven't signed in yet.
+function notStarted(course, subs) {
+  if (!course.restrict) return [];
+  const have = {};
+  subs.forEach(function (s) { have[s.key] = true; });
+  return (course.roster || []).filter(function (e) { return !have[rosterKey(e)]; }).map(function (e) { return { name: e.name, no: e.no, email: e.email }; });
+}
+
 // Admin results: every judge marked, placed among those who submitted (best score first, then closest on average).
 function resultsTable(pack, course, subs) {
+  const onList = {};
+  (course.roster || []).forEach(function (e) { onList[rosterKey(e)] = true; });
   const rows = subs.map(function (s) {
     const m = markPack(pack, s.answers);
-    return { key: s.key, name: s.name, gaNo: s.gaNo, startedAt: s.startedAt, savedAt: s.savedAt, submittedAt: s.submittedAt || null,
+    return { key: s.key, name: s.name, gaNo: s.gaNo, offList: !!course.restrict && !onList[s.key], startedAt: s.startedAt, savedAt: s.savedAt, submittedAt: s.submittedAt || null,
       pct: m.pct, hits: m.hits, count: m.count, blank: m.blank, pass: passed(course, m), bias: m.bias, mad: m.mad, sd: m.sd, sections: m.sections, place: null };
   });
   const done = rows.filter(function (r) { return r.submittedAt; }).sort(function (a, b) {

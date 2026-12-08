@@ -104,5 +104,13 @@ const ia = A.itemAnalysis([judge(true, [true, false]), judge(true, [true, false]
 eq('item analysis: submitted judges only, practice left out', ia.map(m => [m.label, m.hits, m.n, m.rate, m.flag]), [['Skill 1', 2, 3, 67, false], ['Skill 2', 1, 3, 33, true]]);
 eq('item analysis: judges\' average (tenths)', ia[1].mean, 5);
 
+// Judge list for a restricted course
+const ros = A.parseRoster('Name\tGA number\tEmail\nJo Judge\t12345\tJO@Club.org\nSmith, Sam, sam@club.org.au\nKim Lee\nX Y, bad@\nDup, 12345\n\n  Ava Ng; 98765  \nM-12 Only');
+eq('list: spreadsheet (tabs), commas and semicolons; heading row skipped', ros.list, [{ name: 'Jo Judge', no: '12345', email: 'jo@club.org' }, { name: 'Smith Sam', no: '', email: 'sam@club.org.au' }, { name: 'Ava Ng', no: '98765', email: '' }]);
+eq('list: lines without a number or email, bad emails and no name are reported', ros.bad, ['Kim Lee', 'X Y, bad@', 'M-12 Only']);
+eq('list: the same number twice is reported', ros.dupes, ['Dup, 12345']);
+eq('list: shown back one judge per line', A.rosterText(ros.list), 'Jo Judge, 12345, jo@club.org\nSmith Sam, sam@club.org.au\nAva Ng, 98765');
+eq('list: reads back what it shows', A.parseRoster(A.rosterText(ros.list)).list, ros.list);
+
 console.log(pass + ' assessment tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

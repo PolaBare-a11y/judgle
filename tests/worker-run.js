@@ -236,6 +236,33 @@ function eq(name, got, want) {
   st = await (await admin('deleteCourse', { id: c2.id })).json();
   eq('admin: deleting a course deletes its judges\' answers', [st.courses.length, Object.keys(akv).filter(k => k.startsWith('sub:')).length, /and its 3 judge results/.test(st.log[0].text)], [0, 0, true]);
   eq('admin: unknown change', (await admin('nope')).status, 400);
+  // Restricted to a list of judges
+  eq('list: needs at least one judge', (await (await admin('saveCourse', { course: { name: 'L', packId: pk.id, restrict: true, roster: [{ name: 'No Id' }] } })).json()).error,
+    'Add at least one judge to the list, or let anyone with the code sign in.');
+  st = await (await admin('saveCourse', { course: { name: 'VIC List Course', packId: pk.id, feedback: 'score', restrict: true, roster: [
+    { name: 'Jo  Judge', no: '12345', email: ' JO@Club.org ' }, { name: 'Sam Email', email: 'sam@club.org' }, { name: 'Bad' }, { name: 'Dup', no: '12345' }, { name: 'Bad Mail', email: 'nope' }] } })).json();
+  const lc = st.courses.find(c => c.name === 'VIC List Course');
+  eq('list: cleaned (no id, duplicate and bad email left out; email lower case)', lc.roster, [{ name: 'Jo Judge', no: '12345', email: 'jo@club.org' }, { name: 'Sam Email', no: '', email: 'sam@club.org' }]);
+  eq('list: logged with the count', /VIC List Course \(Advanced Silver exam, 2 judges on the list\)/.test(st.log[0].text), true);
+  eq('list: needs a number or email', (await (await apost('/assess/join', { code: lc.code, name: 'Jo Judge' })).json()).error, 'This course is only open to judges on its list. Enter your judge number or email.');
+  const off = await apost('/assess/join', { code: lc.code, name: 'Jo Judge', gaNo: '99999' });
+  eq('list: someone not on the list is refused', [off.status, (await off.json()).error], [403, 'You\'re not on the list for this course. Check your judge number or email, or contact the course organiser.']);
+  const byMail = await (await apost('/assess/join', { code: lc.code, name: 'jo', gaNo: ' JO@club.ORG' })).json();
+  eq('list: email matches without capitals or spaces; the name comes from the list', [byMail.judge.name, byMail.pack.sections.length], ['Jo Judge', 3]);
+  await apost('/assess/save', { code: lc.code, name: 'whoever', gaNo: 'jo@club.org', answers: { [ids[0][0]]: { e: [2, 1, 3, 2, 2, 1, 1, 2, 3, 2], land: 1 } } });
+  const byNo = await (await apost('/assess/join', { code: lc.code, name: 'Someone Else', gaNo: '12345' })).json();
+  eq('list: the number finds the same answers as the email', [byNo.judge.name, byNo.saved && byNo.saved.answers[ids[0][0]].land], ['Jo Judge', 1]);
+  let lr = await (await apost('/assess/admin/results', { courseId: lc.id }, 'tuck')).json();
+  eq('list: results show who has started and who has not', [lr.judges.map(j => [j.name, j.gaNo, j.offList]), lr.notStarted], [[['Jo Judge', '12345', false]], [{ name: 'Sam Email', no: '', email: 'sam@club.org' }]]);
+  await admin('saveCourse', { course: Object.assign({}, lc, { roster: [{ name: 'Sam Email', email: 'sam@club.org' }] }) });
+  eq('list: taken off the list, can\'t sign in again', (await apost('/assess/join', { code: lc.code, name: 'Jo Judge', gaNo: '12345' })).status, 403);
+  lr = await (await apost('/assess/admin/results', { courseId: lc.id }, 'tuck')).json();
+  eq('list: their answers are kept, marked not on the list', [lr.judges.length, lr.judges[0].offList, lr.judges[0].hits > 0], [1, true, true]);
+  await admin('saveCourse', { course: Object.assign({}, lc, { restrict: false, roster: [] }) });
+  eq('list: an open course takes an email in place of a number', (await (await apost('/assess/join', { code: lc.code, name: 'Open Judge', gaNo: 'open.judge@club.org' })).json()).judge.gaNo, 'open.judge@club.org');
+  eq('list: open course results list nobody as not started', (await (await apost('/assess/admin/results', { courseId: lc.id }, 'tuck')).json()).notStarted, []);
+  await admin('deleteCourse', { id: lc.id });
+
   // Shuffle: same order for one judge every time, and routines differ between judges somewhere
   const W2 = W.judgePack({ id: 'p', name: 'p', sections: [{ id: 's1', routines: Array.from({ length: 8 }, (_, i) => ({ id: 'r' + i })) }] }, 'a', true);
   const W3 = W.judgePack({ id: 'p', name: 'p', sections: [{ id: 's1', routines: Array.from({ length: 8 }, (_, i) => ({ id: 'r' + i })) }] }, 'a', true);

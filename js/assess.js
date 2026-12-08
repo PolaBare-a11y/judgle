@@ -359,7 +359,7 @@
     if (r.level === 'none') h += '<p class="ig-muted">Your course leader will give you your results.</p>';
     else if (r.level === 'pending') {
       h += '<p class="ig-muted">Your results will be here once they are released' + (r.releaseOnClose && r.closes ? ', after the course closes on ' + esc(r.closes) : ' by your course leader') +
-        '. Come back to this page and sign in with the same name and judge number.</p>';
+        '. Come back to this page and sign in with the same name and judge number (or email).</p>';
     }
     else {
       h += '<div class="as-big"><span>' + (r.pct === null ? '–' : r.pct + '%') + '</span><small>' + r.hits + ' of ' + r.count + ' right' +

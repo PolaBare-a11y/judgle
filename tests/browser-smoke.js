@@ -921,6 +921,40 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess admin: copy is its own course, new code, results not released', codes.length === 2 && codes[0] !== codes[1] && /results not released/.test(qld) && /Demo pack/.test(qld), qld);
     await p.click('[data-tab="results"]'); await p.selectOption('#rCourse', { label: 'QLD Advanced Silver June 2026' }); await p.waitForTimeout(400);
     check('assess admin: the copy starts with no judges', /No judge has signed in/.test(await p.textContent('#resultsTable')), await p.textContent('#resultsTable'));
+    // Restrict the QLD course to a list of judges
+    await p.click('[data-tab="courses"]'); await p.click('.aa-item:has-text("QLD Advanced Silver June 2026") [data-course="edit"]');
+    check('assess admin: anyone with the code by default; the list box hidden', await p.inputValue('#cWho') === 'open' && await p.isHidden('#rosterBox'));
+    await p.selectOption('#cWho', 'list');
+    await p.fill('#cRoster', 'Name\tGA number\tEmail\nAva List\t55555\nBen Mail\t\tben@club.org.au\nNo Id Here');
+    check('assess admin: the list is read as you paste, problems shown', /2 judges: 1 with a number, 1 with an email only\. Not read[^]*No Id Here/.test(await p.textContent('#rosterNote')), await p.textContent('#rosterNote'));
+    await p.click('#btnSaveCourse'); await p.waitForTimeout(400);
+    const qldItem = await p.textContent('.aa-item:has-text("QLD Advanced Silver June 2026")');
+    check('assess admin: course shows how many judges are on its list', /2 judges on the list/.test(qldItem) && /Anyone with the code/.test(await p.textContent('.aa-item:has-text("NSW Advanced Silver May 2026")')), qldItem);
+    const qldCode = (await p.textContent('.aa-item:has-text("QLD Advanced Silver June 2026") .aa-code')).trim();
+    await p.click('.aa-item:has-text("QLD Advanced Silver June 2026") [data-course="copy"]');
+    check('assess admin: a copy keeps the setting but starts with an empty list', await p.inputValue('#cWho') === 'list' && await p.inputValue('#cRoster') === '');
+    await p.click('#btnCancelCourse');
+    await p.click('.aa-item:has-text("QLD Advanced Silver June 2026") [data-course="edit"]');
+    check('assess admin: editing shows the saved list, one judge per line', await p.inputValue('#cRoster') === 'Ava List, 55555\nBen Mail, ben@club.org.au');
+    await p.click('#btnCancelCourse');
+    const lc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await lc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ assess: 1 })); } catch (e) {} });
+    await lc.route(/drive\.google\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>video</p>' }));
+    const lj = await lc.newPage(); watch(lj);
+    await lj.goto(base + 'assess.html?code=' + qldCode);
+    await lj.fill('#judgeName', 'Someone'); await lj.fill('#gaNo', '12345'); await lj.click('#btnJoin'); await lj.waitForTimeout(400);
+    check('assess: a judge not on the list is refused', /not on the list for this course/.test(await lj.textContent('#message')) && await lj.isVisible('#signIn'), await lj.textContent('#message'));
+    await lj.fill('#judgeName', 'ben'); await lj.fill('#gaNo', 'Ben@Club.org.au'); await lj.click('#btnJoin');
+    await lj.waitForSelector('#overview:not(.hidden)', { timeout: 5000 });
+    check('assess: on the list, signs in by email; the name comes from the list', /Ben Mail/.test(await lj.textContent('body')));
+    // Signed in but nothing saved yet still counts as not started.
+    await lc.close();
+    await p.click('[data-tab="results"]'); await p.selectOption('#rCourse', { label: 'NSW Advanced Silver May 2026' }); await p.waitForTimeout(300);
+    await p.selectOption('#rCourse', { label: 'QLD Advanced Silver June 2026' }); await p.waitForTimeout(400);
+    const lres = await p.textContent('#resultsTable');
+    check('assess admin: results list who on the list has not started', /Ava List[^]*Not started[^]*Ben Mail[^]*Not started/.test(lres) && /0 submitted, 0 not yet, 2 not started/.test(await p.textContent('#resultsNote')), lres.slice(0, 300));
+    const [dl3] = await Promise.all([p.waitForEvent('download'), p.click('#btnCsv')]);
+    check('assess admin: Summary CSV includes the judges not started', /QLD Advanced Silver June 2026,,Ava List,55555,Not started/.test(fs.readFileSync(await dl3.path(), 'utf8')));
     await p.click('[data-tab="log"]');
     check('assess admin: change log', /Added course NSW Advanced Silver May 2026/.test(await p.textContent('#logList')) && /GA Ed/.test(await p.textContent('#logList')) &&
       /Released results for NSW/.test(await p.textContent('#logList')) && /Copied NSW Advanced Silver May 2026 to course QLD/.test(await p.textContent('#logList')));

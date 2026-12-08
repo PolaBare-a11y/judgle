@@ -89,7 +89,7 @@
         <div class="ig-card hidden" id="courseForm">
           <h2 id="courseFormTitle">New course</h2>
           <p class="ig-muted hidden" id="copyNote">A fresh course with the same exam pack and settings: rename it and set its dates. It gets its own code,
-            starts with no judges, and its results are not released.</p>
+            starts with no judges and an empty judge list, and its results are not released.</p>
           <div class="aa-row">
             <label><span class="ig-label">Course name</span><input id="cName" class="ig-input" type="text" maxlength="120" placeholder="e.g. NSW Advanced Silver May 2026"></label>
             <label><span class="ig-label">Exam pack</span><select id="cPack" class="ig-select"></select></label>
@@ -106,6 +106,18 @@
                 <option value="score">Their score and pass / fail</option>
                 <option value="full">Full feedback with the panel's answers</option>
               </select></label>
+          </div>
+          <div class="aa-row">
+            <label><span class="ig-label">Who can sign in</span>
+              <select id="cWho" class="ig-select">
+                <option value="open">Anyone with the code</option>
+                <option value="list">Only judges on the list</option>
+              </select></label>
+          </div>
+          <div id="rosterBox" class="hidden">
+            <label class="ig-label" for="cRoster">Judges: one per line, a name and then a judge number, an email, or both (paste from a spreadsheet)</label>
+            <textarea id="cRoster" class="ig-input aa-roster" rows="6" spellcheck="false" autocapitalize="off" placeholder="Jo Judge, 12345&#10;Sam Smith, sam@club.org.au&#10;Ava Ng, 98765, ava@club.org.au"></textarea>
+            <p class="aa-note" id="rosterNote"></p>
           </div>
           <p class="aa-note">Judges only see results once they are released, so nobody who finishes early can pass on answers.</p>
           <label class="aa-check"><input type="checkbox" id="cReleaseOnClose"> Release results automatically when the course closes

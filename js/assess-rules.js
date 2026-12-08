@@ -58,6 +58,36 @@
     return { ded: ded, land: land };
   }
 
+  /* ---- Judge list for a restricted course ----
+     One judge per line, as pasted from a spreadsheet (tabs) or typed (commas or semicolons): a name, and a judge number,
+     an email, or both, in any order. Anything with an @ is the email; a word with a digit and no spaces is the number;
+     the rest is the name ("Smith, Jo" gives "Smith Jo"). A first line with neither (a heading row) is skipped. */
+  function parseRoster(text) {
+    var list = [], bad = [], dupes = [], seen = {};
+    String(text || '').split(/\r?\n/).forEach(function (line, n) {
+      var raw = line.trim(); if (!raw) return;
+      var name = [], no = '', email = '';
+      raw.split(/\t|,|;/).forEach(function (f) {
+        f = f.trim(); if (!f) return;
+        if (f.indexOf('@') > -1 && !email) email = f.replace(/\s+/g, '').toLowerCase();
+        else if (/^[A-Za-z0-9-]{1,20}$/.test(f) && /\d/.test(f) && !no) no = f;
+        else name.push(f);
+      });
+      var nm = name.join(' ').replace(/\s+/g, ' ').slice(0, 80);
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad.push(raw); return; }
+      if (!no && !email) { if (!(n === 0 && !list.length && /name/i.test(raw))) bad.push(raw); return; }
+      if (!nm) { bad.push(raw); return; }
+      var ids = [no && 'n:' + no.toLowerCase(), email && 'e:' + email].filter(Boolean);
+      if (ids.some(function (i) { return seen[i]; })) { dupes.push(raw); return; }
+      ids.forEach(function (i) { seen[i] = true; });
+      list.push({ name: nm, no: no, email: email });
+    });
+    return { list: list, bad: bad, dupes: dupes };
+  }
+  function rosterText(list) {
+    return (list || []).map(function (e) { return [e.name, e.no, e.email].filter(Boolean).join(', '); }).join('\n');
+  }
+
   /* ---- DD codes ----
      Codes are compared in one standard spelling, worked out in the browser with the DD Trainer's rules (js/dd-rules.js),
      so "42/", "42" and "4 2 /" match, as do dashes for zeros and the one official code for straight twisting doubles.
@@ -205,7 +235,7 @@
     SKILLS: SKILLS, DISC_NAMES: DISC_NAMES, SKILL_MAX: SKILL_MAX, LANDING: LANDING, DD_MAX: DD_MAX,
     hasLanding: hasLanding, parseTenths: parseTenths, validSkill: validSkill, validLanding: validLanding, parseDD: parseDD,
     fmt: fmt, fmtSigned: fmtSigned, parseLine: parseLine, canonCode: canonCode, codesMatch: codesMatch, ddValues: ddValues,
-    normCourseCode: normCourseCode, csv: csv, markRoutine: markRoutine, itemAnalysis: itemAnalysis, show: show, baseScore: base
+    normCourseCode: normCourseCode, csv: csv, parseRoster: parseRoster, rosterText: rosterText, markRoutine: markRoutine, itemAnalysis: itemAnalysis, show: show, baseScore: base
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.AssessRules = API;

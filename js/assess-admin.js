@@ -115,6 +115,7 @@
     $('courseList').innerHTML = cs.length ? cs.map(function (c) {
       return '<li class="aa-item aa-has-x">' + deleteX('course', c.id, 'Delete course') + '<div class="aa-item-main"><div class="aa-item-name">' + esc(c.name) + '</div>' +
         '<div class="ig-muted">' + esc(packName(c.packId)) + ' · ' + esc(courseState(c)) + (c.passMark !== null ? ' · pass ' + c.passMark + '%' : '') + '</div>' +
+        '<div class="ig-muted">' + (c.restrict ? (c.roster || []).length + ' judge' + ((c.roster || []).length === 1 ? '' : 's') + ' on the list' : 'Anyone with the code') + '</div>' +
         '<div class="ig-muted aa-release' + (isReleased(c) && c.feedback !== 'none' ? ' on' : '') + '">' + esc(releaseText(c)) + '</div>' +
         '<div class="aa-code">' + esc(fmtCode(c.code)) + '</div></div><div class="aa-item-actions">' +
         icon('course', 'edit', c.id, 'fa-pen', 'Edit course') +
@@ -140,15 +141,35 @@
     $('cPass').value = c && c.passMark !== null ? c.passMark : '';
     $('cFeedback').value = c ? c.feedback : 'score';
     $('cShuffle').checked = !!(c && c.shuffle); $('cClosed').checked = !!(c && c.closed && !copy);
+    // A copy keeps the setting but starts with an empty list (another state or month has other judges).
+    $('cWho').value = c && c.restrict ? 'list' : 'open';
+    $('cRoster').value = c && !copy ? R.rosterText(c.roster) : '';
+    showRoster();
     $('courseForm').classList.remove('hidden');
     $('courseForm').scrollIntoView({ block: 'start' });
     $('cName').focus();
     if (copy) $('cName').select();
   }
+  function showRoster() {
+    var on = $('cWho').value === 'list', note = $('rosterNote');
+    $('rosterBox').classList.toggle('hidden', !on);
+    if (!on) return;
+    var r = R.parseRoster($('cRoster').value), n = r.list.length;
+    var nos = r.list.filter(function (e) { return e.no; }).length, only = r.list.filter(function (e) { return !e.no && e.email; }).length;
+    var txt = n ? n + ' judge' + (n === 1 ? '' : 's') + ': ' + nos + ' with a number, ' + only + ' with an email only.' : 'No judges yet.';
+    if (r.bad.length) txt += ' Not read (needs a name and a number or email): ' + r.bad.slice(0, 5).join(' | ') + (r.bad.length > 5 ? ' and ' + (r.bad.length - 5) + ' more' : '') + '.';
+    if (r.dupes.length) txt += ' Listed twice, left out: ' + r.dupes.slice(0, 5).join(' | ') + (r.dupes.length > 5 ? ' and ' + (r.dupes.length - 5) + ' more' : '') + '.';
+    note.textContent = txt;
+    note.classList.toggle('as-err', !!(r.bad.length || r.dupes.length));
+  }
   function saveCourse() {
+    var roster = R.parseRoster($('cRoster').value), restrict = $('cWho').value === 'list';
+    if (restrict && !roster.list.length) { message('Add at least one judge to the list, or let anyone with the code sign in.', 'err'); return; }
+    if (restrict && (roster.bad.length || roster.dupes.length) &&
+      !confirm((roster.bad.length + roster.dupes.length) + ' line' + (roster.bad.length + roster.dupes.length === 1 ? '' : 's') + ' of the judge list will be left out (see the note under the list). Save anyway?')) return;
     var c = { id: S.editingCourse ? S.editingCourse.id : '', name: $('cName').value.trim(), packId: $('cPack').value, opens: $('cOpens').value, closes: $('cCloses').value,
       passMark: $('cPass').value === '' ? null : Math.round(+$('cPass').value), feedback: $('cFeedback').value, shuffle: $('cShuffle').checked, closed: $('cClosed').checked,
-      releaseOnClose: $('cReleaseOnClose').checked };
+      releaseOnClose: $('cReleaseOnClose').checked, restrict: restrict, roster: restrict ? roster.list : [] };
     if (S.copyOf) {
       var from = S.cfg.courses.find(function (x) { return x.id === S.copyOf; });
       if (from && c.name === from.name && !confirm('The copy has the same name as ' + from.name + '. Save it anyway?')) return;
@@ -562,10 +583,11 @@
 
   function renderResults() {
     var d = S.results, js = d.judges, sections = d.pack.sections.filter(function (s) { return !s.practice; });
-    var done = js.filter(function (j) { return j.submittedAt; }).length;
-    $('resultsNote').textContent = done + ' submitted, ' + (js.length - done) + ' not yet. ' + (d.course.passMark !== null ? 'Pass mark ' + d.course.passMark + '%.' : '');
-    $('btnCsv').disabled = $('btnCsvDetail').disabled = !js.length;
-    if (!js.length) { $('resultsTable').innerHTML = '<p class="ig-muted">No judge has signed in to this course yet.</p>'; $('itemsCard').classList.add('hidden'); return; }
+    var done = js.filter(function (j) { return j.submittedAt; }).length, ns = d.notStarted || [];
+    $('resultsNote').textContent = done + ' submitted, ' + (js.length - done) + ' not yet' + (d.course.restrict ? ', ' + ns.length + ' not started' : '') + '. ' +
+      (d.course.passMark !== null ? 'Pass mark ' + d.course.passMark + '%.' : '');
+    $('btnCsv').disabled = $('btnCsvDetail').disabled = !js.length && !ns.length;
+    if (!js.length && !ns.length) { $('resultsTable').innerHTML = '<p class="ig-muted">No judge has signed in to this course yet.</p>'; $('itemsCard').classList.add('hidden'); return; }
     var h = '<div class="ig-table-wrap"><table><thead><tr><th>Place</th><th>Judge</th><th>Score</th>' + (d.course.passMark !== null ? '<th>Pass</th>' : '') +
       sections.map(function (s) { return '<th>' + esc(s.title || s.disc + ' ' + s.type) + '</th>'; }).join('') +
       '<th>Too much / little</th><th>Average off</th><th>Spread</th><th>Status</th></tr></thead><tbody>';
@@ -575,7 +597,12 @@
         (d.course.passMark !== null ? '<td>' + (j.submittedAt ? (j.pass ? 'Pass' : 'No') : '') + '</td>' : '') +
         j.sections.filter(function (s) { return !s.practice; }).map(function (s) { return '<td>' + (s.pct === null ? '–' : s.pct + '%') + '</td>'; }).join('') +
         '<td>' + t2(j.bias) + ' <span class="ig-muted">' + tendency(j.bias) + '</span></td><td>' + (j.mad === null ? '–' : j.mad.toFixed(2)) + '</td><td>' + (j.sd === null ? '–' : j.sd.toFixed(2)) + '</td>' +
-        '<td>' + (j.submittedAt ? 'Submitted ' + esc(new Date(j.submittedAt).toLocaleDateString()) : 'Not submitted' + (j.blank ? ' (' + j.blank + ' blank)' : '')) + '</td></tr>';
+        '<td>' + (j.submittedAt ? 'Submitted ' + esc(new Date(j.submittedAt).toLocaleDateString()) : 'Not submitted' + (j.blank ? ' (' + j.blank + ' blank)' : '')) +
+        (j.offList ? ' <span class="aa-todo">· not on the list</span>' : '') + '</td></tr>';
+    });
+    ns.forEach(function (e) {
+      h += '<tr class="ig-dim"><td>–</td><td>' + esc(e.name) + ' <span class="ig-muted">' + esc(e.no || e.email) + '</span></td><td>–</td>' + (d.course.passMark !== null ? '<td></td>' : '') +
+        sections.map(function () { return '<td>–</td>'; }).join('') + '<td>–</td><td>–</td><td>–</td><td>Not started</td></tr>';
     });
     h += '</tbody></table></div>';
     js.forEach(function (j, n) {
@@ -624,30 +651,34 @@
   function fileName(extra) { return (S.results.course.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'course') + extra + '.csv'; }
   function csvSummary() {
     var d = S.results, secs = d.pack.sections.filter(function (s) { return !s.practice; });
-    var rows = [['Course', 'Place', 'Name', 'GA number', 'Status', 'Submitted', 'Score %', 'Right', 'Items', 'Blank', 'Pass']
+    var rows = [['Course', 'Place', 'Name', 'Judge number or email', 'Status', 'Submitted', 'Score %', 'Right', 'Items', 'Blank', 'Pass']
       .concat(secs.map(function (s) { return (s.title || s.disc + ' ' + s.type) + ' %'; }))
       .concat(['Too much (+) / too little (-), tenths', 'Average off, tenths', 'Spread, tenths', 'Minutes on routines'])];
     d.judges.forEach(function (j) {
-      rows.push([d.course.name, j.place || '', j.name, j.gaNo, j.submittedAt ? 'Submitted' : 'Not submitted', j.submittedAt || '', j.pct, j.hits, j.count, j.blank,
+      rows.push([d.course.name, j.place || '', j.name, j.gaNo, (j.submittedAt ? 'Submitted' : 'Not submitted') + (j.offList ? ' (not on the list)' : ''), j.submittedAt || '', j.pct, j.hits, j.count, j.blank,
         j.pass === null ? '' : j.pass ? 'Pass' : 'No']
         .concat(j.sections.filter(function (s) { return !s.practice; }).map(function (s) { return s.pct; }))
         .concat([j.bias, j.mad, j.sd, mins(j)]));
     });
+    (d.notStarted || []).forEach(function (e) {
+      rows.push([d.course.name, '', e.name, e.no || e.email, 'Not started', '', '', '', '', '', ''].concat(secs.map(function () { return ''; })).concat(['', '', '', '']));
+    });
     download(fileName('-results'), R.csv(rows));
   }
   function csvDetail() {
-    var d = S.results, rows = [['Course', 'Name', 'GA number', 'Status', 'Section', 'Routine', 'Item', 'Judge', 'Panel', 'Tolerance', 'Difference', 'Right']];
+    var d = S.results, rows = [['Course', 'Name', 'Judge number or email', 'Status', 'Section', 'Routine', 'Item', 'Judge', 'Panel', 'Tolerance', 'Difference', 'Right']];
     d.judges.forEach(function (j) {
       j.sections.forEach(function (s) {
         if (s.practice) return;
         s.routines.forEach(function (r) {
           r.items.forEach(function (x) {
-            rows.push([d.course.name, j.name, j.gaNo, j.submittedAt ? 'Submitted' : 'Not submitted', s.title || s.disc + ' ' + s.type, r.title, x.label,
+            rows.push([d.course.name, j.name, j.gaNo, (j.submittedAt ? 'Submitted' : 'Not submitted') + (j.offList ? ' (not on the list)' : ''), s.title || s.disc + ' ' + s.type, r.title, x.label,
               x.kind === 'code' ? x.judge || '' : R.fmt(x.judge), x.kind === 'code' ? x.panel : R.fmt(x.panel), x.tol ? R.fmt(x.tol) : '', x.diff === null ? '' : R.fmt(x.diff), x.hit ? 'Yes' : 'No']);
           });
         });
       });
     });
+    (d.notStarted || []).forEach(function (e) { rows.push([d.course.name, e.name, e.no || e.email, 'Not started', '', '', '', '', '', '', '', '']); });
     download(fileName('-answers'), R.csv(rows));
   }
 
@@ -666,6 +697,8 @@
     document.querySelector('.aa-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) setTab(b.getAttribute('data-tab')); });
     $('btnNewCourse').addEventListener('click', function () { editCourse(null); });
     $('btnSaveCourse').addEventListener('click', saveCourse);
+    $('cWho').addEventListener('change', showRoster);
+    $('cRoster').addEventListener('input', showRoster);
     $('btnCancelCourse').addEventListener('click', function () { $('courseForm').classList.add('hidden'); S.copyOf = null; });
     $('courseList').addEventListener('click', function (e) { var b = e.target.closest('[data-course]'); if (b) courseAction(b.getAttribute('data-course'), b.getAttribute('data-id')); });
     $('packList').addEventListener('click', function (e) { var b = e.target.closest('[data-pack]'); if (b) packAction(b.getAttribute('data-pack'), b.getAttribute('data-id')); });
