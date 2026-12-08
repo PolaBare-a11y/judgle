@@ -580,7 +580,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // Skill by skill (under the chart): R1 / R2 / F lines, skills 1-10 and landing
     await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
     const skTicks = await p.$$eval('#skillToggles label', e => e.map(x => x.textContent.trim()).join('|'));
-    check('skill by skill: routine and chart ticks', skTicks === 'R1|R2|F', skTicks);
+    check('skill by skill: routine and chart ticks', skTicks === 'R1|R2|F|Combine', skTicks);
     const skX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
     check('skill by skill: skills 1-10 and the landing', skX === '1 2 3 4 5 6 7 8 9 10 L', skX);
     check('skill by skill: one execution chart, a line per routine', (await p.$$eval('#skillChart .at-ptitle', e => e.map(x => x.textContent).join('|'))) === 'E judge deduction per skill (lower is better)' &&
@@ -590,6 +590,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const skTip = await p.textContent('#skillTip');
     check('skill by skill: tooltip per skill, one E judge (R2 skill 9: panel 0.4 and 0.5 -> 0.2 and 0.3, average 0.2)', /^Skill 9/.test(skTip) && /R2 E 0\.2 \(0\.2–0\.3, 2 routines\)/.test(skTip), skTip);
     if (process.env.SKILL_SHOT) await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-trp.png' });
+    await p.check('[data-skill="combine"]');
+    check('skill by skill: Combine shows one line for the ticked routines', (await p.$$eval('#skillChart path.at-line', e => e.length)) === 1 &&
+      /R1 \+ R2 \+ F together, 5 routines/.test(await p.textContent('#skillChart')), await p.textContent('#skillChart .at-ptitle'));
+    await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
+    check('skill by skill: combined tooltip pools the routines (5 complete)', /R1 \+ R2 \+ F E 0\.2 \(0\.1–0\.3, 5 routines\)/.test(await p.textContent('#skillTip')), await p.textContent('#skillTip'));
+    await p.uncheck('[data-skill="combine"]');
+    check('skill by skill: legend shows how many routines each line has', /R1 \(2\)R2 \(2\)F \(1\)/.test(await p.textContent('#skillChart .at-panel')), await p.textContent('#skillChart .at-panel'));
+    check('skill by skill: notes behind the ? (hidden until tapped)', await p.$eval('#skillNote', e => e.classList.contains('hidden')), 'note shown');
+    await p.click('#skillHelpBtn');
+    check('skill by skill: ? shows the notes (complete routines only)', !(await p.$eval('#skillNote', e => e.classList.contains('hidden'))) && /complete routines only/i.test(await p.textContent('#skillNote')) &&
+      await p.getAttribute('#skillHelpBtn', 'aria-expanded') === 'true', await p.textContent('#skillNote'));
+    if (process.env.SKILL_SHOT) await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-help.png' });
+    await p.click('#skillHelpBtn');
     await p.uncheck('[data-skill="r1"]'); await p.uncheck('[data-skill="f"]');
     check('skill by skill: ticks choose the lines', (await p.$$eval('#skillChart path.at-line', e => e.length)) === 1, await p.$$eval('#skillChart path.at-line', e => e.length));
     await p.check('[data-skill="r1"]'); await p.check('[data-skill="f"]');
