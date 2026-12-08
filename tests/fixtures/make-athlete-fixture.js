@@ -57,6 +57,13 @@ e2.comp('Level 7 Girls TRP', 0, [
 e2.comp('Senior Men TRP', 0, [
   [0, [['Sam', 'Senior', 'Kingborough Gymsports', 2000, [[55000, 140, 17000, 920, 160], [56000, 145, 17200, 910, 162]]]]]
 ]);
+// Tia: tumbling short track (5 skills entered as 8 with three lead-ins) and 8 skill passes, judged skill by skill
+e2.comp('Level 4 TUM Girls', 3, [
+  [0, [['Tia', 'Tumble', 'Roll Club', 2013, [[30000, 20, 0, 0, 180, null, [0, 0, 0, 3, 4, 4, 5, 6, 0, 0, 2, 0], 2], [30500, 22, 0, 0, 182, null, [0, 0, 0, 2, 3, 4, 4, 5, 0, 0, 2, 0], 0]]]]]
+]);
+e2.comp('Junior U17 TUM Women', 3, [
+  [0, [['Tia', 'Tumble', 'Roll Club', 2013, [[33000, 40, 0, 0, 170, null, [2, 3, 3, 4, 4, 4, 5, 7, 0, 0, 3, 0], 1], [33500, 45, 0, 0, 172, null, [3, 3, 4, 4, 4, 5, 5, 6, 0, 0, 2, 0], 3]]]]]
+]);
 // Dee: a DNS on pass 2
 e2.comp('Level 8 DMT Girls', 2, [
   [0, [['Dee', 'Mini', 'Kingborough Gymsports', 2010, [[23500, 40, 0, 0, 182], 'DNS']]]]

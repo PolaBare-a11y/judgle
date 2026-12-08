@@ -77,8 +77,8 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
 Pick an athlete to see, per discipline and for qualification, finals or both: highest level competed, ALP level passed,
 completion rate, and best / 12-month average / latest for every number (TRP: total, 1st and 2nd routine, DD, time of flight,
 HD, execution; DMT / TUM: round total and DD, best single pass and its DD, execution, CJP landing penalty), with a chart of each over time.
-Skill by skill (under the chart): average execution deduction per skill, the landing (and CJP penalty in DMT / TUM), and the share of
-routines reaching each skill, for R1 / R2 / F, from Sporttech's per-skill deductions (`Deducts_G`). Competitions that put the whole
+Skill by skill (under the chart): average execution deduction per skill and the landing (and CJP penalty in DMT / TUM), for
+R1 / R2 / F, tumbling 5 skill (short track) and 8 skill passes separately, from Sporttech's per-skill deductions (`Deducts_G`). Competitions that put the whole
 deduction in the A column, and results books, are left out; Sporttech publishes ToF, HD and DD only as routine totals.
 
 - Events are chosen by an editor (Events loaded → Editor sign-in, the AGC Qualification password) and load for everyone; users

@@ -117,6 +117,8 @@
     if (!done || !sum || get(SKILL_A) > sum) return null;
     return { e: e, land: get(SKILL_LAND) + get(SKILL_A) };
   }
+  // Short-track tumbling entered as 8 elements: drop the three lead-ins so skill 1 is the first real skill.
+  function leadSkip(sk, k) { return sk && k ? { e: sk.e.slice(k), land: sk.land } : sk; }
   function usable(f) { return f && CHECKED_STATES.indexOf(f.State) > -1 && SKIP_SUBSTATES.indexOf(f.SubState) < 0; }
 
   // Metrics, in tile / chart order. unit: how the raw number is shown. phases: which rounds give it.
@@ -204,6 +206,18 @@
         Object.keys(rounds).forEach(function (k) { Object.keys(rounds[k].byAthlete).forEach(function (aid) { rounds[k].byAthlete[aid].forEach(function (f) { if (usable(f)) most = Math.max(most, n(f.NElements)); }); }); });
         if (most > 0 && most < need) need = most;
       }
+      // Tumbling short track (5 skills) vs 8 skill passes. Short-track passes are entered either as 5 elements (need 5 above)
+      // or as 8 with three lead-in skills that get no execution deduction: a competition where most passes judged skill by
+      // skill have nothing on skills 1-3 is short track, and its passes' skills are read from the 4th on.
+      var track = cs.disc === 'TUM' ? (need < 8 ? 5 : 8) : null, leadIns = 0;
+      if (cs.disc === 'TUM' && need >= 8) {
+        var judged = 0, zero = 0;
+        Object.keys(rounds).forEach(function (k) { Object.keys(rounds[k].byAthlete).forEach(function (aid) { rounds[k].byAthlete[aid].forEach(function (f) {
+          var sk = usable(f) && n(f.NElements) >= 8 ? skillDeducts(f, 8) : null; if (!sk) return;
+          judged++; if (!sk.e[0] && !sk.e[1] && !sk.e[2]) zero++;
+        }); }); });
+        if (judged && zero * 2 >= judged) { track = 5; leadIns = 3; }
+      }
       // Qualification 2 after Qualification: put Q frames in that order (as qualify-rules does).
       Object.keys(rounds).forEach(function (key) {
         var rd = rounds[key];
@@ -219,7 +233,7 @@
             if (!usable(f)) return;
             routines.push({ n: i + 1, mark: n(f.MarkTTT_G), dd: n(f.DifficultyT_G), tof: n(f.TimeTMS_G), hd: n(f.Displacement_G), e: n(f.ETotalT_G),
               elements: n(f.NElements), need: need, complete: n(f.NElements) >= need, rank: f.Rank_G == null ? null : f.Rank_G,
-              skills: skillDeducts(f, need), pen: f.PenaltyT == null ? null : n(f.PenaltyT) });
+              skills: leadSkip(skillDeducts(f, need), leadIns), track: track, pen: f.PenaltyT == null ? null : n(f.PenaltyT) });
           });
           if (!seen[aid]) { seen[aid] = 1; cov.athletes++; }
           var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep), who = Q.readAthlete(a, aid);
@@ -381,22 +395,27 @@
 
   /* Skill by skill: averages per skill number for the routines asked for.
      Routine keys: 'r1' / 'r2' qualification routine (or pass) 1 and 2, 'f' finals. Only routines judged skill by skill
-     count. Execution: complete routines only (as every other number); reached: every routine started, so it shows where
-     routines break off.
-     -> { key, routines, complete, need, e: [{ avg, n, min, max }] per skill, land, pen (CJP penalty): { avg, n, min, max }, reached: [{ pct, done, of }] } */
+     count, and only complete ones (as every other number). track (tumbling): 5 short track or 8 skill passes, as they
+     don't line up skill for skill.
+     -> { keys, routines, need, e: [{ avg, n, min, max }] per skill, land, pen (CJP penalty): { avg, n, min, max } } | null */
   function routineKey(r, x) { return r.phase === 'F' ? 'f' : x.n <= 2 ? 'r' + x.n : null; }
-  function skillProfile(records, keys) {
+  // Tumbling tracks among complete routines judged skill by skill: [5, 8], [8] ...
+  function skillTracks(records) {
+    var t = {}; records.forEach(function (r) { r.routines.forEach(function (x) { if (x.skills && x.complete && x.track) t[x.track] = 1; }); });
+    return Object.keys(t).map(Number).sort();
+  }
+  function skillProfile(records, keys, track) {
     var list = [];
-    records.forEach(function (r) { r.routines.forEach(function (x) { var k = routineKey(r, x); if (x.skills && k && keys.indexOf(k) > -1) list.push({ r: r, x: x }); }); });
+    records.forEach(function (r) { r.routines.forEach(function (x) {
+      var k = routineKey(r, x);
+      if (x.skills && x.complete && k && keys.indexOf(k) > -1 && (!track || x.track === track)) list.push(x);
+    }); });
     if (!list.length) return null;
-    var need = Math.max.apply(null, list.map(function (o) { return o.x.need || ELEMENTS[o.r.disc] || 10; }));
-    var e = [], reached = [], land = [], pen = [];
-    for (var i = 0; i < need; i++) { e.push([]); reached.push({ done: 0, of: 0 }); }
-    list.forEach(function (o) {
-      var x = o.x, due = Math.min(x.need || need, need);
-      for (var i = 0; i < due; i++) { reached[i].of++; if (x.elements > i) reached[i].done++; }
-      if (!x.complete) return;
-      x.skills.e.forEach(function (v, i) { if (i < need) e[i].push(v); });
+    var need = Math.max.apply(null, list.map(function (x) { return x.skills.e.length; }));
+    var e = [], land = [], pen = [];
+    for (var i = 0; i < need; i++) e.push([]);
+    list.forEach(function (x) {
+      x.skills.e.forEach(function (v, i) { e[i].push(v); });
       land.push(x.skills.land);
       if (x.pen != null) pen.push(x.pen);
     });
@@ -404,11 +423,7 @@
       if (!vs.length) return { avg: null, n: 0, min: null, max: null };
       return { avg: vs.reduce(function (s, v) { return s + v; }, 0) / vs.length, n: vs.length, min: Math.min.apply(null, vs), max: Math.max.apply(null, vs) };
     }
-    return {
-      keys: keys, routines: list.length, complete: list.filter(function (o) { return o.x.complete; }).length, need: need,
-      e: e.map(stats), land: stats(land), pen: stats(pen),
-      reached: reached.map(function (c) { return { pct: c.of ? c.done / c.of * 100 : null, done: c.done, of: c.of }; })
-    };
+    return { keys: keys, track: track || null, routines: list.length, need: need, e: e.map(stats), land: stats(land), pen: stats(pen) };
   }
 
   // Level an athlete's competition counts as: { code, label, div } (international stream via INTL_LEVEL).
@@ -568,7 +583,7 @@
     HD_RULE_FROM: HD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam, isOtherNation: isOtherNation,
-    fmt: fmt, metricLabel: metricLabel, skillDeducts: skillDeducts, skillProfile: skillProfile, routineKey: routineKey, monthsBefore: monthsBefore, byDate: byDate
+    fmt: fmt, metricLabel: metricLabel, skillDeducts: skillDeducts, skillProfile: skillProfile, skillTracks: skillTracks, routineKey: routineKey, monthsBefore: monthsBefore, byDate: byDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.AthleteRules = API;

@@ -382,14 +382,14 @@ window.JUDGLE_HELP = {
       'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
-      'Skill by skill, under the chart, shows the average execution deduction on each skill and how many routines reached each skill, for R1, R2 and finals.'
+      'Skill by skill, under the chart, shows the average execution deduction on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
-        ['Skill by skill ticks', 'R1 / R2 / F (Pass 1 / Pass 2 / F): which routines get a line. Execution and Reached: which charts show'],
+        ['Skill by skill ticks', 'R1 / R2 / F (Pass 1 / Pass 2 / F): which routines get a line. CJP penalty: the landing penalty point (double mini, tumbling). 5 skill / 8 skill: tumbling pass length'],
         ['+ Compare', 'Add up to five more athletes: a head-to-head table and a line per athlete on the chart. Tap a name to highlight that athlete'],
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
