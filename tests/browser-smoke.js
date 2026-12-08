@@ -73,7 +73,7 @@ function sporttech(req, res, u, query) {
 const vm = require('vm');
 const qualifyKV = {};
 const qualifyWorker = (() => {
-  const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, crypto, Uint8Array, Intl, fetch: async (u) => {
+  const ctx = vm.createContext({ Response, Headers, URL, JSON, Date, Math, console, crypto, Uint8Array, Intl, TextEncoder, fetch: async (u) => {
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
     let m = ['qualify-events.json', 'qualify-details.json', 'athlete-events.json'].map(f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')))
       .reduce((a, b) => a.concat(b), []).find(e => e.Event.UUID === id);
@@ -772,6 +772,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.fill('#adminPassword', 'tuck'); await p.fill('#adminName', 'GA Ed'); await p.click('#btnSignIn');
     await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 });
     check('assess admin: signs in', true);
+    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_assess_admin') || 'null'));
+    check('assess admin: keeps a 12-hour sign-in on the device, never the password', !!kept && /^\d{13}\./.test(kept.token) && kept.name === 'GA Ed' && !JSON.stringify(kept).includes('tuck') && !('password' in kept), JSON.stringify(kept));
+    { const p2 = await ac.newPage(); watch(p2); await p2.goto(base + 'assess-admin.html');
+      await p2.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
+      check('assess admin: still signed in on reopening, without the password', await p2.isVisible('#app') && /Signed in as GA Ed/.test(await p2.textContent('#statusText')));
+      await p2.close(); }
     await p.click('[data-tab="packs"]'); await p.click('#btnNewPack');
     await p.fill('#pName', 'Demo pack');
     await p.fill('[data-f="stitle"][data-s="0"]', 'A TRP Execution');
@@ -959,6 +965,21 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess admin: change log', /Added course NSW Advanced Silver May 2026/.test(await p.textContent('#logList')) && /GA Ed/.test(await p.textContent('#logList')) &&
       /Released results for NSW/.test(await p.textContent('#logList')) && /Copied NSW Advanced Silver May 2026 to course QLD/.test(await p.textContent('#logList')));
     await ac.close(); }
+
+  // 3f. Assessment pages' Content-Security-Policy: a ?proxy= link can't send the admin password to another server,
+  //     and a sign-in kept by an older version (the password itself) is forgotten.
+  { const xc = await browser.newContext();
+    await xc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ assessAdmin: 1 })); } catch (e) {} });
+    const xp = await xc.newPage(); const blocked = [], leaked = [];
+    xp.on('console', m => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text()); });
+    await xc.route('https://evil.example/**', r => { leaked.push(r.request().headers()['x-admin-password'] || ''); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"token":"x"}' }); });
+    await xp.goto(base + 'assess-admin.html?proxy=https://evil.example');
+    await xp.fill('#adminPassword', 'tuck'); await xp.click('#btnSignIn'); await xp.waitForTimeout(500);
+    check('assess CSP: a ?proxy= link to another server is blocked, so the password never leaves', leaked.length === 0 && blocked.length > 0 && await xp.isHidden('#app'), JSON.stringify([leaked, blocked.slice(0, 1)]));
+    await xp.evaluate(() => { localStorage.removeItem('judgle_integrity_proxy'); localStorage.setItem('judgle_assess_admin', JSON.stringify({ password: 'tuck', name: 'Old' })); });
+    await xp.goto(base + 'assess-admin.html'); await xp.waitForTimeout(400);
+    check('assess admin: a password kept by an older version is forgotten', await xp.evaluate(() => localStorage.getItem('judgle_assess_admin')) === null && await xp.isHidden('#app'));
+    await xc.close(); }
 
   // 4. Position Analyser
   const hush = () => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ position: 1 })); } catch (e) {} };

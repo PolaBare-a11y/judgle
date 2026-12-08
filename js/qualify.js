@@ -635,7 +635,7 @@
           return uploadLocal();
         }).then(function () { done(true); renderMerges(); }, function (e) {
           S.editor = null;
-          $('editorError').textContent = e.status === 401 ? 'That password is not right.' : 'Could not check the password: ' + e.message;
+          $('editorError').textContent = e.status === 401 ? 'That password is not right.' : e.status === 429 ? e.message : 'Could not check the password: ' + e.message;
         });
       }
       function cancel() { done(false); }

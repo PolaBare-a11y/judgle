@@ -65,18 +65,25 @@
   }
   /* Finished events are kept on this device (IndexedDB), so return visits only download new or live events.
      CACHE_V follows the proxy's event copy version (worker.js SLIM_VERSION): bump both together. */
-  var CACHE_V = 'v3', idb = null;
+  var CACHE_V = 'v4', idb = null;
   function idbOpen() {
     if (idb) return idb;
     idb = new Promise(function (resolve) {
       try {
         var rq = indexedDB.open('judgle-athlete', 1);
         rq.onupgradeneeded = function () { rq.result.createObjectStore('events'); };
-        rq.onsuccess = function () { resolve(rq.result); };
+        rq.onsuccess = function () { pruneOld(rq.result); resolve(rq.result); };
         rq.onerror = rq.onblocked = function () { resolve(null); };
       } catch (e) { resolve(null); }
     });
     return idb;
+  }
+  // Copies from an older CACHE_V are never read again: delete them (v3 and before held full dates of birth).
+  function pruneOld(db) {
+    try {
+      var cur = db.transaction('events', 'readwrite').objectStore('events').openCursor();
+      cur.onsuccess = function () { var c = cur.result; if (!c) return; if (!c.value || c.value.v !== CACHE_V) c.delete(); c.continue(); };
+    } catch (e) {}
   }
   function idbDo(mode, fn) {
     return idbOpen().then(function (db) {
@@ -1052,7 +1059,7 @@
         S.editor = { password: $('editorPassword').value, name: name };
         post('/qualify/editor').then(function () {
           lsSet(LS.editor, S.editor); lsSet(LS.editor + '_name', name); $('editorPassword').value = ''; done(true);
-        }, function (e) { S.editor = null; $('editorError').textContent = e.status === 401 ? 'That password is not right.' : 'Could not check the password: ' + e.message; });
+        }, function (e) { S.editor = null; $('editorError').textContent = e.status === 401 ? 'That password is not right.' : e.status === 429 ? e.message : 'Could not check the password: ' + e.message; });
       }
       function cancel() { done(false); }
       form.addEventListener('submit', submit); $('btnEditorCancel').addEventListener('click', cancel);

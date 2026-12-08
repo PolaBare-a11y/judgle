@@ -18,7 +18,7 @@
     qiraAudio: 'judgle_qira_audio',
     assessJudge: 'judgle_assess_judge',            // judge assessment: course code, name, GA number (to come back)
     assessDrafts: 'judgle_assess_drafts',          // answers typed but not yet saved to the server, per course and judge
-    assessAdmin: 'judgle_assess_admin',            // GA admin password and name on this device
+    assessAdmin: 'judgle_assess_admin',            // GA admin sign-in (12 hours) and name on this device; never the password
     assessPreview: 'judgle_assess_preview'         // exam pack the admin is previewing as a judge
   };
   function getJSON(key, fallback) {

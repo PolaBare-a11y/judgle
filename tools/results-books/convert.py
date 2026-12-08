@@ -140,8 +140,10 @@ class Book:
         if key not in self.ath_by:
             aid = self.nid('a')
             a = {'GivenName': given, 'Surname': title_case(sur), 'Representing': noc, 'Sex': {'M': 'male', 'F': 'female'}.get(gender, '')}
-            if e and (e['dob'] or e['yob']):
-                a['DateOfBirth'] = (e['dob'] or '%d-01-01' % e['yob']) + 'T00:00:00Z'
+            # Year of birth only: the full date isn't needed (many athletes are children), so it isn't kept.
+            yob = e and (e['yob'] or (e['dob'] and int(e['dob'][:4])))
+            if yob:
+                a['YearOfBirth'] = yob
             self.m['Athletes'][aid] = a
             self.ath_by[key] = aid
         return self.ath_by[key]
@@ -513,7 +515,7 @@ def main():
     perf = len(m['Performances'])
     print('%s: %d competitions, %d rounds, %d athletes (%d matched to the entry list), %d results' % (
         a.title, len(m['Competitions']), len(m['Stages']), len(m['Athletes']),
-        sum(1 for x in m['Athletes'].values() if x.get('DateOfBirth')), perf), file=sys.stderr)
+        sum(1 for x in m['Athletes'].values() if x.get('YearOfBirth')), perf), file=sys.stderr)
 
 
 if __name__ == '__main__':

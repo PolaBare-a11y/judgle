@@ -1,6 +1,7 @@
 /* JUDGLE SPORTTECH - the one place for the Sporttech proxy address, shared by Results Integrity,
    AGC Qualification and the Athlete Dashboard. Load after js/judgle-storage.js.
-   Change DEFAULT_PROXY here (then bump VERSION in sw.js) if the Cloudflare Worker moves. */
+   Change DEFAULT_PROXY here (then bump VERSION in sw.js) if the Cloudflare Worker moves, and also change connect-src
+   in the Content-Security-Policy of assess.html and assess-admin.html (tests/assess-run.js checks they match). */
 (function (root) {
   'use strict';
   var DEFAULT_PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';

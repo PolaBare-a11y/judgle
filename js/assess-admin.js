@@ -1,6 +1,8 @@
 /* JUDGE ASSESSMENT ADMIN (assess-admin.html) - for GA Education: courses and their codes, exam packs (sections,
    routines, videos and the panel's answers), results with CSV, and the change log.
    Everything is stored by the Worker (tools/sporttech-proxy/worker.js, /assess/admin/...) behind the admin password.
+   The password is sent once, to /assess/admin/check, which returns a signed sign-in (12 hours). Only that sign-in is kept
+   on the device (K.assessAdmin), never the password.
    Deductions and tolerances are typed in tenths (2 = 0.2), as judges type them; DD in points (1.6). */
 (function () {
   'use strict';
@@ -11,9 +13,13 @@
   var S = { base: '', admin: null, cfg: null, tab: 'packs', ed: null, open: {}, dirty: false, editingCourse: null, results: null, resultsCourse: null };
 
   /* ---------- Server ---------- */
-  function post(path, body) {
+  // password: only when signing in; every other request carries the sign-in from S.admin.
+  function post(path, body, password) {
     if (!S.base) return Promise.reject(new Error('No connection to the Judgle server is set up.'));
-    return fetch(S.base + path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': S.admin ? S.admin.password : '' },
+    var headers = { 'Content-Type': 'application/json' };
+    if (password) headers['X-Admin-Password'] = password;
+    else if (S.admin && S.admin.token) headers['X-Admin-Session'] = S.admin.token;
+    return fetch(S.base + path, { method: 'POST', cache: 'no-store', headers: headers,
       body: JSON.stringify(body || {}) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.status === 401) { S.admin = null; ST.remove(K.assessAdmin); }
@@ -30,7 +36,7 @@
   }
   function fail(e) {
     status('err', 'Not saved');
-    if (e.status === 401) { signedOut(); message('That admin password is not right (or it was changed). Sign in again.', 'err'); }
+    if (e.status === 401) { signedOut(); message('Your sign-in has ended (after 12 hours, or the admin password was changed). Sign in again.', 'err'); }
     else message(e.status ? e.message : 'Could not reach the Judgle server.', 'err');
     throw e;
   }
@@ -44,20 +50,26 @@
 
   /* ---------- Sign in ---------- */
   function signIn(pw, name) {
-    S.admin = { password: pw, name: name };
     $('btnSignIn').disabled = true;
-    return post('/assess/admin/state').then(function (cfg) {
+    return post('/assess/admin/check', { name: name }, pw).then(function (d) {
+      S.admin = { token: d.token, name: d.name, expires: d.expires };
       ST.setJSON(K.assessAdmin, S.admin);
-      S.cfg = cfg;
-      $('adminPassword').value = '';
-      $('signIn').classList.add('hidden'); $('app').classList.remove('hidden'); $('btnSignOut').classList.remove('hidden');
-      message(''); status('ok', S.admin.name ? 'Signed in as ' + S.admin.name : 'Signed in');
-      renderAll();
+      return opened();
     }).catch(function (e) {
       S.admin = null;
       signedOut();
       message(e.status === 401 ? 'That password is not right.' : e.status ? e.message : 'Could not reach the Judgle server.', 'err');
     }).then(function () { $('btnSignIn').disabled = false; });
+  }
+  // Signed in (just now, or a sign-in kept on this device): load everything.
+  function opened() {
+    return post('/assess/admin/state').then(function (cfg) {
+      S.cfg = cfg;
+      $('adminPassword').value = '';
+      $('signIn').classList.add('hidden'); $('app').classList.remove('hidden'); $('btnSignOut').classList.remove('hidden');
+      message(''); status('ok', S.admin.name ? 'Signed in as ' + S.admin.name : 'Signed in');
+      renderAll();
+    });
   }
   function signedOut() {
     S.admin = null; ST.remove(K.assessAdmin);
@@ -730,8 +742,15 @@
     $('resultsTable').addEventListener('click', function (e) { var b = e.target.closest('[data-judge]'); if (b) judgeAction(b.getAttribute('data-judge'), +b.getAttribute('data-n')); });
     window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+    // A sign-in kept on this device, while it lasts. (Older versions kept the password itself: forget that.)
     var saved = ST.getJSON(K.assessAdmin, null);
-    if (saved && saved.password) { $('adminName').value = saved.name || ''; signIn(saved.password, saved.name || ''); }
+    if (saved && saved.token && saved.expires > Date.now()) {
+      S.admin = saved; $('adminName').value = saved.name || '';
+      opened().catch(function (e) {
+        signedOut();
+        message(e.status === 401 ? 'Your sign-in has ended. Sign in again.' : e.status ? e.message : 'Could not reach the Judgle server.', 'err');
+      });
+    } else if (saved) ST.remove(K.assessAdmin);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

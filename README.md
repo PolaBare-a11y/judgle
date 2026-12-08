@@ -27,6 +27,9 @@ Header on every page:  <header class="jg-header"> ... (see the comment above .jg
 Footer line per page: <meta name="jg-footer" content="...">
 Help per page:        <meta name="jg-help" content="rtinput">  (id must exist in data/help.js)
 Scripts are classic (non-module) so the site also works when opened straight from disk.
+assess.html and assess-admin.html have a Content-Security-Policy (a <meta> tag): only this site's own script files, no inline
+scripts or onclick="..." handlers, and requests only to the Worker. If the Worker moves, change DEFAULT_PROXY in
+js/judgle-sporttech.js and connect-src in both pages (tests/assess-run.js checks they match).
 
 ## Offline use
 
@@ -63,7 +66,7 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
 - International stream only from international stream events (Senior only from Senior), against the division for the
   athlete's age in the AGC year. National stream from Levels events at or above the level, or international events; it's the
   fallback when the international stream isn't reached. Senior met: Junior 17+ isn't shown.
-- Age from the date of birth on the athlete record (any event), else estimated from international divisions entered, else flagged.
+- Age from the year of birth on the athlete record (any event; only the year is ever kept, never the full date), else estimated from international divisions entered, else flagged.
 - Details-only events (e.g. last year's AGC): year of birth and gender for athletes in the qualifying events, matched by
   unique name; a Gymnastics Australia event's year of birth wins over a state event's.
 - Same athlete: name (words in any order, so a surname typed as the given name still matches) + year of birth,

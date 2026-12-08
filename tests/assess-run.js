@@ -112,5 +112,16 @@ eq('list: the same number twice is reported', ros.dupes, ['Dup, 12345']);
 eq('list: shown back one judge per line', A.rosterText(ros.list), 'Jo Judge, 12345, jo@club.org\nSmith Sam, sam@club.org.au\nAva Ng, 98765');
 eq('list: reads back what it shows', A.parseRoster(A.rosterText(ros.list)).list, ros.list);
 
+// Content-Security-Policy on both pages: requests only to the Worker in js/judgle-sporttech.js, only this site's scripts
+{ const proxy = fs.readFileSync(path.join(__dirname, '..', 'js', 'judgle-sporttech.js'), 'utf8').match(/DEFAULT_PROXY = '([^']+)'/)[1];
+  ['assess.html', 'assess-admin.html'].forEach(function (page) {
+    const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
+    const csp = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || [])[1] || '';
+    const dir = n => ((csp.split(';').map(x => x.trim()).find(x => x.startsWith(n + ' ')) || '').split(/\s+/).slice(1));
+    eq(page + ': CSP sends requests only to this site and the Worker (DEFAULT_PROXY)', dir('connect-src'), ["'self'", proxy.replace(/\/+$/, '')]);
+    eq(page + ': CSP runs only this site\'s scripts', dir('script-src'), ["'self'"]);
+    eq(page + ': no inline scripts or handlers (the CSP would block them)', /<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+="/i.test(html), false);
+  }); }
+
 console.log(pass + ' assessment tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

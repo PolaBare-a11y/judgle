@@ -15,6 +15,10 @@
    3. Judge assessment (needs the ASSESS KV binding and the ASSESS_ADMIN_PASSWORD secret), for assess.html and
       assess-admin.html. The panel's answers stay here: judges only ever get videos and empty boxes. See "Assessment" below.
 
+   Passwords: after LOCK_FAILS wrong passwords from one address, that address is refused for LOCK_SECS (both passwords).
+   GA admins type the password once; the page then gets a signed sign-in (X-Admin-Session) that lasts SESSION_HOURS,
+   so the password itself is never kept on a device. Changing ASSESS_ADMIN_PASSWORD signs every admin out.
+
    Deploy and setup: see tools/sporttech-proxy/README.md. */
 
 const UPSTREAM = 'https://sporttech.io';
@@ -31,12 +35,16 @@ const Q_EVENT = new RegExp('^/qualify/event/(' + UUID + ')(/refresh)?$');
 
 const FULL_QUERY = ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']
   .map(function (x) { return 'fetch_' + x + '=true'; }).join('&');
-const SLIM_VERSION = 'v3';                 // change when slimEvent keeps different fields (old copies are then ignored);
+const SLIM_VERSION = 'v4';                 // change when slimEvent keeps different fields (old copies are then ignored);
                                            // also bump CACHE_V in js/athlete.js (copies kept in the browser)
+                                           // v4: year of birth only (no full dates of birth kept)
                                            // v3: team rounds kept too (team finals on the athlete dashboard)
                                            // v2: every round (finals too), HD, execution and rank, for athlete.html
 const FINISHED_DAYS = 3;                   // an event's copy is kept this many days after it ends
 const LOG_MAX = 500;
+const LOCK_FAILS = 10;                     // wrong passwords from one address before it is locked out...
+const LOCK_SECS = 15 * 60;                 // ...for this long after the last wrong one
+const SESSION_HOURS = 12;                  // how long a GA admin's sign-in lasts
 
 export default {
   async fetch(request, env, ctx) {
@@ -46,7 +54,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': okOrigin ? origin : ALLOWED_ORIGINS[0],
       'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password',
+      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password, X-Admin-Session',
       'Access-Control-Expose-Headers': 'ETag, X-Qualify-Source',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin'
@@ -97,7 +105,9 @@ async function qualify(request, env, url, cors, okOrigin) {
   if (writes) {
     if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
     if (!env.EDITOR_PASSWORD) return json({ error: 'No editor password set (EDITOR_PASSWORD secret).' }, 501, cors);
-    if (!sameText(request.headers.get('X-Editor-Password') || '', env.EDITOR_PASSWORD)) return json({ error: 'Wrong editor password.' }, 401, cors);
+    const pw = await checkPassword(env.QUALIFY, 'editor', request, request.headers.get('X-Editor-Password') || '', env.EDITOR_PASSWORD);
+    if (pw === 'locked') return json({ error: LOCKED_TEXT }, 429, cors);
+    if (pw !== 'ok') return json({ error: 'Wrong editor password.' }, 401, cors);
   }
 
   if (path === '/qualify/editor' && writes) return json({ ok: true }, 200, cors);
@@ -127,6 +137,18 @@ async function qualify(request, env, url, cors, okOrigin) {
   }
 
   return json({ error: 'Not found.' }, 404, cors);
+}
+
+// 'ok', 'wrong' or 'locked'. Wrong passwords are counted per address (CF-Connecting-IP) in the page's own KV store;
+// once locked, nothing more is written, so guessing can't use up the free plan's daily saves.
+const LOCKED_TEXT = 'Too many wrong passwords from this connection. Try again in 15 minutes.';
+async function checkPassword(kv, who, request, given, secret) {
+  const key = 'fail:' + who + ':' + (request.headers.get('CF-Connecting-IP') || 'unknown');
+  const fails = +(await kv.get(key)) || 0;
+  if (fails >= LOCK_FAILS) return 'locked';
+  if (given && sameText(given, secret)) return 'ok';
+  if (given) await kv.put(key, String(fails + 1), { expirationTtl: LOCK_SECS });
+  return 'wrong';
 }
 
 // Compare without stopping at the first different character.
@@ -241,12 +263,21 @@ function slimEvent(M) {
         (g.Performances || []).forEach(function (pid) {
           const p = perfs[pid]; if (!p) return;
           out.Performances[pid] = { Athletes: p.Athletes || [], Frames: p.Frames || [] };
-          (p.Athletes || []).forEach(function (aid) { if (athletes[aid]) out.Athletes[aid] = pick(athletes[aid], ['GivenName', 'Surname', 'Representing', 'DateOfBirth', 'Sex']); });
+          (p.Athletes || []).forEach(function (aid) { if (athletes[aid]) out.Athletes[aid] = slimAthlete(athletes[aid]); });
           (p.Frames || []).forEach(function (fid) { if (frames[fid]) out.Frames[fid] = pick(frames[fid], ['State', 'SubState', 'NElements', 'DifficultyT_G', 'MarkTTT_G', 'TimeTMS_G', 'Displacement_G', 'ETotalT_G', 'Rank_G']); });
         });
       });
     });
   });
+  return out;
+}
+
+// Only what's needed about a person: name, club, gender and the year of birth (never the full date: many are children).
+function slimAthlete(a) {
+  const out = {};
+  ['GivenName', 'Surname', 'Representing', 'Sex'].forEach(function (k) { if (a[k] !== undefined) out[k] = a[k]; });
+  const y = String(a.DateOfBirth == null ? '' : a.DateOfBirth).match(/\b(19[3-9]\d|20[0-4]\d)\b/);   // as readYob in js/qualify-rules.js
+  if (y) out.YearOfBirth = +y[1];
   return out;
 }
 
@@ -290,8 +321,20 @@ async function assess(request, env, url, cors, okOrigin) {
 
   if (path.startsWith('/assess/admin/')) {
     if (!env.ASSESS_ADMIN_PASSWORD) return json({ error: 'No admin password set (ASSESS_ADMIN_PASSWORD secret).' }, 501, cors);
-    if (!sameText(request.headers.get('X-Admin-Password') || '', env.ASSESS_ADMIN_PASSWORD)) return json({ error: 'Wrong admin password.' }, 401, cors);
-    if (path === '/assess/admin/check') return json({ ok: true }, 200, cors);
+    // A signed sign-in from /assess/admin/check, or the password itself (which is how the page gets a sign-in).
+    const token = request.headers.get('X-Admin-Session') || '', given = request.headers.get('X-Admin-Password') || '';
+    const session = token ? await readSession(env, token, now) : null;
+    if (!session) {
+      if (token && !given) return json({ error: 'Your sign-in has ended. Sign in again.', ended: true }, 401, cors);
+      const pw = await checkPassword(env.ASSESS, 'admin', request, given, env.ASSESS_ADMIN_PASSWORD);
+      if (pw === 'locked') return json({ error: LOCKED_TEXT }, 429, cors);
+      if (pw !== 'ok') return json({ error: 'Wrong admin password.' }, 401, cors);
+    }
+    if (path === '/assess/admin/check') {
+      const name = session ? session.name : str(body.name, 40).trim();
+      return json(Object.assign({ ok: true }, await makeSession(env, name, now)), 200, cors);
+    }
+    if (session) body.by = session.name;             // the change log names whoever signed in
     const cfg = await readConfig(env);
     if (path === '/assess/admin/state') return json(cfg, 200, cors);
     if (path === '/assess/admin/change') {
@@ -355,6 +398,33 @@ async function assess(request, env, url, cors, okOrigin) {
   await env.ASSESS.put(key, JSON.stringify(next));
   if (path === '/assess/save') return json({ ok: true, savedAt: next.savedAt }, 200, cors);
   return json({ ok: true, submittedAt: next.submittedAt, result: feedbackFor(course, pack, next, now) }, 200, cors);
+}
+
+/* ---- Admin sign-in: "<expires>.<name>.<signature>", signed with a random key kept in KV (made on first use) and the
+   current admin password, so a sign-in stops working when the password is changed and can't be used to guess it. ---- */
+function hex(bytes) { return Array.from(bytes, function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+async function sessionSign(env, text, make) {
+  let secret = await env.ASSESS.get('sessionKey');
+  if (!secret && !make) return '';                 // checking a sign-in never makes (or replaces) the key
+  if (!secret) {
+    const b = new Uint8Array(32); crypto.getRandomValues(b);
+    secret = hex(b);
+    await env.ASSESS.put('sessionKey', secret);
+  }
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text + '|' + env.ASSESS_ADMIN_PASSWORD))));
+}
+async function makeSession(env, name, now) {
+  const expires = now + SESSION_HOURS * 3600e3;
+  const text = expires + '.' + encodeURIComponent(name).replace(/\./g, '%2E');     // dots separate the parts
+  return { token: text + '.' + await sessionSign(env, text, true), name: name, expires: expires };
+}
+async function readSession(env, token, now) {
+  const m = /^(\d{13})\.([^.]*)\.([0-9a-f]{64})$/.exec(token);
+  if (!m || +m[1] <= now) return null;
+  if (!sameText(m[3], await sessionSign(env, m[1] + '.' + m[2]))) return null;
+  try { return { name: decodeURIComponent(m[2]), expires: +m[1] }; } catch (e) { return null; }
 }
 
 async function readConfig(env) {

@@ -7,7 +7,7 @@ const models = require('./fixtures/qualify-events.json');
 const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sporttech-proxy', 'worker.js'), 'utf8').replace('export default', 'var worker =');
 let upstreamCalls = 0;
 const ctx = vm.createContext({
-  Response, Headers, URL, JSON, Date, Math, console, crypto, Uint8Array, Intl,
+  Response, Headers, URL, JSON, Date, Math, console, crypto, Uint8Array, Intl, TextEncoder,
   fetch: async (u) => {
     upstreamCalls++;
     const id = (u.match(/events\/([0-9a-f-]{36})\//) || [])[1];
@@ -44,6 +44,10 @@ function eq(name, got, want) {
   eq('slim event: HD, E and rank kept', [so.Frames[1].Displacement_G, so.Frames[1].ETotalT_G, so.Frames[1].Rank_G, so.Frames[1].Junk], [950, 170, 2, undefined]);
   eq('slim event: team rounds kept (team finals)', [so.Stages[2].Groups, !!so.Frames[2]], [[2], true]);
   eq('slim event: smaller', JSON.stringify(W.slimEvent(models[0])).length < JSON.stringify(models[0]).length, true);
+  const kid = W.slimEvent(Object.assign({}, one, { Athletes: { 1: { GivenName: 'A', Surname: 'B', Representing: 'Club', Sex: 'female', DateOfBirth: '2013-07-23T00:00:00Z', Phone: '1' } } })).Athletes[1];
+  eq('slim event: year of birth only, never the full date', kid, { GivenName: 'A', Surname: 'B', Representing: 'Club', Sex: 'female', YearOfBirth: 2013 });
+  eq('slim event: no date of birth, no year', W.slimEvent(one).Athletes[1], { GivenName: 'A' });
+  eq('slim event: the year is read as the pages read it', Q.readYob(kid), 2013);
   void finals;
 
   // Finished
@@ -270,6 +274,45 @@ function eq(name, got, want) {
   const ord = p => p.sections[0].routines.map(r => r.id).join();
   eq('shuffle: steady for a judge, different between judges', [ord(W2) === ord(W3), ord(W2) !== ord(W4), ord(W2).split(',').sort().join() === 'r0,r1,r2,r3,r4,r5,r6,r7'], [true, true, true]);
   eq('codesMatch: worker and page agree', ['01(seat)|01', '01(seat)|01(feet)', '42|42', '42|43', '|'].map(x => { const [a, b] = x.split('|'); return W.codesMatch(a, b) === A.codesMatch(a, b); }).every(Boolean), true);
+
+  // Admin sign-in: the password once, then a signed sign-in that lasts 12 hours
+  const sess = (p, token, body) => W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+    headers: { Origin: 'https://www.judgle.com', 'Content-Type': 'application/json', 'X-Admin-Session': token } }), aEnv, {});
+  const chk = await (await apost('/assess/admin/check', { name: 'GA Ed' }, 'tuck')).json();
+  eq('session: password gives a sign-in for 12 hours, with the name', [chk.ok, chk.name, Math.round((chk.expires - Date.now()) / 36e5), /^\d{13}\.GA%20Ed\.[0-9a-f]{64}$/.test(chk.token)], [true, 'GA Ed', 12, true]);
+  eq('session: wrong password gives none', (await apost('/assess/admin/check', { name: 'x' }, 'nope')).status, 401);
+  eq('session: the sign-in opens admin', (await sess('/assess/admin/state', chk.token)).status, 200);
+  await (await sess('/assess/admin/change', chk.token, { op: 'savePack', by: 'Someone Else', pack: { name: 'Session pack', sections: [] } })).json();
+  eq('session: the log names who signed in, not what the page says', JSON.parse(akv.config).log[0].by, 'GA Ed');
+  const bad = chk.token.replace(/GA%20Ed/, 'Boss');
+  eq('session: a changed sign-in is refused (and says it ended)', [(await sess('/assess/admin/state', bad)).status, (await (await sess('/assess/admin/state', bad)).json()).ended], [401, true]);
+  const old = chk.token.split('.'); old[0] = String(Date.now() - 1000);
+  eq('session: an expired sign-in is refused', (await sess('/assess/admin/state', old.join('.'))).status, 401);
+  aEnv.ASSESS_ADMIN_PASSWORD = 'pike';
+  eq('session: changing the admin password signs everyone out', (await sess('/assess/admin/state', chk.token)).status, 401);
+  aEnv.ASSESS_ADMIN_PASSWORD = 'tuck';
+  eq('session: back again with the old password', (await sess('/assess/admin/state', chk.token)).status, 200);
+  const dot = await (await apost('/assess/admin/check', { name: 'J. Smith' }, 'tuck')).json();
+  eq('session: a name with a dot works', [(await sess('/assess/admin/state', dot.token)).status, dot.name], [200, 'J. Smith']);
+  eq('session: the key is random and kept in KV', /^[0-9a-f]{64}$/.test(akv.sessionKey), true);
+  eq('session: CORS allows the sign-in header', (await call('/assess/join', { method: 'OPTIONS' })).headers.get('Access-Control-Allow-Headers').includes('X-Admin-Session'), true);
+
+  // Lockout: 10 wrong passwords from one address, then 15 minutes refused (even the right one); other addresses unaffected
+  const from = (ip, pw) => W.worker.fetch(new Request('https://proxy.test/assess/admin/check', { method: 'POST', body: '{}',
+    headers: { Origin: 'https://www.judgle.com', 'Content-Type': 'application/json', 'X-Admin-Password': pw, 'CF-Connecting-IP': ip } }), aEnv, {});
+  const ttl = []; const put0 = aEnv.ASSESS.put; aEnv.ASSESS.put = async (k, v, o) => { if (k.startsWith('fail:')) ttl.push(o && o.expirationTtl); return put0(k, v); };
+  const tries = []; for (let i = 0; i < 10; i++) tries.push((await from('203.0.113.9', 'guess' + i)).status);
+  eq('lockout: 10 wrong passwords are just wrong', tries.every(x => x === 401), true);
+  const lk = await from('203.0.113.9', 'tuck');
+  eq('lockout: then the address is refused, even with the right password', [lk.status, /15 minutes/.test((await lk.json()).error)], [429, true]);
+  eq('lockout: counts expire after 15 minutes', ttl.every(x => x === 900) && ttl.length === 10, true);
+  const n = ttl.length; await from('203.0.113.9', 'again');
+  eq('lockout: no more saves once locked', ttl.length, n);
+  eq('lockout: other addresses still sign in', (await from('198.51.100.7', 'tuck')).status, 200);
+  aEnv.ASSESS.put = put0;
+  const ep = ip => W.worker.fetch(new Request('https://proxy.test/qualify/editor', { method: 'POST', body: '{}', headers: { Origin: 'https://www.judgle.com', 'X-Editor-Password': 'nope', 'CF-Connecting-IP': ip } }), env, {});
+  for (let i = 0; i < 10; i++) await ep('203.0.113.50');
+  eq('lockout: editor password too', (await ep('203.0.113.50')).status, 429);
 
   console.log(pass + ' worker tests passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
