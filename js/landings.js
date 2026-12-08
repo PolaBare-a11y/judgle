@@ -575,9 +575,9 @@
               <span class="font-bold text-slate-100 truncate">${item.label}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-on-click='["movePackageItem", ${idx}, -1]' class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]" title="Move Up">↑</button>
-              <button type="button" data-on-click='["movePackageItem", ${idx}, 1]' class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]" title="Move Down">↓</button>
-              <button type="button" data-on-click='["removePackageItem", ${idx}]' class="px-1.5 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 font-mono text-[10px]" title="Remove">✕</button>
+              <button type="button" data-on-click='["movePackageItem", ${idx}, -1]' class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+              <button type="button" data-on-click='["movePackageItem", ${idx}, 1]' class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+              <button type="button" data-on-click='["removePackageItem", ${idx}]' class="px-1.5 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 font-mono text-[10px]" title="Remove" aria-label="Remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
           </div>
           <input type="text" value="${(item.note || '').replace(/"/g, '&quot;')}" data-on-input='["updatePackageItemNote", ${idx}, "$value"]' placeholder="Optional coach prompt / debrief note..." class="w-full px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 focus:outline-none focus:border-sky-500" />

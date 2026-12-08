@@ -69,6 +69,7 @@
 .as-nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 14px; }
 .as-nav .ig-btn { flex: 1; padding: 10px; font-size: .88rem; }
 .as-nav .ig-btn:disabled { opacity: .45; cursor: default; }
+.as-nav .ig-btn.as-nav-icon { flex: 0 0 72px; font-size: 1rem; }
 
 .as-check-sum { margin: 12px 0 6px !important; font-weight: 700; }
 .as-items { width: 100%; }

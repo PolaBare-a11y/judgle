@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script src="data/meta.js"></script>
   <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/integrity.css">
   <link rel="stylesheet" href="css/qualify.css">
@@ -24,7 +25,7 @@
     </div>
     <div class="jg-header-actions">
       <span class="jg-header-status"><span id="liveDot" class="ig-dot" title="Connection"></span><span id="statusText" class="ig-status">No events loaded</span></span>
-      <button class="jg-header-btn" type="button" id="btnEvents">Events</button>
+      <button class="jg-header-btn jg-icon-only" type="button" id="btnEvents" title="Show or hide the event list" aria-label="Show or hide the event list"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
     </div>
   </header>
@@ -98,9 +99,9 @@
         <select id="clubFilter" class="ig-select" aria-label="Club"></select>
         <select id="eventFilter" class="ig-select" aria-label="Event"></select>
         <input id="nameFilter" class="ig-input qa-name" type="search" placeholder="Name or club" aria-label="Filter by name or club">
-        <button class="ig-btn" type="button" id="btnExpand">Expand all</button>
+        <button class="ig-btn ig-ibtn" type="button" id="btnExpand" title="Expand all" aria-label="Expand all"><i class="fa-solid fa-angles-down" aria-hidden="true"></i></button>
         <button class="ig-btn" type="button" id="btnMerge" title="Join records that belong to the same athlete">Merge</button>
-        <button class="ig-btn" type="button" id="btnCsv">CSV</button>
+        <button class="ig-btn ig-ibtn" type="button" id="btnCsv" title="Download what is listed (CSV)" aria-label="Download what is listed (CSV)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
       </div>
       <div id="mergeHint" class="ig-card qa-merge-hint hidden">
         <strong>Merge athletes.</strong> <span id="mergeHintCount"></span> Tick the records that are the same person, choose the one with the

@@ -18,7 +18,7 @@ main { max-width: 1100px; }
 
 /* Hero */
 .at-hero { position: relative; padding-right: 44px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 20px; flex-wrap: wrap; margin: 6px 0 14px; }
-.at-close { position: absolute; top: 0; right: 0; width: 34px; height: 34px; font-size: 1.2rem; line-height: 1; }
+.at-close { position: absolute; top: 0; right: 0; width: 34px; height: 34px; font-size: 1rem; line-height: 1; }
 .at-who h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }
 .at-who p { margin: 3px 0 0; }
 .at-controls { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -174,7 +174,8 @@ main { max-width: 1100px; }
 .at-chip-ath { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-3); border: 1px solid var(--border-col); border-radius: 999px; padding: 4px 6px 4px 9px; font-size: .84rem; }
 .at-chip-ath .qa-link { font-weight: 600; color: var(--text-main); }
 .at-chip-ath.at-dim { opacity: .6; }
-.at-chip-x { background: none; border: 0; color: var(--text-sub); font-size: 1rem; cursor: pointer; padding: 0 4px; }
+.at-chip-x { background: none; border: 0; color: var(--text-sub); font-size: .8rem; cursor: pointer; padding: 0 4px; }
+.at-chip-x:hover, .at-chip-x:focus-visible { color: var(--text-main); }
 .at-cmp-end { margin-left: auto; font-size: .78rem; }
 .at-compare-list { margin-top: 8px; max-height: 260px; }
 #compareAdd { margin-top: 8px; }

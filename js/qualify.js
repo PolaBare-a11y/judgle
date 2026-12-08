@@ -97,7 +97,7 @@
           (early ? 'Before ' + (from.name || 'the qualifying period') + ': can only be used for year of birth and gender.'
             : e.details ? 'Details only: year of birth and gender, no scores. Tap to count its scores.' : 'Scores count. Tap to use for year of birth and gender only.') + '">' +
           (e.details ? 'Details only' : 'Scores') + '</button>' +
-        '<button type="button" data-remove="' + esc(e.id) + '" aria-label="Remove ' + esc(e.name) + '">&times;</button></span>';
+        '<button type="button" data-remove="' + esc(e.id) + '" title="Remove" aria-label="Remove ' + esc(e.name) + '"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>';
     }).join('') : '<span class="ig-muted">No events chosen yet. Start with National Clubs Carnival, then add the state qualifying events.</span>';
     $('btnRun').disabled = !S.picked.length || S.busy;
     lsSet(LS.picked, S.picked);
@@ -484,7 +484,7 @@
       var src = S.sources[ev.id];
       return '<div class="qa-merge-item"><div><strong>' + esc(ev.title) + '</strong><br><span class="ig-muted">' +
         esc([ev.early ? 'Before the qualifying period: details only (year of birth, gender)' : ev.details ? 'Details only (year of birth, gender)' : '', ev.host, srcText[src]].filter(Boolean).join(' · ')) + '</span></div>' +
-        (S.shared && src === 'saved' ? '<button type="button" class="ig-btn" data-refresh="' + esc(ev.id) + '" title="Fetch the results again (e.g. after a late correction)">Refresh copy</button>' : '') + '</div>';
+        (S.shared && src === 'saved' ? '<button type="button" class="ig-btn ig-ibtn" data-refresh="' + esc(ev.id) + '" title="Refresh copy: fetch the results again (e.g. after a late correction)" aria-label="Refresh copy"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>' : '') + '</div>';
     }).join('');
     $('coverage').innerHTML = '<tr><th>Event</th><th>Competition</th><th>Read as</th><th>Athletes</th></tr>' +
       res.coverage.slice().sort(function (a, b) { return (!a.source - !b.source) || a.event.localeCompare(b.event) || a.title.localeCompare(b.title); }).map(function (c) {
@@ -669,11 +669,11 @@
     $('mergeList').innerHTML = S.merges.length ? S.merges.map(function (m, i) {
       var used = m.others.some(function (k) { return applied[m.key + '>' + k]; });
       return '<div class="qa-merge-item"><div><strong>' + esc(m.label) + '</strong><br><span class="ig-muted">with ' + esc(m.otherLabels.join('; ')) +
-        (used ? '' : ' · not in these events') + (m.by ? ' · by ' + esc(m.by) : '') + '</span></div><button type="button" class="ig-btn" data-unmerge="' + esc(m.id) + '">Undo</button></div>';
+        (used ? '' : ' · not in these events') + (m.by ? ' · by ' + esc(m.by) : '') + '</span></div><button type="button" class="ig-btn ig-ibtn" data-unmerge="' + esc(m.id) + '" title="Undo" aria-label="Undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button></div>';
     }).join('') : '<p class="ig-muted">None yet. Tap Merge above the list to join records that belong to the same athlete.</p>';
     $('notSameList').innerHTML = S.notSame.length ? '<h3 class="qa-sub">Not the same person</h3>' + S.notSame.map(function (n, i) {
       return '<div class="qa-merge-item"><div><strong>' + esc(n.labelA) + '</strong><br><span class="ig-muted">and ' + esc(n.labelB) + (n.by ? ' · by ' + esc(n.by) : '') + '</span></div>' +
-        '<button type="button" class="ig-btn" data-samenot="' + esc(n.id) + '">Undo</button></div>';
+        '<button type="button" class="ig-btn ig-ibtn" data-samenot="' + esc(n.id) + '" title="Undo" aria-label="Undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button></div>';
     }).join('') : '';
   }
 
@@ -754,7 +754,7 @@
       var b = e.target.closest('[data-refresh]'); if (!b) return;
       var id = b.getAttribute('data-refresh');
       signIn().then(function () { return post('/qualify/event/' + id + '/refresh'); }).then(function () {
-        delete S.models[id]; b.textContent = 'Done: tap Check qualification'; b.disabled = true;
+        delete S.models[id]; b.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>'; b.title = 'Done: tap Check qualification'; b.setAttribute('aria-label', b.title); b.disabled = true;
       }, function (err) { if (!err || !err.cancelled) alert('Could not refresh: ' + (err && err.message || err)); });
     });
     document.querySelectorAll('[data-view]').forEach(function (b) {
@@ -772,7 +772,9 @@
     }, true);
     $('btnExpand').addEventListener('click', function () {
       S.expandAll = !S.expandAll; if (!S.expandAll) { S.open = {}; S.skipKeep = true; }
-      this.textContent = S.expandAll ? 'Collapse all' : 'Expand all';
+      var lbl = S.expandAll ? 'Collapse all' : 'Expand all';
+      this.innerHTML = '<i class="fa-solid ' + (S.expandAll ? 'fa-angles-up' : 'fa-angles-down') + '" aria-hidden="true"></i>';
+      this.title = lbl; this.setAttribute('aria-label', lbl);
       render();
     });
     $('clubFilter').addEventListener('change', function () { S.club = this.value; render(); });

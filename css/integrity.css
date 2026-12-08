@@ -15,6 +15,9 @@ main { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 16px 28px; b
 .ig-btn:hover, .ig-btn:focus-visible { border-color: var(--wgym-blue); }
 .ig-btn.ig-primary { background: var(--wgym-blue); border-color: var(--wgym-blue); color: var(--on-accent); }
 .ig-btn.ig-icon { height: 32px; padding: 0 9px; }
+/* Square icon-only button (Font Awesome icon inside; the label goes in title and aria-label) */
+.ig-btn.ig-ibtn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--text-sub); flex: none; }
+.ig-btn.ig-ibtn:hover, .ig-btn.ig-ibtn:focus-visible { color: var(--text-main); }
 
 .ig-card { background: var(--surface-2); border: 1px solid var(--border-col); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
 .ig-card.ig-flush { padding: 0; overflow: hidden; }

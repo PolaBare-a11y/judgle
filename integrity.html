@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script src="data/meta.js"></script>
   <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/integrity.css">
 </head>
@@ -23,7 +24,7 @@
     </div>
     <div class="jg-header-actions">
       <span class="jg-header-status"><span id="liveDot" class="ig-dot" title="Connection"></span><span id="statusText" class="ig-status">Not connected</span></span>
-      <button class="jg-header-btn" type="button" id="btnChange">Change event</button>
+      <button class="jg-header-btn jg-icon-only" type="button" id="btnChange" title="Change event" aria-label="Change event"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
     </div>
   </header>
@@ -68,14 +69,14 @@
           <button type="button" data-filter="ack">Reviewed</button>
         </div>
         <label class="ig-check"><input type="checkbox" id="showInfo"> Show info</label>
-        <label class="ig-check" title="Off for finished events. Check now still works."><input type="checkbox" id="autoRefresh" checked> Auto refresh</label>
+        <label class="ig-check" title="Off for finished events. The refresh button still works."><input type="checkbox" id="autoRefresh" checked> Auto refresh</label>
         <label class="ig-check">Check every
           <select id="pollSelect" class="ig-select">
             <option value="10">10 s</option><option value="20" selected>20 s</option>
             <option value="30">30 s</option><option value="60">60 s</option>
           </select>
         </label>
-        <button class="ig-btn" type="button" id="btnRefresh">Check now</button>
+        <button class="ig-btn ig-ibtn" type="button" id="btnRefresh" title="Check now" aria-label="Check now"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
       </div>
 
       <section class="ig-card ig-flush hidden" id="setupBox">
