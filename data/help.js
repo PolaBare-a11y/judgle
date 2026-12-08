@@ -382,7 +382,7 @@ window.JUDGLE_HELP = {
       'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
-      'Skill by skill, under the chart, shows the average execution deduction on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.'
+      'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.'
     ],
     controls: [
       { heading: 'Buttons', items: [

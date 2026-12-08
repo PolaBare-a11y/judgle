@@ -961,7 +961,13 @@
   function skillName(k) { return k === 'f' ? 'F' : (S.disc === 'TRP' ? 'R' : 'Pass ') + k.slice(1); }
   function passWord(k) { return (S.disc === 'TRP' ? 'routine' : 'pass') + (k > 1 ? (S.disc === 'TRP' ? 's' : 'es') : ''); }
   function skOn(id) { var v = S.show['sk:' + id]; return v == null ? true : !!v; }
-  function skFmt(v) { return v == null ? '-' : (v / 10).toFixed(2); }
+  function skFmt(v) { return v == null ? '-' : (v / 10).toFixed(1); }
+  // Execution as one E judge would give it: Sporttech's per-skill figure counts two E scores, so halve it (landing too).
+  // The CJP penalty isn't an E deduction and stays as it is.
+  function perJudge(prof) {
+    function half(x) { return { avg: x.avg == null ? null : x.avg / 2, n: x.n, min: x.min == null ? null : x.min / 2, max: x.max == null ? null : x.max / 2 }; }
+    return Object.assign({}, prof, { e: prof.e.map(half), land: half(prof.land) });
+  }
   // Records in view for each athlete shown: [{ c (compare entry or null), recs }]
   function skillSets() {
     var cmp = S.cmp;
@@ -997,6 +1003,7 @@
       return '<label class="at-toggle"><input type="checkbox" data-skill="' + k + '"' + (skOn(k) ? ' checked' : '') + '> ' + esc(skillName(k)) + '</label>';
     }).join('') + (keys.length && S.disc !== 'TRP' ? '<span class="at-toggle-sep" aria-hidden="true"></span><label class="at-toggle"><input type="checkbox" data-skill="pen"' + (skOn('pen') ? ' checked' : '') + '> CJP penalty</label>' : '') + trackSeg;
     $('skillNote').textContent = (S.disc === 'TRP' ? 'Sporttech publishes time of flight, HD and DD as routine totals only, so they can’t be shown per skill. ' : '') +
+      'Execution is one E judge\u2019s deduction (the panel\u2019s per-skill figure halved, as it counts two E scores), averaged. ' +
       (S.disc === 'TUM' ? 'Short-track passes entered with three lead-in skills start at their first real skill. ' : '') +
       'Only competitions judged skill by skill (not with the whole deduction in the A column, and not results books).';
     if (!keys.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No ' + passWord(2) + ' judged skill by skill in these rounds and this time period.</p>'; return; }
@@ -1004,8 +1011,8 @@
     if (!on.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a ' + passWord(1) + ' above to show it.</p>'; return; }
     // Series: one per routine (one athlete) or one per athlete (compare: the ticked routines together).
     var series = [];
-    if (!S.cmp) on.forEach(function (k) { var p = A.skillProfile(sets[0].recs, [k], track); if (p) series.push({ id: k, name: skillName(k), prof: p }); });
-    else sets.forEach(function (s) { var p = A.skillProfile(s.recs, on, track); if (p) series.push({ id: 'c' + s.c.i, c: s.c, name: firstName(s.c.p), prof: p }); });
+    if (!S.cmp) on.forEach(function (k) { var p = A.skillProfile(sets[0].recs, [k], track); if (p) series.push({ id: k, name: skillName(k), prof: perJudge(p) }); });
+    else sets.forEach(function (s) { var p = A.skillProfile(s.recs, on, track); if (p) series.push({ id: 'c' + s.c.i, c: s.c, name: firstName(s.c.p), prof: perJudge(p) }); });
     if (!series.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No ' + passWord(2) + ' judged skill by skill for ' + esc(on.map(skillName).join(' / ')) + ' in this period.</p>'; return; }
     drawSkills(box, series, track);
   }
@@ -1028,7 +1035,7 @@
     }
     var g = svgEl('g', { class: 'at-panel' }, svg);
     var title = svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g);
-    title.textContent = (pen ? 'Execution per skill, landing and CJP penalty' : 'Execution deduction per skill') + (track ? ', ' + track + ' skill passes' : '') + ' (lower is better)';
+    title.textContent = (pen ? 'E judge deduction per skill, landing and CJP penalty' : 'E judge deduction per skill') + (track ? ', ' + track + ' skill passes' : '') + ' (lower is better)';
     // Legend (one athlete, more than one routine): marker + name after the title. Compare: names at the line ends.
     if (!S.cmp && series.length > 1) {
       var lx = L + title.getComputedTextLength() + 18;
@@ -1039,7 +1046,7 @@
       });
     }
     var vals = []; series.forEach(function (s) { s.prof.e.forEach(function (v) { if (v.avg != null) vals.push(v.avg); }); if (land && s.prof.land.n) vals.push(s.prof.land.avg); if (pen && s.prof.pen.n) vals.push(s.prof.pen.avg); });
-    var top = Math.max(2, 2 * Math.ceil(Math.max.apply(null, vals) / 2)), vmax = top * 1.15;   // even tenths: clean 0 / mid / top ticks
+    var top = Math.max(2, 2 * Math.ceil(Math.max.apply(null, vals) / 2)), vmax = top * 1.15;   // even tenths: 0 / mid / top ticks in whole tenths
     var y = function (v) { return y0 + PH - v / vmax * PH; };
     [0, top / 2, top].forEach(function (v) {
       svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'at-grid' }, g);

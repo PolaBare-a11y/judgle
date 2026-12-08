@@ -583,12 +583,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('skill by skill: routine and chart ticks', skTicks === 'R1|R2|F', skTicks);
     const skX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
     check('skill by skill: skills 1-10 and the landing', skX === '1 2 3 4 5 6 7 8 9 10 L', skX);
-    check('skill by skill: one execution chart, a line per routine', (await p.$$eval('#skillChart .at-ptitle', e => e.map(x => x.textContent).join('|'))) === 'Execution deduction per skill (lower is better)' &&
+    check('skill by skill: one execution chart, a line per routine', (await p.$$eval('#skillChart .at-ptitle', e => e.map(x => x.textContent).join('|'))) === 'E judge deduction per skill (lower is better)' &&
       (await p.$$eval('#skillChart path.at-line', e => e.length)) === 3, await p.$$eval('#skillChart .at-ptitle', e => e.map(x => x.textContent).join('|')));
     const skBox = await p.$eval('#skillChart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + 44 + (r.width - 58) / 11 * 8.5, y: r.top + 80 }; });
     await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
     const skTip = await p.textContent('#skillTip');
-    check('skill by skill: tooltip per skill (R2 skill 9: 0.45 over 2 complete routines)', /^Skill 9/.test(skTip) && /R2 E 0\.45 \(0\.40–0\.50, 2 routines\)/.test(skTip), skTip);
+    check('skill by skill: tooltip per skill, one E judge (R2 skill 9: panel 0.4 and 0.5 -> 0.2 and 0.3, average 0.2)', /^Skill 9/.test(skTip) && /R2 E 0\.2 \(0\.2–0\.3, 2 routines\)/.test(skTip), skTip);
     if (process.env.SKILL_SHOT) await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-trp.png' });
     await p.uncheck('[data-skill="r1"]'); await p.uncheck('[data-skill="f"]');
     check('skill by skill: ticks choose the lines', (await p.$$eval('#skillChart path.at-line', e => e.length)) === 1, await p.$$eval('#skillChart path.at-line', e => e.length));
@@ -639,7 +639,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const dq = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
     check('athlete: DMT tiles: landing penalty where trampoline has ToF + HD (lowest is best)', dq === 'Qualification total|DD|Single pass|Landing penalty (CJP)' && /^Landing penalty \(CJP\)0\.1/.test(await p.$eval('.at-kpi-pair .at-kpi-part:last-child', e => e.textContent)), dq + ' ' + await p.$eval('.at-kpi-pair', e => e.textContent));
     const dX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
-    check('skill by skill DMT: two skills, landing and CJP penalty', dX === '1 2 L CJP' && /CJP penalty/.test(await p.textContent('#skillToggles')) && /Execution per skill, landing and CJP penalty/.test(await p.textContent('#skillChart')), dX);
+    check('skill by skill DMT: two skills, landing and CJP penalty', dX === '1 2 L CJP' && /CJP penalty/.test(await p.textContent('#skillToggles')) && /E judge deduction per skill, landing and CJP penalty/.test(await p.textContent('#skillChart')), dX);
     check('DMT: CJP landing penalty over time is a tick (off by default)', !!(await p.$('[data-show="pen"]')) && !(await p.isChecked('[data-show="pen"]')) && /Landing penalty/.test(await p.$eval('[data-show="pen"]', e => e.parentNode.textContent)), 'no tick');
     await p.fill('#athleteSearch', 'tia'); await p.click('.at-item:has-text("Tia Tumble")'); await p.waitForTimeout(200);
     const tX = async () => p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
