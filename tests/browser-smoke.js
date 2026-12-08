@@ -548,7 +548,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-score="routines"]');
     check('athlete: World Cup dots have a red border (no extra ring)', (await p.$$eval('.at-pt.at-world', e => e.length)) > 0 && (await p.$$eval('circle.at-world:not(.at-pt)', e => e.length)) === 0, 'no border');
     check('athlete: personal best starred', (await p.$$eval('.at-pb-mark', e => e.length)) > 0, 'no PB');
-    check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('.at-ptitle', e => e.length)) === 5, await p.$$eval('.at-ptitle', e => e.length));
+    check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('#chart .at-ptitle', e => e.length)) === 5, await p.$$eval('#chart .at-ptitle', e => e.length));
     // Time period: 12 months (default) drops the 2025 event; All shows it
     const xt = async () => p.$$eval('.at-xtick', e => e.map(x => x.textContent).join(' '));
     check('athlete chart: 12 months by default (from Nov 2025)', await p.$eval('#rangeSeg .on', b => b.getAttribute('data-range')) === '12m' && (await p.$$eval('.at-pt-old', e => e.length)) === 1, await xt());
@@ -564,17 +564,34 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete chart: Since Level 7 starts at the first Level 7 event', (await p.$$eval('.at-pt[data-date]', e => [...new Set(e.map(c => c.getAttribute('data-date')))].sort().join(','))) === '2026-06-20,2026-11-20', await p.$$eval('.at-pt', e => [...new Set(e.map(c => c.getAttribute('data-date')))].join(',')));
     await p.click('#rangeSeg [data-range="all"]');
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.waitForTimeout(100);
-    check('athlete: tapping a tile hides its numbers on the chart (ToF and HD together)', (await p.$$eval('.at-ptitle', e => e.length)) === 3, await p.$$eval('.at-ptitle', e => e.length));
+    check('athlete: tapping a tile hides its numbers on the chart (ToF and HD together)', (await p.$$eval('#chart .at-ptitle', e => e.length)) === 3, await p.$$eval('#chart .at-ptitle', e => e.length));
     check('athlete: fewer charts are taller', (await p.$eval('#chart svg', e => +e.getAttribute('height'))) > 22 + 3 * 120, await p.$eval('#chart svg', e => e.getAttribute('height')));
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.check('[data-show="e"]'); await p.waitForTimeout(100);
-    check('athlete: chart ticks add a number', (await p.$$eval('.at-ptitle', e => e.length)) === 6, await p.$$eval('.at-ptitle', e => e.length));
+    check('athlete: chart ticks add a number', (await p.$$eval('#chart .at-ptitle', e => e.length)) === 6, await p.$$eval('#chart .at-ptitle', e => e.length));
     const box = await p.$eval('#chart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.right - 20, y: r.top + 80 }; });
     await p.mouse.move(box.x, box.y); await p.waitForTimeout(100);
     const tip = await p.textContent('#chartTip');
     const tipBox = await p.$eval('#chartTip', e => { const t = e.getBoundingClientRect(), c = document.querySelector('.at-cross').getBoundingClientRect(); return t.right <= c.left + 1 || t.left >= c.right - 1; });
     check('athlete: tooltip sits beside the crosshair, not over it', tipBox, 'overlaps');
     check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /R2 50\.000 · DD 7\.0 · ToF 15\.200 · HD 8\.70 · E 16\.5/.test(tip) && /Completed 2 of 2 routines/.test(tip), tip);
+    // Skill by skill (under the chart): R1 / R2 / F lines, skills 1-10 and landing, reached columns
+    await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    const skTicks = await p.$$eval('#skillToggles label', e => e.map(x => x.textContent.trim()).join('|'));
+    check('skill by skill: routine and chart ticks', skTicks === 'R1|R2|F|Execution|Reached', skTicks);
+    const skX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
+    check('skill by skill: skills 1-10 and the landing', skX === '1 2 3 4 5 6 7 8 9 10 L', skX);
+    check('skill by skill: execution lines and reached columns', (await p.$$eval('#skillChart .at-ptitle', e => e.map(x => x.textContent).join('|'))) === 'Execution deduction per skill (lower is better)|Routines reaching each skill' &&
+      (await p.$$eval('#skillChart path.at-line', e => e.length)) === 3 && (await p.$$eval('#skillChart path.at-bar', e => e.length)) === 30, await p.$$eval('#skillChart .at-ptitle', e => e.length));
+    const skBox = await p.$eval('#skillChart svg', e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + 44 + (r.width - 58) / 11 * 8.5, y: r.top + 80 }; });
+    await p.mouse.move(skBox.x, skBox.y); await p.waitForTimeout(100);
+    const skTip = await p.textContent('#skillTip');
+    check('skill by skill: tooltip per skill (R2 skill 9: 0.45 over 2 complete routines, 2 of 3 reached)', /^Skill 9/.test(skTip) && /R2 E 0\.45 \(0\.40–0\.50, 2 routines\) · reached 2 of 3/.test(skTip), skTip);
+    if (process.env.SKILL_SHOT) await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-trp.png' });
+    await p.uncheck('[data-skill="r1"]'); await p.uncheck('[data-skill="f"]'); await p.uncheck('[data-skill="reach"]');
+    check('skill by skill: ticks choose the lines and charts', (await p.$$eval('#skillChart path.at-line', e => e.length)) === 1 && (await p.$$eval('#skillChart .at-ptitle', e => e.length)) === 1, await p.$$eval('#skillChart path.at-line', e => e.length));
+    await p.check('[data-skill="r1"]'); await p.check('[data-skill="f"]'); await p.check('[data-skill="reach"]');
     await p.click('[data-phase="F"]');
+    check('skill by skill: follows Finals', (await p.$$eval('#skillToggles label', e => e.map(x => x.textContent.trim()).join('|'))) === 'F|Execution|Reached', 'not finals');
     const fk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent.replace(/ since.*/, '')).join('|'));
     check('athlete: finals tiles', fk === 'Final|DD|Time of flight|HD', fk);
     await p.click('#resultsCard summary');
@@ -615,6 +632,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const dk = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
     check('athlete: DMT athlete opens on DMT (finals kept): total, DD, best single pass', /DMT/.test(await p.textContent('#discSeg')) && dk === 'Final total|DD|Single pass', dk);
     check('athlete: link opens the athlete', /athlete=dee/.test(p.url()), p.url());
+    await p.click('[data-phase="Q"]'); await p.waitForTimeout(100);
+    const dq = await p.$$eval('.at-kpi small', e => e.map(x => x.textContent).join('|'));
+    check('athlete: DMT tiles: landing penalty where trampoline has ToF + HD (lowest is best)', dq === 'Qualification total|DD|Single pass|Landing penalty (CJP)' && /^Landing penalty \(CJP\)0\.1/.test(await p.$eval('.at-kpi-pair .at-kpi-part:last-child', e => e.textContent)), dq + ' ' + await p.$eval('.at-kpi-pair', e => e.textContent));
+    const dX = await p.$$eval('#skillChart .at-xtick', e => e.map(x => x.textContent).join(' '));
+    check('skill by skill DMT: two skills, landing and CJP penalty', dX === '1 2 L CJP' && /CJP penalty/.test(await p.textContent('#skillToggles')) && /Execution per skill, landing and CJP penalty/.test(await p.textContent('#skillChart')), dX);
+    check('DMT: CJP landing penalty over time is a tick (off by default)', !!(await p.$('[data-show="pen"]')) && !(await p.isChecked('[data-show="pen"]')), 'no tick');
+    if (process.env.SKILL_SHOT) { await p.check('[data-show="pen"]'); await (await p.$('#skillCard')).screenshot({ path: process.env.SKILL_SHOT + '-dmt.png' }); await (await p.$('.at-chart-card')).screenshot({ path: process.env.SKILL_SHOT + '-dmt-time.png' }); await p.uncheck('[data-show="pen"]'); }
+    await p.click('[data-phase="F"]');
     await p.click('#btnCloseAthlete');
     check('athlete: close button returns to the list', await p.$eval('#dash', e => e.classList.contains('hidden')) && !/athlete=/.test(p.url()) && (await p.$$('.at-item')).length > 0, p.url());
     // Editor event picker filters

@@ -120,6 +120,16 @@
           <span class="at-key at-key-avg"></span> 12-month average <span class="at-key at-key-old"></span> HD before the September 2026 change (not counted)</p>
       </section>
 
+      <section class="ig-card at-chart-card at-skill-card" id="skillCard" aria-label="Skill by skill">
+        <div class="at-chart-head">
+          <h2>Skill by skill <span class="ig-muted at-h2h-sub">average per skill, same rounds and time period as above</span></h2>
+        </div>
+        <div id="skillToggles" class="at-toggles" role="group" aria-label="Show on the skill chart"></div>
+        <div id="skillChart" class="at-chart"></div>
+        <div id="skillTip" class="at-tip hidden" role="status"></div>
+        <p id="skillNote" class="at-legend ig-muted"></p>
+      </section>
+
       <details class="ig-card at-merge" id="mergeCard">
         <summary>Same athlete? <span id="mergeBadge" class="qa-badge hidden"></span></summary>
         <p class="ig-muted at-merge-note">Records the same athlete may have under another name or club. Merging here also applies on AGC Qualification (and merges made there apply here). Needs the editor password.</p>
@@ -181,13 +191,14 @@
         <li><strong>Trampoline routine score</strong>: one chart with R1, the 1st routine (orange squares), R2, the 2nd routine (blue) and F, every final including team finals (green, hollow, set slightly right of the qualification dots). In Senior-format qualification (Senior, Levels 8-10, team competitions and categories with no level or age group) the better routine (Q1) goes on the R2 line, labelled "R2 / Senior: Q1", so it carries on like for like from junior to senior; R1 and the total aren't used there. <strong>Q total</strong> switches the chart to the qualification total (Levels, Youth and Junior). The score tile shows the best R2 ("Best routine" for an athlete now in Senior). <strong>DD</strong>: the R2 routines and finals.</li>
         <li><strong>HD</strong> deductions are harsher from AUS National Clubs 2026 (17 September 2026). Earlier HD is shown faded on the chart but isn't used for best, average or latest.</li>
         <li><strong>Double mini and tumbling from AGC 2022</strong>: two counting E scores have been used since the 2022 Australian Championships (from 11 May 2022), so earlier results aren't used.</li>
-        <li><strong>Double mini and tumbling</strong>: round total and DD (both passes), plus the best single pass and its DD. Final 1 and Final 2 are separate rounds.</li>
+        <li><strong>Double mini and tumbling</strong>: round total and DD (both passes), plus the best single pass and its DD. Final 1 and Final 2 are separate rounds. <strong>Landing penalty (CJP)</strong>: the CJP penalty on each complete pass, which in double mini and tumbling shows landing accuracy. Lower is better, so its tile shows the lowest in 12 months and the arrow points up when the latest is better than average. It's a tick on the chart (off at first) and a point (CJP) after the landing on Skill by skill.</li>
         <li><strong>Time period</strong> (chart only; the tiles stay on 12 months): 12 months or 2 years up to the athlete's latest result, All, Since their first competition at their highest level, or Custom dates.</li>
         <li><strong>Compare</strong>: + Compare by the athlete's name adds up to five more athletes (six in all). Each has a colour (three colours, solid lines for the first three and dashed for the next three), its own dot shape and a name at the end of its line; tap a name in the chips to highlight that athlete, or &#8599; to open them on their own. The head-to-head table shows each number's best in 12 months, average and latest, with the highest marked; the chart shows a line per athlete (the score chart can show R2 / Q1, F, R1 or the Q total). The address keeps the athletes, so a comparison can be bookmarked or sent.</li>
         <li><strong>Trampoline DD</strong> has a dashed line at 1 January 2025, when the new Code of Points raised the values of harder skills. It only marks the change: DD is tracked across it as before.</li>
         <li><strong>World Cups and World Championships</strong> have a red border on their dots (and a "WGYM" tag): a potentially harsher judging panel.</li>
         <li><strong>Chart</strong>: final rounds sit slightly right of the same competition's qualification dots so they don't hide each other. A dot for every result, with the line through each competition's average (for example both routines' time of flight, or qualification and final under Both).</li>
         <li><strong>Completion</strong>, per competition (all its rounds in view): routines completed (every skill done) and skills completed (skills done out of skills due, so 9 of 10 is 90%). DNS not counted.</li>
+        <li><strong>Skill by skill</strong>: from competitions judged skill by skill on Sporttech (each skill's execution deduction entered separately). Competitions that enter the whole deduction in the A column at the end, and results books, are left out. <strong>Execution</strong>: the average deduction on each skill (lower is better) and the landing (L, with anything in the A column), from complete routines. <strong>Reached</strong>: the share of routines started that did each skill, so it shows where routines break off. Tick R1, R2 and F (Pass 1, Pass 2 in double mini and tumbling) for a line each; the Qualification / Finals / Both buttons and the time period above apply too. Hover or tap a skill for the numbers. Sporttech publishes time of flight, HD and DD as routine totals, so they aren't shown per skill.</li>
         <li><strong>Personal bests</strong> are starred on the chart, with the date on each tile. The chart tooltip lists each routine or pass with its numbers together.</li>
         <li><strong>Highest level competed</strong>: Levels competitions by their level (A levels included); international stream divisions count as the ALP's 1st routine equivalents: Youth U13 = 5A, Youth U15 = 6A, Junior U17 = 7, Junior U22 / 17+ = 7A, Senior = Levels 8-10 (shown as Level 8-10).</li>
         <li><strong>ALP level passed</strong> (GA TRP Australian Levels Program 2025 and Beyond, V1): the highest badged level whose marks are met in any Levels or international stream qualification round (one result can pass several levels). A higher A level met is shown as a note. Finals don't count.</li>

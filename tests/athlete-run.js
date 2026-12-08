@@ -63,7 +63,7 @@ eq('Senior qualification: the better routine on the R2 line, with its DD', [pick
 
 // DMT
 const dq = A.dashboard(dee, 'DMT', 'Q');
-eq('DMT Q metrics', dq.metrics.map(m => m.metric.id), ['total', 'dd', 'pass', 'passDd', 'e', 'complete', 'skills']);
+eq('DMT Q metrics', dq.metrics.map(m => m.metric.id), ['total', 'dd', 'pass', 'passDd', 'e', 'pen', 'complete', 'skills']);
 eq('DMT Q total: DNS round has no total', pick(dq, 'total').points.map(p => p.value), [44500]);
 eq('DMT best single pass', pick(dq, 'pass').summary.best.value, 23500);
 eq('DMT single pass DD', pick(dq, 'passDd').points.map(p => p.value), [30, 34, 40]);
@@ -224,6 +224,31 @@ eq('visiting nations: codes and names', ['NZL', 'New Zealand', 'Team Japan', 'GB
 
 // Formatting
 eq('fmt', [A.fmt('score', 49500), A.fmt('dd', 75), A.fmt('tof', 15200), A.fmt('hd', 870), A.fmt('e', 165)], ['49.500', '7.5', '15.200', '8.70', '16.5']);
+
+
+// Skill by skill (Sporttech Deducts_G: skills, landing [10], A column [11])
+eq('skill deductions read per skill', A.skillDeducts({ NElements: 3, Deducts_G: { 0: 3, 1: 4, 2: 2, 10: 1, 11: 0 } }, 10), { e: [3, 4, 2], land: 1 });
+eq('skill deductions: list form (proxy copy)', A.skillDeducts({ NElements: 2, Deducts_G: [5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3] }, 2), { e: [5, 4], land: 3 });
+eq('skill deductions: whole deduction in the A column is ignored', A.skillDeducts({ NElements: 10, Deducts_G: { 11: 30 } }, 10), null);
+eq('skill deductions: none entered', [A.skillDeducts({ NElements: 10 }, 10), A.skillDeducts({ NElements: 10, Deducts_G: {} }, 10)], [null, null]);
+const avaT = ava.records.filter(r => r.disc === 'TRP');
+const p2 = A.skillProfile(avaT, ['r2']);
+eq('skill profile R2: routines judged skill by skill (interrupted one too), complete ones', [p2.routines, p2.complete, p2.need], [3, 2, 10]);
+eq('skill profile R2: average deduction per skill from complete routines', p2.e.map(s => s.avg), [3, 3, 4, 3.5, 4, 4, 4, 4, 4.5, 2.5]);
+eq('skill profile R2: n, range', [p2.e[8].n, p2.e[8].min, p2.e[8].max], [2, 4, 5]);
+eq('skill profile R2: landing', [p2.land.avg, p2.land.n], [1, 2]);
+eq('skill profile R2: routines reaching each skill', p2.reached.map(c => c.done + '/' + c.of), ['3/3', '3/3', '3/3', '3/3', '3/3', '3/3', '3/3', '2/3', '2/3', '2/3']);
+eq('skill profile R1: A-column routine left out', A.skillProfile(avaT, ['r1']).routines, 2);
+eq('skill profile F', A.skillProfile(avaT, ['f']).e.map(s => s.avg), [3, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
+eq('skill profile: R1 + R2 + F together', A.skillProfile(avaT, ['r1', 'r2', 'f']).routines, 6);
+eq('skill profile: nothing judged skill by skill', A.skillProfile(sam.records, ['r1', 'r2', 'f']), null);
+// Double mini / tumbling: CJP penalty (landing accuracy), lower is better
+const dsp = A.skillProfile(dee.records, ['r1', 'r2']);
+eq('DMT skill profile: two skills, landing, CJP penalty', [dsp.need, dsp.e.map(s => s.avg), dsp.land.avg, dsp.pen.avg, dsp.pen.n], [2, [6.5, 5.5], 3, 2, 2]);
+const dpen = pick(A.dashboard(dee, 'DMT', 'Q'), 'pen');
+eq('DMT CJP penalty: a point per pass that has one', dpen.points.map(p => p.value), [3, 1]);
+eq('DMT CJP penalty: best is the lowest', [dpen.summary.best.value, dpen.metric.lower], [1, true]);
+eq('lower-is-better trend: latest below average is up (better)', A.trend('pen', { n: 2, latest: { value: 1 }, avg: 2 }, true), 1);
 
 console.log(pass + ' athlete tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -66,7 +66,7 @@
   }
   /* Finished events are kept on this device (IndexedDB), so return visits only download new or live events.
      CACHE_V follows the proxy's event copy version (worker.js SLIM_VERSION): bump both together. */
-  var CACHE_V = 'v3', idb = null;
+  var CACHE_V = 'v4', idb = null;
   function idbOpen() {
     if (idb) return idb;
     idb = new Promise(function (resolve) {
@@ -338,11 +338,11 @@
     $('compareCard').classList.toggle('hidden', cmp.length < 2);
     if (cmp.length > 1) {
       S.cmp = cmp;
-      renderCompareTable(cmp); renderToggles(D); renderRange(D); drawCompare(cmp);
+      renderCompareTable(cmp); renderToggles(D); renderRange(D); drawCompare(cmp); renderSkills();
       return;
     }
     S.cmp = null;
-    renderLevels(D); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderResults(D); renderMerge();
+    renderLevels(D); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderSkills(); renderResults(D); renderMerge();
   }
 
   var FORMAT = { prelim: 'preliminary', vol2: '2nd routine', best: 'best routine' };
@@ -375,6 +375,7 @@
   }
 
   var TREND_TEXT = { 1: 'above avg', '-1': 'below avg', 0: 'about avg' };
+  var LOWER_TEXT = { 1: 'better than avg', '-1': 'worse than avg', 0: 'about avg' };   // lower is better (CJP penalty): the arrow shows better / worse
   var ARROW = { 1: '<span class="at-up">&#9650;</span>', '-1': '<span class="at-down">&#9660;</span>', 0: '<span class="at-flat">&#9644;</span>' };
   // Headline numbers: the main score, DD, and ToF + HD (TRP) or the best single pass (DMT / TUM).
   // TRP main score: the 2nd routine (Final in finals), or for an athlete now in Senior format, their best routine.
@@ -386,7 +387,8 @@
     if (main) out.push([main]);
     if (by.dd) out.push([by.dd]);
     if (S.disc === 'TRP') { var t = [by.tof, by.hd].filter(Boolean); if (t.length) out.push(t); }
-    else if (by.pass && main !== by.pass) out.push([by.pass]);
+    // Double mini / tumbling: the CJP landing penalty takes the slot trampoline uses for ToF + HD (beside the best pass).
+    else { var lp = [main !== by.pass ? by.pass : null, by.pen].filter(Boolean); if (lp.length) out.push(lp); }
     return out;
   }
   // An athlete now in Senior format: their R2 line is the better routine of each round.
@@ -419,13 +421,13 @@
   function kpiPart(m) {
     var s = m.summary, u = m.metric.unit;
     if (!s) return '<div class="at-kpi-part"><small>' + esc(m.metric.short) + '</small><strong class="at-dim">-</strong><span class="at-sub">None since ' + monthText(m.metric.ruleFrom) + '</span></div>';
-    var tip = 'Best in 12 months ' + A.fmt(u, s.recent.value) + ' on ' + dateText(s.recent.date) + ' · PB ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
+    var tip = (m.metric.lower ? 'Lowest' : 'Best') + ' in 12 months ' + A.fmt(u, s.recent.value) + ' on ' + dateText(s.recent.date) + ' · PB ' + A.fmt(u, s.best.value) + ' on ' + dateText(s.best.date) + ' · average ' + A.fmt(u, s.avg) + ' over ' + s.n + ' in 12 months' +
       (s.n > 2 && u === 'score' ? ' (spread ±' + A.fmt(u, s.sd) + ')' : '') + ' · latest ' + A.fmt(u, s.latest.value) + ' on ' + dateText(s.latest.date);
     return '<div class="at-kpi-part" title="' + esc(tip) + '"><small>' + esc(tileLabel(m)) + (m.metric.ruleFrom ? ' <em>since ' + monthText(m.metric.ruleFrom) + '</em>' : '') + '</small>' +
       '<strong>' + A.fmt(u, s.recent.value) + '</strong>' +
       '<span class="at-sub at-pb" title="' + esc(s.best.record.event.title + ', ' + s.best.record.comp.title + ' · ' + s.best.record.stage) + '">&#9733; PB' +
         (s.best === s.recent ? '' : ' ' + A.fmt(u, s.best.value)) + ' · ' + esc(s.best.record.event.title) + ' (' + esc(monthText(s.best.date)) + ')</span>' +
-      '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + (s.n > 1 ? ARROW[m.trend] + ' ' + TREND_TEXT[m.trend] : '') + '</span>' + sparkline(m) + '</div>';
+      '<span class="at-sub">Latest <b>' + A.fmt(u, s.latest.value) + '</b> ' + (s.n > 1 ? ARROW[m.trend] + ' ' + (m.metric.lower ? LOWER_TEXT : TREND_TEXT)[m.trend] : '') + '</span>' + sparkline(m) + '</div>';
   }
   function renderKpis(D) {
     var heads = headline(D);
@@ -455,7 +457,7 @@
     ],
     DMT: [
       { id: 'total', series: ['total'] }, { id: 'dd', series: ['dd'] }, { id: 'pass', series: ['pass'] }, { id: 'passDd', series: ['passDd'] },
-      { id: 'e', series: ['e'] }, { id: 'completion', label: 'Completion', short: 'Completion', series: ['complete', 'skills'] }
+      { id: 'e', series: ['e'] }, { id: 'pen', series: ['pen'] }, { id: 'completion', label: 'Completion', short: 'Completion', series: ['complete', 'skills'] }
     ]
   };
   PANELS.TUM = PANELS.DMT;
@@ -503,7 +505,7 @@
       '<button type="button" data-score="total"' + (scoreMode() === 'total' ? ' class="on"' : '') + '>Q total</button></span>' : '');
     Array.prototype.forEach.call(document.querySelectorAll('.at-kpi[data-metric]'), function (b) { b.classList.toggle('on', b.getAttribute('data-metric').split(',').some(isOn)); });
   }
-  function redraw() { if (S.cmp) drawCompare(S.cmp); else drawChart(S.dash); }
+  function redraw() { if (S.cmp) drawCompare(S.cmp); else drawChart(S.dash); renderSkills(); }
   function toggle(id, on) {
     S.show[id] = on == null ? !isOn(id) : on; lsSet(LS.show, S.show);
     renderToggles(S.dash); redraw();
@@ -582,6 +584,7 @@
       if (vmax === vmin) { vmin -= (u === 'score' || u === 'tof' ? 500 : 5); vmax += (u === 'score' || u === 'tof' ? 500 : 5); }
       var vp = (vmax - vmin) * 0.14; vmin -= vp; vmax += vp;
       if (u === 'pct') { vp = 10; vmin = -10; vmax = 110; }   // completion: always 0-100%
+      if (u === 'pen' && vmin < 0) { vmax -= vmin; vmin = 0; vp = 0; }   // penalties: from 0
       var y = function (v) { return y0 + PH - (v - vmin) / (vmax - vmin) * PH; };
       var g = svgEl('g', { class: 'at-panel' }, svg);
       var title = svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g);
@@ -788,12 +791,12 @@
       var cells = cmp.map(function (c) { return c.D.metrics.filter(function (m) { return m.metric.id === id; })[0]; });
       var def = A.METRICS[S.disc].filter(function (m) { return m.id === id; })[0], u = def.unit;
       var vals = cells.map(function (m) { return m && m.summary ? m.summary.recent.value : null; });
-      var top = Math.max.apply(null, vals.filter(function (v) { return v != null; }));
+      var top = (def.lower ? Math.min : Math.max).apply(null, vals.filter(function (v) { return v != null; }));
       var label = cells.filter(Boolean)[0].label + (id === 'r2' && S.disc === 'TRP' ? ' / Senior: Q1' : '');
       return '<tr><th>' + esc(label) + (def.ruleFrom ? ' <span class="ig-muted">(since ' + monthText(def.ruleFrom) + ')</span>' : '') + '</th>' + cells.map(function (m, k) {
         if (!m || !m.summary) return '<td class="ig-muted">-</td>';
         var su = m.summary, lead = vals.filter(function (v) { return v != null; }).length > 1 && su.recent.value === top;
-        return '<td' + (lead ? ' class="at-lead"' : '') + '><b>' + A.fmt(u, su.recent.value) + '</b>' + (lead ? ' <span class="at-lead-mark" title="Highest">&#9650;</span>' : '') +
+        return '<td' + (lead ? ' class="at-lead"' : '') + '><b>' + A.fmt(u, su.recent.value) + '</b>' + (lead ? ' <span class="at-lead-mark" title="' + (def.lower ? 'Lowest' : 'Highest') + '">&#9650;</span>' : '') +
           '<br><span class="ig-muted">avg ' + A.fmt(u, su.avg) + ' · latest ' + A.fmt(u, su.latest.value) + '</span></td>';
       }).join('') + '</tr>';
     });
@@ -856,6 +859,7 @@
       if (vmax === vmin) { vmin -= (u === 'score' || u === 'tof' ? 500 : 5); vmax += (u === 'score' || u === 'tof' ? 500 : 5); }
       var vp = (vmax - vmin) * 0.14; vmin -= vp; vmax += vp;
       if (u === 'pct') { vp = 10; vmin = -10; vmax = 110; }
+      if (u === 'pen' && vmin < 0) { vmax -= vmin; vmin = 0; vp = 0; }
       var y = function (v) { return y0 + PH - (v - vmin) / (vmax - vmin) * PH; };
       var g = svgEl('g', { class: 'at-panel' }, svg);
       svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g).textContent = X.label + (ruleFrom ? ' (counted from ' + monthText(ruleFrom) + ')' : '');
@@ -933,13 +937,169 @@
     });
     placeTip(html, at);
   }
-  function placeTip(html, at) {
-    var tip = $('chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
+  function placeTip(html, at, id) {
+    var tip = $(id || 'chartTip'); tip.innerHTML = html; tip.classList.remove('hidden');
     if (window.innerWidth <= 600) { tip.style.left = tip.style.top = ''; return; }
     var tw = tip.offsetWidth, th = tip.offsetHeight, gap = 14;
     var left = at.x + gap + tw <= at.width - 8 ? at.x + gap : Math.max(8, at.x - gap - tw);
     var top = Math.min(Math.max(at.top, at.y - th / 2), Math.max(at.top, at.bottom - th));
     tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+
+  /* ---------- skill by skill (under the chart) ----------
+     Average execution deduction per skill (a line per routine: R1, R2, F in the chart's colours; in compare, a line per
+     athlete) and the share of routines that reached each skill (columns, its own panel: never a second y-axis).
+     Same rounds (Qualification / Finals / Both) and time period as the chart above. */
+  var SKILL_KEYS = ['r1', 'r2', 'f'], SKILL_MARK = { r1: 'r1', r2: 'r2', f: 'fin' }, SKILL_SLOT = { r1: 's1', r2: 's2', f: 's3' };
+  function skillName(k) { return k === 'f' ? 'F' : (S.disc === 'TRP' ? 'R' : 'Pass ') + k.slice(1); }
+  function passWord(k) { return (S.disc === 'TRP' ? 'routine' : 'pass') + (k > 1 ? (S.disc === 'TRP' ? 's' : 'es') : ''); }
+  function skOn(id) { var v = S.show['sk:' + id]; return v == null ? true : !!v; }
+  function skFmt(v) { return v == null ? '-' : (v / 10).toFixed(2); }
+  // Records in view for each athlete shown: [{ c (compare entry or null), recs }]
+  function skillSets() {
+    var cmp = S.cmp;
+    if (!cmp) { var rg = chartRange(S.dash); return [{ c: null, recs: S.dash.records.filter(function (r) { return inRange(r.event.date, rg); }) }]; }
+    var all = { records: [] }; cmp.forEach(function (c) { all.records = all.records.concat(c.D.records); });
+    all.competed = cmp[0].D.competed;
+    var rgc = chartRange(all);
+    return cmp.map(function (c) { return { c: c, recs: c.D.records.filter(function (r) { return inRange(r.event.date, rgc); }) }; });
+  }
+  function renderSkills() {
+    var card = $('skillCard'), box = $('skillChart'); if (!S.dash) return;
+    box.innerHTML = ''; $('skillTip').classList.add('hidden');
+    var sets = skillSets();
+    var keys = SKILL_KEYS.filter(function (k) { return sets.some(function (s) { return A.skillProfile(s.recs, [k]); }); });
+    var hasAny = keys.length > 0;
+    // Nothing judged skill by skill in this discipline at all: hide the card.
+    var everJudged = sets.some(function (s) { return (s.c ? s.c.D : S.dash).records.some(function (r) { return r.routines.some(function (x) { return x.skills; }); }); });
+    card.classList.toggle('hidden', !everJudged);
+    if (!everJudged) return;
+    $('skillToggles').innerHTML = keys.map(function (k) {
+      return '<label class="at-toggle"><input type="checkbox" data-skill="' + k + '"' + (skOn(k) ? ' checked' : '') + '> ' + esc(skillName(k)) + '</label>';
+    }).join('') + (hasAny ? '<span class="at-toggle-sep" aria-hidden="true"></span>' : '') + [['e', 'Execution'], ['reach', 'Reached']].concat(S.disc !== 'TRP' ? [['pen', 'CJP penalty']] : []).map(function (m) {
+      return hasAny ? '<label class="at-toggle"><input type="checkbox" data-skill="' + m[0] + '"' + (skOn(m[0]) ? ' checked' : '') + '> ' + m[1] + '</label>' : '';
+    }).join('');
+    $('skillNote').textContent = (S.disc === 'TRP' ? 'Sporttech publishes time of flight, HD and DD as routine totals only, so they can’t be shown per skill. ' : '') +
+      'Only competitions judged skill by skill (not with the whole deduction in the A column, and not results books).';
+    if (!hasAny) { box.innerHTML = '<p class="ig-muted at-chart-empty">No routines judged skill by skill in these rounds and this time period.</p>'; return; }
+    var on = keys.filter(skOn);
+    if (!on.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick a routine above to show it.</p>'; return; }
+    // Series: one per routine (one athlete) or one per athlete (compare: the ticked routines together).
+    var series = [];
+    if (!S.cmp) on.forEach(function (k) { var p = A.skillProfile(sets[0].recs, [k]); if (p) series.push({ id: k, name: skillName(k), prof: p }); });
+    else sets.forEach(function (s) { var p = A.skillProfile(s.recs, on); if (p) series.push({ id: 'c' + s.c.i, c: s.c, name: firstName(s.c.p), prof: p }); });
+    if (!series.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">No routines judged skill by skill for ' + esc(on.map(skillName).join(' / ')) + ' in this period.</p>'; return; }
+    var panels = [];
+    if (skOn('e') && series.some(function (s) { return s.prof.complete; })) panels.push('e');
+    if (skOn('reach')) panels.push('reach');
+    if (!panels.length) { box.innerHTML = '<p class="ig-muted at-chart-empty">Tick Execution or Reached to show it.</p>'; return; }
+    drawSkills(box, series, panels);
+  }
+  function drawSkills(box, series, panels) {
+    var need = Math.max.apply(null, series.map(function (s) { return s.prof.need; }));
+    var land = panels.indexOf('e') > -1 && series.some(function (s) { return s.prof.land.n; });
+    // Double mini and tumbling: the CJP penalty (landing accuracy) after the landing.
+    var pen = panels.indexOf('e') > -1 && S.disc !== 'TRP' && skOn('pen') && series.some(function (s) { return s.prof.pen.n; });
+    var landAt = need, penAt = need + (land ? 1 : 0), slots = penAt + (pen ? 1 : 0);
+    var W = Math.max(280, box.clientWidth || 600), L = 44, R = S.cmp ? 64 : 14, GAP = 34, TOP = 22, AX = 22;
+    var PH = panels.length === 1 ? (window.innerWidth <= 600 ? 170 : 210) : (window.innerWidth <= 600 ? 130 : 150);
+    var H = TOP + panels.length * PH + (panels.length - 1) * GAP + AX;
+    var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Skill by skill averages' }, box);
+    var bw = (W - L - R) / slots, cx = function (i) { return L + bw * (i + 0.5); };
+    var bands = [];
+    for (var b = 0; b < slots; b++) bands.push(svgEl('rect', { x: L + bw * b, y: TOP - 4, width: bw, height: H - TOP - AX + 4, class: 'at-skill-band' }, svg));
+    function cls(s, kind) {   // colour per routine (one athlete) or per athlete (compare)
+      if (s.c) return kind === 'bar' ? 'at-bar at-c' + col(s.c.i) + (s.c.i >= 3 ? ' at-bar-alt' : '') : 'at-line at-c' + col(s.c.i) + '-line' + (s.c.i >= 3 ? ' at-dashed' : '');
+      return kind === 'bar' ? 'at-bar at-' + SKILL_SLOT[s.id] : 'at-line at-' + SKILL_SLOT[s.id];
+    }
+    function dot(g, s, x, y) {
+      if (s.c) { var h = svgEl('g', { 'data-ath': s.c.i }, g); h.innerHTML = shapeSvg(s.c.i, x.toFixed(1), y.toFixed(1), 'at-pt at-c' + col(s.c.i) + '-fill'); return; }
+      marker(g, SKILL_MARK[s.id], x, y, s.id === 'f', '');
+    }
+    panels.forEach(function (P, pi) {
+      var y0 = TOP + pi * (PH + GAP), g = svgEl('g', { class: 'at-panel' }, svg);
+      var title = svgEl('text', { x: L, y: y0 - 9, class: 'at-ptitle' }, g);
+      title.textContent = P === 'e' ? (pen ? 'Execution per skill, landing and CJP penalty (lower is better)' : 'Execution deduction per skill (lower is better)') : (S.disc === 'TRP' ? 'Routines' : 'Passes') + ' reaching each skill';
+      // Legend (one athlete, more than one routine): marker + name after the title. Compare: names at the line ends.
+      if (!S.cmp && series.length > 1 && pi === 0) {
+        var lx = L + title.getComputedTextLength() + 18;
+        series.forEach(function (s) {
+          marker(g, SKILL_MARK[s.id], lx + 4, y0 - 13, s.id === 'f', '');
+          var tx = svgEl('text', { x: lx + 12, y: y0 - 9, class: 'at-legend-text' }, g); tx.textContent = s.name;
+          lx += 12 + tx.getComputedTextLength() + 14;
+        });
+      }
+      if (P === 'e') {
+        var vals = []; series.forEach(function (s) { s.prof.e.forEach(function (v) { if (v.avg != null) vals.push(v.avg); }); if (land && s.prof.land.n) vals.push(s.prof.land.avg); if (pen && s.prof.pen.n) vals.push(s.prof.pen.avg); });
+        var top = Math.max(2, 2 * Math.ceil(Math.max.apply(null, vals) / 2)), vmax = top * 1.15;   // even tenths: clean 0 / mid / top ticks
+        var y = function (v) { return y0 + PH - v / vmax * PH; };
+        [0, top / 2, top].forEach(function (v) {
+          svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'at-grid' }, g);
+          svgEl('text', { x: L - 6, y: y(v) + 3, class: 'at-ytick' }, g).textContent = skFmt(v);
+        });
+        if (land || pen) svgEl('line', { x1: L + bw * need, x2: L + bw * need, y1: y0, y2: y0 + PH, class: 'at-skill-land' }, g);
+        var ends = [];
+        series.forEach(function (s, si) {
+          // Several series: each sits a little apart within the skill so dots don't hide each other.
+          var off = series.length > 1 ? (si - (series.length - 1) / 2) * Math.min(6, bw / (series.length + 2)) : 0;
+          var pts = s.prof.e.map(function (v, i) { return v.avg == null ? null : { x: cx(i) + off, y: y(v.avg) }; });
+          var d = '', pen = false;
+          pts.forEach(function (p) { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); pen = true; });
+          if (d) { var path = svgEl('path', { d: d, class: cls(s, 'line') }, g); if (s.c) path.setAttribute('data-ath', s.c.i); }
+          pts.forEach(function (p) { if (p) dot(g, s, p.x, p.y); });
+          if (land && s.prof.land.n) dot(g, s, cx(landAt) + off, y(s.prof.land.avg));
+          if (pen && s.prof.pen.n) dot(g, s, cx(penAt) + off, y(s.prof.pen.avg));
+          var last = pts.filter(Boolean).pop(); if (s.c && last) ends.push({ ci: s.c.i, y: last.y, name: s.name });
+        });
+        if (S.cmp) {
+          ends.sort(function (a, b) { return a.y - b.y; });
+          for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 12) ends[k].y = ends[k - 1].y + 12;
+          ends.forEach(function (e) { svgEl('text', { x: W - R + 6, y: e.y + 3, class: 'at-end-label', 'data-ath': e.ci }, g).textContent = e.name; });
+        }
+      } else {
+        var yr = function (v) { return y0 + PH - v / 100 * PH; };
+        [0, 50, 100].forEach(function (v) {
+          svgEl('line', { x1: L, x2: W - R, y1: yr(v), y2: yr(v), class: 'at-grid' }, g);
+          svgEl('text', { x: L - 6, y: yr(v) + 3, class: 'at-ytick' }, g).textContent = v + '%';
+        });
+        var gw = Math.min(bw * 0.72, 22 * series.length + 2 * (series.length - 1)), w = (gw - 2 * (series.length - 1)) / series.length;
+        series.forEach(function (s, si) {
+          s.prof.reached.forEach(function (c, i) {
+            if (c.pct == null) return;
+            var x0 = cx(i) - gw / 2 + si * (w + 2), top = yr(c.pct), h = Math.max(0, y0 + PH - top);
+            var rr = Math.min(3, w / 2, h);   // rounded top, square at the baseline
+            var bar = svgEl('path', { d: 'M' + x0 + ' ' + (y0 + PH) + 'V' + (top + rr) + 'Q' + x0 + ' ' + top + ' ' + (x0 + rr) + ' ' + top + 'H' + (x0 + w - rr) + 'Q' + (x0 + w) + ' ' + top + ' ' + (x0 + w) + ' ' + (top + rr) + 'V' + (y0 + PH) + 'Z', class: cls(s, 'bar') }, g);
+            if (s.c) bar.setAttribute('data-ath', s.c.i);
+          });
+        });
+      }
+    });
+    for (var i = 0; i < slots; i++) svgEl('text', { x: cx(i), y: H - 6, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = i < need ? String(i + 1) : i === landAt && land ? 'L' : 'CJP';
+    if (S.cmp) applyFocus(svg, S.cmp);
+    var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
+    function at(ev) {
+      var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width), i = Math.floor((px - L) / bw);
+      if (i < 0 || i >= slots) return hide();
+      bands.forEach(function (bd, k) { bd.classList.toggle('on', k === i); });
+      var card = $('skillTip').parentNode.getBoundingClientRect();
+      placeTip(skillTip(series, i < need ? i : i === landAt && land ? 'land' : 'pen'), { x: r.left - card.left + cx(i) * (r.width / W), y: ev.clientY - card.top, top: r.top - card.top, bottom: r.bottom - card.top, width: card.width }, 'skillTip');
+    }
+    function hide() { $('skillTip').classList.add('hidden'); bands.forEach(function (bd) { bd.classList.remove('on'); }); }
+    hit.addEventListener('pointermove', at);
+    hit.addEventListener('pointerdown', at);
+    hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+  }
+  // i: skill index, 'land' (landing deduction) or 'pen' (CJP penalty)
+  function skillTip(series, i) {
+    var html = '<strong>' + (i === 'land' ? 'Landing (and A column)' : i === 'pen' ? 'CJP penalty (landing area)' : 'Skill ' + (i + 1)) + '</strong>';
+    series.forEach(function (s) {
+      var e = i === 'land' ? s.prof.land : i === 'pen' ? s.prof.pen : s.prof.e[i], c = typeof i === 'number' ? s.prof.reached[i] : null;
+      var key = s.c ? keySvg(s.c.i) + ' ' : '';
+      html += '<div class="at-tip-row"><span class="at-tip-name">' + key + esc(s.name) + '</span> ' +
+        (e && e.n ? (i === 'pen' ? 'CJP' : 'E') + ' <b>' + skFmt(e.avg) + '</b>' + (e.n > 1 ? ' <span class="ig-muted">(' + skFmt(e.min) + '–' + skFmt(e.max) + ', ' + e.n + ' ' + passWord(2) + ')</span>' : ' <span class="ig-muted">(1 ' + passWord(1) + ')</span>') : '<span class="ig-muted">no complete ' + passWord(2) + '</span>') +
+        (c && c.of ? ' · reached <b>' + c.done + ' of ' + c.of + '</b>' : '') + '</div>';
+    });
+    return html;
   }
 
   /* ---------- same athlete? (merges shared with AGC Qualification) ---------- */
@@ -1012,6 +1172,7 @@
       if (x.hd) parts.push('HD ' + A.fmt('hd', x.hd));
     }
     if (x.e) parts.push('E ' + A.fmt('e', x.e));
+    if (disc !== 'TRP' && x.pen) parts.push('CJP \u2212' + A.fmt('pen', x.pen));
     return parts.join(' · ');
   }
   function renderResults(D) {
@@ -1260,6 +1421,7 @@
       S.show.scoreMode = b.getAttribute('data-score'); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
     });
     $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
+    $('skillToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-skill'); if (id) { S.show['sk:' + id] = e.target.checked; lsSet(LS.show, S.show); renderSkills(); } });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) redraw(); }, 150); });
 
     $('deviceNote').addEventListener('click', function (e) {

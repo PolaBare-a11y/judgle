@@ -105,6 +105,18 @@
   var CHECKED_STATES = [2, 3, 5], SKIP_SUBSTATES = [1, 5, 6, 7];   // as qualify-rules: DNS, DSQ, DQB, DNC skipped
 
   function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+  // Skill-by-skill execution: Sporttech's Deducts_G holds the panel's deduction for each skill in tenths
+  // ([0]-[9] the skills, [10] the landing, [11] the A column at the end). Competitions that put the whole deduction in
+  // the A column (or a results book, which has none) give null. -> { e: [tenths per skill done], land: tenths } | null
+  var SKILL_LAND = 10, SKILL_A = 11;
+  function skillDeducts(f, need) {
+    var d = f && f.Deducts_G; if (!d || typeof d !== 'object') return null;
+    function get(i) { var v = Array.isArray(d) ? d[i] : d[String(i)]; return typeof v === 'number' && isFinite(v) ? v : 0; }
+    var done = Math.min(n(f.NElements), need || 10), e = [], sum = 0;
+    for (var i = 0; i < done; i++) { e.push(get(i)); sum += get(i); }
+    if (!done || !sum || get(SKILL_A) > sum) return null;
+    return { e: e, land: get(SKILL_LAND) + get(SKILL_A) };
+  }
   function usable(f) { return f && CHECKED_STATES.indexOf(f.State) > -1 && SKIP_SUBSTATES.indexOf(f.SubState) < 0; }
 
   // Metrics, in tile / chart order. unit: how the raw number is shown. phases: which rounds give it.
@@ -129,7 +141,9 @@
       { id: 'dd', label: 'DD', short: 'DD', unit: 'dd', phases: 'QF', note: 'both passes' },
       { id: 'pass', label: 'Single pass', short: 'Pass', unit: 'score', phases: 'QF' },
       { id: 'passDd', label: 'Single pass DD', short: 'Pass DD', unit: 'dd', phases: 'QF' },
-      { id: 'e', label: 'Execution (pass)', short: 'E', unit: 'e', phases: 'QF', note: 'complete passes' }
+      { id: 'e', label: 'Execution (pass)', short: 'E', unit: 'e', phases: 'QF', note: 'complete passes' },
+      // CJP penalty on a pass: in double mini and tumbling mostly the landing (landing area), so it tracks landing accuracy.
+      { id: 'pen', label: 'Landing penalty (CJP)', short: 'CJP', unit: 'pen', phases: 'QF', lower: true, note: 'complete passes; lower is better' }
     ].concat(COMPLETION)
   };
   METRICS.TUM = METRICS.DMT;
@@ -143,7 +157,7 @@
     return (v / 10).toFixed(1);
   }
   // Size of a "real" change for the trend arrow, in raw units.
-  var STEP = { score: 100, tof: 50, hd: 5, dd: 1, e: 1, pct: 5 };
+  var STEP = { score: 100, tof: 50, hd: 5, dd: 1, e: 1, pct: 5, pen: 1 };
 
   // One Sporttech event -> one record per athlete, competition and round (qualification rounds together).
   // meta: { id, host } (host: 'Australia', a state, 'Other' for overseas events, or null when not known)
@@ -204,7 +218,8 @@
           fr.forEach(function (f, i) {
             if (!usable(f)) return;
             routines.push({ n: i + 1, mark: n(f.MarkTTT_G), dd: n(f.DifficultyT_G), tof: n(f.TimeTMS_G), hd: n(f.Displacement_G), e: n(f.ETotalT_G),
-              elements: n(f.NElements), need: need, complete: n(f.NElements) >= need, rank: f.Rank_G == null ? null : f.Rank_G });
+              elements: n(f.NElements), need: need, complete: n(f.NElements) >= need, rank: f.Rank_G == null ? null : f.Rank_G,
+              skills: skillDeducts(f, need), pen: f.PenaltyT == null ? null : n(f.PenaltyT) });
           });
           if (!seen[aid]) { seen[aid] = 1; cov.athletes++; }
           var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep), who = Q.readAthlete(a, aid);
@@ -274,7 +289,7 @@
     } else {
       var pair = rs.filter(function (x) { return x.n <= 2; }), done = pair.filter(function (x) { return x.complete; });
       if (pair.length === 2 && done.length === 2) { add('total', pair[0].mark + pair[1].mark, null); add('dd', pair[0].dd + pair[1].dd, null); }
-      done.forEach(function (x) { add('pass', x.mark, x.n); add('passDd', x.dd, x.n); if (x.e) add('e', x.e, x.n); });
+      done.forEach(function (x) { add('pass', x.mark, x.n); add('passDd', x.dd, x.n); if (x.e) add('e', x.e, x.n); if (x.pen != null) add('pen', x.pen, x.n); });
     }
     return out;
   }
@@ -322,26 +337,29 @@
   }
 
   // Best, average (AVG_MONTHS up to the latest result) and latest of the points that count.
-  function summary(pts) {
+  // lower: a number where less is better (CJP penalty): best is the lowest.
+  function summary(pts, lower) {
     var use = pts.filter(function (p) { return !p.old; });
     if (!use.length) return null;
-    var best = use.reduce(function (b, p) { return !b || p.value > b.value ? p : b; }, null);
+    var better = function (p, b) { return !b || (lower ? p.value < b.value : p.value > b.value); };
+    var best = use.reduce(function (b, p) { return better(p, b) ? p : b; }, null);
     var latestDate = use[use.length - 1].date;
     var latest = use.filter(function (p) { return p.date === latestDate; });
     // Several values on the latest date (e.g. both senior routines): the latest round's best.
     var lastRec = latest[latest.length - 1].record;
-    var latestP = latest.filter(function (p) { return p.record === lastRec; }).reduce(function (b, p) { return !b || p.value > b.value ? p : b; }, null);
+    var latestP = latest.filter(function (p) { return p.record === lastRec; }).reduce(function (b, p) { return better(p, b) ? p : b; }, null);
     var from = monthsBefore(latestDate, AVG_MONTHS);
     var win = use.filter(function (p) { return !from || p.date > from; });
     var avg = win.reduce(function (s, p) { return s + p.value; }, 0) / win.length;
     var sd = Math.sqrt(win.reduce(function (s, p) { return s + Math.pow(p.value - avg, 2); }, 0) / win.length);
     // recent: best in the 12-month window (the tile's headline); best: personal best of every result (PB).
-    var recent = win.reduce(function (b, p) { return !b || p.value > b.value ? p : b; }, null);
+    var recent = win.reduce(function (b, p) { return better(p, b) ? p : b; }, null);
     return { best: best, recent: recent, latest: latestP, avg: avg, sd: sd, n: win.length, from: from, to: latestDate, count: use.length };
   }
-  function trend(unit, s) {
+  // 1 latest above average, -1 below (lower: 1 means better, i.e. below average).
+  function trend(unit, s, lower) {
     if (!s || s.n < 2) return 0;
-    var d = s.latest.value - s.avg, step = STEP[unit] || 1;
+    var d = (s.latest.value - s.avg) * (lower ? -1 : 1), step = STEP[unit] || 1;
     return d >= step ? 1 : d <= -step ? -1 : 0;
   }
 
@@ -359,6 +377,38 @@
       return { done: done, all: all, rate: all ? done / all : null };
     }
     return { window: count(rs.filter(function (r) { return !from || r.event.date > from; })), all: count(rs), from: from, to: last };
+  }
+
+  /* Skill by skill: averages per skill number for the routines asked for.
+     Routine keys: 'r1' / 'r2' qualification routine (or pass) 1 and 2, 'f' finals. Only routines judged skill by skill
+     count. Execution: complete routines only (as every other number); reached: every routine started, so it shows where
+     routines break off.
+     -> { key, routines, complete, need, e: [{ avg, n, min, max }] per skill, land, pen (CJP penalty): { avg, n, min, max }, reached: [{ pct, done, of }] } */
+  function routineKey(r, x) { return r.phase === 'F' ? 'f' : x.n <= 2 ? 'r' + x.n : null; }
+  function skillProfile(records, keys) {
+    var list = [];
+    records.forEach(function (r) { r.routines.forEach(function (x) { var k = routineKey(r, x); if (x.skills && k && keys.indexOf(k) > -1) list.push({ r: r, x: x }); }); });
+    if (!list.length) return null;
+    var need = Math.max.apply(null, list.map(function (o) { return o.x.need || ELEMENTS[o.r.disc] || 10; }));
+    var e = [], reached = [], land = [], pen = [];
+    for (var i = 0; i < need; i++) { e.push([]); reached.push({ done: 0, of: 0 }); }
+    list.forEach(function (o) {
+      var x = o.x, due = Math.min(x.need || need, need);
+      for (var i = 0; i < due; i++) { reached[i].of++; if (x.elements > i) reached[i].done++; }
+      if (!x.complete) return;
+      x.skills.e.forEach(function (v, i) { if (i < need) e[i].push(v); });
+      land.push(x.skills.land);
+      if (x.pen != null) pen.push(x.pen);
+    });
+    function stats(vs) {
+      if (!vs.length) return { avg: null, n: 0, min: null, max: null };
+      return { avg: vs.reduce(function (s, v) { return s + v; }, 0) / vs.length, n: vs.length, min: Math.min.apply(null, vs), max: Math.max.apply(null, vs) };
+    }
+    return {
+      keys: keys, routines: list.length, complete: list.filter(function (o) { return o.x.complete; }).length, need: need,
+      e: e.map(stats), land: stats(land), pen: stats(pen),
+      reached: reached.map(function (c) { return { pct: c.of ? c.done / c.of * 100 : null, done: c.done, of: c.of }; })
+    };
   }
 
   // Level an athlete's competition counts as: { code, label, div } (international stream via INTL_LEVEL).
@@ -504,8 +554,8 @@
     var recs = person.records.filter(function (r) { return r.disc === disc; });
     var metrics = METRICS[disc].filter(function (m) { return phase === 'QF' || m.phases.indexOf(phase) > -1; })
       .map(function (m) {
-        var pts = points(recs, m, phase), s = summary(pts);
-        return { metric: m, label: metricLabel(m, phase), points: pts, summary: s, trend: trend(m.unit, s) };
+        var pts = points(recs, m, phase), s = summary(pts, m.lower);
+        return { metric: m, label: metricLabel(m, phase), points: pts, summary: s, trend: trend(m.unit, s, m.lower) };
       }).filter(function (x) { return x.points.length; });
     return {
       disc: disc, phase: phase, records: recs.filter(function (r) { return phaseOk(r, phase); }),
@@ -518,7 +568,7 @@
     HD_RULE_FROM: HD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
     readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam, isOtherNation: isOtherNation,
-    fmt: fmt, metricLabel: metricLabel, monthsBefore: monthsBefore, byDate: byDate
+    fmt: fmt, metricLabel: metricLabel, skillDeducts: skillDeducts, skillProfile: skillProfile, routineKey: routineKey, monthsBefore: monthsBefore, byDate: byDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.AthleteRules = API;

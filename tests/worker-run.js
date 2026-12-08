@@ -42,6 +42,9 @@ function eq(name, got, want) {
     Groups: { 1: { Performances: [1] }, 2: { Performances: [2] } }, Performances: { 1: { Athletes: [1], Frames: [1] }, 2: { Athletes: [1], Frames: [2] } }, Frames: { 1: fr, 2: fr }, Athletes: { 1: { GivenName: 'A' } } };
   const so = W.slimEvent(one);
   eq('slim event: HD, E and rank kept', [so.Frames[1].Displacement_G, so.Frames[1].ETotalT_G, so.Frames[1].Rank_G, so.Frames[1].Junk], [950, 170, 2, undefined]);
+  const fd = Object.assign({}, fr, { Deducts_G: { 0: 3, 1: 4, 2: 2, 10: 1, 11: 0 } });
+  const sd = W.slimEvent(Object.assign({}, one, { Frames: { 1: fd, 2: fr } }));
+  eq('slim event: skill-by-skill deductions kept as a list', [sd.Frames[1].Deducts_G, sd.Frames[2].Deducts_G], [[3, 4, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0], undefined]);
   eq('slim event: team rounds kept (team finals)', [so.Stages[2].Groups, !!so.Frames[2]], [[2], true]);
   eq('slim event: smaller', JSON.stringify(W.slimEvent(models[0])).length < JSON.stringify(models[0]).length, true);
   void finals;
