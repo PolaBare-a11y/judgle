@@ -1,0 +1,16 @@
+# Deploy settings for the sporttech-proxy Worker.
+# GitHub Actions (.github/workflows/deploy-worker.yml) deploys this automatically when worker.js changes on main.
+# Secrets (EDITOR_PASSWORD, ASSESS_ADMIN_PASSWORD) stay in the Cloudflare dashboard and are not touched by deploys.
+
+name = "sporttech-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+keep_vars = true
+
+# KV namespace IDs: Cloudflare dashboard → Storage & databases → KV → copy each ID.
+# They must be listed here, or a deploy would drop the bindings.
+kv_namespaces = [
+  { binding = "QUALIFY", id = "e1ea5e939e404dd591882691e2c488ed" },
+  { binding = "ASSESS", id = "568b9dd76c3e47a3a23e1c89337e3a95" },
+]
