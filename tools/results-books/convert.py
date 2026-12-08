@@ -3,6 +3,11 @@
 
 Usage:
   python3 tools/results-books/convert.py <book.pdf> --id <uuid> --title "<event title>" --start YYYY-MM-DD [--end YYYY-MM-DD] [--wgym <WGYM event id>]
+      [--only "<first-line text>"] [--division "<division>"]
+
+--only / --division (Swiss Timing books): the 2023 Birmingham book holds both the WAGC ("Age Group Competitions") and the
+1st Junior World Championships; convert it twice, once with --only "Age Group Competitions" and once with
+--only "Junior World Championships" --division "Junior U17".
 
 The WGYM event ID (for the link to the event page on gymnastics.sport) is read from the file name as downloaded from WGYM
 ("17772-ResultsbookMedia_1.pdf") when --wgym isn't given.
@@ -10,13 +15,19 @@ The WGYM event ID (for the link to the event page on gymnastics.sport) is read f
 Writes data/events/<uuid>.json (same shape as the proxy's saved Sporttech copies: Event, Competitions, Stages, Groups,
 Performances, Frames, Athletes) and adds the event to data/events/index.json.
 
-Two layouts are read:
-  * Swiss Timing books (World Championships): "Men's Trampoline / Qualification / Results" pages, athlete names "SURNAME Given".
-  * WAGC books (World Age Group Competitions, and the Junior World Championships, "Juniors" = Junior U17): pages with "__Marker__" lines and "Results: Age Group 1 Individual Women ..."
-    titles, athlete names "Given SURNAME".
+Layouts read:
+  * Swiss Timing books (World Championships 2022-25; WAGC 2022-23 with "Men's Trampoline - Age Group 1" headings):
+    "Men's Trampoline / Qualification / Results" pages, athlete names "SURNAME Given".
+  * WAGC books (World Age Group Competitions 2025, the Junior World Championships, "Juniors" = Junior U17, and the
+    Alkmaar 2026 World Cup, "Seniors"): pages with "__Marker__" lines and "Results: Age Group 1 Individual Women ..."
+    titles, athlete names "Given SURNAME". Where the round label isn't above the title it is read from the marker.
+  * "#1: / #2:" books (Palm Beach World Cup 2023): "Event Results - Individual Trampoline F / SR" pages, round in the
+    page heading (Q1, Q2, Final1, Final 2).
+  * Tissot books (World Games Chengdu 2025): "Men's Tumbling / ... Qualification / Results" pages; qualification,
+    semi-finals and finals (bronze and gold finals together).
   * Arosa (Nissen Cup) books: "Individual Women - Qualification" tables with each skill's deductions (S1..S9, L), so the
     skills done are counted, not estimated.
-  * GymResult books (e.g. Riccione World Cup): "INDIVIDUAL #1 total # E H D ToF" lines, with the skills done (#).
+  * GymResult books (Riccione World Cup 2025, 2026): "INDIVIDUAL #1 total # E H D ToF" lines, with the skills done (#).
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
 Results books don't give the number of skills done, so it is estimated: a trampoline routine counts as complete with HD
@@ -29,6 +40,7 @@ Needs pdfplumber.
 import argparse, json, logging, os, re, sys, unicodedata
 
 logging.disable(logging.CRITICAL)
+import difflib  # noqa: E402
 import pdfplumber  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -38,6 +50,7 @@ DISC = {'trampoline': 0, 'tra': 0, 'double mini': 2, 'double mini trampoline': 2
 DISC_TAG = {0: 'TRP', 2: 'DMT', 3: 'TUM'}
 # WAGC age groups -> the Australian international stream names competitionSource reads
 AGE_GROUP = {'Age Group 1': 'Youth U13', 'Age Group 2': 'Youth U15', 'Age Group 3': 'Junior 17+', 'Juniors': 'Junior U17'}
+AGE_GROUP_4 = {'Age Group 1': 'Youth U13', 'Age Group 2': 'Youth U15', 'Age Group 3': 'Junior U17', 'Age Group 4': 'Junior 17+'}
 MONTHS = {m: i + 1 for i, m in enumerate(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'])}
 
 
@@ -69,7 +82,8 @@ def split_name(name, surname_first):
 def read_entries(pages):
     entries, gender, noc = [], None, None
     for t in pages:
-        if not re.search(r'Entry List [Bb]y NOC', t):
+        # Alkmaar 2026: a marker is drawn over the first page's heading ("Entry List B__Marker__: ...")
+        if not re.search(r'Entry List [Bb]y NOC', t) and not ('Entry List' in t and 'Year Of Birth' in t):
             continue
         g = 'M' if re.search(r'\bMen\b', t) else 'F' if re.search(r'\bWomen\b', t) else gender
         gender = g
@@ -100,7 +114,16 @@ def find_entry(entries, noc, given, sur, gender):
             if es == fs and eg == fg:
                 return e
             best = best or e
-    return best
+    if best or not fs:
+        return best
+    # Palm Beach 2023: garbled entry-list names ("MarKn", "Zinyi") and a lost NOC heading. Same surname and sex,
+    # a close given name, the same NOC first; the name from the results is kept (given=None).
+    cands = [e for e in entries if fold(e['surname']) == fs and (not gender or not e['gender'] or e['gender'] == gender)]
+    score = lambda e: (e['noc'] == noc, difflib.SequenceMatcher(None, fold(e['given']), fg).ratio())
+    cands = [e for e in cands if score(e)[1] >= 0.6]
+    if cands:
+        return dict(max(cands, key=score), given=None)
+    return None
 
 
 # ---------- model building ----------
@@ -210,26 +233,33 @@ def estimate_elements(model):
 
 
 # ---------- Swiss Timing (World Championships) ----------
-ST_ROUND = {'Qualification': (0, 'Qualification'), 'Qualification Round 2': (6, 'Qualification 2'), 'Individual Final': (3, 'Final'),
-            'Final': (3, 'Final'), 'Final 1': (8, 'Final 1'), 'Final 2': (7, 'Final 2'), 'Team Final': (5, 'Team final')}
+ST_ROUND = {'Qualification': (0, 'Qualification'), 'Qualifications': (0, 'Qualification'), 'Qualification Round 2': (6, 'Qualification 2'), 'Individual Final': (3, 'Final'),
+            'Final': (3, 'Final'), 'Final 1': (8, 'Final 1'), 'Final 2': (7, 'Final 2'), 'Team Final': (5, 'Team final'),
+            'Semi Finals': (0, 'Semi-final')}   # 2023 Junior Worlds: a one-day event, semi-finals then finals
 
 
-def swiss_timing(pages, book, entries, division='Senior'):
+def swiss_timing(pages, book, entries, division='Senior', only=None):
     nocs = set(e['noc'] for e in entries)
+    # Swiss Timing WAGC books (2023) head pages "Women's Trampoline - Age Group 1". Four age groups that year
+    # (11-12, 13-14, 15-16, 17-21) against three from 2025, so the 15-16 group is Junior U17 and 17-21 Junior 17+.
+    ages = AGE_GROUP_4 if any(re.search(r" - Age Group 4$", t, re.M) for t in pages) else AGE_GROUP
     for t in pages:
         lines = [l.strip() for l in t.split('\n')]
-        if 'Results' not in lines:
+        if 'Results' not in lines or (only and only not in lines[0]):
             continue
-        head = next((i for i, l in enumerate(lines) if re.match(r"^(Men|Women)'s (Trampoline|Double Mini|Tumbling)$", l)), None)
+        heads = [(i, re.match(r"^(Men|Women)'s (Trampoline|Double Mini|Double Mini Trampoline|Tumbling)(?: - (Age Group \d))?$", l))
+                 for i, l in enumerate(lines)]
+        head, hm = next(((i, m) for i, m in heads if m), (None, None))
         if head is None or head + 1 >= len(lines):
             continue
         rnd = lines[head + 1]
         if rnd not in ST_ROUND:
             continue
-        gender = 'M' if lines[head].startswith("Men") else 'F'
-        disc = DISC[lines[head].split("'s ", 1)[1].lower()]
+        gender = 'M' if hm.group(1) == 'Men' else 'F'
+        disc = DISC[hm.group(2).lower()]
         kind, rname = ST_ROUND[rnd]
-        cid = book.comp('%s %s %s' % (division, 'Men' if gender == 'M' else 'Women', DISC_TAG[disc]), disc)
+        div = ages[hm.group(3)] if hm.group(3) else division
+        cid = book.comp('%s %s %s' % (div, 'Men' if gender == 'M' else 'Women', DISC_TAG[disc]), disc)
         sid = book.stage(cid, kind, rname)
         body = lines[lines.index('Results') + 1:]
         pending = []      # exercise lines seen before the athlete line (1st)
@@ -272,7 +302,7 @@ def swiss_timing(pages, book, entries, division='Senior'):
 
 
 # ---------- WAGC ----------
-WAGC_ROUND = {'Q1': (0, 'Qualification'), 'Finals': (3, 'Final'), 'F1': (8, 'Final 1'), 'F2': (7, 'Final 2')}
+WAGC_ROUND = {'Q1': (0, 'Qualification'), 'Q2': (6, 'Qualification 2'), 'Finals': (3, 'Final'), 'F1': (8, 'Final 1'), 'F2': (7, 'Final 2')}
 
 
 def wagc(pages, book, entries):
@@ -281,15 +311,19 @@ def wagc(pages, book, entries):
         tl = next((l for l in lines if l.startswith('Results: ')), None)
         if not tl:
             continue
-        m = re.match(r'^Results: (Age Group \d|Juniors) Individual (Men|Women) (Trampoline|Double Mini Trampoline|Tumbling)$', tl)
+        m = re.match(r'^Results: (Age Group \d|Juniors|Seniors) Individual (Men|Women) (Trampoline|Double Mini Trampoline|Tumbling)$', tl)
         if not m:
             continue                                     # synchro pages
         rnd = lines[lines.index(tl) - 1]
+        if rnd not in WAGC_ROUND:                        # Alkmaar 2026: the round is only in the page's marker
+            # the round label is drawn over the marker, so its letters can turn up inside it ("Finalls")
+            mk = next((l for l in lines if 'Marker' in l), '')
+            rnd = next((r for r in ('Finals', 'F1', 'F2', 'Q1', 'Q2') if re.search(r'\|.?%s.?\|' % '.?'.join(r), mk)), rnd)
         if rnd not in WAGC_ROUND:
             continue
         group, gender, disc = m.group(1), 'M' if m.group(2) == 'Men' else 'F', DISC[m.group(3).lower()]
         kind, rname = WAGC_ROUND[rnd]
-        cid = book.comp('%s %s %s' % (AGE_GROUP.get(group, group), m.group(2), DISC_TAG[disc]), disc)
+        cid = book.comp('%s %s %s' % ('Senior' if group == 'Seniors' else AGE_GROUP.get(group, group), m.group(2), DISC_TAG[disc]), disc)
         sid = book.stage(cid, kind, rname)
         body = lines[lines.index(tl) + 2:]
         nfield = 4 if disc == 0 else 2                   # D E T H / D E
@@ -352,6 +386,110 @@ def rename_wagc(book, entries, cur, more):
                 if v == aid:
                     del book.ath_by[k]
         cur[5] = new
+
+
+# ---------- "#1: / #2:" books (e.g. Palm Beach World Cup 2023) ----------
+PB_DISC = {'Individual Trampoline': 0, 'Double Mini': 2, 'Tumbling': 3}
+
+
+def pb_round(head, disc):
+    if re.search(r'Final ?2$', head):
+        return (7, 'Final 2')
+    if re.search(r'Final ?1?$', head):
+        return (3, 'Final') if disc == 0 else (8, 'Final 1')
+    if head.endswith('Q2'):
+        return (6, 'Qualification 2')
+    return (0, 'Qualification')
+
+
+def palm_beach(pages, book, entries):
+    # start lists ("2 318 Ryan MACCAGNAN USA SR M") give the NOC of late entries, whose results rows have none
+    bib_noc = {m.group(1): m.group(2) for t in pages for m in re.finditer(r'(?m)^\d+ (\d+) .+? ([A-Z]{3}) SR [MF]$', t)}
+    for t in pages:
+        lines = [l.strip() for l in t.split('\n')]
+        ev = next((re.match(r'^Event Results - (Individual Trampoline|Double Mini|Tumbling) ([FM]) / SR', l) for l in lines
+                   if l.startswith('Event Results - ')), None)
+        if not ev:
+            continue                                     # synchro and other pages
+        disc, gender = PB_DISC[ev.group(1)], ev.group(2)
+        head = re.sub(r'\s+Page: \d+$', '', lines[0])
+        kind, rname = pb_round(head, disc)
+        cid = book.comp('Senior %s %s' % ('Men' if gender == 'M' else 'Women', DISC_TAG[disc]), disc)
+        sid = book.stage(cid, kind, rname)
+        cur = None
+        for l in lines:
+            # 1 145 Xueying ZHU #1: 17.000 14.4 9.60 15.710 _._ 56.710 56.710   (trampoline: E D HD Time ND Score)
+            ma = re.match(r'^(?:\d+T?|-|DNS|DNF)\s+(\d+)\s+(.+?)\s+#1:\s+(.*)$', l)
+            m2 = re.match(r'^([A-Z]{3}\s+)?#2:\s+(.*)$', l)
+            if ma:
+                cur = [ma.group(2), [pb_frame(disc, ma.group(3))], ma.group(1)]
+            elif m2 and cur:
+                noc = (m2.group(1) or '').strip() or bib_noc.get(cur[2])
+                f2 = pb_frame(disc, m2.group(2))
+                frames = [f for f in cur[1] + [f2] if f]
+                if frames and noc:
+                    given, sur = split_name(cur[0], False)
+                    book.perform(sid, book.athlete(entries, noc, given, sur, gender), frames)
+                cur = None
+
+
+def pb_frame(disc, rest):
+    toks = re.sub(r'\b(\d+\.\d)(\d{1,2}\.\d\d)\b', r'\1 \2', rest).split()   # "17.610.00": D 17.6, HD 10.00
+    n = 6 if disc == 0 else 4                            # E D HD Time ND Score / E D ND Score
+    if len(toks) < n or not re.match(NUM + '$', toks[0]):
+        return None                                      # "__.___": no routine
+    v = [float(x) if re.match(r'^-?\d', x) else 0.0 for x in toks[:n]]
+    if disc == 0:
+        return frame(0, v[1], v[0], v[3], v[2], mark=v[5])
+    return frame(disc, v[1], v[0], mark=v[3])
+
+
+# ---------- World Games (Tissot; e.g. Chengdu 2025: DMT and tumbling, qualification, semi-finals, finals) ----------
+WG_ROUND = {'Qualification': (0, 'Qualification'), 'Semi Finals': (2, 'Semi-final'), 'Finals': (3, 'Final')}
+
+
+def world_games(pages, book, entries):
+    for t in pages:
+        lines = [l.strip() for l in t.split('\n')]
+        if len(lines) < 4 or lines[3] != 'Results':
+            continue
+        ev = re.match(r"^(Men|Women)'s (Tumbling|Double Mini-Trampoline)$", lines[1])
+        rd = re.match(r'^[A-Z]{3} \d+ [A-Z]{3} \d{4} (Qualification|Semi Finals|Finals)$', lines[2])
+        if not ev or not rd:
+            continue                                     # synchro pages
+        gender = 'M' if ev.group(1) == 'Men' else 'F'
+        disc = DISC['tumbling' if ev.group(2) == 'Tumbling' else 'dmt']
+        cid = book.comp('Senior %s %s' % (ev.group(1), DISC_TAG[disc]), disc)
+        sid = book.stage(cid, *WG_ROUND[rd.group(1)])
+        first = cur = None
+        for l in lines:
+            if l.startswith('Legend'):
+                break
+            # qualification: "1st D E [Pen] Score (rank)" / "1 SURNAME Given NOC Total [Q|R1]" / "2nd ..."
+            mx = re.match(r'^(1st|2nd) (%s) (%s)(?: (-%s))? (%s)' % (NUM, NUM, NUM, NUM), l)
+            if mx:
+                fr = frame(disc, float(mx.group(2)), float(mx.group(3)), mark=float(mx.group(5)), dns=float(mx.group(5)) == 0)
+                if mx.group(1) == '1st':
+                    first = fr
+                elif cur:
+                    cur[1].append(fr)
+                continue
+            ma = re.match(r'^(?:\d+ )?(.+?) ([A-Z]{3}) %s(?: (?:Q|R\d))?$' % NUM, l)
+            if ma and rd.group(1) == 'Qualification':
+                given, sur = split_name(ma.group(1), True)
+                cur = [ma.group(1), [first] if first else []]
+                book.perform(sid, book.athlete(entries, ma.group(2), given, sur, gender), cur[1])
+                first = None
+                continue
+            # semi-finals / finals: "[Rank] SURNAME Given NOC Group D E [Pen] Total"
+            mf = re.match(r'^(?:\d+ )?(.+?) ([A-Z]{3}) \d (%s) (%s)(?: (-%s))? (%s)$' % (NUM, NUM, NUM, NUM), l)
+            if mf:
+                given, sur = split_name(mf.group(1), True)
+                fr = frame(disc, float(mf.group(3)), float(mf.group(4)), mark=float(mf.group(6)))
+                book.perform(sid, book.athlete(entries, mf.group(2), given, sur, gender), [fr])
+    order = [0, 2, 3]                                    # the book runs finals first
+    for c in book.m['Competitions'].values():
+        c['Stages'].sort(key=lambda sid: order.index(book.m['Stages'][sid]['Kind']))
 
 
 # ---------- Arosa (Nissen Cup) ----------
@@ -417,7 +555,7 @@ def arosa_routine(toks, first):
 
 
 # ---------- GymResult (e.g. Riccione World Cup) ----------
-GR_ROUND = {'Q1': (0, 'Qualification'), 'Q2': (6, 'Qualification 2'), 'Final': (3, 'Final')}
+GR_ROUND = {'Q1': (0, 'Qualification'), 'Q2': (6, 'Qualification 2'), 'Final': (3, 'Final'), 'F1': (8, 'Final 1'), 'F2': (7, 'Final 2')}
 
 
 def gymresult(pages, book):
@@ -434,16 +572,19 @@ def gymresult(pages, book):
                 continue
             m = re.match(r'^(.+?) (MEN|WOMEN) [A-Z ]+? (\d+)(?: (\d{4}))? [A-Z]+$', l.strip())
             if m and noc:
-                people.append({'noc': noc, 'name': fold(m.group(1)), 'gender': 'M' if m.group(2) == 'MEN' else 'F', 'yob': int(m.group(4)) if m.group(4) else None})
+                people.append({'noc': noc, 'name': fold(m.group(1)), 'raw': m.group(1), 'gender': 'M' if m.group(2) == 'MEN' else 'F', 'yob': int(m.group(4)) if m.group(4) else None})
     for t in pages:
         lines = [l.strip() for l in t.split('\n')]
-        hd = next((l for l in lines[:3] if re.search(r'World Cup (Women|Men) (Q1|Q2|Final)$', l, re.I)), None)
+        # 2026: "... World Cup Women Q1"; 2025: "FIG TRA WORLD CUP - WOMEN'S INDIVIDUAL - Q1" / "... MEN'S DMT - F2"
+        hd = next((l for l in lines[:3] if re.search(r"World Cup (Women|Men) (Q1|Q2|Final)$", l, re.I)
+                   or re.search(r"WORLD CUP - (WOMEN|MEN)'S (INDIVIDUAL|DMT|TUMBLING|TUM) - (Q1|Q2|FINAL|F1|F2)$", l)), None)
         if not hd or 'TOTAL # E H D' not in t:
-            continue                               # synchro pages say "Syncro Women"
-        m = re.search(r'(Women|Men) (Q1|Q2|Final)$', hd, re.I)
+            continue                               # synchro pages say "Syncro Women" / "MEN'S SYNCHRO"
+        m = re.search(r"(Women|Men)(?:'S)? (?:(INDIVIDUAL|DMT|TUMBLING|TUM) - )?(Q1|Q2|Final|F1|F2)$", hd, re.I)
         gender = 'F' if m.group(1).lower() == 'women' else 'M'
-        kind, rname = GR_ROUND[m.group(2).upper() if m.group(2).lower() != 'final' else 'Final']
-        cid = book.comp('Senior %s TRP' % ('Women' if gender == 'F' else 'Men'), 0)
+        disc = {'DMT': 2, 'TUMBLING': 3, 'TUM': 3}.get((m.group(2) or '').upper(), 0)
+        kind, rname = GR_ROUND[m.group(3).upper() if m.group(3).lower() != 'final' else 'Final']
+        cid = book.comp('Senior %s %s' % ('Women' if gender == 'F' else 'Men', DISC_TAG[disc]), disc)
         sid = book.stage(cid, kind, rname)
         cur = None
         for i, l in enumerate(lines):
@@ -458,13 +599,27 @@ def gymresult(pages, book):
                 given, sur = split_name(a.group(1), True)
                 key = fold(sur + ' ' + given)
                 e = next((p for p in people if p['noc'] == noc and (p['name'] == key or p['name'] == fold(given + ' ' + sur))), None)
+                if not given:                      # 2025 books print the whole name in capitals: take the entry list's
+                    e = next((p for p in people if p['noc'] == noc and p['name'] == fold(a.group(1))), None)   # "SURNAME Given"
+                    if e:
+                        given, sur = split_name(e['raw'], True)
                 aid = book.athlete([], noc, given, sur, gender, e and e['yob'])
                 cur = []
                 book.perform(sid, aid, cur)
                 continue
-            r = re.match(r'^INDIVIDUAL #\d ([\d,]+)(?: (\d+) ([\d,]+) ([\d,]+) ([\d,]+) ([\d,]+))?', l)
+            v = lambda x: float(x.replace(',', '.'))
+            if disc:                               # "DMT #1 29,400 2 18,600 10,800 [pen]": total, skills, E, D
+                r = re.match(r'^(?:DMT|TUM) #\d ([\d,]+)(?: (\d+) ([\d,]+) ([\d,]+))?', l)
+                if r and cur is not None:
+                    if not r.group(2):
+                        cur.append(frame(disc, dns=True))
+                        continue
+                    fr = frame(disc, v(r.group(4)), v(r.group(3)), mark=v(r.group(1)))
+                    fr['NElements'] = int(r.group(2))
+                    cur.append(fr)
+                continue
+            r = re.match(r'^(?:INDIVIDUAL|TRA) #\d ([\d,]+)(?: (\d+) ([\d,]+) ([\d,]+) ([\d,]+) ([\d,]+))?', l)
             if r and cur is not None:
-                v = lambda x: float(x.replace(',', '.'))
                 if not r.group(2):
                     cur.append(frame(0, dns=True))
                     continue
@@ -485,6 +640,10 @@ def main():
     ap.add_argument('--start', required=True)
     ap.add_argument('--end')
     ap.add_argument('--wgym', '--fig', dest='fig', help='WGYM event ID (default: from the file name; --fig still works)')
+    ap.add_argument('--only', help='Swiss Timing books holding two events: read only pages whose first line has this text '
+                    '(e.g. "Junior World Championships" or "Age Group Competitions" in the 2023 Birmingham book)')
+    ap.add_argument('--division', default='Senior', help='Swiss Timing pages with no age group in the heading: the division '
+                    'to name the competitions (default Senior; "Junior U17" for the Junior World Championships)')
     a = ap.parse_args()
     fm = re.search(r'(\d{4,6})-Resultsbook', os.path.basename(a.pdf), re.I)
     fig = a.fig or (fm.group(1) if fm else None)
@@ -496,10 +655,14 @@ def main():
         gymresult(pages, book)
     elif any(re.search(r'Rank FIG ID Last Name First Name NOC Year S1', t) for t in pages):
         arosa(pages, book)
+    elif any('Timing and Results provided by Tissot' in t for t in pages):
+        world_games(pages, book, entries)
+    elif any(re.search(r'Rank Num Name/NOC Exec Diff', t) for t in pages):
+        palm_beach(pages, book, entries)
     elif any('__Marker__' in t for t in pages):
         wagc(pages, book, entries)
     else:
-        swiss_timing(pages, book, entries)
+        swiss_timing(pages, book, entries, a.division, a.only)
     book.finish()
     estimate_elements(book.m)
     os.makedirs(OUT, exist_ok=True)

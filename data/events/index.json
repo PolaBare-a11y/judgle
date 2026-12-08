@@ -36,6 +36,15 @@
   "fig": "18495"
  },
  {
+  "id": "b0000000-2026-4000-8000-000000018224",
+  "name": "FIG Trampoline World Cup Alkmaar 2026",
+  "begin": "2026-03-12",
+  "end": "2026-03-13",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18224"
+ },
+ {
   "id": "b0000000-2025-4000-8000-000000000002",
   "name": "2nd FIG Trampoline Gymnastics Junior World Championships 2025",
   "begin": "2025-11-14",
@@ -61,5 +70,77 @@
   "host": "Other",
   "source": "results book",
   "fig": "17772"
+ },
+ {
+  "id": "b0000000-2025-4000-8000-000000016882",
+  "name": "The World Games Chengdu 2025 (Trampoline Gymnastics)",
+  "begin": "2025-08-08",
+  "end": "2025-08-10",
+  "host": "Other",
+  "source": "results book",
+  "fig": "16882"
+ },
+ {
+  "id": "b0000000-2025-4000-8000-000000017906",
+  "name": "FIG Trampoline World Cup Riccione 2025 (AERE Cup)",
+  "begin": "2025-04-05",
+  "end": "2025-04-06",
+  "host": "Other",
+  "source": "results book",
+  "fig": "17906"
+ },
+ {
+  "id": "b0000000-2023-4000-8000-000000017612",
+  "name": "1st FIG Trampoline Gymnastics Junior World Championships Birmingham 2023",
+  "begin": "2023-11-19",
+  "end": "2023-11-19",
+  "host": "Other",
+  "source": "results book",
+  "fig": "17612"
+ },
+ {
+  "id": "b0000000-2023-4000-8000-000000016245",
+  "name": "30th FIG Trampoline Gymnastics World Age Group Competitions Birmingham 2023",
+  "begin": "2023-11-16",
+  "end": "2023-11-18",
+  "host": "Other",
+  "source": "results book",
+  "fig": "16245"
+ },
+ {
+  "id": "b0000000-2023-4000-8000-000000016244",
+  "name": "37th FIG Trampoline Gymnastics World Championships Birmingham 2023",
+  "begin": "2023-11-09",
+  "end": "2023-11-12",
+  "host": "Other",
+  "source": "results book",
+  "fig": "16244"
+ },
+ {
+  "id": "b0000000-2023-4000-8000-000000017305",
+  "name": "FIG Trampoline World Cup Palm Beach 2023",
+  "begin": "2023-08-03",
+  "end": "2023-08-05",
+  "host": "Other",
+  "source": "results book",
+  "fig": "17305"
+ },
+ {
+  "id": "b0000000-2022-4000-8000-000000016463",
+  "name": "29th FIG Trampoline Gymnastics World Age Group Competitions Sofia 2022",
+  "begin": "2022-11-23",
+  "end": "2022-11-26",
+  "host": "Other",
+  "source": "results book",
+  "fig": "16463"
+ },
+ {
+  "id": "b0000000-2022-4000-8000-000000016462",
+  "name": "36th FIG Trampoline Gymnastics World Championships Sofia 2022",
+  "begin": "2022-11-16",
+  "end": "2022-11-19",
+  "host": "Other",
+  "source": "results book",
+  "fig": "16462"
  }
 ]

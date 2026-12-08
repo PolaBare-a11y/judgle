@@ -100,13 +100,16 @@ deduction in the A column, and results books, are left out; Sporttech publishes 
   Test events are built by `tests/fixtures/make-athlete-fixture.js`.
 
 ### Results books (data/events)
-World Championships / World Age Group results that aren't on Sporttech are converted from the WGYM results-book PDFs:
+World Championships, World Age Group, World Cup and World Games results that aren't on Sporttech are converted from the WGYM
+results-book PDFs (events on Sporttech don't need one):
 
     python3 tools/results-books/convert.py book.pdf --id <new uuid> --title "<event title>" --start YYYY-MM-DD --end YYYY-MM-DD
 
 It writes `data/events/<id>.json` (Sporttech-shaped) and adds it to `data/events/index.json`; editors then tick it under
-the Results books chip in the event picker. Needs pdfplumber. Reads Swiss Timing books (World Championships) and the WAGC
-layout. Skills done aren't in the books, so complete routines are estimated (see the script's header).
+the Results books chip in the event picker. Needs pdfplumber. Reads Swiss Timing books (World Championships, WAGC 2022-23),
+the WAGC / Alkmaar layout, Arosa, GymResult (Riccione), Palm Beach 2023 and World Games 2025 books; the script's header lists
+them and the `--only` / `--division` options for a book holding two events. Skills done aren't in most books, so complete
+routines are estimated (see the script's header).
 
 ## Judge Assessment (assess.html, assess-admin.html)
 
