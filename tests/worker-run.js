@@ -339,6 +339,31 @@ function eq(name, got, want) {
   for (let i = 0; i < 10; i++) await ep('203.0.113.50');
   eq('lockout: editor password too', (await ep('203.0.113.50')).status, 429);
 
+  // One-off cleanup: an editor signing in deletes event copies from older versions (v3 and before held full dates of birth)
+  { const kv = {}; let deletes = 0, lists = 0;
+    const C = { SLIM_VERSION: src.match(/const SLIM_VERSION = '([^']+)'/)[1], TIDY_MAX: +src.match(/const TIDY_MAX = (\d+)/)[1] };   // consts aren't on the sandbox
+    const tkv = { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { kv[k] = v; }, delete: async k => { deletes++; delete kv[k]; },
+      list: async ({ prefix, cursor }) => { lists++; const all = Object.keys(kv).filter(k => k.startsWith(prefix)).sort(); const from = +(cursor || 0);
+        return { keys: all.slice(from, from + 3).map(name => ({ name })), list_complete: from + 3 >= all.length, cursor: String(from + 3) }; } };
+    const cur = 'event:' + C.SLIM_VERSION + ':';
+    ['event:v2:a', 'event:v3:a', 'event:v3:b', 'event:v4:c', cur + 'a', cur + 'b', 'decisions', 'sessionKey'].forEach(k => { kv[k] = '{}'; });
+    const tenv = { EDITOR_PASSWORD: 'jump', QUALIFY: tkv }, waits = [];
+    const signIn = () => W.worker.fetch(new Request('https://proxy.test/qualify/editor', { method: 'POST', body: '{}', headers: { Origin: 'https://www.judgle.com', 'X-Editor-Password': 'jump' } }), tenv, { waitUntil: p => waits.push(p) });
+    eq('cleanup: signing in still works', (await signIn()).status, 200);
+    await Promise.all(waits);
+    eq('cleanup: older event copies deleted; this version\'s copies and everything else kept', Object.keys(kv).filter(k => k !== 'tidied').sort(), [cur + 'a', cur + 'b', 'decisions', 'sessionKey'].sort());
+    eq('cleanup: done once for this version', [kv.tidied, deletes], [C.SLIM_VERSION, 4]);
+    const l0 = lists; await signIn(); await Promise.all(waits);
+    eq('cleanup: not run again (no list, no deletes)', [lists, deletes], [l0, 4]);
+    // A big backlog is done in parts, TIDY_MAX at a time, across sign-ins
+    delete kv.tidied; for (let i = 0; i < C.TIDY_MAX + 5; i++) kv['event:v3:x' + String(i).padStart(4, '0')] = '{}';
+    deletes = 0; await signIn(); await Promise.all(waits);
+    eq('cleanup: at most TIDY_MAX deletes a time, not marked done yet', [deletes, kv.tidied], [C.TIDY_MAX, undefined]);
+    await signIn(); await Promise.all(waits);
+    eq('cleanup: the rest next time, then marked done', [deletes, kv.tidied, Object.keys(kv).filter(k => /^event:v3:/.test(k)).length], [C.TIDY_MAX + 5, C.SLIM_VERSION, 0]);
+    const broken = Object.assign({}, tkv, { list: async () => { throw new Error('KV down'); } });
+    eq('cleanup: a KV problem never stops signing in', (await W.worker.fetch(new Request('https://proxy.test/qualify/editor', { method: 'POST', body: '{}', headers: { Origin: 'https://www.judgle.com', 'X-Editor-Password': 'jump' } }), { EDITOR_PASSWORD: 'jump', QUALIFY: Object.assign(broken, { get: async k => (k === 'tidied' ? null : tkv.get(k)) }) }, {})).status, 200); }
+
   console.log(pass + ' worker tests passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
