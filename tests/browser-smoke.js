@@ -22,6 +22,14 @@ function sporttechModel() {
 }
 const ST_OLD = '/sporttech/events/aaaaaaaa-2222-4333-8444-555555555555/ovs/api';  // a finished event (2019)
 function sporttech(req, res, u, query) {
+  // The current sample events (the test event, an overseas one, a rhythmic one) are kept "on now" whatever today's date,
+  // so the picker (on now, coming up or just finished) always has them. The 2019 one stays old.
+  const eventList = () => {
+    const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sporttech-events.json'), 'utf8'));
+    const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10) + 'T00:00:00Z';
+    Object.values(list.event).forEach(e => { if (/^2026-12-0[34]/.test(e.begin_date)) Object.assign(e, { begin_date: day(-1), end_date: day(0) }); });
+    return list;
+  };
   const send = o => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   if (u.startsWith(ST_OLD)) {
     if (req.method === 'HEAD') { sporttechHits.oldHead = (sporttechHits.oldHead || 0) + 1; res.writeHead(200, { ETag: 'old' }); return res.end(); }
@@ -33,7 +41,7 @@ function sporttech(req, res, u, query) {
   if (qev) { sporttechHits.qualify = (sporttechHits.qualify || 0) + 1; return send(qev); }
   if (u === '/sporttech/api/events/' && /fetch_organizations/.test(req.url)) {
     // AGC Qualification asks for hosts: the integrity list plus the two qualification fixture events.
-    const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sporttech-events.json'), 'utf8'));
+    const list = eventList();
     const host = (id, n, b, org) => { list.event[id] = { event_id: id, en_name: n, sport: 'Trampoline', begin_date: b, end_date: b, organizations: [{ organization_id: org, participation: 'host' }] }; };
     host('aaaaaaaa-0000-4000-8000-000000002026', 'AUS National Clubs Carnival 2026', '2026-12-05T00:00:00Z', '105858c4-1527-43a8-72f9-d20fe14b4d33');
     host('bbbbbbbb-0000-4000-8000-000000002027', 'QLD State Championships 2027', '2027-03-14T00:00:00Z', '4ec42269-1454-4213-5b13-d3c1414e0def');
@@ -43,7 +51,7 @@ function sporttech(req, res, u, query) {
     host('a3a3a3a3-0000-4000-8000-000000002026', 'World Cup Overseas 2026', '2026-11-20T00:00:00Z', '99999999-0000-4000-8000-0000000000ff');
     return send(list);
   }
-  if (u === '/sporttech/api/events/') return fs.createReadStream(path.join(__dirname, 'fixtures', 'sporttech-events.json')).pipe(res);
+  if (u === '/sporttech/api/events/') return send(eventList());
   if (u === ST_EVENT && req.method === 'HEAD') { sporttechHits.head++; res.writeHead(200, { ETag: 'fixture-' + sporttechVersion }); return res.end(); }
   const m = sporttechModel();
   if (u === ST_EVENT + '/event') {
@@ -245,7 +253,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.fill('#eventSearch', 'state champs');
     const old = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
     check('integrity: search finds older events', old.join('|') === 'Old State Champs 2019', old.join('|'));
-    await p.fill('#eventSearch', ''); await p.click('.ig-event'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
+    await p.fill('#eventSearch', ''); await p.click('.ig-event[data-id="11111111-2222-4333-8444-555555555555"]'); await p.waitForSelector('.ig-issue', { timeout: 5000 }).catch(() => {});
     const counts = await p.evaluate(() => ['countHigh', 'countMedium', 'countInfo', 'countChecked'].map(id => document.getElementById(id).textContent).join(','));
     check('integrity: fixture event gives 33 red, 19 orange, 3 info, 274 routines', counts === '33,19,3,274', counts);
     check('integrity: event id goes into the address', /event=11111111-2222-4333-8444-555555555555/.test(p.url()), p.url());
@@ -774,19 +782,26 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess admin: Drive link read', /Video set/.test(await p.textContent('#vn-0-0')) && await p.$('#rt-0-0 [data-act="showVideo"]') !== null);
     await p.click('#rt-0-0 [data-act="showVideo"]');
     check('assess admin: Check the video shows the Drive preview player', await p.$eval('#mv-0-0 iframe', f => f.src) === 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/preview');
-    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 3 2 2 1 1 2 3'); await p.click('#rt-0-0 [data-act="fill"]');
-    check('assess admin: fast entry explains a short line', /Expected 10/.test(await p.textContent('#fn-0-0')));
-    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 3 2 2 1 1 2 3 2 / 1'); await p.press('#rt-0-0 [data-f="fast"]', 'Enter');
+    check('assess admin: tabs start with Exam packs', (await p.$$eval('.aa-tabs [data-tab]', b => b.map(x => x.getAttribute('data-tab')).join())) === 'packs,courses,results,log');
+    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 3');
+    check('assess admin: fast entry fills the boxes as you type', (await p.$$eval('#rt-0-0 [data-f="ded"]', e => e.map(x => x.value).join(' '))) === '2 1 3       ' && /3 blank|8 blank/.test(await p.textContent('#sum-0-0')), await p.textContent('#sum-0-0'));
+    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 9');
+    check('assess admin: fast entry explains a bad number and keeps the box', /Skill 3: "9"/.test(await p.textContent('#fn-0-0')) && await p.inputValue('#rt-0-0 [data-f="ded"][data-k="2"]') === '3');
+    await p.fill('#rt-0-0 [data-f="fast"]', '2 1 3 2 2 1 1 2 3 2 / 1');
     const ded = await p.$$eval('#rt-0-0 [data-f="ded"]', e => e.map(x => x.value).join(' '));
     check('assess admin: fast entry fills the panel row and landing', ded === '2 1 3 2 2 1 1 2 3 2' && await p.inputValue('#rt-0-0 [data-f="land"]') === '1', ded);
     check('assess admin: panel E-Score shown', /Panel deductions 2\.0 · panel E-Score 8\.0/.test(await p.textContent('#es-0-0')), await p.textContent('#es-0-0'));
+    check('assess admin: folded line shows the answers are complete', /Routine 1[^]*10 skills · video ✓ · answers ✓/.test(await p.textContent('#sum-0-0')), await p.textContent('#sum-0-0'));
+    await p.fill('#rt-0-0 [data-f="ded"][data-k="3"]', '4');
+    check('assess admin: changing a box changes the fast entry line', await p.inputValue('#rt-0-0 [data-f="fast"]') === '2 1 3 4 2 1 1 2 3 2 / 1');
+    await p.fill('#rt-0-0 [data-f="ded"][data-k="3"]', '2');
     await p.fill('#rt-0-0 [data-f="tolk"][data-k="9"]', '0');
     await p.click('[data-act="addRoutine"][data-s="0"]');
     await p.selectOption('#rt-0-1 [data-f="copy"]', '0.0');
     check('assess admin: copy the video from another routine', /Video set/.test(await p.textContent('#vn-0-1')));
     await p.selectOption('#rt-0-1 [data-f="skills"]', '7');
     check('assess admin: interrupted routine has no landing', await p.$('#rt-0-1 [data-f="land"]') === null && (await p.$$('#rt-0-1 [data-f="ded"]')).length === 7);
-    await p.fill('#rt-0-1 [data-f="fast"]', '1 1 1 1 1 1 1'); await p.click('#rt-0-1 [data-act="fill"]');
+    await p.fill('#rt-0-1 [data-f="fast"]', '1 1 1 1 1 1 1');
     await p.click('[data-add-section="DD"]');
     await p.selectOption('[data-f="disc"][data-s="1"]', 'DMT');
     await p.fill('[data-f="stitle"][data-s="1"]', 'B DMT DD');
@@ -808,6 +823,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await pv.close();
     await p.click('#btnSavePack'); await p.waitForTimeout(400);
     check('assess admin: exam pack saved', /Saved Demo pack/.test(await p.textContent('#message')), await p.textContent('#message'));
+    check('assess admin: routines stay open after saving', await p.isVisible('#rt-0-0 [data-f="fast"]'));
+    await p.click('#btnCancelPack'); await p.click('[data-pack="edit"]');
+    check('assess admin: a saved exam pack opens folded, one line per routine', await p.isHidden('#rt-0-0 [data-f="fast"]') && /Routine 2[^]*7 skills \(interrupted\) · video ✓ · answers ✓/.test(await p.textContent('#sum-0-1')), await p.textContent('#sum-0-1'));
+    await p.click('#rt-0-0 [data-act="fold"]');
+    check('assess admin: tap the line to open it; fast entry shows the saved answers', await p.inputValue('#rt-0-0 [data-f="fast"]') === '2 1 3 2 2 1 1 2 3 2 / 1');
+    await p.click('#rt-0-0 [data-act="fold"]');
+    check('assess admin: icons for move up and delete', await p.isVisible('#rt-0-1 [data-act="rtUp"] .fa-arrow-up') && await p.isVisible('#rt-0-1 .aa-x[data-act="rtDel"]') && await p.isVisible('.aa-section .aa-x[data-act="secDel"]'));
+    await p.click('#btnCancelPack');
     const stored = JSON.parse(assessKV.config).packs[0];
     check('assess admin: stored as typed (tolerances filled from the section default)', JSON.stringify(stored.sections[0].routines[0].panel.tol) === '[1,1,1,1,1,1,1,1,1,0]' &&
       stored.sections[0].routines[1].video.id === '1AbCdEfGhIjKlMnOpQrSt' && stored.sections[1].routines[0].panel.total === 37, JSON.stringify(stored.sections[0].routines[0].panel));

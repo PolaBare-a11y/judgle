@@ -47,14 +47,39 @@
 
     <div id="app" class="hidden">
       <nav class="aa-tabs" aria-label="Admin sections">
-        <button class="ig-btn on" type="button" data-tab="courses">Courses</button>
-        <button class="ig-btn" type="button" data-tab="packs">Exam packs</button>
+        <button class="ig-btn on" type="button" data-tab="packs">Exam packs</button>
+        <button class="ig-btn" type="button" data-tab="courses">Courses</button>
         <button class="ig-btn" type="button" data-tab="results">Results</button>
         <button class="ig-btn" type="button" data-tab="log">Change log</button>
       </nav>
 
+      <!-- Exam packs -->
+      <section id="tab-packs">
+        <div class="ig-card" id="packListCard">
+          <h2>Exam packs</h2>
+          <p class="ig-muted">An exam pack is a set of sections (execution or DD) with the routines, videos and the panel's answers.</p>
+          <ul class="aa-list" id="packList"></ul>
+          <div class="aa-actions"><button class="ig-btn ig-primary" type="button" id="btnNewPack">New exam pack</button></div>
+        </div>
+        <div class="ig-card hidden" id="packEditor">
+          <h2 id="packEditorTitle">Exam pack</h2>
+          <label class="ig-label" for="pName">Name</label>
+          <input id="pName" class="ig-input" type="text" maxlength="120" placeholder="e.g. Advanced Silver exam">
+          <p class="aa-note" id="packUsedNote"></p>
+          <div id="sections"></div>
+          <div class="aa-actions" id="addSectionBar">
+            <button class="ig-btn" type="button" data-add-section="E">Add execution section</button>
+            <button class="ig-btn" type="button" data-add-section="DD">Add DD section</button>
+          </div>
+          <div class="aa-sticky">
+            <button class="ig-btn" type="button" id="btnCancelPack">Close</button>
+            <button class="ig-btn ig-primary" type="button" id="btnSavePack">Save exam pack</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Courses -->
-      <section id="tab-courses">
+      <section id="tab-courses" class="hidden">
         <div class="ig-card">
           <h2>Courses</h2>
           <p class="ig-muted">Each course has its own code and uses one exam pack. Give judges the code, or the link.</p>
@@ -90,31 +115,6 @@
           <div class="aa-actions">
             <button class="ig-btn ig-primary" type="button" id="btnSaveCourse">Save course</button>
             <button class="ig-btn" type="button" id="btnCancelCourse">Cancel</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Exam packs -->
-      <section id="tab-packs" class="hidden">
-        <div class="ig-card" id="packListCard">
-          <h2>Exam packs</h2>
-          <p class="ig-muted">An exam pack is a set of sections (execution or DD) with the routines, videos and the panel's answers.</p>
-          <ul class="aa-list" id="packList"></ul>
-          <div class="aa-actions"><button class="ig-btn ig-primary" type="button" id="btnNewPack">New exam pack</button></div>
-        </div>
-        <div class="ig-card hidden" id="packEditor">
-          <h2 id="packEditorTitle">Exam pack</h2>
-          <label class="ig-label" for="pName">Name</label>
-          <input id="pName" class="ig-input" type="text" maxlength="120" placeholder="e.g. Advanced Silver exam">
-          <p class="aa-note" id="packUsedNote"></p>
-          <div id="sections"></div>
-          <div class="aa-actions" id="addSectionBar">
-            <button class="ig-btn" type="button" data-add-section="E">Add execution section</button>
-            <button class="ig-btn" type="button" data-add-section="DD">Add DD section</button>
-          </div>
-          <div class="aa-sticky">
-            <button class="ig-btn" type="button" id="btnCancelPack">Close</button>
-            <button class="ig-btn ig-primary" type="button" id="btnSavePack">Save exam pack</button>
           </div>
         </div>
       </section>

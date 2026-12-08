@@ -118,10 +118,20 @@ tr.as-miss td:last-child { color: var(--wgym-red); font-weight: 700; }
 .aa-row .ig-input, .aa-row .ig-select { width: 100%; }
 .aa-row .ig-select { padding: 9px 8px; font-size: .88rem; }
 .aa-check { display: flex; align-items: center; gap: 6px; font-size: .85rem; margin-bottom: 8px; }
-.aa-section { border: 1px solid var(--border-col); border-radius: 10px; padding: 10px 12px; margin: 12px 0; background: var(--surface-3); }
-.aa-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.aa-section-head strong { font-size: .9rem; }
-.aa-routine { border: 1px solid var(--border-col); border-radius: 8px; padding: 10px; margin: 10px 0; background: var(--surface-deep); }
+.aa-section { position: relative; border: 1px solid var(--border-col); border-radius: 10px; padding: 10px 12px; margin: 12px 0; background: var(--surface-3); }
+.aa-section-head { display: flex; align-items: center; gap: 6px; min-height: 30px; padding-right: 34px; margin-bottom: 8px; }
+.aa-section-head strong { font-size: .9rem; flex: 1; min-width: 0; }
+.aa-routine { position: relative; border: 1px solid var(--border-col); border-radius: 8px; padding: 6px 10px; margin: 10px 0; background: var(--surface-deep); }
+.aa-routine-head { display: flex; align-items: center; gap: 6px; min-height: 30px; padding-right: 32px; }
+.aa-routine > .aa-routine-head > .aa-x { top: 6px; right: 6px; }
+.aa-fold { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 6px 0; background: none; border: 0; color: var(--text-main); font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
+.aa-fold i { font-size: .7rem; color: var(--text-sub); transition: transform .15s; }
+.aa-routine.open .aa-fold i { transform: rotate(90deg); }
+.aa-fold .aa-todo { color: var(--wgym-orange); }
+.aa-routine-body { display: none; padding: 4px 0 4px; }
+.aa-routine.open .aa-routine-body { display: block; }
+.aa-inline { display: flex; gap: 6px; align-items: center; }
+.aa-inline .ig-input { flex: 1; min-width: 0; }
 .aa-panel { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 6px; }
 .aa-panel th { text-align: left; font-size: .7rem; color: var(--text-sub); font-weight: 600; padding: 0 3px 3px; }
 .aa-panel td { padding: 2px 3px; }

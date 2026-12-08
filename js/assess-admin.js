@@ -8,7 +8,7 @@
   var esc = window.JudgleUtils.escapeHtml;
   function $(id) { return document.getElementById(id); }
 
-  var S = { base: '', admin: null, cfg: null, tab: 'courses', ed: null, dirty: false, editingCourse: null, results: null, resultsCourse: null };
+  var S = { base: '', admin: null, cfg: null, tab: 'packs', ed: null, open: {}, dirty: false, editingCourse: null, results: null, resultsCourse: null };
 
   /* ---------- Server ---------- */
   function post(path, body) {
@@ -71,7 +71,7 @@
     if (t !== 'packs') closeEditor(true);
     S.tab = t;
     document.querySelectorAll('.aa-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
-    ['courses', 'packs', 'results', 'log'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+    ['packs', 'courses', 'results', 'log'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
     message('');
     // Results load as soon as the tab opens (and whenever another course is picked).
     if (t === 'results' && $('rCourse').value && (!S.results || S.results.course.id !== $('rCourse').value)) loadResults();
@@ -226,7 +226,7 @@
     return s;
   }
   // Stored tolerances equal to the section's are shown blank ("section default"), so changing the default changes them.
-  function openEditor(p) {
+  function openEditor(p, keepOpen) {
     var ed = p ? JSON.parse(JSON.stringify(p)) : { id: '', name: '', sections: [newSection('E')] };
     ed.sections.forEach(function (s) {
       s.routines.forEach(function (r) {
@@ -235,7 +235,9 @@
         if (r.panel.landTol === s.tol) r.panel.landTol = null;
       });
     });
-    S.ed = ed; S.dirty = false;
+    // A new pack starts with its routine open; a saved one opens folded to a line per routine.
+    S.ed = ed; S.dirty = false; if (!keepOpen) S.open = {};
+    if (!p) ed.sections.forEach(function (s) { s.routines.forEach(function (r) { S.open[r.id] = true; }); });
     $('packListCard').classList.add('hidden'); $('packEditor').classList.remove('hidden');
     $('packEditorTitle').textContent = p && p.id ? 'Edit exam pack' : 'New exam pack';
     $('pName').value = ed.name;
@@ -274,9 +276,9 @@
     var ed = S.ed, h = '';
     ed.sections.forEach(function (s, si) {
       var at = ' data-s="' + si + '"', max = R.SKILLS[s.disc];
-      h += '<div class="aa-section"><div class="aa-section-head"><strong>Section ' + (si + 1) + (s.title ? ': ' + esc(s.title) : '') + '</strong><span class="aa-item-actions">' +
-        (si > 0 ? '<button class="ig-btn" type="button" data-act="secUp"' + at + '>Move up</button>' : '') +
-        '<button class="ig-btn" type="button" data-act="secDel"' + at + '>Delete section</button></span></div>' +
+      h += '<div class="aa-section"><div class="aa-section-head"><strong>Section ' + (si + 1) + (s.title ? ': ' + esc(s.title) : '') + '</strong>' +
+        (si > 0 ? iconBtn('secUp', at, 'fa-arrow-up', 'Move section ' + (si + 1) + ' up') : '') +
+        iconBtn('secDel', at, 'fa-xmark', 'Delete section ' + (si + 1), 'aa-x') + '</div>' +
         '<div class="aa-row"><label><span class="ig-label">Type</span>' + sel('type', s.type, [['E', 'Execution'], ['DD', 'DD']], at) + '</label>' +
         '<label><span class="ig-label">Discipline</span>' + sel('disc', s.disc, [['TRP', 'Trampoline'], ['DMT', 'Double Mini'], ['TUM', 'Tumbling']], at) + '</label>' +
         (s.type === 'E' ? '<label><span class="ig-label">Default tolerance</span>' + sel('tol', s.tol, tenthsOpts(5), at) + '</label>' : '') + '</div>' +
@@ -290,25 +292,29 @@
   }
 
   function routineHtml(s, si, r, ri, max) {
-    var at = ' data-s="' + si + '" data-r="' + ri + '"', pn = r.panel, h = '<div class="aa-routine" id="rt-' + si + '-' + ri + '">';
+    var at = ' data-s="' + si + '" data-r="' + ri + '"', pn = r.panel, open = !!S.open[r.id];
+    var h = '<div class="aa-routine' + (open ? ' open' : '') + '" id="rt-' + si + '-' + ri + '"><div class="aa-routine-head">' +
+      '<button class="aa-fold" type="button" data-act="fold"' + at + ' aria-expanded="' + open + '"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>' +
+      '<span id="sum-' + si + '-' + ri + '">' + rtSummary(s, r, ri) + '</span></button>' +
+      (ri > 0 ? iconBtn('rtUp', at, 'fa-arrow-up', 'Move routine ' + (ri + 1) + ' up') : '') +
+      iconBtn('rtDel', at, 'fa-xmark', 'Delete routine ' + (ri + 1), 'aa-x') + '</div><div class="aa-routine-body">';
     var skillOpts = []; for (var k = max; k >= 1; k--) skillOpts.push([k, k === max ? k + ' (complete)' : k + ' (interrupted)']);
     h += '<div class="aa-row"><label><span class="ig-label">Routine name (for you: judges see Routine ' + (ri + 1) + (s.routines.length > 1 ? ' of ' + s.routines.length : '') + ')</span><input class="ig-input" type="text" maxlength="120" data-f="rtitle"' + at + ' value="' + esc(r.title) + '"></label>' +
       '<label><span class="ig-label">Skills performed</span>' + sel('skills', r.skills, skillOpts, at) + '</label></div>';
     // Video
     var others = [];
     S.ed.sections.forEach(function (s2, a) { s2.routines.forEach(function (r2, b) { if ((a !== si || b !== ri) && r2.video) others.push([a + '.' + b, (s2.title || 'Section ' + (a + 1)) + ' · ' + (r2.title || 'Routine')]); }); });
-    h += '<div class="aa-row"><label><span class="ig-label">Video link (Google Drive share link)</span><input class="ig-input" type="url" data-f="video"' + at +
-      ' value="' + esc(V.link(r.video)) + '" placeholder="https://drive.google.com/file/d/.../view"></label>' +
+    h += '<div class="aa-row"><label><span class="ig-label">Video link (Google Drive share link)</span><span class="aa-inline"><input class="ig-input" type="url" data-f="video"' + at +
+      ' value="' + esc(V.link(r.video)) + '" placeholder="https://drive.google.com/file/d/.../view">' +
+      (r.video ? iconBtn('showVideo', at, 'fa-play', 'Check the video') : '') + '</span></label>' +
       (others.length ? '<label><span class="ig-label">Or copy the video from</span>' + sel('copy', '', [['', 'Choose a routine...']].concat(others), at) + '</label>' : '') + '</div>' +
       '<p class="aa-note" id="vn-' + si + '-' + ri + '">' + (r.video ? 'Video set. ' : 'No video yet. ') + 'In Drive, share each video as "Anyone with the link".</p>' +
-      (r.video ? '<div class="aa-actions"><button class="ig-btn" type="button" data-act="showVideo"' + at + '>Check the video</button></div>' : '') +
       '<div class="aa-mini-video hidden" id="mv-' + si + '-' + ri + '"></div>';
     // Panel answers
     if (s.type === 'E') {
       var land = R.hasLanding(s.disc, r.skills);
-      h += '<div class="aa-fast"><input class="ig-input" type="text" data-f="fast"' + at + ' autocomplete="off" placeholder="Fast entry: ' + exampleLine(r.skills, land) +
-        '"><button class="ig-btn" type="button" data-act="fill"' + at + '>Fill</button></div><p class="aa-note" id="fn-' + si + '-' + ri + '">Deductions in tenths (2 = 0.2)' +
-        (land ? ', landing after a /' : '') + '. Blank tolerance = section default (±' + R.fmt(s.tol) + ').</p>';
+      h += '<div class="aa-fast"><input class="ig-input" type="text" data-f="fast"' + at + ' autocomplete="off" spellcheck="false" placeholder="Fast entry: ' + exampleLine(r.skills, land) +
+        '" value="' + esc(fastLine(s, r)) + '"></div><p class="aa-note" id="fn-' + si + '-' + ri + '">' + fastNote(s, r) + '</p>';
       h += '<table class="aa-panel"><thead><tr><th>Skill</th><th>Panel (tenths)</th><th>Tolerance ±</th></tr></thead><tbody>';
       for (var i = 0; i < r.skills; i++) {
         h += '<tr><td>' + (i + 1) + '</td><td><input type="text" inputmode="numeric" maxlength="3" data-f="ded" data-k="' + i + '"' + at + ' value="' + v(pn.ded[i]) + '"></td>' +
@@ -326,10 +332,57 @@
       }
       h += '<tr class="aa-landing"><td colspan="2">Total DD</td><td><input type="text" inputmode="decimal" maxlength="4" data-f="total"' + at + ' value="' + (pn.total === null ? '' : R.fmt(pn.total)) + '"></td></tr></tbody></table>';
     }
-    h += '<div class="aa-actions"><button class="ig-btn" type="button" data-act="preview"' + at + '>Preview as judge</button>' +
-      (ri > 0 ? '<button class="ig-btn" type="button" data-act="rtUp"' + at + '>Move up</button>' : '') +
-      '<button class="ig-btn" type="button" data-act="rtDel"' + at + '>Delete routine</button></div></div>';
+    h += '<div class="aa-actions"><button class="ig-btn" type="button" data-act="preview"' + at + '>Preview as judge</button></div></div></div>';
     return h;
+  }
+  function iconBtn(act, at, fa, label, cls) {
+    return '<button class="' + (cls || 'ig-btn aa-icon') + '" type="button" data-act="' + act + '"' + at + ' title="' + esc(label) + '" aria-label="' + esc(label) + '"><i class="fa-solid ' + fa + '" aria-hidden="true"></i></button>';
+  }
+  // The folded line: what the routine is and what still needs doing.
+  function rtSummary(s, r, ri) {
+    var max = R.SKILLS[s.disc], p = r.panel, blanks = 0;
+    if (s.type === 'E') { blanks = p.ded.filter(function (d) { return d === null; }).length + (R.hasLanding(s.disc, r.skills) && p.land === null ? 1 : 0); }
+    else { blanks = p.codes.filter(function (c) { return !c; }).length + p.dd.filter(function (d) { return d === null; }).length + (p.total === null ? 1 : 0); }
+    var bits = ['<strong>Routine ' + (ri + 1) + '</strong>' + (r.title && r.title !== 'Routine ' + (ri + 1) ? ': ' + esc(r.title) : ''),
+      r.skills + ' skills' + (r.skills < max ? ' (interrupted)' : ''),
+      r.video ? 'video ✓' : '<span class="aa-todo">no video</span>',
+      blanks ? '<span class="aa-todo">' + blanks + ' blank</span>' : 'answers ✓'];
+    return bits.join(' · ');
+  }
+  function updateSummary(x) { var el = $('sum-' + x.si + '-' + x.ri); if (el) el.innerHTML = rtSummary(x.s, x.r, x.ri); }
+
+  // Fast entry: the panel's line, e.g. "2 1 3 2 2 1 1 2 3 2 / 1", with - for a blank. It and the boxes always agree.
+  function fastLine(s, r) {
+    var a = r.panel.ded.map(function (d) { return d === null ? '-' : String(d); });
+    while (a.length && a[a.length - 1] === '-') a.pop();
+    var land = R.hasLanding(s.disc, r.skills) && r.panel.land !== null;
+    return a.join(' ') + (land ? ' / ' + r.panel.land : '');
+  }
+  function fastNote(s, r) {
+    return 'Fast entry fills the boxes as you type: deductions in tenths (2 = 0.2)' + (R.hasLanding(s.disc, r.skills) ? ', landing after a /' : '') +
+      ', - for a blank. Blank tolerance = section default (±' + R.fmt(s.tol) + ').';
+  }
+  function fastInput(el, x) {
+    var s = x.s, r = x.r, note = $('fn-' + x.si + '-' + x.ri), land = R.hasLanding(s.disc, r.skills), err = '';
+    var parts = el.value.split(/[\/|]/), toks = parts[0].trim().split(/[\s,;]+/).filter(Boolean);
+    var box = function (f, k) { return document.querySelector('#rt-' + x.si + '-' + x.ri + ' input[data-f="' + f + '"]' + (k === undefined ? '' : '[data-k="' + k + '"]')); };
+    if (parts.length > 2) err = 'Use one / before the landing.';
+    else if (toks.length > r.skills) err = 'Only ' + r.skills + ' skills: put the landing after a /.';
+    else if (parts.length === 2 && !land) err = 'No landing: the routine has fewer than ' + R.SKILLS[s.disc] + ' skills.';
+    for (var i = 0; i < r.skills && !err; i++) {
+      var t = toks[i], val = t === undefined || t === '-' ? null : R.parseTenths(t);
+      if (t !== undefined && t !== '-' && !R.validSkill(val)) { err = 'Skill ' + (i + 1) + ': "' + t + '" is not 0 to 5 tenths.'; break; }
+      r.panel.ded[i] = val; var b = box('ded', i); if (b) { b.value = v(val); b.classList.remove('as-bad'); }
+    }
+    if (!err && land) {
+      var lt = parts.length === 2 ? parts[1].trim() : '', lv = lt === '' ? null : R.parseTenths(lt);
+      if (lt !== '' && !R.validLanding(lv)) err = 'Landing must be 0, 1, 2, 3, 5 or 10 tenths.';
+      else { r.panel.land = lv; var lb = box('land'); if (lb) { lb.value = v(lv); lb.classList.remove('as-bad'); } }
+    }
+    el.classList.toggle('as-bad', !!err);
+    note.textContent = err || fastNote(s, r); note.classList.toggle('as-err', !!err);
+    $('es-' + x.si + '-' + x.ri).textContent = eLine(s, r);
+    updateSummary(x);
   }
   function exampleLine(n, land) { var a = []; for (var i = 0; i < n; i++) a.push([2, 1, 3, 2, 2, 1, 1, 2, 3, 2][i % 10]); return a.join(' ') + (land ? ' / 1' : ''); }
   function eLine(s, r) {
@@ -349,7 +402,8 @@
     var x = at(el), s = x.s, r = x.r, raw = el.value, val, ok = true;
     S.dirty = true;
     if (f === 'stitle') s.title = raw;
-    else if (f === 'rtitle') r.title = raw;
+    else if (f === 'rtitle') { r.title = raw; updateSummary(x); }
+    else if (f === 'fast') fastInput(el, x);
     else if (f === 'ded' || f === 'tolk' || f === 'land' || f === 'landTol') {
       val = R.parseTenths(raw);
       if (f === 'ded') { ok = raw.trim() === '' || R.validSkill(val); r.panel.ded[x.k] = ok ? val : null; }
@@ -358,6 +412,9 @@
       if (f === 'landTol') { ok = raw.trim() === '' || (val !== null && val <= 10); r.panel.landTol = ok ? val : null; }
       el.classList.toggle('as-bad', !ok);
       $('es-' + x.si + '-' + x.ri).textContent = eLine(s, r);
+      var fl = document.querySelector('#rt-' + x.si + '-' + x.ri + ' input[data-f="fast"]');
+      if (fl && (f === 'ded' || f === 'land')) { fl.value = fastLine(s, r); fl.classList.remove('as-bad'); }
+      updateSummary(x);
     } else if (f === 'code') {
       r.panel.codes[x.k] = raw.trim();
       r.panel.canon[x.k] = R.canonCode(s.disc, raw);
@@ -367,16 +424,17 @@
       if (box) { box.value = dv.dd[x.k] === null ? '' : R.fmt(dv.dd[x.k]); box.classList.remove('as-bad'); }
       el.classList.toggle('as-bad', !!raw.trim() && dv.dd[x.k] === null);
       el.title = raw.trim() && dv.dd[x.k] === null ? 'The DD Trainer can\'t read this code: type its DD yourself' : '';
-      updateTotal(x, r);
+      updateTotal(x, r); updateSummary(x);
     } else if (f === 'dd') {
       val = R.parseDD(raw); ok = raw.trim() === '' || val !== null;
       r.panel.dd[x.k] = ok ? val : null;
       el.classList.toggle('as-bad', !ok);
-      updateTotal(x, r);
+      updateTotal(x, r); updateSummary(x);
     } else if (f === 'total') {
       val = R.parseDD(raw); ok = raw.trim() === '' || val !== null;
       r.panel.total = ok ? val : null;
       el.classList.toggle('as-bad', !ok);
+      updateSummary(x);
     }
   }
   function updateTotal(x, r) {
@@ -432,7 +490,8 @@
   function onEdClick(e) {
     var b = e.target.closest('[data-act]'); if (!b || !S.ed) return;
     var act = b.getAttribute('data-act'), x = at(b), s = x.s, r = x.r, secs = S.ed.sections;
-    if (act === 'addRoutine') { s.routines.push(newRoutine(s)); S.dirty = true; renderEditor(); }
+    if (act === 'fold') { S.open[r.id] = !S.open[r.id]; var box = $('rt-' + x.si + '-' + x.ri); box.classList.toggle('open', S.open[r.id]); b.setAttribute('aria-expanded', String(!!S.open[r.id])); }
+    else if (act === 'addRoutine') { var nr = newRoutine(s); S.open[nr.id] = true; s.routines.push(nr); S.dirty = true; renderEditor(); }
     else if (act === 'rtDel') { if (hasAnswers(r) && !confirm('Delete ' + (r.title || 'this routine') + ' and its answers?')) return; s.routines.splice(x.ri, 1); S.dirty = true; renderEditor(); }
     else if (act === 'rtUp') { s.routines.splice(x.ri - 1, 0, s.routines.splice(x.ri, 1)[0]); S.dirty = true; renderEditor(); }
     else if (act === 'secDel') { if (!confirm('Delete section ' + (x.si + 1) + ' and its routines?')) return; secs.splice(x.si, 1); S.dirty = true; renderEditor(); }
@@ -441,11 +500,6 @@
       var mv = $('mv-' + x.si + '-' + x.ri);
       if (mv.classList.contains('hidden')) { mv.innerHTML = '<div class="as-video">' + V.embedHtml(r.video, r.title) + '</div><p class="aa-note">If Drive says you need access, change the file\'s sharing to "Anyone with the link".</p>'; mv.classList.remove('hidden'); }
       else { mv.innerHTML = ''; mv.classList.add('hidden'); }
-    } else if (act === 'fill') {
-      var line = document.querySelector('#rt-' + x.si + '-' + x.ri + ' input[data-f="fast"]').value, res = R.parseLine(line, s.disc, r.skills), note = $('fn-' + x.si + '-' + x.ri);
-      if (res.error) { note.textContent = res.error; note.classList.add('as-err'); return; }
-      r.panel.ded = res.ded; if (R.hasLanding(s.disc, r.skills)) r.panel.land = res.land;
-      S.dirty = true; renderEditor();
     } else if (act === 'preview') {
       ST.setJSON(K.assessPreview, { pack: packForSave(), routineId: r.id });
       window.open('assess.html?preview=1', '_blank');
@@ -478,7 +532,7 @@
     change('savePack', { pack: p }).then(function (cfg) {
       var saved = cfg.packs.find(function (x) { return x.id === cfg.lastId; });
       S.dirty = false;
-      if (saved) { openEditor(saved); }
+      if (saved) { var y = window.scrollY; openEditor(saved, true); window.scrollTo(0, y); }
       renderAll();
       message('Saved ' + p.name + '.' + (blanks ? ' ' + blanks + ' panel answer' + (blanks === 1 ? ' is' : 's are') + ' blank (not marked).' : '') +
         (noVideo ? ' ' + noVideo + ' routine' + (noVideo === 1 ? ' has' : 's have') + ' no video.' : ''), blanks || noVideo ? '' : 'ok');
@@ -622,11 +676,12 @@
     $('sections').addEventListener('change', onEdChange);
     $('sections').addEventListener('click', onEdClick);
     $('sections').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && e.target.getAttribute('data-f') === 'fast') { e.preventDefault(); var b = e.target.parentNode.querySelector('[data-act="fill"]'); if (b) b.click(); }
+      if (e.key === 'Enter' && e.target.getAttribute('data-f') === 'fast') { e.preventDefault(); e.target.blur(); }
     });
     $('addSectionBar').addEventListener('click', function (e) {
       var b = e.target.closest('[data-add-section]'); if (!b || !S.ed) return;
-      S.ed.sections.push(newSection(b.getAttribute('data-add-section'))); S.dirty = true; renderEditor();
+      var ns = newSection(b.getAttribute('data-add-section')); S.open[ns.routines[0].id] = true;
+      S.ed.sections.push(ns); S.dirty = true; renderEditor();
     });
     $('btnLoadResults').addEventListener('click', loadResults);
     $('rCourse').addEventListener('change', loadResults);

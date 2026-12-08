@@ -428,10 +428,11 @@ window.JUDGLE_HELP = {
     title: 'Assessment Admin',
     purpose: 'For Gymnastics Australia Education: build exam packs (sections, routines, videos and the panel\'s answers), make a course with its own code, and see the results with CSV downloads.',
     quick: [
-      'Sign in with the admin password. Your name goes in the change log.',
+      'Sign in with the admin password. Your name goes in the change log. Start with Exam packs, then make the courses that use them.',
       'Exam packs: tap New exam pack, name it, and add execution or DD sections (TRP, DMT or TUM). A pack can mix them.',
       'Each routine: a name for your own records (judges only see Section A, Routine 1 of 3...), the Google Drive share link of its video (or copy the video from another routine), the skills performed (fewer for an interrupted routine: no landing), then the panel\'s answers.',
-      'Execution answers are in tenths with a tolerance either side (blank = the section default). Fast entry: type the whole line, e.g. 2 1 3 2 2 1 1 2 3 2 / 1, and tap Fill.',
+      'Execution answers are in tenths with a tolerance either side (blank = the section default). Fast entry fills the boxes as you type the line, e.g. 2 1 3 2 2 1 1 2 3 2 / 1 (- for a blank); changing a box changes the line too.',
+      'Routines fold to one line (name, skills, video, answers still blank): tap the line to open or close it. A saved exam pack opens folded.',
       'DD answers: type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly.',
       'Preview as judge shows the routine as a judge sees it, with Check to test your answers. Then Save exam pack.',
       'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with the code in it.',
@@ -449,9 +450,9 @@ window.JUDGLE_HELP = {
         ['Let them change their answers', 'Re-opens a judge\'s submission']
       ] },
       { heading: 'Course and exam pack icons', items: [
-        ['Pencil', 'Edit'], ['Copy icon', 'Copy as a new course (or exam pack)'], ['Link', 'Copy the judges\' link, with the course code in it'],
+        ['Pencil', 'Edit'], ['Up arrow (exam pack editor)', 'Move the section or routine up'], ['Play (exam pack editor)', 'Check the video plays'], ['Copy icon', 'Copy as a new course (or exam pack)'], ['Link', 'Copy the judges\' link, with the course code in it'],
         ['Chart', 'The course\'s results'], ['Circling arrows', 'New code: the old code stops working at once (answers are kept)'],
-        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it. On an open judge\'s results: delete that judge\'s answers'],
+        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it. In the exam pack editor: delete that section or routine. On an open judge\'s results: delete that judge\'s answers'],
         ['Download Summary / Answers', 'Results as a CSV: one line per judge, or one line per answer'],
         ['Release results / Withdraw results', 'Lets judges who have submitted see their results (as the course\'s feedback setting says), or hides them again'],
         ['Copy a course', 'A fresh course with the same exam pack and settings: new name, dates and code, no judges']
