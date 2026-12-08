@@ -384,7 +384,7 @@ window.JUDGLE_HELP = {
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'],
+        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
         ['+ Compare', 'Add up to five more athletes: a head-to-head table and a line per athlete on the chart. Tap a name to highlight that athlete'],
