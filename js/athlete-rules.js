@@ -13,7 +13,7 @@
 
    EDIT HERE:
      HD_RULE_FROM   first day of the harsher HD deductions (HD numbers before it are shown, not counted)
-     HD_WORLD_RULE_FROM  first day WGYM events (World Cups / World Championships) use them: HD at a WGYM event
+     HD_WORLD_RULE_FROM  first day WGYM-sanctioned (international) events use them: HD at a WGYM event
                     before it is shown, not counted, even after HD_RULE_FROM
      AVG_MONTHS     how far back "average" looks, from the athlete's latest result
      ALP            Australian Levels Program pass marks (GA TRP ALP 2025 and Beyond, Version 1)
@@ -27,9 +27,11 @@
   // Championships (11-25 May 2022), so older marks don't compare.
   var DISC_FROM = { DMT: '2022-05-11', TUM: '2022-05-11' };
   var HD_RULE_FROM = '2026-09-17';         // AUS National Clubs 2026, the first event with the harsher HD deductions
-  var HD_WORLD_RULE_FROM = '2026-11-01';   // the new rules at WGYM events (World Cups / World Championships)
-  // World Cups and World Championships (a potentially harsher judging panel): marked on the chart.
-  var WORLD_EVENT = /world\s*cup|world\s*(championships|champs)\b|\bworlds\b/i;
+  var HD_WORLD_RULE_FROM = '2026-11-01';   // the new rules at WGYM-sanctioned (international) events
+  // WGYM-sanctioned events (a potentially harsher judging panel), marked on the chart: anything international, i.e. every
+  // overseas event, plus international events held in Australia, read from the name (World Cup, World Championships,
+  // World Age Group, World Games, Olympics, continental championships, FIG / WGYM in the name).
+  var WORLD_EVENT = /\bworld\b|\bworlds\b|olympic|\b(oceania|oceanic|asian|european|pan[\s-]*am(erican)?|african|continental)\b.*\b(championships|champs|games|cup)\b|\b(FIG|WGYM)\b/i;
   var AVG_MONTHS = 12;
 
   /* ALP pass marks, as written in the ALP (points). Each level: [code, [[format, where, marks], ...]] - any one alternative passes.
@@ -242,7 +244,7 @@
           var rep = String(a.Representing || '').trim(), nation = overseas && /^[A-Z]{3}$/.test(rep), who = Q.readAthlete(a, aid);
           if (nation) { who.club = ''; who.nation = rep; } else who.nation = '';
           records.push({
-            event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas, world: WORLD_EVENT.test(ev.Title || '') },
+            event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: date, host: meta.host || null, overseas: overseas, world: overseas || WORLD_EVENT.test(ev.Title || '') },
             comp: { id: comp.ID, title: comp.Title }, disc: cs.disc, source: cs.source, compGender: cs.gender,
             phase: rd.phase, stageKind: rd.kind, stage: STAGE_NAMES[rd.kind] || 'Round', stageId: rd.stageId, single: single,
             // Senior format: two voluntary routines, the better one counts (Senior, and Levels 8-10 in the ALP). Team
