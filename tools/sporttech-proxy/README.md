@@ -36,10 +36,10 @@ Free plan limits (1,000 saves and 100,000 reads a day) are far above what this n
 Uses the same storage: editors choose the events it loads (`athleteDefaults`), and it reads the same kept event copies.
 Copies are version 5 (every round including finals and team rounds, plus HD, execution, rank, the CJP penalty and the
 skill-by-skill execution deductions; for each athlete only name, club, gender and **year** of birth, never the full date):
-after updating `worker.js`, older copies are fetched again from Sporttech once. Old version 3 copies (which held full dates
-of birth) stay in KV until deleted: in the dashboard, open the `judgle-qualify` namespace and delete the keys that start with
-`event:v3:` (and `event:v2:`, if any; `event:v4:` copies can go too). The Athlete Dashboard deletes its older copies on each
-device by itself.
+after updating `worker.js`, older copies are fetched again from Sporttech once. Copies from older versions (v3 and before held
+full dates of birth) are deleted by the Worker itself the next time an editor signs in (up to 300 per sign-in; a `tidied` key
+then notes the version so it isn't done again), so there's nothing to delete by hand. The Athlete Dashboard deletes its older
+copies on each device by itself.
 
 ## Judge Assessment (assess.html, assess-admin.html) - about 5 minutes
 
