@@ -34,8 +34,9 @@ Results books don't give the number of skills done, so it is estimated: a trampo
 of 8.0 or more and a time of flight no more than 1.5 s below the athlete's best in that book; otherwise skills ~ HD (one
 point of HD per skill). A double mini pass is complete with E above the one-skill ceiling (18.0 in 2022-2024, 16.0 from 2025);
 at or below it, it is one skill when its DD is no more than 75% of the athlete's DD on a full pass in that competition (with no
-full pass of their own: 60% of the competition's median), see DMT_ONE_SKILL_*. A tumbling pass counts as complete with E of
-13.5 or more (else about 8 x E / 18 skills).
+full pass of their own: 60% of the competition's median), see DMT_ONE_SKILL_*. A tumbling pass is interrupted with E under
+13.5, or under 16.5 with a DD no more than 70% of the athlete's highest DD on another pass there; its skills are read from the
+E ceiling (2 x (skills + 2): 18.0 for 7, 16.0 for 6), see estimate_tum.
 
 Needs pdfplumber.
 """
@@ -220,19 +221,16 @@ def estimate_elements(model):
                         a = p['Athletes'][0]
                         best_t[a] = max(best_t.get(a, 0), f['TimeTMS_G'])
     for pid, p in model['Performances'].items():
-        disc = disc_of.get(pid)
+        if disc_of.get(pid) != 0:                           # double mini, tumbling: estimate_dmt, estimate_tum
+            continue
         for fid in p['Frames']:
             f = model['Frames'][fid]
             if f.get('SubState') or 'NElements' in f:      # dns, or the book gives the skills done
                 continue
-            if disc == 0:
-                h, t, ref = f.get('Displacement_G', 0), f['TimeTMS_G'], best_t.get(p['Athletes'][0], 0)
-                f['NElements'] = 10 if h >= 800 and (not ref or t >= ref - 1500) else max(1, min(9, round(h / 100)))
-            elif disc == 2:
-                continue                                    # estimate_dmt, below
-            else:
-                f['NElements'] = 8 if f['ETotalT_G'] >= 135 else max(1, min(7, round(8 * f['ETotalT_G'] / 180)))
+            h, t, ref = f.get('Displacement_G', 0), f['TimeTMS_G'], best_t.get(p['Athletes'][0], 0)
+            f['NElements'] = 10 if h >= 800 and (not ref or t >= ref - 1500) else max(1, min(9, round(h / 100)))
     estimate_dmt(model)
+    estimate_tum(model)
 
 
 # Double mini: a pass stopped after one skill has a lower E ceiling than a full pass (20.0): 18.0 under the 2022-2024
@@ -283,6 +281,45 @@ def estimate_dmt(model):
             else:
                 one = med is not None and dd <= DMT_ONE_SKILL_DD_FIELD * med
             f['NElements'] = 1 if one else 2
+
+
+# Tumbling: each E judge marks out of 10 for 8 skills, 9 for 7 and so on, so the two E scores add to at most 2 x (skills + 2):
+# 20.0 for 8, 18.0 for 7, 16.0 for 6. Checked against Sporttech's skill counts (AUS Championships and National Clubs
+# 2022-2026, 5,600 passes): an interrupted pass rarely comes within a point of its ceiling and usually sits 1-2 points
+# under it, and it loses its last skills, usually the hardest, so its DD drops well below the athlete's other passes.
+TUM_FULL_E = 135                 # E (tenths) at or above this: 8 skills, unless the DD says otherwise (below)
+TUM_LOW_DD_E = 165               # E below this and DD no more than TUM_LOW_DD x the athlete's highest other DD there: interrupted
+TUM_LOW_DD = 0.7
+
+
+def estimate_tum(model):
+    """NElements for tumbling passes. A pass is interrupted with E under TUM_FULL_E, or with E under TUM_LOW_DD_E and a DD
+    no more than TUM_LOW_DD of the athlete's highest DD on another pass in the same competition. An interrupted pass's
+    skills: the count whose E ceiling (2 x (skills + 2)) is 1-2 points above its E, at most 7."""
+    def get(d, k):
+        return d[k] if k in d else d[str(k)]
+    own = {}
+    for cid, c in model['Competitions'].items():
+        if c['Discipline'] != 3:
+            continue
+        for sid in c['Stages']:
+            for pid in get(model['Groups'], sid)['Performances']:
+                p = get(model['Performances'], pid)
+                for fid in p['Frames']:
+                    f = get(model['Frames'], fid)
+                    if not f.get('SubState') and f.get('ETotalT_G'):
+                        own.setdefault((cid, p['Athletes'][0]), []).append(f)
+    for fs in own.values():
+        for f in fs:
+            if 'NElements' in f:
+                continue
+            e, dd = f['ETotalT_G'], f['DifficultyT_G']
+            others = [g['DifficultyT_G'] for g in fs if g is not f]
+            ref = max(others) if others else 0
+            if e >= TUM_FULL_E and not (e < TUM_LOW_DD_E and ref and dd <= TUM_LOW_DD * ref):
+                f['NElements'] = 8
+            else:
+                f['NElements'] = max(1, min(7, -(-e // 20) - 1))      # ceil(E / 2 - 1), E in points
 
 
 # ---------- Swiss Timing (World Championships) ----------
