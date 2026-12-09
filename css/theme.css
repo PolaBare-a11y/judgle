@@ -180,6 +180,19 @@ html { background: var(--bg-dark); }
 .jg-home:active, .jg-help:active { transform: scale(.94); }
 
 /* ==========================================================================
+   SECTION INFO - a small ? beside a heading that shows or hides its explanation
+   (wired up by js/judgle-help.js, which also draws the icon):
+     <h2>Results <button type="button" class="jg-info" data-info="resultsInfo" aria-label="What the results mean"></button></h2>
+     <p class="jg-info-text hidden" id="resultsInfo">...</p>
+   ========================================================================== */
+.jg-info { width: 28px; height: 28px; padding: 0; margin: -4px 0; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: none; color: var(--text-sub); cursor: pointer; vertical-align: middle;
+  font: inherit; text-transform: none; letter-spacing: 0; }
+.jg-info svg { width: 17px; height: 17px; display: block; }
+.jg-info:hover, .jg-info:focus-visible, .jg-info[aria-expanded="true"] { color: var(--text-main); background: var(--surface-3); outline: none; }
+.jg-info-text { font-size: .8rem; line-height: 1.5; color: var(--text-sub); text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* ==========================================================================
    SHARED PAGE HEADER - one header for every page, modelled on the jed.html status bar.
      <header class="jg-header" style="--jg-accent: var(--wgym-teal)">
        <div class="jg-header-title">

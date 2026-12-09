@@ -58,8 +58,9 @@
             <path d="M 19 14 L 21 20 M 16 14 L 14 20 M 14 20 H 21"></path>
           </svg>
           Gymsport Discipline
+          <button type="button" class="jg-info" data-info="rtDiscInfo" aria-label="About the disciplines"></button>
         </div>
-        <div class="section-desc">Select routine length (TRP: 10 skills, DMT: 2 skills, TUM: 8 skills).</div>
+        <div class="section-desc jg-info-text hidden" id="rtDiscInfo">Select routine length (TRP: 10 skills, DMT: 2 skills, TUM: 8 skills).</div>
 
         <div class="preset-group" style="grid-template-columns: repeat(3, 1fr);">
           <div class="preset-card selected" id="discTrpCard" data-on-click='["selectDiscipline", "TRP", "$el"]'>
@@ -87,8 +88,9 @@
             <circle cx="11" cy="11" r="2"></circle>
           </svg>
           Number Recognition
+          <button type="button" class="jg-info" data-info="rtNumInfo" aria-label="About number recognition"></button>
         </div>
-        <div class="section-desc">Handwriting recognition ($P Algorithm). Draw digits directly on screen per skill element.</div>
+        <div class="section-desc jg-info-text hidden" id="rtNumInfo">Handwriting recognition ($P Algorithm). Draw digits directly on screen per skill element.</div>
 
         <div class="section-subtitle">
           <span>Recognized Strokes <span style="font-weight:normal; text-transform:none; color:var(--wgym-blue);">(Tap digit to train)</span></span>
@@ -140,8 +142,9 @@
             <path d="M18 8a2 2 0 0 1 2 2v4a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.8-5.6-2.4L2.5 15a1.2 1.2 0 0 1 .4-1.7v0a1.2 1.2 0 0 1 1.6.4l2.5 3.8"></path>
           </svg>
           Gesture Interfaces
+          <button type="button" class="jg-info" data-info="rtGestureInfo" aria-label="About the gesture interfaces"></button>
         </div>
-        <div class="section-desc">Full-screen eyes-free touch gesture interfaces. Choose directional swipes or multi-finger taps.</div>
+        <div class="section-desc jg-info-text hidden" id="rtGestureInfo">Full-screen eyes-free touch gesture interfaces. Choose directional swipes or multi-finger taps.</div>
 
         <div class="gesture-split-container">
           
@@ -213,8 +216,9 @@
             <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
           </svg>
           Grid Interface
+          <button type="button" class="jg-info" data-info="rtGridInfo" aria-label="About the grid interface"></button>
         </div>
-        <div class="section-desc">Traditional 2x3 on-screen touch zones spanning 95%+ of the display during live judging.</div>
+        <div class="section-desc jg-info-text hidden" id="rtGridInfo">Traditional 2x3 on-screen touch zones spanning 95%+ of the display during live judging.</div>
 
         <div class="section-subtitle">Select E-Judge Preset</div>
         <div class="preset-group">

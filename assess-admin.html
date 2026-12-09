@@ -61,8 +61,8 @@
       <!-- Exam packs -->
       <section id="tab-packs">
         <div class="ig-card" id="packListCard">
-          <h2>Exam packs</h2>
-          <p class="ig-muted">An exam pack is a set of sections (execution or DD) with the routines, videos and the panel's answers.</p>
+          <h2 class="aa-h2">Exam packs <button type="button" class="jg-info" data-info="packsInfo" aria-label="What an exam pack is"></button></h2>
+          <p class="ig-muted jg-info-text hidden" id="packsInfo">An exam pack is a set of sections (execution or DD) with the routines, videos and the panel's answers.</p>
           <ul class="aa-list" id="packList"></ul>
           <div class="aa-actions"><button class="ig-btn ig-primary" type="button" id="btnNewPack">New exam pack</button></div>
         </div>
@@ -86,8 +86,8 @@
       <!-- Courses -->
       <section id="tab-courses" class="hidden">
         <div class="ig-card">
-          <h2>Courses</h2>
-          <p class="ig-muted">Each course has its own code and uses one exam pack. Give judges the code, or the link.</p>
+          <h2 class="aa-h2">Courses <button type="button" class="jg-info" data-info="coursesInfo" aria-label="How courses work"></button></h2>
+          <p class="ig-muted jg-info-text hidden" id="coursesInfo">Each course has its own code and uses one exam pack. Give judges the code, or the link.</p>
           <ul class="aa-list" id="courseList"></ul>
           <div class="aa-actions"><button class="ig-btn ig-primary" type="button" id="btnNewCourse">New course</button></div>
         </div>
@@ -139,8 +139,8 @@
       <!-- Results -->
       <section id="tab-results" class="hidden">
         <div class="ig-card">
-          <h2 class="aa-h2">Results <button class="aa-help" type="button" data-help="resultsHelp" aria-expanded="false" aria-controls="resultsHelp" title="What the results mean" aria-label="What the results mean"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h2>
-          <p class="ig-muted aa-help-text hidden" id="resultsHelp">Marked against the panel's answers as they are now, so correcting an answer re-marks everyone.
+          <h2 class="aa-h2">Results <button type="button" class="jg-info" data-info="resultsHelp" aria-label="What the results mean"></button></h2>
+          <p class="ig-muted jg-info-text hidden" id="resultsHelp">Marked against the panel's answers as they are now, so correcting an answer re-marks everyone.
             Too much / too little: average difference from the panel on execution boxes, in tenths (+ deducts more than the panel).
             Average off: average distance. Spread: how much that difference varies (lower is more consistent).</p>
           <div class="aa-row">
@@ -155,8 +155,8 @@
           <div id="resultsTable"></div>
         </div>
         <div class="ig-card hidden" id="itemsCard">
-          <h2 class="aa-h2">Item analysis <button class="aa-help" type="button" data-help="itemsHelp" aria-expanded="false" aria-controls="itemsHelp" title="What item analysis means" aria-label="What item analysis means"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></h2>
-          <p class="ig-muted aa-help-text hidden" id="itemsHelp">How many judges got each answer. Highlighted rows: fewer than half of 3 or more judges agreed with the panel, so the panel's answer may be worth a second look.</p>
+          <h2 class="aa-h2">Item analysis <button type="button" class="jg-info" data-info="itemsHelp" aria-label="What item analysis means"></button></h2>
+          <p class="ig-muted jg-info-text hidden" id="itemsHelp">How many judges got each answer. Highlighted rows: fewer than half of 3 or more judges agreed with the panel, so the panel's answer may be worth a second look.</p>
           <div id="itemsTable"></div>
         </div>
       </section>

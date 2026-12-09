@@ -104,8 +104,9 @@
         <button class="ig-btn ig-ibtn" type="button" id="btnCsv" title="Download what is listed (CSV)" aria-label="Download what is listed (CSV)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
       </div>
       <div id="mergeHint" class="ig-card qa-merge-hint hidden">
-        <strong>Merge athletes.</strong> <span id="mergeHintCount"></span> Tick the records that are the same person, choose the one with the
-        right name, club and year of birth, then tap Merge. Searching by name looks through everyone.
+        <strong>Merge athletes.</strong> <button type="button" class="jg-info" data-info="mergeHowTo" aria-label="How to merge athletes"></button> <span id="mergeHintCount"></span>
+        <span class="jg-info-text hidden" id="mergeHowTo">Tick the records that are the same person, choose the one with the
+        right name, club and year of birth, then tap Merge. Searching by name looks through everyone.</span>
         <label class="ig-check qa-all" for="mergeAll"><input type="checkbox" id="mergeAll"> Show all athletes</label>
       </div>
 
@@ -125,9 +126,9 @@
       </details>
 
       <details class="ig-card">
-        <summary>Events and competitions (<span id="coverageSummary">-</span>)</summary>
+        <summary>Events and competitions (<span id="coverageSummary">-</span>) <button type="button" class="jg-info" data-info="coverageInfo" aria-label="About this list"></button></summary>
         <div id="coverageEvents"></div>
-        <p class="ig-muted">How each competition name was read. Competitions that can't be read are skipped.</p>
+        <p class="ig-muted jg-info-text hidden" id="coverageInfo">How each competition name was read. Competitions that can't be read are skipped.</p>
         <div class="ig-table-wrap"><table id="coverage"></table></div>
       </details>
 

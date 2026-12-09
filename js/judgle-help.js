@@ -125,5 +125,35 @@
     if (!data) return;
     build();
   });
-  root.JudgleHelp = { open: function () { if (btn) openSheet(); }, close: closeSheet };
+  /* Section info: a ? (.jg-info[data-info="id"]) beside a heading shows or hides the note with that id. */
+  var INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="9.5"></circle><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor"></circle></svg>';
+  function initInfo(b) {
+    if (b.getAttribute('data-info-ready')) return;
+    b.setAttribute('data-info-ready', '1');
+    if (!b.firstElementChild) b.innerHTML = INFO_ICON;
+    b.setAttribute('aria-controls', b.getAttribute('data-info'));
+    var t = document.getElementById(b.getAttribute('data-info'));
+    b.setAttribute('aria-expanded', t && !t.classList.contains('hidden') ? 'true' : 'false');
+    if (!b.title) b.title = b.getAttribute('aria-label') || 'More about this';
+  }
+  function setInfo(b, open) {
+    var t = document.getElementById(b.getAttribute('data-info')); if (!t) return;
+    t.classList.toggle('hidden', !open); b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var d = open && t.closest('details'); if (d && !d.open) d.open = true;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.jg-info[data-info]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    initInfo(b); setInfo(b, b.getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.jg-info[data-info]').forEach(initInfo);
+  });
+  /* Closes every section note inside el (default: the whole page), e.g. when a tab changes. */
+  function closeInfo(el) {
+    (el || document).querySelectorAll('.jg-info[data-info]').forEach(function (b) { initInfo(b); setInfo(b, false); });
+  }
+
+  root.JudgleHelp = { open: function () { if (btn) openSheet(); }, close: closeSheet, closeInfo: closeInfo };
 })(window);

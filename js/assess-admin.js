@@ -84,8 +84,7 @@
     document.querySelectorAll('.aa-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     ['packs', 'courses', 'results', 'log'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
     message('');
-    document.querySelectorAll('.aa-help-text').forEach(function (p) { p.classList.add('hidden'); });
-    document.querySelectorAll('[data-help]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    if (window.JudgleHelp) window.JudgleHelp.closeInfo();
     // Results load as soon as the tab opens (and whenever another course is picked).
     if (t === 'results' && $('rCourse').value && (!S.results || S.results.course.id !== $('rCourse').value)) loadResults();
   }
@@ -731,12 +730,6 @@
     $('btnLoadResults').addEventListener('click', loadResults);
     $('rCourse').addEventListener('change', loadResults);
     $('btnCsv').addEventListener('click', csvSummary);
-    // ? beside a heading shows or hides its explanation.
-    $('tab-results').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-help]'); if (!b) return;
-      var open = $(b.getAttribute('data-help')).classList.toggle('hidden') === false;
-      b.setAttribute('aria-expanded', String(open));
-    });
     $('btnCsvDetail').addEventListener('click', csvDetail);
     $('resultsTable').addEventListener('click', function (e) { var b = e.target.closest('[data-judge]'); if (b) judgeAction(b.getAttribute('data-judge'), +b.getAttribute('data-n')); });
     window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });

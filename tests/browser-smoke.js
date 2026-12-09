@@ -991,9 +991,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.waitForSelector('#resultsTable table', { timeout: 5000 });
     check('assess admin: results load when the tab opens (no Show button)', true);
     check('assess admin: column explanations hidden behind the ?', await p.isHidden('#resultsHelp') && await p.isHidden('#itemsHelp') && /1 submitted, 0 not yet\. Pass mark 70%\.$/.test((await p.textContent('#resultsNote')).trim()), await p.textContent('#resultsNote'));
-    await p.click('[data-help="resultsHelp"]'); await p.click('[data-help="itemsHelp"]');
-    check('assess admin: ? shows the explanation', await p.isVisible('#resultsHelp') && /Average off/.test(await p.textContent('#resultsHelp')) && await p.isVisible('#itemsHelp') && await p.getAttribute('[data-help="resultsHelp"]', 'aria-expanded') === 'true');
-    await p.click('[data-help="resultsHelp"]'); await p.click('[data-help="itemsHelp"]');
+    await p.click('[data-info="resultsHelp"]'); await p.click('[data-info="itemsHelp"]');
+    check('assess admin: ? shows the explanation', await p.isVisible('#resultsHelp') && /Average off/.test(await p.textContent('#resultsHelp')) && await p.isVisible('#itemsHelp') && await p.getAttribute('[data-info="resultsHelp"]', 'aria-expanded') === 'true');
+    await p.click('[data-info="resultsHelp"]'); await p.click('[data-info="itemsHelp"]');
     check('assess admin: tapping ? again hides it', await p.isHidden('#resultsHelp') && await p.isHidden('#itemsHelp'));
     const row = await p.textContent('#resultsTable tbody tr');
     check('assess admin: results list the judge with score and place', /Jo Judge/.test(row) && /91\.3%/.test(row) && /^1/.test(row.trim()), row);

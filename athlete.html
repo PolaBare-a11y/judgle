@@ -52,10 +52,10 @@
     <!-- Club view: a club's athletes side by side -->
     <section id="clubCard" class="ig-card at-club hidden" aria-label="Club view">
       <div class="at-club-head">
-        <h2 id="clubTitle"></h2>
+        <div class="at-h2-help"><h2 id="clubTitle"></h2><button type="button" class="jg-info" data-info="clubNote" aria-label="How the club view works"></button></div>
         <div class="ig-seg" role="group" aria-label="Discipline" id="clubDisc"></div>
       </div>
-      <p class="ig-muted at-club-note">Qualification results · best in 12 months (to each athlete's latest) · tap a heading to sort, a name to open, or tick up to 6 to compare.</p>
+      <p class="ig-muted at-club-note jg-info-text hidden" id="clubNote">Qualification results · best in 12 months (to each athlete's latest) · tap a heading to sort, a name to open, or tick up to 6 to compare.</p>
       <div class="ig-table-wrap"><table id="clubTable"></table></div>
       <div class="qa-run"><span class="ig-muted" id="clubPicked"></span><button type="button" class="ig-btn ig-primary" id="btnClubCompare" disabled>Compare</button></div>
     </section>
@@ -122,18 +122,18 @@
 
       <section class="ig-card at-chart-card at-skill-card" id="skillCard" aria-label="Skill by skill">
         <div class="at-chart-head">
-          <h2 class="at-h2-help">Skill by skill <button class="at-help" type="button" id="skillHelpBtn" aria-expanded="false" aria-controls="skillNote" title="How skill by skill works" aria-label="How skill by skill works"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button>
+          <h2 class="at-h2-help">Skill by skill <button type="button" class="jg-info" id="skillHelpBtn" data-info="skillNote" aria-label="How skill by skill works"></button>
             <span class="ig-muted at-h2h-sub">average per skill, same rounds and time period as above</span></h2>
         </div>
-        <p id="skillNote" class="ig-muted at-help-text hidden"></p>
+        <p id="skillNote" class="ig-muted at-help-text jg-info-text hidden"></p>
         <div id="skillToggles" class="at-toggles" role="group" aria-label="Show on the skill chart"></div>
         <div id="skillChart" class="at-chart"></div>
         <div id="skillTip" class="at-tip hidden" role="status"></div>
       </section>
 
       <details class="ig-card at-merge" id="mergeCard">
-        <summary>Same athlete? <span id="mergeBadge" class="qa-badge hidden"></span></summary>
-        <p class="ig-muted at-merge-note">Records the same athlete may have under another name or club. Merging here also applies on AGC Qualification (and merges made there apply here). Needs the editor password.</p>
+        <summary>Same athlete? <span id="mergeBadge" class="qa-badge hidden"></span> <button type="button" class="jg-info" data-info="mergeNote" aria-label="About merging records"></button></summary>
+        <p class="ig-muted at-merge-note jg-info-text hidden" id="mergeNote">Records the same athlete may have under another name or club. Merging here also applies on AGC Qualification (and merges made there apply here). Needs the editor password.</p>
         <div id="mergeMatches"></div>
         <div id="mergeDone"></div>
         <label class="ig-label" for="mergeSearch">Find another record of this athlete</label>

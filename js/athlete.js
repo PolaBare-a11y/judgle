@@ -1453,10 +1453,6 @@
       S.show.scoreMode = b.getAttribute('data-score'); lsSet(LS.show, S.show); renderToggles(S.dash); drawChart(S.dash);
     });
     $('chartToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-show'); if (id) toggle(id, e.target.checked); });
-    $('skillHelpBtn').addEventListener('click', function () {
-      var open = $('skillNote').classList.toggle('hidden') === false;
-      $('skillHelpBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
     $('skillToggles').addEventListener('click', function (e) { var b = e.target.closest('[data-track]'); if (b) { S.skTrack = +b.getAttribute('data-track'); renderSkills(); } });
     $('skillToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-skill'); if (id) { S.show['sk:' + id] = e.target.checked; lsSet(LS.show, S.show); renderSkills(); } });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) redraw(); }, 150); });

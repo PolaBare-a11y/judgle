@@ -64,9 +64,10 @@
             <line x1="3" y1="18" x2="3.01" y2="18"></line>
           </svg>
           Batch Export Queue (<span id="batchQueueCountLabel">0</span>)
+          <button type="button" class="jg-info" data-info="jedQueueInfo" aria-label="About the export queue"></button>
           <button type="button" class="btn-reset-patterns" data-on-click='["clearBatchQueue"]'>Clear Queue</button>
         </div>
-        <div class="section-desc">Edit individual output filenames below, continue judging additional routines, or bulk export all queued routines into separate standard MP4 video files.</div>
+        <div class="section-desc jg-info-text hidden" id="jedQueueInfo">Edit individual output filenames below, continue judging additional routines, or bulk export all queued routines into separate standard MP4 video files.</div>
 
         <div id="batchQueueList" class="batch-queue-list"></div>
 
@@ -89,8 +90,9 @@
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
           </svg>
           1. Select Routine Video
+          <button type="button" class="jg-info" data-info="jedVideoInfo" aria-label="About loading a video"></button>
         </div>
-        <div class="section-desc">Choose a video file from your device to record timestamped deductions.</div>
+        <div class="section-desc jg-info-text hidden" id="jedVideoInfo">Choose a video file from your device to record timestamped deductions.</div>
 
         <div class="video-file-dropzone" data-on-click='["@click", "videoFileInput"]'>
           <div class="dropzone-icon">🎬</div>
@@ -147,9 +149,10 @@
             <circle cx="11" cy="11" r="2"></circle>
           </svg>
           3. Number Recogniser Pattern Trainer
+          <button type="button" class="jg-info" data-info="jedTrainInfo" aria-label="About handwriting training"></button>
           <button id="btnResetPatterns" class="btn-reset-patterns hidden" data-on-click='["resetSavedTemplates"]'>Reset Saved</button>
         </div>
-        <div class="section-desc">Train custom stroke handwriting styles (saved automatically in browser storage). Landing scale uses 0, 1, 2, 3, 5, 10 (-0.0 to -1.0).</div>
+        <div class="section-desc jg-info-text hidden" id="jedTrainInfo">Train custom stroke handwriting styles (saved automatically in browser storage). Landing scale uses 0, 1, 2, 3, 5, 10 (-0.0 to -1.0).</div>
 
         <div class="section-subtitle">Recognized Strokes <span style="font-weight:normal; text-transform:none; color:var(--wgym-blue);">(Click digit to train custom pattern)</span></div>
         <div class="num-guide-grid">
@@ -200,8 +203,9 @@
             <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
           </svg>
           4. Choose Live Judging Input Interface
+          <button type="button" class="jg-info" data-info="jedInputInfo" aria-label="About the input methods"></button>
         </div>
-        <div class="section-desc">Perform gesture swipes, write digits over the playing video, or type deductions directly using a PC keyboard / numpad.</div>
+        <div class="section-desc jg-info-text hidden" id="jedInputInfo">Perform gesture swipes, write digits over the playing video, or type deductions directly using a PC keyboard / numpad.</div>
 
         <div class="input-mode-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:4px;">
           <button class="btn-primary btn-swipe-start" data-on-click='["startVideoJudging", "swipe"]'>Directional Swipe</button>
@@ -233,8 +237,9 @@
             <line x1="12" y1="17" x2="12" y2="21"></line>
           </svg>
           5. Title Cards & Course Watermark
+          <button type="button" class="jg-info" data-info="jedBrandInfo" aria-label="About title cards and watermark"></button>
         </div>
-        <div class="section-desc">Add an opening title card, a full-screen closing summary title card with all routine deductions, DD, faults, and net E-Score (H-Score for HD), and a faint bottom-left watermark.</div>
+        <div class="section-desc jg-info-text hidden" id="jedBrandInfo">Add an opening title card, a full-screen closing summary title card with all routine deductions, DD, faults, and net E-Score (H-Score for HD), and a faint bottom-left watermark.</div>
 
         <div class="branding-fields-grid">
           <div class="branding-field-group">
@@ -297,8 +302,9 @@
             <path d="M12 2a10 10 0 0 1 0 20z"></path>
           </svg>
           6. Colour Scheme
+          <button type="button" class="jg-info" data-info="jedThemeInfo" aria-label="About the colour themes"></button>
         </div>
-        <div class="section-desc">Switch the interface between the default World Gymnastics ribbon palette, a bright Light mode, or a clean monochromatic theme. Exported videos use the Dark or Mono palette.</div>
+        <div class="section-desc jg-info-text hidden" id="jedThemeInfo">Switch the interface between the default World Gymnastics ribbon palette, a bright Light mode, or a clean monochromatic theme. Exported videos use the Dark or Mono palette.</div>
 
         <div class="preset-group" style="grid-template-columns: repeat(3, 1fr);">
           <div class="preset-card selected" id="themeDefaultCard" data-on-click='["setColorScheme", "default"]'>
@@ -344,9 +350,10 @@
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
           </svg>
           7. Batch CSV Sync &amp; Bulk MP4 Export
+          <button type="button" class="jg-info" data-info="jedBatchInfo" aria-label="How batch CSV sync works"></button>
           <button type="button" class="btn-header" style="margin-left:auto;" data-on-click='["downloadBatchSampleCsv"]'>📄 Sample CSV</button>
         </div>
-        <div class="section-desc">
+        <div class="section-desc jg-info-text hidden" id="jedBatchInfo">
           Load a Master CSV (1 row per routine) and multi-select matching videos. Press <strong>SPACEBAR</strong> on Skill 1 — Skill 1 snaps uniformly to its closest purple trough dot, S2–S10 snap to consecutive purple dots, Landing = +3.0s, then add to the Batch Export Queue or bulk render MP4s directly.
         </div>
 
