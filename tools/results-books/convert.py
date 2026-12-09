@@ -30,9 +30,10 @@ Layouts read:
   * GymResult books (Riccione World Cup 2025, 2026): "INDIVIDUAL #1 total # E H D ToF" lines, with the skills done (#).
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
-Results books don't give the number of skills done, so it is estimated: a trampoline routine counts as complete with HD
-of 8.0 or more and a time of flight no more than 1.5 s below the athlete's best in that book; otherwise skills ~ HD (one
-point of HD per skill). A double mini pass is complete with E above the one-skill ceiling (18.0 in 2022-2024, 16.0 from 2025);
+Results books don't give the number of skills done, so it is estimated. A trampoline routine is complete with HD over 9.0
+or E over 18.0 (the most 9 skills can get); otherwise it is interrupted with HD under 8.0, or a time of flight under 90% of
+the athlete's longest other routine in the book (no other routine: HD under 8.5, 8.2 under the harsher HD deductions); its
+skills ~ HD (one point of HD per skill), see estimate_trp. A double mini pass is complete with E above the one-skill ceiling (18.0 in 2022-2024, 16.0 from 2025);
 at or below it, it is one skill when its DD is no more than 75% of the athlete's DD on a full pass in that competition (with no
 full pass of their own: 60% of the competition's median), see DMT_ONE_SKILL_*. A tumbling pass is interrupted with E under
 13.5, or under 16.5 with a DD no more than 70% of the athlete's highest DD on another pass there; its skills are read from the
@@ -207,30 +208,55 @@ def frame(disc, d=None, e=None, t=None, h=None, mark=None, dns=False):
 
 def estimate_elements(model):
     """NElements from the scores (results books don't give it)."""
-    comps, stages = model['Competitions'], model['Stages']
-    best_t = {}
-    disc_of = {}
-    for cid, c in comps.items():
-        for sid in c['Stages']:
-            for pid in model['Groups'][sid]['Performances']:
-                p = model['Performances'][pid]
-                disc_of[pid] = c['Discipline']
-                for fid in p['Frames']:
-                    f = model['Frames'][fid]
-                    if c['Discipline'] == 0 and f.get('SubState') == 0 and f.get('Displacement_G', 0) >= 800:
-                        a = p['Athletes'][0]
-                        best_t[a] = max(best_t.get(a, 0), f['TimeTMS_G'])
-    for pid, p in model['Performances'].items():
-        if disc_of.get(pid) != 0:                           # double mini, tumbling: estimate_dmt, estimate_tum
-            continue
-        for fid in p['Frames']:
-            f = model['Frames'][fid]
-            if f.get('SubState') or 'NElements' in f:      # dns, or the book gives the skills done
-                continue
-            h, t, ref = f.get('Displacement_G', 0), f['TimeTMS_G'], best_t.get(p['Athletes'][0], 0)
-            f['NElements'] = 10 if h >= 800 and (not ref or t >= ref - 1500) else max(1, min(9, round(h / 100)))
+    estimate_trp(model)
     estimate_dmt(model)
     estimate_tum(model)
+
+
+# Trampoline: E and HD both come off 1.0 per skill not done, so a routine of n skills has E at most 2n and HD at most n
+# (18.0 and 9.0 for 9 skills), and its time of flight is about one tenth shorter per skill. Checked against Sporttech's
+# skill counts (AUS Championships and National Clubs 2022-2026, 6,900 routines).
+TRP_FULL_HD = [('2022-01-01', 850), ('2026-11-01', 820)]   # HD (hundredths) below this: interrupted. Lower from the harsher
+                                                            # HD deductions (2026-11-01 at WGYM events, every results book)
+TRP_STOPPED_HD = 800             # HD under this: interrupted, whatever the time of flight; between this and TRP_FULL_HD the
+                                 # time of flight decides when the athlete has another routine in the book
+TRP_TOF_SHARE = 0.9              # ToF under this share of the athlete's longest other routine in the book: interrupted
+
+
+def estimate_trp(model):
+    """NElements for trampoline routines. Over either ceiling (HD 9.0, E 18.0): 10 skills. Otherwise interrupted with HD
+    under TRP_STOPPED_HD; from there the time of flight decides (under TRP_TOF_SHARE of the athlete's longest other routine
+    in the book: interrupted), or, with no other routine, HD under TRP_FULL_HD. An interrupted routine's skills: HD rounded
+    (about one point per skill), at least what its HD and E ceilings need."""
+    def get(d, k):
+        return d[k] if k in d else d[str(k)]
+    date = model['Event']['StartDate'][:10]
+    full_hd = next((h for since, h in reversed(TRP_FULL_HD) if date >= since), TRP_FULL_HD[0][1])
+    own = {}
+    for c in model['Competitions'].values():
+        if c['Discipline'] != 0:
+            continue
+        for sid in c['Stages']:
+            for pid in get(model['Groups'], sid)['Performances']:
+                p = get(model['Performances'], pid)
+                for fid in p['Frames']:
+                    f = get(model['Frames'], fid)
+                    if not f.get('SubState') and f.get('MarkTTT_G'):
+                        own.setdefault(p['Athletes'][0], []).append(f)
+    for fs in own.values():
+        for f in fs:
+            if 'NElements' in f:
+                continue
+            h, e, t = f.get('Displacement_G', 0), f.get('ETotalT_G', 0), f.get('TimeTMS_G', 0)
+            ref = max([g.get('TimeTMS_G', 0) for g in fs if g is not f] or [0])
+            if h > 900 or e > 180:
+                stopped = False
+            elif h < TRP_STOPPED_HD or not ref:
+                stopped = h < full_hd
+            else:
+                stopped = t < TRP_TOF_SHARE * ref
+            least = -(-max(h * 10, e * 5) // 1000)                # ceil(max(HD, E / 2)), HD in hundredths, E in tenths
+            f['NElements'] = max(1, least, min(9, round(h / 100))) if stopped else 10
 
 
 # Double mini: a pass stopped after one skill has a lower E ceiling than a full pass (20.0): 18.0 under the 2022-2024
