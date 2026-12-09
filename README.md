@@ -26,6 +26,8 @@ tests/ rules-test.html (open in a browser after editing rules; all lines should 
 Header on every page:  <header class="jg-header"> ... (see the comment above .jg-header in css/theme.css)
 Footer line per page: <meta name="jg-footer" content="...">
 Help per page:        <meta name="jg-help" content="rtinput">  (id must exist in data/help.js)
+Section ? notes:      <button type="button" class="jg-info" data-info="someId" aria-label="..."></button> beside a heading,
+                      then <p class="jg-info-text hidden" id="someId">...</p>  (js/judgle-help.js draws the icon and toggles it)
 Scripts are classic (non-module) so the site also works when opened straight from disk.
 assess.html and assess-admin.html have a Content-Security-Policy (a <meta> tag): only this site's own script files, no inline
 scripts or onclick="..." handlers, and requests only to the Worker. If the Worker moves, change DEFAULT_PROXY in
