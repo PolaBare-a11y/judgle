@@ -27,6 +27,9 @@ Layouts read:
     semi-finals and finals (bronze and gold finals together).
   * Arosa (Nissen Cup) books: "Individual Women - Qualification" tables with each skill's deductions (S1..S9, L), so the
     skills done are counted, not estimated.
+  * A text copy of a book (a .txt file in place of the PDF; Baku World Cup 2024, whose book isn't on WGYM): the
+    "Entry List by NOC" lines and the "Qualification 1 / TRA - Women's Individual / Results" sections, a blank line
+    between sections. Each routine's parts are checked against its score; a mismatch is printed ("check: ...").
   * GymResult books (Riccione World Cup 2025, 2026): "INDIVIDUAL #1 total # E H D ToF" lines, with the skills done (#).
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
@@ -608,6 +611,70 @@ def world_games(pages, book, entries):
         c['Stages'].sort(key=lambda sid: order.index(book.m['Stages'][sid]['Kind']))
 
 
+# ---------- Text copies of a results book (Baku World Cup 2024: no PDF on WGYM, converted from the book's text) ----------
+# Sections are separated by a blank line: "Entry List by NOC" with "SURNAME Given M|W [codes] licence year" lines under
+# "AIN - ..." NOC headings, and "Qualification 1 / TRA - Women's Individual / Results" sections with the combined results.
+TX_ROUND = {'Qualification 1': (0, 'Qualification'), 'Qualification 2': (6, 'Qualification 2'), 'Final 2': (7, 'Final 2')}
+
+
+def text_book(text, book):
+    entries, noc = [], None
+    for sec in re.split(r'\n\s*\n', text):
+        lines = [l.strip() for l in sec.strip().split('\n') if l.strip()]
+        if not lines:
+            continue
+        if lines[0] == 'Entry List by NOC':
+            for l in lines[1:]:
+                m = re.match(r'^([A-Z]{3}) - ', l)
+                if m:
+                    noc = m.group(1)
+                    continue
+                m = re.match(r'^(.+?) ([MW]) (?:[ITSD](?:,[ITSD])* )?\d+ (\d{4})$', l)
+                if m and noc:
+                    given, sur = split_name(m.group(1), True)
+                    entries.append({'noc': noc, 'given': given, 'surname': sur, 'yob': int(m.group(3)), 'dob': None,
+                                    'gender': 'M' if m.group(2) == 'M' else 'F'})
+            continue
+        ev = re.match(r"^(TRA|TUM) - (Men|Women)'s Individual$", lines[1]) if len(lines) > 2 else None
+        if not ev or lines[2] != 'Results':
+            continue                                     # synchro and anything else
+        disc = DISC[ev.group(1).lower()]
+        gender = 'M' if ev.group(2) == 'Men' else 'F'
+        rnd = lines[0]
+        kind, rname = (3, 'Final') if rnd == 'Final 1' and disc == 0 else (8, 'Final 1') if rnd == 'Final 1' else TX_ROUND[rnd]
+        cid = book.comp('Senior %s %s' % (ev.group(2), DISC_TAG[disc]), disc)
+        sid = book.stage(cid, kind, rname)
+        ranked = rnd == 'Qualification 1' or disc != 0  # a routine rank column after H (trampoline) / D (tumbling)
+        frames = []
+        for l in lines[3:]:
+            ma = re.match(r'^\d+ (.+?) ([A-Z]{3}) 1 (.*)$', l)
+            mc = re.match(r'^2 ([-\d. ]+)$', l)
+            if ma:
+                given, sur = split_name(ma.group(1), True)
+                frames = [tx_frame(disc, ranked, ma.group(3), l)]
+                book.perform(sid, book.athlete(entries, ma.group(2), given, sur, gender), frames)
+            elif mc and frames:
+                frames.append(tx_frame(disc, ranked, mc.group(1), l))
+
+
+def tx_frame(disc, ranked, rest, line):
+    v = [float(x) for x in re.findall(r'-?\d+\.\d+|\b\d+\b', rest)]
+    n = (4 if disc == 0 else 2)                        # E T D H / E D
+    if len(v) < n + 2 or not any(v[:n]):
+        return frame(disc, dns=True)                    # "0.00 69 0.000 0.000": no routine
+    e, rest_v = v[0], v[n:]
+    if ranked:
+        rest_v = rest_v[1:]                             # skip the routine rank
+    score, pen = (rest_v[0], rest_v[1]) if ranked else (rest_v[1], rest_v[0])
+    pen = -abs(pen)
+    parts = v[:n]
+    if abs(sum(parts) + pen - score) > 0.0015:
+        print('check: %s' % line, file=sys.stderr)
+    if disc == 0:
+        return frame(0, v[2], e, v[1], v[3], mark=score)   # E T D H
+    return frame(disc, v[1], e, mark=score)                # E D
+
+
 # ---------- Arosa (Nissen Cup) ----------
 AROSA_CAT = {'individual': 'Senior', 'ag2': 'Youth U15', 'ag1': 'Youth U13', 'junior': 'Junior U17'}
 AROSA_ROUND = {'Qualification': (0, 'Qualification'), 'Qualification 2': (6, 'Qualification 2'), 'Final': (3, 'Final')}
@@ -763,11 +830,17 @@ def main():
     a = ap.parse_args()
     fm = re.search(r'(\d{4,6})-Resultsbook', os.path.basename(a.pdf), re.I)
     fig = a.fig or (fm.group(1) if fm else None)
-    with pdfplumber.open(a.pdf) as pdf:
-        pages = [(p.extract_text() or '') for p in pdf.pages]
-    entries = read_entries(pages)
     book = Book(a.title, a.start, a.end, a.id)
-    if any('Powered by GymResult' in t for t in pages):
+    if a.pdf.endswith('.txt'):
+        pages = []
+        text_book(open(a.pdf, encoding='utf-8').read(), book)
+    else:
+        with pdfplumber.open(a.pdf) as pdf:
+            pages = [(p.extract_text() or '') for p in pdf.pages]
+    entries = read_entries(pages)
+    if not pages:
+        pass                                             # text copy: read above
+    elif any('Powered by GymResult' in t for t in pages):
         gymresult(pages, book)
     elif any(re.search(r'Rank FIG ID Last Name First Name NOC Year S1', t) for t in pages):
         arosa(pages, book)
