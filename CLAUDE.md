@@ -37,6 +37,21 @@ feature guide: read it before changing a tool.** This file gives the rules for w
 - `js/register-sw.js`.
 - A layout that works at phone width first. Most users are on phones at competitions.
 
+## Help text: behind a ? icon
+
+Keep pages clean. Explanations, how-tos and rule notes go **behind a ? icon**, not as visible paragraphs on the page.
+Only text the user needs to use the UI (a button label, a short field hint, an error or warning) stays on screen.
+
+- **Whole-tool help:** the ? button at the top right opens the tabbed help sheet (`js/judgle-help.js`). Its wording lives in
+  `data/help.js` under the page's `jg-help` id. Add or update it whenever a tool gains or changes a feature.
+- **Notes for one section:** put a `jg-info` button beside the heading, with the text hidden below it:
+  ```html
+  <button type="button" class="jg-info" data-info="someId" aria-label="About this section"></button>
+  <p class="jg-info-text hidden" id="someId">...</p>
+  ```
+  `js/judgle-help.js` draws the icon and shows or hides the text. Don't build a different tooltip or popup.
+- Write help in plain English: short sentences, say what to tap and what happens.
+
 ## Checklist for any change
 
 1. **New or renamed file?** Add it to `PRECACHE` in `sw.js`.
@@ -47,7 +62,7 @@ feature guide: read it before changing a tool.** This file gives the rules for w
      && node tests/worker-run.js && node tests/assess-run.js && node tests/precache-check.js
    ```
    `tests/browser-smoke.js` needs Playwright. Run it if it's installed; otherwise CI runs it on push.
-4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the tool's text in `data/help.js`.
+4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
 5. Checked the suite against a new Code of Points or newsletter? Update `data/meta.js`.
 
 ## Sporttech proxy worker (`tools/sporttech-proxy/`)
