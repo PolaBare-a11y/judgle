@@ -32,7 +32,9 @@ Individual trampoline, double mini and tumbling only (synchro and team-ranking p
 
 Results books don't give the number of skills done, so it is estimated: a trampoline routine counts as complete with HD
 of 8.0 or more and a time of flight no more than 1.5 s below the athlete's best in that book; otherwise skills ~ HD (one
-point of HD per skill). A double mini pass counts as complete with E of 12.0 or more (else 1 skill), a tumbling pass with E of
+point of HD per skill). A double mini pass is complete with E above the one-skill ceiling (18.0 in 2022-2024, 16.0 from 2025);
+at or below it, it is one skill when its DD is no more than 75% of the athlete's DD on a full pass in that competition (with no
+full pass of their own: 60% of the competition's median), see DMT_ONE_SKILL_*. A tumbling pass counts as complete with E of
 13.5 or more (else about 8 x E / 18 skills).
 
 Needs pdfplumber.
@@ -227,9 +229,60 @@ def estimate_elements(model):
                 h, t, ref = f.get('Displacement_G', 0), f['TimeTMS_G'], best_t.get(p['Athletes'][0], 0)
                 f['NElements'] = 10 if h >= 800 and (not ref or t >= ref - 1500) else max(1, min(9, round(h / 100)))
             elif disc == 2:
-                f['NElements'] = 2 if f['ETotalT_G'] >= 120 else 1
+                continue                                    # estimate_dmt, below
             else:
                 f['NElements'] = 8 if f['ETotalT_G'] >= 135 else max(1, min(7, round(8 * f['ETotalT_G'] / 180)))
+    estimate_dmt(model)
+
+
+# Double mini: a pass stopped after one skill has a lower E ceiling than a full pass (20.0): 18.0 under the 2022-2024
+# code, 16.0 from 2025. Date the ceiling changed -> ceiling (E in tenths), latest last.
+DMT_ONE_SKILL_E_MAX = [('2022-01-01', 180), ('2025-01-01', 160)]
+DMT_ONE_SKILL_DD = 0.75          # one skill: DD no more than this share of the athlete's DD on a full pass in the same competition
+DMT_ONE_SKILL_DD_FIELD = 0.6     # no full pass of their own there: share of the competition's median full-pass DD
+DMT_LOW_E = 120                  # E below this (tenths): one skill, whatever the DD
+
+
+def estimate_dmt(model):
+    """NElements for double mini passes (2 or 1). E above the one-skill ceiling: a full pass. At or below it, both are
+    possible (a full pass with poor execution), so the DD decides: a one-skill pass carries only one skill's DD, about half a
+    full pass's. Frames that already have NElements (the book gives the skills done) are kept, and count as references."""
+    def get(d, k):
+        return d[k] if k in d else d[str(k)]
+    date = model['Event']['StartDate'][:10]
+    cap = next((e for since, e in reversed(DMT_ONE_SKILL_E_MAX) if date >= since), DMT_ONE_SKILL_E_MAX[0][1])
+    own, field = {}, {}                # (competition, athlete) -> [frame], competition -> [full-pass DD]
+    for cid, c in model['Competitions'].items():
+        if c['Discipline'] != 2:
+            continue
+        for sid in c['Stages']:
+            for pid in get(model['Groups'], sid)['Performances']:
+                p = get(model['Performances'], pid)
+                for fid in p['Frames']:
+                    f = get(model['Frames'], fid)
+                    if f.get('SubState') or not f.get('ETotalT_G'):
+                        continue
+                    own.setdefault((cid, p['Athletes'][0]), []).append((fid, f))
+                    if f['ETotalT_G'] > cap or f.get('NElements') == 2:
+                        field.setdefault(cid, []).append(f['DifficultyT_G'])
+    for (cid, _), fs in own.items():
+        full = [f['DifficultyT_G'] for _, f in fs if f['ETotalT_G'] > cap or f.get('NElements') == 2]
+        ref = max(full) if full else None
+        dds = sorted(field.get(cid, []))
+        med = dds[len(dds) // 2] if dds else None
+        for fid, f in fs:
+            if 'NElements' in f:
+                continue
+            e, dd = f['ETotalT_G'], f['DifficultyT_G']
+            if e < DMT_LOW_E:
+                one = True
+            elif e >= cap:            # a one-skill pass at the ceiling would need no deduction at all: read it as full
+                one = False
+            elif ref:
+                one = dd <= DMT_ONE_SKILL_DD * ref
+            else:
+                one = med is not None and dd <= DMT_ONE_SKILL_DD_FIELD * med
+            f['NElements'] = 1 if one else 2
 
 
 # ---------- Swiss Timing (World Championships) ----------
