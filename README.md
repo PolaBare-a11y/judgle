@@ -8,7 +8,9 @@ resources.html   Resources: guides, PDFs and example videos from data/resources.
 assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (not linked from index)
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (not linked from index)
 
-css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
+css/   theme.css (colour tokens: dark / light / mono, header, footer, help) on every page
+       integrity.css (shared cards, buttons, tables: integrity, qualify, athlete, assess)
+       components.css (full-screen app layout: jed and rtinput only) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
        judgle-storage.js    every localStorage key + safe helpers
        judgle-utils.js      escapeHtml, audio/haptic feedback, swipe classifier
