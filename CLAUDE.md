@@ -24,7 +24,11 @@ feature guide: read it before changing a tool.** This file gives the rules for w
   - `js/judgle-storage.js`: every localStorage key and the safe get/set helpers. Add new keys here.
   - `js/judgle-utils.js`: `escapeHtml` (always escape Sporttech / user text before putting it in the page), feedback, swipes.
   - `js/judgle-sporttech.js`: the proxy address (`DEFAULT_PROXY`).
-  - `js/theme.js`, `js/judgle-help.js`, `css/theme.css`, `css/components.css`: header, footer, theme, help sheet, shared UI.
+  - `js/theme.js`, `js/judgle-help.js`, `css/theme.css`: header, footer, theme, help sheet, `jg-info` notes.
+  - `css/integrity.css`: the shared card, button, toolbar and table styles (`ig-*`) used by integrity, qualify, athlete
+    and assess. Load it on any new page of that kind instead of copying the styles.
+  - `css/components.css` is **not** for every page: it's the full-screen app layout of `jed.html` and `rtinput.html`
+    (no page scrolling, no text selection). Don't add it to other pages.
 - Rules and limits go at the top of `*-rules.js` files, kept apart from page code so they can be tested in Node.
 
 ## Every page must have
@@ -32,7 +36,7 @@ feature guide: read it before changing a tool.** This file gives the rules for w
 - The shared header `<header class="jg-header">` (pattern in the comment above `.jg-header` in `css/theme.css`).
   Headers must look the same on every page.
 - `<meta name="jg-footer" content="...">` and `<meta name="jg-help" content="<id>">`, with that id in `data/help.js`.
-- `css/theme.css` + `css/components.css`, then the page's own CSS file. Colours come from theme tokens, never hard-coded,
+- `css/theme.css` (plus `css/integrity.css` for card-style tools), then the page's own CSS file. Colours come from theme tokens, never hard-coded,
   so dark / light / mono all work.
 - `js/register-sw.js`.
 - A layout that works at phone width first. Most users are on phones at competitions.
