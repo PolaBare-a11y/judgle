@@ -63,8 +63,9 @@ Loads several Sporttech events (pick them, or open `qualify.html?events=<id>,<id
 them and lists who has met the Australian Gymnastics Championships qualifying standards
 (GA TRP Technical Regulations 2026 V1, Appendix 1 and sections 9.11-9.13). Uses the same proxy as Results Integrity.
 
-- Qualification rounds only, ToF excluded. TRP: 2nd voluntary less ToF (Senior: better routine; routine 1 when the
-  competition was set up with one routine per athlete). DMT / TUM: both passes added.
+- ToF excluded. TRP: 2nd voluntary less ToF (Senior: better routine; routine 1 when the competition was set up with one
+  routine per athlete), plus every individual final routine (quarter-final, semi-final, Final, Final 1, Final 2) scored the
+  same way; the best counts. Team finals aren't used. DMT / TUM: qualification rounds only, both passes added.
 - International stream only from international stream events (Senior only from Senior), against the division for the
   athlete's age in the AGC year. National stream from Levels events at or above the level, or international events; it's the
   fallback when the international stream isn't reached. Senior met: Junior 17+ isn't shown.

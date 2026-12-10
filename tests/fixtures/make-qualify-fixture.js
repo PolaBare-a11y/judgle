@@ -60,7 +60,7 @@ ncc.comp('Level 5 DMT Girls', 2, [['Ivy', 'Twin', 'North Club', null, [[20500, 1
 ncc.comp('Level 4 TRP Girls', 0, [['Jo', 'Four', 'Sky Club', 2015, [[30000, 0], [40000, 44]]]]);
 // Synchro is ignored
 ncc.comp('Youth Synchro', 1, [['Kim', 'Sync', 'Sky Club', 2013, [[40000, 60], [40000, 60]], ['Lee']]]);
-// Finals are not used: a qualifying-standard final score doesn't count
+// Trampoline finals count: qualification gives National 5 only, the final gives National 6
 ncc.comp('Level 6 TRP Girls', 0, [['Mia', 'Final', 'Sky Club', 2016, [[30000, 0], [29000, 60]]]], [['Mia', 'Final', 'Sky Club', 2016, [[33000, 70]]]]);
 // DNS on routine 2: nothing to use
 ncc.comp('Level 5 TRP Boys', 0, [['Ned', 'Dns', 'Sky Club', 2015, [[35000, 0], 'DNS']]]);

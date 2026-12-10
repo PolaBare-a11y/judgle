@@ -3,6 +3,7 @@
    and by the node tests (tests/qualify-run.js).
    Source: Gymnastics Australia TRP Technical Regulations 2026 V1, Appendix 1 (pp. 53-55),
    sections 9.11-9.13 (qualifying process).
+   Trampoline: individual finals count as well as qualification. Double mini / tumbling: qualification only.
 
    Units follow Sporttech: scores in thousandths (32500 = 32.500), DD in tenths (79 = 7.9),
    time of flight in milliseconds (the same number as its score in thousandths).
@@ -50,7 +51,10 @@
   var AGE_TO_DIV = { U13: 'Y13', U15: 'Y15', U17: 'JU17', U22: 'J17' };
   var SOURCE_AGES = { Y13: [9, 12], Y15: [13, 14], JU17: [15, 16], J17: [17, null], SEN: [17, null] };
 
-  var Q_STAGES = [0, 6];                    // Qualification, Qualification 2 (finals are not used)
+  var Q_STAGES = [0, 6];                    // Qualification, Qualification 2
+  // Trampoline only: individual finals also count (quarter-final, semi-final, Final, Final 1, Final 2). Team rounds don't.
+  var TRP_FINAL_STAGES = [1, 2, 3, 8, 7];
+  var FINAL_NAMES = { 1: 'Quarter-final', 2: 'Semi-final', 3: 'Final', 8: 'Final 1', 7: 'Final 2' };
   var CHECKED_STATES = [2, 3, 5];
   var SKIP_SUBSTATES = [1, 5, 6, 7];        // DNS, DSQ, DQB, DNC
   var TOF_IN_LEVEL_MARK = false;
@@ -126,17 +130,26 @@
 
   // One athlete in one competition: the qualification routines that can be used.
   // TRP: routine 2 (time of flight taken off), or either routine in Senior. DMT / TUM: both passes added.
+  // finals (TRP only): [{ kind, stageId, frame }], each final routine scored like routine 2.
   // single: the organiser set the competition up with one routine per athlete and put the voluntary in it,
   // so routine 1 is used (a real 1st routine has no DD, so it can't pass a DD check by mistake).
-  function candidates(disc, source, frames, single) {
+  function candidates(disc, source, frames, single, finals) {
     var fs = frames.filter(usable), out = [];
     if (disc === 'TRP') {
       var tofIn = source.kind === 'intl' || TOF_IN_LEVEL_MARK;
+      var trpCand = function (label, f, stageId) {
+        var tof = tofIn ? n(f.TimeTMS_G) : 0;
+        var c = { label: label, score: n(f.MarkTTT_G) - tof, mark: n(f.MarkTTT_G), tof: tof, dd: n(f.DifficultyT_G), elements: n(f.NElements) };
+        if (stageId != null) { c.final = true; c.stageId = stageId; }
+        return c;
+      };
       var use = source.kind === 'intl' && source.div === 'SEN' ? [0, 1] : single ? [0] : [1];
       use.forEach(function (i) {
         var f = frames[i]; if (!usable(f)) return;
-        var tof = tofIn ? n(f.TimeTMS_G) : 0;
-        out.push({ label: 'Routine ' + (i + 1) + (single && i === 0 && use.length === 1 ? ' (only routine)' : ''), score: n(f.MarkTTT_G) - tof, mark: n(f.MarkTTT_G), tof: tof, dd: n(f.DifficultyT_G), elements: n(f.NElements) });
+        out.push(trpCand('Routine ' + (i + 1) + (single && i === 0 && use.length === 1 ? ' (only routine)' : ''), f));
+      });
+      (finals || []).forEach(function (x) {
+        if (usable(x.frame)) out.push(trpCand(FINAL_NAMES[x.kind] || 'Final', x.frame, x.stageId));
       });
     } else if (fs.length) {
       var pair = frames.slice(0, 2).filter(usable);
@@ -163,8 +176,9 @@
       var cov = { event: ev.Title || '', title: comp.Title, disc: cs.disc, source: cs.source, gender: cs.gender, note: cs.note, athletes: 0 };
       coverage.push(cov);
       if (!cs.source) return;
-      var byAthlete = {}, order = [], qStages = [];
-      (comp.Stages || []).map(function (sid) { var st = stages[sid]; if (st && st.ID == null) st = Object.assign({ ID: +sid }, st); return st; }).filter(function (s) { return s && Q_STAGES.indexOf(s.Kind) > -1; })
+      var byAthlete = {}, order = [], qStages = [], finals = {};
+      var compStages = (comp.Stages || []).map(function (sid) { var st = stages[sid]; if (st && st.ID == null) st = Object.assign({ ID: +sid }, st); return st; });
+      compStages.filter(function (s) { return s && Q_STAGES.indexOf(s.Kind) > -1; })
         .sort(function (a, b) { return Q_STAGES.indexOf(a.Kind) - Q_STAGES.indexOf(b.Kind); })
         .forEach(function (st) {
           qStages.push(st.ID);
@@ -175,6 +189,20 @@
               var aid = p.Athletes[0];
               if (!byAthlete[aid]) { byAthlete[aid] = []; order.push(aid); }
               (p.Frames || []).forEach(function (fid) { byAthlete[aid].push(frames[fid] || null); });
+            });
+          });
+        });
+      // Trampoline finals: one routine per athlete per round, added as extra attempts.
+      if (cs.disc === 'TRP') compStages.filter(function (s) { return s && TRP_FINAL_STAGES.indexOf(s.Kind) > -1; })
+        .sort(function (a, b) { return TRP_FINAL_STAGES.indexOf(a.Kind) - TRP_FINAL_STAGES.indexOf(b.Kind); })
+        .forEach(function (st) {
+          (st.Groups || []).forEach(function (gid) {
+            var g = groups[gid]; if (!g) return;
+            (g.Performances || []).forEach(function (pid) {
+              var p = perfs[pid]; if (!p || (p.Athletes || []).length !== 1) return;
+              var aid = p.Athletes[0];
+              if (!byAthlete[aid]) { byAthlete[aid] = []; order.push(aid); }
+              (finals[aid] = finals[aid] || []).push({ kind: st.Kind, stageId: st.ID, frame: frames[(p.Frames || [])[0]] || null });
             });
           });
         });
@@ -190,7 +218,7 @@
           event: { id: meta.id || ev.UUID || ev.ID || '', title: ev.Title || '', year: year, date: String(ev.StartDate || '').slice(0, 10), host: meta.host || null },
           comp: { id: comp.ID, title: comp.Title, stageId: qStages[0] == null ? null : qStages[0] }, disc: cs.disc, source: cs.source, compGender: cs.gender,
           athlete: readAthlete(a, aid),
-          candidates: candidates(cs.disc, cs.source, fr, single)
+          candidates: candidates(cs.disc, cs.source, fr, single, finals[aid])
         });
       });
     });

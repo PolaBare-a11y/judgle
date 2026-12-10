@@ -160,7 +160,22 @@ eq('Ned: Level 5 at 12 could have (shown)', row('Ned Dns', 'TRP').possible, true
 eq('Ivy (age unknown) could have (shown)', row('Ivy Twin', 'DMT', 'South Club').possible, true);
 { const m = JSON.parse(JSON.stringify(models)); Object.values(m[0].Athletes).filter(a => a.Surname === 'Dns').forEach(a => { a.DateOfBirth = '2013-01-01T00:00:00Z'; });
   eq('Level 5 at 14 cannot qualify (National 5 is 12 and under)', Q.analyse(m, { agcYear: 2027 }).rows.find(x => x.person.name === 'Ned Dns').possible, false); }
-eq('Mia: final not used (qualification 29.0/6.0 -> N5 only)', sum(row('Mia Final', 'TRP')), ['qualified', 'N5', 'N5:yes', '']);
+eq('Mia: TRP final counts (final 33.0/7.0 -> N6)', sum(row('Mia Final', 'TRP')), ['qualified', 'N6', 'N6:yes N5:yes', '']);
+eq('Mia: entry comes from the final, linked to its round', [row('Mia Final', 'TRP').entry.cand.label, row('Mia Final', 'TRP').entry.cand.final, typeof row('Mia Final', 'TRP').entry.cand.stageId], ['Final', true, 'number']);
+{ // Small event: international final (ToF taken off), Final 1 / Final 2, team final and DMT final ignored
+  const fr = (mark, dd, tof) => ({ State: 3, SubState: 0, MarkTTT_G: mark, DifficultyT_G: dd, TimeTMS_G: tof || 0, NElements: 10 });
+  const ev = { Event: { Title: 'Fin', StartDate: '2026-10-01' }, Athletes: { 1: { GivenName: 'Fay', Surname: 'Fin', Representing: 'C', DateOfBirth: '2013-01-01', Sex: 'female' } },
+    Competitions: { 1: { ID: 1, Title: 'Youth U15 Women TRP', Discipline: 0, Stages: [1, 2, 3, 4] }, 2: { ID: 2, Title: 'Level 7 DMT Girls', Discipline: 2, Stages: [5, 6] } },
+    Stages: { 1: { ID: 1, Kind: 0, Groups: [1] }, 2: { ID: 2, Kind: 8, Groups: [2] }, 3: { ID: 3, Kind: 7, Groups: [3] }, 4: { ID: 4, Kind: 5, Groups: [4] }, 5: { ID: 5, Kind: 0, Groups: [5] }, 6: { ID: 6, Kind: 3, Groups: [6] } },
+    Groups: { 1: { Performances: [1] }, 2: { Performances: [2] }, 3: { Performances: [3] }, 4: { Performances: [4] }, 5: { Performances: [5] }, 6: { Performances: [6] } },
+    Performances: { 1: { Athletes: [1], Frames: [1, 2] }, 2: { Athletes: [1], Frames: [3] }, 3: { Athletes: [1], Frames: [4] }, 4: { Athletes: [1], Frames: [5] }, 5: { Athletes: [1], Frames: [6, 7] }, 6: { Athletes: [1], Frames: [8] } },
+    Frames: { 1: fr(25000, 0, 15000), 2: fr(45000, 60, 15000), 3: fr(47000, 66, 15500), 4: fr(46000, 64, 15000), 5: fr(60000, 90, 15000), 6: fr(20000, 20), 7: fr(20000, 20), 8: fr(45000, 70) } };
+  const er = Q.analyse([ev], { agcYear: 2027 });
+  const fay = er.rows.find(x => x.person.name === 'Fay Fin' && x.disc === 'TRP');
+  eq('TRP finals: Final 1 and Final 2 used, team final not', fay.records[0].candidates.map(c => c.label + ' ' + c.score + '/' + c.dd), ['Routine 2 30000/60', 'Final 1 31500/66', 'Final 2 31000/64']);
+  eq('TRP finals: Final 1 (31.5 less ToF, 6.6) meets Youth U15', [fay.entry && fay.entry.div.id, fay.entry && fay.entry.cand.label], ['Y15', 'Final 1']);
+  const fd = er.rows.find(x => x.person.name === 'Fay Fin' && x.disc === 'DMT');
+  eq('DMT finals not used', fd.records[0].candidates.map(c => c.label), ['Passes 1 + 2']); }
 const una = row('Una Single', 'TRP');
 eq('one routine per athlete: routine 1 used', [una.entry && una.entry.div.id, una.entry && una.entry.cand.label], ['N7', 'Routine 1 (only routine)']);
 eq('one routine per athlete: noted in coverage', r.coverage.find(c => c.title === 'Level 7 TRP Girls').note, 'One routine per athlete: routine 1 used');
