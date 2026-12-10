@@ -340,6 +340,7 @@ window.JUDGLE_HELP = {
       'The list shows events hosted by Gymnastics Australia or a state body (ACT, NSW, QLD, SA, TAS, VIC, WA) from National Clubs (the year before the AGC) to today. Tap each one to add it, or search to narrow the list. Tick Show all events for anything else.',
       'Check the AGC year, then tap Check qualification.',
       'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
+      'Trampoline finals count as well as qualification: a final routine that meets a standard qualifies the athlete. Double mini and tumbling use qualification only.',
       'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
       'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. The double arrow (Expand all) opens every card.',
       'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division groups athletes under each division reached (one line per discipline), then To check and Not qualified.',
