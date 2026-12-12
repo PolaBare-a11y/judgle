@@ -524,10 +524,10 @@
     var trackM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
     var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2), trackM);
     track.position.set(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
-    [1, -1].forEach(function (sz) {                                         // the outer lines
-      var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.halfW - 0.05)); g.add(l);
+    // markings: a line down the middle, and a line each side just in from the edge marking the outer edge of the track
+    [-1, 0, 1].forEach(function (sz) {
+      var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.halfW - 0.12)); g.add(l);
     });
-    for (var x = 0; x <= TUMT.len; x += 5) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, TUMT.halfW * 2 - 0.1), lineM); m.position.set(x, 0.002, 0); g.add(m); }
     var run = new THREE.Mesh(new THREE.BoxGeometry(12, -TUMT.floor, TUMT.halfW * 2), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
     run.position.set(-6, TUMT.floor / 2, 0); run.receiveShadow = true; g.add(run);
     var mat = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, TUMT.matH - TUMT.floor, 3), new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.8 }));
