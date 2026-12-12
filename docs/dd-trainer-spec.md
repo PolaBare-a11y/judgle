@@ -239,8 +239,8 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Random female or male figure each routine, with different body proportions.
 - Random leotard colours each routine (and shorts/singlet style for male figures).
 - Uniforms (user, Dec 2026), all three apparatus, seeded by the routine number: women a leotard with long sleeves
-  (60%) or short sleeves, and now and then (15%) shorts over it (black or the leotard colour); men a singlet (bare
-  arms) with shorts to mid-thigh (the singlet colour, white, navy or black).
+  (60%) or short sleeves, and now and then (15%) shorts over it (black or white); men a singlet (bare arms) with
+  shorts to mid-thigh (white, navy or black). Shorts are never the colour of the singlet or leotard (user).
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
 

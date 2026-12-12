@@ -1007,7 +1007,8 @@
       // long or short sleeves, now and then shorts over it; men a singlet with shorts.
       l.sleeves = r() < 0.6 ? 'long' : 'short';
       var sh = r(); l.shorts = l.sex === 'male' || sh < 0.15;
-      var sc = r(); l.shortsColor = l.sex === 'male' ? (sc < 0.35 ? l.leotard : sc < 0.6 ? 0xf2f2f2 : sc < 0.85 ? 0x1b1f2a : 0x111111) : (sc < 0.5 ? 0x111111 : l.leotard);
+      // shorts are never the colour of the singlet or leotard: white, navy or black (women: black or white)
+      var sc = r(); l.shortsColor = l.sex === 'male' ? (sc < 0.4 ? 0xf2f2f2 : sc < 0.7 ? 0x1b1f2a : 0x111111) : (sc < 0.75 ? 0x111111 : 0xf2f2f2);
       return l;
     }
 
