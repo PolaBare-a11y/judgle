@@ -735,9 +735,9 @@
      landing lean at the end); hand / land: where the hands and feet come down, metres along from the take-off;
      the hands are on the track from u = on to u = off. */
   var TUM_SP = {
-    F: { dur: 0.44, on: 0.2, off: 0.62, hand: 1.3, land: 2.65, off0: 30, land0: -28,
-      rot: [[0, 30], [0.2, 138], [0.43, 180], [0.62, 230], [1, 332]],
-      poses: function () { return [[0, P.flicOff], [0.16, P.flicReach], [0.22, P.hands], [0.38, P.hands], [0.64, P.push], [0.78, P.snap], [1, P.snapLand]]; } },
+    F: { dur: 0.44, on: 0.25, off: 0.66, hand: 1.3, land: 2.65, off0: 30, land0: -28,
+      rot: [[0, 30], [0.12, 88], [0.2, 113], [0.25, 124], [0.46, 158], [0.66, 192], [0.72, 206], [1, 332]],
+      poses: function () { return [[0, P.flicOff], [0.17, P.flicReach], [0.25, P.hands], [0.64, P.hands], [0.76, P.push], [0.86, P.snap], [1, P.snapLand]]; } },
     '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.0, off0: 40, land0: -28,
       rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 230], [1, 332]],
       poses: function () { return [[0, P.reachFwd], [0.3, P.hands], [0.52, P.hands], [0.68, P.push], [0.82, P.snap], [1, P.snapLand]]; } },
@@ -757,8 +757,10 @@
   function makeTumSpecial(el, yaw, parts, x0, y1) {
     var S = TUM_SP[el.sp], B = parts.B, sp = el.sp, fwd = sp === '(' || sp === 'H', sg = fwd ? -1 : 1, whip = sp === '^';
     var keys = S.poses(), endYaw = sp === '(' ? (yaw + 180) % 360 : yaw, D = S.dur, rot = S.rot, hand = S.hand;
+    var steady = null;                                         // flic: the turn over the hands, set so the hips cross at a steady speed
     function q(u) {
       var psi = sp === '(' ? 180 * range(u, S.on - 0.08, S.off) : 0;
+      if (steady && u > S.on && u < S.off) return orient(yaw, sg * steady(u), psi);
       return orient(yaw, sg * curveAt(rot, u), psi);
     }
     function pose(u) {
@@ -783,6 +785,15 @@
         if (rr.y + hv.y > TUMT.handY) lo = rot[1][1]; else hi = rot[1][1];
       }
       var rh = feetDown(S.on); hand = rh.x + handLocal(B, pose(S.on)).applyQuaternion(q(S.on)).x - x0;
+    }
+    if (sp === 'F') {
+      var hipX = function (ang, u) { return x0 + hand - handLocal(B, pose(u)).applyQuaternion(orient(yaw, sg * ang, 0)).x; };
+      var aOn = curveAt(rot, S.on), aOff = curveAt(rot, S.off), xa = hipX(aOn, S.on), xb = hipX(aOff, S.off);
+      steady = function (u) {
+        var want = lerp(xa, xb, (u - S.on) / (S.off - S.on)), lo = aOn - 20, hi = aOff + 20;
+        for (var it = 0; it < 22; it++) { var m = (lo + hi) / 2; if (hipX(m, u) < want) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+      };
     }
     var r0 = rootFor(x0, footY, ankleLocal(B, pose(0)), q(0)), r1 = rootFor(xL, y1 + footY, ankleLocal(B, pose(1)), q(1));
     function onHands(u) { return rootFor(x0 + hand, TUMT.handY, handLocal(B, pose(u)), q(u)); }
