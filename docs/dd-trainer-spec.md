@@ -101,6 +101,11 @@ skill, and the page marks the answers.
   carry `lvl` and `rt`.
 - Twisting doubles (user, final): forward 801, 803o/<, 821, 823, 825 (no 812, 814). Backward double full: tuck
   822o, 813o or 831o; pike 813< or 831< (no 822<); straight 822/ only.
+- Tucked multiple twisters (user, Dec 2026): backward 822o / 833o (and 12222o) twist continuously in an open tuck
+  with the arms in, then kick out; 831o goes straight into the tuck; nobody does 824o, 842o, 844o (removed from the
+  generator). Forward (821o, 823o, 825o): straight into the tuck, or an open tuck the whole way (seeded: athletes
+  with a low "open to twist" amount); with 3+ halves out (823o, 825o) the tuck kicks to straight for the last part
+  of the twist.
 - Real senior routines (user's list, 12): `REAL_TRA` in shorthand (twist digits + shape, somersaults implied:
   001< = 12001<, 31< = 831<, 1/ = 41/). Odd twist forward, even backward, no-twist alternates. Picker option
   "Real competition routines"; links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
