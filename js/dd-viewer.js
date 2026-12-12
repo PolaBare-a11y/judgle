@@ -142,9 +142,12 @@
     var c = document.createElement('canvas'); c.width = 1024; c.height = 512;
     var x = c.getContext('2d'), sx = 1024 / 4.28, sz = 512 / 2.14;
     x.fillStyle = '#eeeeec'; x.fillRect(0, 0, 1024, 512);
-    x.strokeStyle = '#d32f2f'; x.lineWidth = 0.05 * sx;
-    x.beginPath(); x.moveTo(512 - 0.3 * sx, 256); x.lineTo(512 + 0.3 * sx, 256); x.moveTo(512, 256 - 0.3 * sz); x.lineTo(512, 256 + 0.3 * sz); x.stroke();
-    x.lineWidth = 0.03 * sx; x.strokeRect(512 - 1.075 * sx, 256 - 0.54 * sz, 2.15 * sx, 1.08 * sz);   // centre zone 2.15 x 1.08 m
+    // Red markings (WGYM Apparatus Norms TRA 1): area A 215 x 108 cm, area B 108 x 108 cm in its middle,
+    // a 70 cm centre cross; lines about 2 cm wide.
+    x.strokeStyle = '#d32f2f'; x.lineWidth = 0.025 * sx;
+    x.beginPath(); x.moveTo(512 - 0.35 * sx, 256); x.lineTo(512 + 0.35 * sx, 256); x.moveTo(512, 256 - 0.35 * sz); x.lineTo(512, 256 + 0.35 * sz); x.stroke();
+    x.strokeRect(512 - 1.075 * sx, 256 - 0.54 * sz, 2.15 * sx, 1.08 * sz);
+    x.beginPath(); [-0.54, 0.54].forEach(function (bx) { x.moveTo(512 + bx * sx, 256 - 0.54 * sz); x.lineTo(512 + bx * sx, 256 + 0.54 * sz); }); x.stroke();
     var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
   }
   // How much of the dip each point of the bed takes: all of it under the feet, none at the frame.
@@ -178,12 +181,25 @@
     var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 });
     [1.27, -1.27].forEach(function (z) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.08, 0.38), pad); m.position.set(0, -0.02, z); m.receiveShadow = true; g.add(m); });
     [2.335, -2.335].forEach(function (x) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 2.16), pad); m.position.set(x, -0.02, 0); m.receiveShadow = true; g.add(m); });
-    // end decks: a blue safety mat on a platform at each end
-    var deckMat = new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.8 }), base = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+    // the steel frame under the pads, on folding legs (frame inside 505 x 291 cm, bed 115.5 cm high)
+    var steel = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.5, metalness: 0.5 });
+    [1.4, -1.4].forEach(function (z) { var r = new THREE.Mesh(new THREE.BoxGeometry(5.15, 0.1, 0.08), steel); r.position.set(0, -0.11, z); g.add(r); });
+    [2.56, -2.56].forEach(function (x) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 2.9), steel); r.position.set(x, -0.11, 0); g.add(r); });
+    [-1.7, 1.7].forEach(function (x) { [1.4, -1.4].forEach(function (z) {
+      var leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.12, 0.06), steel); leg.position.set(x + Math.sign(x) * 0.12, -0.72, z); leg.rotation.z = -Math.sign(x) * 0.2; g.add(leg);
+    }); var foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 2.9), steel); foot.position.set(x + Math.sign(x) * 0.23, -1.13, 0); g.add(foot); });
+    // end decks (TRA 1): a platform with a mat 300 cm wide and 240 cm long, wedged from 7.5 cm at the bed side to 20 cm
+    var deckMat = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), base = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+    var wedge = new THREE.Shape(); wedge.moveTo(0, 0); wedge.lineTo(0.4, 0); wedge.lineTo(0.4, 0.2); wedge.lineTo(0, 0.075); wedge.lineTo(0, 0);
+    var wedgeG = new THREE.ExtrudeGeometry(wedge, { depth: 3, bevelEnabled: false }); wedgeG.translate(0, 0, -1.5);
     [1, -1].forEach(function (sgn) {
-      var mat = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), deckMat); mat.position.set(sgn * 3.53, -0.04, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
-      var plat = new THREE.Mesh(new THREE.BoxGeometry(2, 0.98, 3), base); plat.position.set(sgn * 3.53, -0.63, 0); g.add(plat);
+      var x0 = 2.21, top = 0.03;                                  // the mat starts over the frame pad, 6.5 cm from its inner edge
+      var w = new THREE.Mesh(wedgeG, deckMat); w.scale.x = sgn; w.position.set(sgn * x0, top, 0); w.castShadow = w.receiveShadow = true; g.add(w);
+      var mat = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 3), deckMat); mat.position.set(sgn * (x0 + 0.4 + 1.0), top + 0.1, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
+      var plat = new THREE.Mesh(new THREE.BoxGeometry(2.05, top + 1.16, 3), base); plat.position.set(sgn * (x0 + 0.4 + 1.0 - 0.025), (top - 1.16) / 2, 0); g.add(plat);
     });
+    // safety mats on the floor along both sides: 20 cm high, 200 cm wide
+    [1, -1].forEach(function (sz) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.2, 2.0), deckMat); m.position.set(0, -1.06, sz * 2.5); m.receiveShadow = true; g.add(m); });
     scene.add(g);
     return g;
   }
@@ -376,12 +392,34 @@
     };
   }
 
+  /* A landing mat's top: zones as coloured areas, measured from the end nearest the apparatus (WGYM Apparatus Norms
+     TRA 2 / TRA 3; colours as in the Landings tool: Zone A red, Zone B / landing zone yellow, Zone C blue). */
+  var ZONE_COL = { A: '#d93a36', B: '#f2c12e', C: '#4a8fd6' };   // C matches the mat sides as drawn
+  function zoneMatTex(L, W, zones) {
+    var c = document.createElement('canvas'), k = 100; c.width = L * k; c.height = W * k;
+    var x = c.getContext('2d');
+    zones.forEach(function (z) { x.fillStyle = ZONE_COL[z.c]; x.fillRect(z.x0 * k, (W / 2 - z.w / 2) * k, (z.x1 - z.x0) * k, z.w * k); });
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  // A landing mat L x W x 30 cm with its zones on top; x0 is the near end, top the height of its upper surface.
+  function landingMat(g, x0, top, L, W, zones) {
+    var side = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 });
+    var m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.3, W), side); m.position.set(x0 + L / 2, top - 0.15, 0); m.receiveShadow = true; m.castShadow = true; g.add(m);
+    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), roughness: 0.85 }));
+    face.rotation.x = -Math.PI / 2; face.position.set(x0 + L / 2, top + 0.002, 0); face.receiveShadow = true; g.add(face);
+  }
+
   /* ---------- Double mini ----------
      Travel is along +x. Run-up floor, a sloped mounting zone, the flat spotter zone, then the landing mat. */
-  var SLOPE = Math.tan(42 * DEG);
-  var DMT = { floor: -0.7, slopeEnd: -0.45, bedX1: 1.25, halfW: 0.46, mount: -0.72, spot: 0.55, spotIn: 0.3, spotOut: 0.75,
-    red: [-0.45, -0.05], land: 4.2, mat: -0.25 };
-  DMT.bedX0 = DMT.slopeEnd - 0.62;                                   // mounting zone ~0.85 m up the slope
+  /* WGYM Apparatus Norms TRA 2: bed 285 x 92 cm, 45 cm high at the mounting end and 70 cm at the dismount end;
+     red end markers 13 cm and a 39 cm centre zone centred 90 cm from the mounting end. The mounting zone slopes up
+     to the centre zone (about 15 degrees); the spotter zone is flat. Landing mat 600 x 300 x 30 cm behind a 30 cm
+     wedge, Zone B 400 x 200 cm and Zone A 250 x 100 cm (70 cm in). Run-up 25 m. */
+  var DMT = { floor: -0.7, bedX1: 1.25, halfW: 0.46, mount: -1.2, spot: 0.55, spotIn: 0.3, spotOut: 0.75, mat: -0.4 };
+  DMT.bedX0 = DMT.bedX1 - 2.85; DMT.slopeEnd = DMT.bedX0 + 0.9;
+  DMT.red = [[DMT.bedX0, DMT.bedX0 + 0.13], [DMT.slopeEnd - 0.195, DMT.slopeEnd + 0.195], [DMT.bedX1 - 0.13, DMT.bedX1]];
+  DMT.mat0 = DMT.bedX1 + 0.3; DMT.land = DMT.mat0 + 1.95;            // aim for the middle of Zone A
+  var SLOPE = 0.25 / 0.9;
   function dmtBedY(x) { return x < DMT.slopeEnd ? -(DMT.slopeEnd - x) * SLOPE : 0; }
   function buildDMT(scene) {
     var g = new THREE.Group(), L = DMT.bedX1 - DMT.bedX0, mid = (DMT.bedX0 + DMT.bedX1) / 2;
@@ -390,7 +428,7 @@
     var white = new THREE.Color(0xeeeeec), red = new THREE.Color(0xd32f2f);
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i); base[i] = dmtBedY(x); pos.setY(i, base[i]);
-      var c = x >= DMT.red[0] && x <= DMT.red[1] ? red : white; col.push(c.r, c.g, c.b);
+      var c = DMT.red.some(function (r) { return x >= r[0] - 0.005 && x <= r[1] + 0.005; }) ? red : white; col.push(c.r, c.g, c.b);
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
@@ -410,9 +448,9 @@
     var flatL = DMT.bedX1 - DMT.slopeEnd, flatMid = (DMT.bedX1 + DMT.slopeEnd) / 2 + 0.12;
     [1, -1].forEach(function (sz) {
       var m = new THREE.Mesh(new THREE.BoxGeometry(flatL + 0.24, 0.08, 0.3), pad); m.position.set(flatMid, -0.02, sz * (DMT.halfW + 0.15)); g.add(m);
-      var sl = (DMT.slopeEnd - DMT.bedX0) / Math.cos(42 * DEG), ms = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.08, 0.3), pad);
+      var ang = Math.atan(SLOPE), sl = (DMT.slopeEnd - DMT.bedX0) / Math.cos(ang), ms = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.08, 0.3), pad);
       ms.position.set((DMT.slopeEnd + DMT.bedX0) / 2, dmtBedY((DMT.slopeEnd + DMT.bedX0) / 2) - 0.02, sz * (DMT.halfW + 0.15));
-      ms.rotation.z = 42 * DEG; g.add(ms);
+      ms.rotation.z = ang; g.add(ms);
     });
     // frame: a box under the bed and a wedge under the mounting zone
     var body = new THREE.Mesh(new THREE.BoxGeometry(flatL + 0.24, -DMT.floor - 0.06, DMT.halfW * 2 + 0.6), frame);
@@ -421,12 +459,17 @@
     sh.moveTo(DMT.bedX0, Math.max(DMT.floor, y0)); sh.lineTo(DMT.slopeEnd, -0.06); sh.lineTo(DMT.slopeEnd, DMT.floor); sh.lineTo(DMT.bedX0, DMT.floor);
     var wedge = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: DMT.halfW * 2 + 0.6, bevelEnabled: false }), frame);
     wedge.position.z = -(DMT.halfW + 0.3); g.add(wedge);
-    var matTop = new THREE.Mesh(new THREE.BoxGeometry(6, DMT.mat - DMT.floor, 3), new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.85 }));
-    matTop.position.set(DMT.bedX1 + 0.45 + 3, (DMT.mat + DMT.floor) / 2, 0); matTop.receiveShadow = true; g.add(matTop);
-    var zone = new THREE.Mesh(new THREE.BoxGeometry(2, 0.01, 1.2), new THREE.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.85 }));
-    zone.position.set(DMT.land, DMT.mat + 0.006, 0); g.add(zone);                 // landing zone
-    var run = new THREE.Mesh(new THREE.BoxGeometry(14, 0.02, 1.2), new THREE.MeshStandardMaterial({ color: 0x8e2b2b, roughness: 0.9 }));
-    run.position.set(DMT.bedX0 - 7.1, DMT.floor + 0.01, 0); run.receiveShadow = true; g.add(run);
+    // the 30 cm wedge from the frame down to the landing mat, the landing mat with Zones A, B and C, and the
+    // additional safety mat behind it
+    var matM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 });
+    var ws = new THREE.Shape(); ws.moveTo(DMT.bedX1, DMT.floor); ws.lineTo(DMT.bedX1, -0.06); ws.lineTo(DMT.mat0, DMT.mat); ws.lineTo(DMT.mat0, DMT.floor);
+    var wm = new THREE.Mesh(new THREE.ExtrudeGeometry(ws, { depth: 1.2, bevelEnabled: false }), matM); wm.position.z = -0.6; wm.receiveShadow = true; g.add(wm);
+    landingMat(g, DMT.mat0, DMT.mat, 6, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }, { c: 'A', x0: 0.7, x1: 3.2, w: 1 }]);
+    var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), matM); extra.position.set(DMT.mat0 + 7, DMT.floor + 0.1, 0); extra.receiveShadow = true; g.add(extra);
+    // safety mats beside the double mini (20 cm, 300 x 200 cm) and the 25 m run-up
+    [1, -1].forEach(function (sz) { var sm = new THREE.Mesh(new THREE.BoxGeometry(3, 0.2, 2), matM); sm.position.set((DMT.bedX0 + DMT.bedX1) / 2, DMT.floor + 0.1, sz * (DMT.halfW + 0.3 + 1.05)); sm.receiveShadow = true; g.add(sm); });
+    var run = new THREE.Mesh(new THREE.BoxGeometry(25, 0.025, 1.2), new THREE.MeshStandardMaterial({ color: 0x8e2b2b, roughness: 0.9 }));
+    run.position.set(DMT.bedX0 - 12.5, DMT.floor + 0.0125, 0); run.receiveShadow = true; g.add(run);
     g.visible = false; scene.add(g);
     return g;
   }
@@ -501,7 +544,9 @@
      - A flic-flac leaves from a sit-back with the body laid right back and arched, arms overhead; the snap-down
        lands chest forward, hips piked, feet ahead. A whip is the same shape with no hands.
      - Feet stay planted on the track through each rebound, and the body pivots over them. */
-  var TUMT = { len: 25, halfW: 0.75, mat0: 25, mat1: 31, matH: 0.3, floor: -0.2, footY: 0.045, handY: 0.03 };
+  // WGYM Apparatus Norms TRA 3: track 25 m x 2 m, 30 cm high; edge lines 150 cm apart (outside to outside) and a centre
+  // line, all 5 cm; landing mat 600 x 300 cm level with the track, landing zone 400 x 200 cm; run-up 10 m.
+  var TUMT = { len: 25, halfW: 1.0, lineHalf: 0.75, mat0: 25, mat1: 31, matH: 0, floor: -0.3, footY: 0.045, handY: 0.03 };
   P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0 };   // arched over the hands
   P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0 };   // toe-off: laid back, arched
   P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0 };   // reaching back for the track
@@ -520,16 +565,21 @@
     var trackM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
     var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2), trackM);
     track.position.set(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
-    // markings: a line down the middle, and a line each side just in from the edge marking the outer edge of the track
+    // markings: the centre line, and the two edge lines that mark the outer edge of the performing area
     [-1, 0, 1].forEach(function (sz) {
-      var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.halfW - 0.12)); g.add(l);
+      var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.lineHalf - 0.025)); g.add(l);
     });
-    var run = new THREE.Mesh(new THREE.BoxGeometry(12, -TUMT.floor, TUMT.halfW * 2), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
-    run.position.set(-6, TUMT.floor / 2, 0); run.receiveShadow = true; g.add(run);
-    var mat = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, TUMT.matH - TUMT.floor, 3), new THREE.MeshStandardMaterial({ color: 0x0b3a8f, roughness: 0.8 }));
-    mat.position.set((TUMT.mat0 + TUMT.mat1) / 2, (TUMT.matH + TUMT.floor) / 2, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
-    var zone = new THREE.Mesh(new THREE.BoxGeometry(2, 0.004, 1.6), new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.8 }));
-    zone.position.set(TUMT.mat0 + 2, TUMT.matH + 0.002, 0); g.add(zone);
+    var run = new THREE.Mesh(new THREE.BoxGeometry(10, -TUMT.floor, TUMT.halfW * 2), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
+    run.position.set(-5, TUMT.floor / 2, 0); run.receiveShadow = true; g.add(run);
+    // side matting (thin, 1 m wide) along the track and run-up
+    var sideM = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.95 });
+    [1, -1].forEach(function (sz) { var sm = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len + 10, 0.04, 1), sideM); sm.position.set((TUMT.len - 10) / 2, TUMT.floor + 0.02, sz * (TUMT.halfW + 0.5)); sm.receiveShadow = true; g.add(sm); });
+    // the landing mat (level with the track) with its 400 x 200 cm landing zone, and the additional safety mat behind
+    landingMat(g, TUMT.mat0, TUMT.matH, TUMT.mat1 - TUMT.mat0, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }]);
+    var under = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, -TUMT.floor - 0.3 + 0.001, 3), sideM);
+    if (-TUMT.floor > 0.3) { under.position.set((TUMT.mat0 + TUMT.mat1) / 2, (TUMT.floor + TUMT.matH - 0.3) / 2, 0); g.add(under); }
+    var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }));
+    extra.position.set(TUMT.mat1 + 1, TUMT.floor + 0.1, 0); extra.receiveShadow = true; g.add(extra);
     g.visible = false; scene.add(g);
     return g;
   }
