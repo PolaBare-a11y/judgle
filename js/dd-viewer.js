@@ -746,8 +746,8 @@
       if (sp === '(') {
         // legs stay under the body while it tips onto the hands (hips bend as the chest goes down), then kick over
         var kick = range(u, S.on, S.on + 0.16), down = P.reachFwd.hip + 0.6 * (curveAt(rot, Math.min(u, S.on)) - rot[0][1]);
-        // one leg leads over the hands (from hand contact), the legs come together for the snap-down
-        p = Object.assign({}, p, { hip: lerp(down, p.hip, kick), scissor: 42 * Math.sin(Math.PI * range(u, S.on, S.off + 0.06)) });
+        // one leg leads over the hands (from hand contact); the feet are back together before the snap-down
+        p = Object.assign({}, p, { hip: lerp(down, p.hip, kick), scissor: 34 * Math.sin(Math.PI * range(u, S.on, S.off - 0.04)) });   // together before the hands leave
       }
       return p;
     }

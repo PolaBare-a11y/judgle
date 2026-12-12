@@ -255,7 +255,7 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Technique on the figure (Dec 2026): hands grab the shins in a tuck and reach the lower legs in a pike (pose key
   `grab`, a two-joint arm reach; CoP TRA 13.5); twisting arms wrap unevenly, one high across the chest (`asym`,
   only once the arms fold in); the head tucks for tuck/pike, goes back to find the hands in a flic and up for
-  landings (`head`); the round-off leads with one leg over the hands, legs together for the snap-down
+  landings (`head`); the round-off leads with one leg over the hands, feet back together before the hands leave (user: not apart in the snap-down)
   (`scissor`); the back bends at two points (lower and upper back, SPINE_MID 0.45, 0.3 each). Extra pose keys
   default to 0 (lerpPose works over the union of keys).
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
