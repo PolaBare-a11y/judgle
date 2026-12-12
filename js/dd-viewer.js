@@ -83,7 +83,6 @@
   function buildAthlete(look) {
     var B = BODY[look.sex] || BODY.female;
     var skin = mat(look.skin), suit = mat(look.leotard);
-    var front = mat(look.easy ? 0xfff3a0 : look.leotard), back = mat(look.easy ? 0x101018 : look.leotard);
     var male = look.sex === 'male', shortsOn = male || !!look.shorts;
     var shortsM = mat(look.shortsColor != null ? look.shortsColor : male ? 0x1b1f2a : 0x111111);
     var sleeves = male ? 'none' : look.sleeves || 'long';
@@ -100,14 +99,21 @@
     var tp = [new THREE.Vector2(0.001, -0.005)];
     ys.forEach(function (y, k) { tp.push(new THREE.Vector2(T * rs[k], B.torso * y)); });
     for (var a = 1; a <= 5; a++) { var an = Math.PI / 2 * a / 5; tp.push(new THREE.Vector2(T * 0.86 * Math.cos(an) + 0.001, B.torso * 0.92 + T * 0.55 * Math.sin(an))); }
-    var torso = new THREE.Mesh(new THREE.LatheGeometry(tp, 24), suit); torso.castShadow = true;
+    var tg = new THREE.LatheGeometry(tp, 32), torso;
+    if (look.easy) {
+      // the easy-mode twist aid: the chest and the back coloured into the leotard itself (no panel sticking out)
+      var tpos = tg.attributes.position, cols = [], cS = new THREE.Color(look.leotard), cF = new THREE.Color(0xfff3a0), cB = new THREE.Color(0x101018);
+      for (var vi = 0; vi < tpos.count; vi++) {
+        var vx = tpos.getX(vi), vy = tpos.getY(vi), vz = tpos.getZ(vi), ang = Math.atan2(vz, vx), inY = vy > B.torso * 0.34 && vy < B.torso * 0.86;
+        var cc = inY && Math.abs(ang) < 0.8 ? cF : inY && Math.abs(ang) > Math.PI - 0.8 ? cB : cS;
+        cols.push(cc.r, cc.g, cc.b);
+      }
+      tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      torso = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.02 }));
+    } else torso = new THREE.Mesh(tg, suit);
+    torso.castShadow = true;
     var depth = 0.74, width = (B.shW + 0.02) / (T * 0.98 * chest);
     torso.scale.set(depth, 1, width); spine.add(torso);
-    // the easy-mode twist aid: a panel on the chest and one on the back
-    [[front, 1], [back, -1]].forEach(function (pm) {
-      var pnl = new THREE.Mesh(new THREE.BoxGeometry(0.012, B.torso * 0.5, B.shW * 1.0), pm[0]);
-      pnl.position.set(pm[1] * (T * 0.98 * chest * depth + 0.004), B.torso * 0.6, 0); spine.add(pnl);
-    });
     // neck and head (a nose so the facing is readable; a bun for female figures)
     var neck = new THREE.Group(); neck.position.y = B.torso - 0.04; spine.add(neck);
     var neckM = lathe(0.1, [0.045, 0.048], skin, 14); neckM.position.y = 0.11; neck.add(neckM);
