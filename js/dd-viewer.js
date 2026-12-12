@@ -19,7 +19,14 @@
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function smooth(x) { x = clamp01(x); return x * x * (3 - 2 * x); }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  function lerpPose(a, b, t) { var o = {}; for (var k in a) o[k] = lerp(a[k], b[k], t); return o; }
+  // Pose keys beyond the joint angles default to 0: grab (hands to the legs in tuck/pike, 0-1), asym (twisting
+  // arms, one high across the chest), head (chin in +, head back -), scissor (one leg leads, degrees).
+  function lerpPose(a, b, t) {
+    var o = {}, k;
+    for (k in a) o[k] = lerp(a[k], b[k] || 0, t);
+    for (k in b) if (!(k in a)) o[k] = lerp(0, b[k], t);
+    return o;
+  }
   function range(u, a, b) { return smooth((u - a) / (b - a)); }
   function bendKnees(p, k) { return Object.assign({}, p, { knee: p.knee + 28 * k, hip: p.hip + 10 * k }); }   // bent knees 0.1-0.2
   function pikeBy(p, k) { return Object.assign({}, p, { hip: p.hip + 55 * k }); }                                // pike down after opening
@@ -28,30 +35,30 @@
      ankle: 0 flat foot, -80 pointed toes. ---------- */
   var P = {
     stand:    { hip: 0,   knee: 0,   sh: 6,   el: 8,   abd: 6,  ankle: 0,   spine: 0, hipAbd: 0 },
-    crouch:   { hip: 38,  knee: 62,  sh: 35,  el: 15,  abd: 4,  ankle: 0,   spine: 8, hipAbd: 0 },
-    takeoff:  { hip: -4,  knee: 0,   sh: 172, el: 0,   abd: 6,  ankle: -70, spine: -4, hipAbd: 0 },
-    tuck:     { hip: 140, knee: 150, sh: 42,  el: 118, abd: 48, ankle: -75, spine: 26, hipAbd: 0 },
-    pike:     { hip: 132, knee: 0,   sh: 68,  el: 0,   abd: 4,  ankle: -80, spine: 14, hipAbd: 0 },
-    straight: { hip: -6,  knee: 0,   sh: 12,  el: 0,   abd: 28, ankle: -80, spine: -6, hipAbd: 0 },
-    twist:    { hip: 0,   knee: 0,   sh: 18,  el: 125, abd: 0,  ankle: -80, spine: 0, hipAbd: 0 },
-    open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0, hipAbd: 0 },
-    landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0 },
+    crouch:   { hip: 38,  knee: 62,  sh: 35,  el: 15,  abd: 4,  ankle: 0,   spine: 8, hipAbd: 0, head: 10 },
+    takeoff:  { hip: -4,  knee: 0,   sh: 172, el: 0,   abd: 6,  ankle: -70, spine: -4, hipAbd: 0, head: -8 },
+    tuck:     { hip: 140, knee: 150, sh: 42,  el: 118, abd: 48, ankle: -75, spine: 26, hipAbd: 0, grab: 1, head: 25 },
+    pike:     { hip: 132, knee: 0,   sh: 68,  el: 0,   abd: 4,  ankle: -80, spine: 14, hipAbd: 0, grab: 1, head: 20 },
+    straight: { hip: -6,  knee: 0,   sh: 12,  el: 0,   abd: 28, ankle: -80, spine: -6, hipAbd: 0, head: 0 },
+    twist:    { hip: 0,   knee: 0,   sh: 18,  el: 125, abd: 0,  ankle: -80, spine: 0, hipAbd: 0, asym: 1 },
+    open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0, hipAbd: 0, head: -6 },
+    landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 10 },
     lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0, hipAbd: 0 },
     lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8, hipAbd: 0 },
     // the loosest a shape still gets called that shape: open tuck, open pike, low straddle
-    tuckLoose: { hip: 92, knee: 92, sh: 55,  el: 55,  abd: 30, ankle: -60, spine: 12, hipAbd: 0 },
-    pikeLoose: { hip: 98, knee: 0,  sh: 60,  el: 10,  abd: 14, ankle: -70, spine: 6,  hipAbd: 0 },
-    tuckJumpLoose: { hip: 80, knee: 90, sh: 60, el: 25, abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
-    pikeJumpLoose: { hip: 68, knee: 0,  sh: 75, el: 0,  abd: 8,  ankle: -70, spine: 8, hipAbd: 0 },
+    tuckLoose: { hip: 92, knee: 92, sh: 55,  el: 55,  abd: 30, ankle: -60, spine: 12, hipAbd: 0, grab: 0.7, head: 15 },
+    pikeLoose: { hip: 98, knee: 0,  sh: 60,  el: 10,  abd: 14, ankle: -70, spine: 6,  hipAbd: 0, grab: 0.6, head: 14 },
+    tuckJumpLoose: { hip: 80, knee: 90, sh: 60, el: 25, abd: 12, ankle: -60, spine: 4, hipAbd: 0, grab: 0.6, head: 10 },
+    pikeJumpLoose: { hip: 68, knee: 0,  sh: 75, el: 0,  abd: 8,  ankle: -70, spine: 8, hipAbd: 0, grab: 0.6, head: 12 },
     straddleLoose: { hip: 66, knee: 0,  sh: 80, el: 0,  abd: 30, ankle: -70, spine: 8, hipAbd: 30 },
     dropBent: { hip: 28,  knee: 50,  sh: 30,  el: 20,  abd: 30, ankle: -45, spine: 2, hipAbd: 0 },   // poor form: legs bent into a drop
     seat:     { hip: 88,  knee: 0,   sh: -32, el: 4,   abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
     // shape jumps: up, shape at the top, out of it to land
-    tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0 },
-    pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0 },
+    tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0, grab: 1, head: 15 },
+    pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0, grab: 1, head: 18 },
     straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 },
     // twisting in an open tuck: hips and knees about 90-100 degrees, arms pulled in across the chest
-    twistTuck: { hip: 96, knee: 104, sh: 16, el: 128, abd: 0, ankle: -75, spine: 12, hipAbd: 0 }
+    twistTuck: { hip: 96, knee: 104, sh: 16, el: 128, abd: 0, ankle: -75, spine: 12, hipAbd: 0, asym: 0.8, head: 12 }
   };
   var LIE = { back: P.lieBack, front: P.lieFront, seat: P.seat };
 
@@ -96,26 +103,37 @@
     // torso: narrower at the waist, wider at the chest, flatter front to back than side to side
     var chest = male ? 1.12 : 1.0, ys = [0, 0.18, 0.38, 0.6, 0.8, 0.92];
     var rs = [0.86, 0.8, 0.82 * chest, 0.98 * chest, 1.0 * chest, 0.86];
-    var tp = [new THREE.Vector2(0.001, -0.005)];
-    ys.forEach(function (y, k) { tp.push(new THREE.Vector2(T * rs[k], B.torso * y)); });
-    for (var a = 1; a <= 5; a++) { var an = Math.PI / 2 * a / 5; tp.push(new THREE.Vector2(T * 0.86 * Math.cos(an) + 0.001, B.torso * 0.92 + T * 0.55 * Math.sin(an))); }
-    var tg = new THREE.LatheGeometry(tp, 32), torso;
-    if (look.easy) {
-      // the easy-mode twist aid: the chest and the back coloured into the leotard itself (no panel sticking out)
-      var tpos = tg.attributes.position, cols = [], cS = new THREE.Color(look.leotard), cF = new THREE.Color(0xfff3a0), cB = new THREE.Color(0x101018);
-      for (var vi = 0; vi < tpos.count; vi++) {
-        var vx = tpos.getX(vi), vy = tpos.getY(vi), vz = tpos.getZ(vi), ang = Math.atan2(vz, vx), inY = vy > B.torso * 0.34 && vy < B.torso * 0.86;
-        var cc = inY && Math.abs(ang) < 0.8 ? cF : inY && Math.abs(ang) > Math.PI - 0.8 ? cB : cS;
-        cols.push(cc.r, cc.g, cc.b);
-      }
-      tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-      torso = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.02 }));
-    } else torso = new THREE.Mesh(tg, suit);
-    torso.castShadow = true;
+    var mid = B.torso * SPINE_MID, chestG = new THREE.Group(); chestG.position.y = mid; spine.add(chestG);
+    function rAt(y) {                                            // torso radius at height y (0 hips .. torso shoulders)
+      var f = y / B.torso; if (f <= ys[0]) return T * rs[0];
+      for (var k = 1; k < ys.length; k++) if (f <= ys[k]) return T * lerp(rs[k - 1], rs[k], (f - ys[k - 1]) / (ys[k] - ys[k - 1]));
+      return T * rs[rs.length - 1];
+    }
     var depth = 0.74, width = (B.shW + 0.02) / (T * 0.98 * chest);
-    torso.scale.set(depth, 1, width); spine.add(torso);
+    var torsoM = look.easy ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.02 }) : suit;
+    // two pieces that overlap at the middle of the back, so the torso can bend there
+    function torsoPiece(y0, y1, base, top, parent, yOff) {
+      var pts = [], n = 8, k;
+      if (base) pts.push(new THREE.Vector2(0.001, y0 - 0.005));
+      for (k = 0; k <= n; k++) { var y = lerp(y0, y1, k / n); pts.push(new THREE.Vector2(rAt(y) * (top ? 0.985 : 1), y - yOff)); }
+      if (top) for (k = 1; k <= 5; k++) { var an = Math.PI / 2 * k / 5; pts.push(new THREE.Vector2(T * 0.86 * Math.cos(an) + 0.001, B.torso * 0.92 - yOff + T * 0.55 * Math.sin(an))); }
+      var g = new THREE.LatheGeometry(pts, 32);
+      if (look.easy) {
+        // the easy-mode twist aid: the chest and the back coloured into the leotard itself (no panel sticking out)
+        var tpos = g.attributes.position, cols = [], cS = new THREE.Color(look.leotard), cF = new THREE.Color(0xfff3a0), cB = new THREE.Color(0x101018);
+        for (var vi = 0; vi < tpos.count; vi++) {
+          var vx = tpos.getX(vi), vy = tpos.getY(vi) + yOff, vz = tpos.getZ(vi), ang = Math.atan2(vz, vx), inY = vy > B.torso * 0.34 && vy < B.torso * 0.86;
+          var cc = inY && Math.abs(ang) < 0.8 ? cF : inY && Math.abs(ang) > Math.PI - 0.8 ? cB : cS;
+          cols.push(cc.r, cc.g, cc.b);
+        }
+        g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      }
+      var m = new THREE.Mesh(g, torsoM); m.castShadow = true; m.scale.set(depth, 1, width); parent.add(m); return m;
+    }
+    torsoPiece(0, mid + 0.04, true, false, spine, 0);
+    torsoPiece(mid - 0.04, B.torso * 0.92, false, true, chestG, mid);
     // neck and head (a nose so the facing is readable; a bun for female figures)
-    var neck = new THREE.Group(); neck.position.y = B.torso - 0.04; spine.add(neck);
+    var neck = new THREE.Group(); neck.position.y = B.torso - 0.04 - mid; chestG.add(neck);
     var neckM = lathe(0.1, [0.045, 0.048], skin, 14); neckM.position.y = 0.11; neck.add(neckM);
     var head = blob(B.headR * 0.98, B.headR * 1.1, B.headR * 0.92, skin); head.position.y = B.headR + 0.09; neck.add(head);
     var nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.04, 10), skin); nose.rotation.z = -Math.PI / 2; nose.position.set(B.headR * 0.98 + 0.01, B.headR + 0.075, 0); neck.add(nose);
@@ -123,7 +141,7 @@
     var hair = new THREE.Mesh(new THREE.SphereGeometry(B.headR * 1.04, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM);
     hair.scale.set(1, 1.08, 0.96); hair.position.y = B.headR + 0.095; hair.rotation.z = 0.35; neck.add(hair);
     if (!male) { var bun = blob(0.05, 0.05, 0.05, hairM); bun.position.set(-B.headR * 0.95, B.headR * 1.45 + 0.03, 0); neck.add(bun); }
-    var parts = { root: root, spine: spine, legs: [], arms: [] };
+    var parts = { root: root, spine: spine, chest: chestG, neck: neck, legs: [], arms: [] };
     [-1, 1].forEach(function (side) {
       // legs: thigh tapering to the knee, a calf, slim ankle; shorts to about half way down the thigh
       var hip = joint(B.thigh); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);
@@ -138,7 +156,7 @@
       parts.legs.push({ hip: hip, knee: knee, ankle: ankle, side: side });
       // arms: a rounded shoulder, upper arm, forearm and a hand; men's singlet bare, women's leotard with
       // long sleeves (to the wrist) or short sleeves
-      var sh = joint(B.upper); sh.position.set(0, B.torso - 0.06, side * (B.shW + 0.02)); spine.add(sh);
+      var sh = joint(B.upper); sh.position.set(0, B.torso - 0.06 - mid, side * (B.shW + 0.02)); chestG.add(sh);
       var armM = sleeves === 'long' ? suit : skin, upR = [R * 1.0, R * 0.96, R * 0.9, R * 0.78];
       var delt = blob(R * 1.15, R * 1.1, R * 1.1, male ? skin : suit); delt.position.y = -0.01; sh.add(delt);
       sh.add(lathe(B.upper, upR, armM));
@@ -152,16 +170,43 @@
     return parts;
   }
 
+  // The back bends at two points (lower and upper back), so arches and hollows curve.
+  var SPINE_MID = 0.45, SPINE_K = 0.3;
+  // Two-joint arm reach (shoulder, elbow) to a point in the chest's frame, relative to the shoulder: [sh, el] degrees.
+  function armReach(B, dx, dy) {
+    var U = B.upper, F = B.fore + 0.04, D = Math.max(Math.abs(U - F) + 0.01, Math.min(U + F - 0.005, Math.hypot(dx, dy)));
+    var to = Math.atan2(dx, -dy), a = Math.acos(Math.max(-1, Math.min(1, (U * U + D * D - F * F) / (2 * U * D))));
+    var e = Math.PI - Math.acos(Math.max(-1, Math.min(1, (U * U + F * F - D * D) / (2 * U * F))));
+    return [(to - a) / DEG, e / DEG];
+  }
   function applyPose(parts, p) {
-    parts.spine.rotation.z = -p.spine * DEG * 0.5;           // a little forward curl in tuck/pike
+    var B = parts.B, s = -p.spine * DEG * SPINE_K, scis = p.scissor || 0;
+    parts.spine.rotation.z = s; parts.chest.rotation.z = s;
+    parts.neck.rotation.z = -(p.head || 0) * DEG;
     parts.legs.forEach(function (L) {
-      L.hip.rotation.set(-L.side * p.hipAbd * DEG, 0, p.hip * DEG);
+      L.hip.rotation.set(-L.side * p.hipAbd * DEG, 0, (p.hip + L.side * scis) * DEG);
       L.knee.rotation.set(0, 0, -p.knee * DEG);
       L.ankle.rotation.set(0, 0, p.ankle * DEG);
     });
+    // Tuck and pike: the hands go to the legs (shins in a tuck, lower legs in a pike), CoP TRA 13.5.
+    var grab = p.grab || 0, reach = null;
+    if (grab > 0.01) {
+      var h = p.hip * DEG, kn = (p.hip - p.knee) * DEG, f = p.knee > 60 ? 0.45 : 0.6;
+      var px = B.thigh * Math.sin(h) + f * B.shin * Math.sin(kn), py = -B.thigh * Math.cos(h) - f * B.shin * Math.cos(kn) + 0.02;
+      var r1 = rotZ(px, py, -s / DEG), r2 = rotZ(r1[0], r1[1] - B.torso * SPINE_MID, -s / DEG);   // into the chest's frame
+      reach = armReach(B, r2[0] + 0.03, r2[1] - (B.torso - 0.06 - B.torso * SPINE_MID));
+    }
+    var asym = p.asym || 0;
     parts.arms.forEach(function (A) {
-      A.sh.rotation.set(-A.side * p.abd * DEG, 0, p.sh * DEG);
-      A.el.rotation.set(0, 0, p.el * DEG);
+      var sh = p.sh, el = p.el, abd = p.abd;
+      if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 10, grab); }
+      // twisting: one arm wraps high across the chest, the other lower and tighter
+      if (asym) {
+        var wrap = asym * clamp01((el - 70) / 50);                  // only once the arms are folded in
+        if (A.side > 0) { sh += 26 * wrap; abd -= 16 * wrap; el -= 6 * wrap; } else { sh -= 8 * wrap; abd -= 8 * wrap; el += 8 * wrap; }
+      }
+      A.sh.rotation.set(-A.side * abd * DEG, 0, sh * DEG);
+      A.el.rotation.set(0, 0, el * DEG);
     });
   }
   // Height of the hip-centre root above the feet for a pose (keeps the feet on the bed while crouching).
@@ -596,17 +641,17 @@
   // WGYM Apparatus Norms TRA 3: track 25 m x 2 m, 30 cm high; edge lines 150 cm apart (outside to outside) and a centre
   // line, all 5 cm; landing mat 600 x 300 cm level with the track, landing zone 400 x 200 cm; run-up 10 m.
   var TUMT = { len: 25, halfW: 1.0, lineHalf: 0.75, mat0: 25, mat1: 31, matH: 0, floor: -0.3, footY: 0.045, handY: 0.085 };   // handY: wrist height with the palm flat on the track
-  P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0 };   // arched over the hands
-  P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0 };   // toe-off: laid back, arched
-  P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0 };   // reaching back for the track
-  P.flicSit   = { hip: 38, knee: 42,  sh: 70,  el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0 };   // a quick sit back before a flic
-  P.push      = { hip: 12, knee: 0,  sh: 160, el: 0,  abd: 6,  ankle: -60, spine: -4,  hipAbd: 0 };   // shoulders push off the track
-  P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0 };   // snap-down: piked, legs driven under
-  P.snapLand  = { hip: 34, knee: 20, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0 };   // feet down, chest forward
-  P.block     = { hip: 30, knee: 34, sh: 70,  el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0 };   // rebound into a somersault
-  P.whip      = { hip: -28, knee: 6, sh: 60,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0 };
-  P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0 };   // reaching forward for the track
-  P.archLand  = { hip: 8,  knee: 18, sh: 172, el: 0,  abd: 8,  ankle: 0,   spine: -14, hipAbd: 0 };   // front handspring lands arched, arms up
+  P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0, head: -25 };   // arched over the hands
+  P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0, head: -15 };   // toe-off: laid back, arched
+  P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0, head: -35 };   // reaching back for the track
+  P.flicSit   = { hip: 38, knee: 42,  sh: 70,  el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0, head: 8 };   // a quick sit back before a flic
+  P.push      = { hip: 12, knee: 0,  sh: 160, el: 0,  abd: 6,  ankle: -60, spine: -4,  hipAbd: 0, head: -10 };   // shoulders push off the track
+  P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0, head: 18 };   // snap-down: piked, legs driven under
+  P.snapLand  = { hip: 34, knee: 20, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0, head: 15 };   // feet down, chest forward
+  P.block     = { hip: 30, knee: 34, sh: 70,  el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0, head: 5 };   // rebound into a somersault
+  P.whip      = { hip: -28, knee: 6, sh: 60,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0, head: -30 };
+  P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0, head: -10 };   // reaching forward for the track
+  P.archLand  = { hip: 8,  knee: 18, sh: 172, el: 0,  abd: 8,  ankle: 0,   spine: -14, hipAbd: 0, head: -12 };   // front handspring lands arched, arms up
   var LEAN = { salto: { off: 12, land: -22 }, last: -14 };
 
   function buildTUM(scene) {
@@ -639,9 +684,10 @@
     return new THREE.Vector3(B.thigh * Math.sin(p.hip * DEG) + B.shin * Math.sin(a), -0.07 - (B.thigh * Math.cos(p.hip * DEG) + B.shin * Math.cos(a)) * ca, 0);
   }
   function handLocal(B, p) {
-    var ca = Math.cos(p.abd * DEG), x = B.upper * Math.sin(p.sh * DEG) + B.fore * Math.sin((p.sh + p.el) * DEG);
-    var y = B.torso - 0.06 - (B.upper * Math.cos(p.sh * DEG) + B.fore * Math.cos((p.sh + p.el) * DEG)) * ca;
-    var r = rotZ(x, y, -p.spine * 0.5);
+    var mid = B.torso * SPINE_MID, ca = Math.cos(p.abd * DEG), x = B.upper * Math.sin(p.sh * DEG) + B.fore * Math.sin((p.sh + p.el) * DEG);
+    var y = B.torso - 0.06 - mid - (B.upper * Math.cos(p.sh * DEG) + B.fore * Math.cos((p.sh + p.el) * DEG)) * ca;
+    var r = rotZ(x, y, -p.spine * SPINE_K);                         // the upper back bends...
+    r = rotZ(r[0], r[1] + mid, -p.spine * SPINE_K);                  // ...on the lower back
     return new THREE.Vector3(r[0], r[1] - 0.07, 0);
   }
   var AX_W = new THREE.Vector3(0, 0, 1);
@@ -700,7 +746,8 @@
       if (sp === '(') {
         // legs stay under the body while it tips onto the hands (hips bend as the chest goes down), then kick over
         var kick = range(u, S.on, S.on + 0.16), down = P.reachFwd.hip + 0.6 * (curveAt(rot, Math.min(u, S.on)) - rot[0][1]);
-        p = Object.assign({}, p, { hip: lerp(down, p.hip, kick), hipAbd: 30 * Math.sin(Math.PI * range(u, 0.1, S.off)) });   // the legs split through the turn
+        // one leg leads over the hands (from hand contact), the legs come together for the snap-down
+        p = Object.assign({}, p, { hip: lerp(down, p.hip, kick), scissor: 42 * Math.sin(Math.PI * range(u, S.on, S.off + 0.06)) });
       }
       return p;
     }
