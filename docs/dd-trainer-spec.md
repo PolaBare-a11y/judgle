@@ -282,6 +282,20 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   sRGB because three.js r149 runs in legacy colour mode.
 - Possible next steps: reflections from the room (environment map), more detail on the walls.
 
+### Equipment to the Apparatus Norms (Dec 2026)
+Source: FIG/WGYM Apparatus Norms Parts I-III, edition 2026, TRA 1-3 (gymnastics.sport). Zone colours follow the
+Landings tool (A red, B / landing zone yellow, C blue); the norms only ask for contrasting colours.
+- Trampoline: bed 428 x 214 cm at 115.5 cm; red area A 215 x 108, area B 108 x 108 in its middle, 70 cm cross,
+  lines ~2 cm; frame inside 505 x 291 cm on folding legs; end decks with a 300 x 240 cm mat (40 cm wedge, 7.5 to
+  20 cm thick) starting over the frame pad; 20 cm safety mats 200 cm wide along both sides.
+- Double mini: bed 285 x 92 cm, 45 cm high at the mounting end and 70 cm at the dismount end (the mounting zone
+  slopes ~15 degrees up to the centre zone, then flat); red end markers 13 cm and a 39 cm centre zone centred 90 cm
+  from the mounting end; a 30 cm wedge to the 600 x 300 x 30 cm landing mat with Zone B 400 x 200 and Zone A
+  250 x 100 (70 cm in); additional safety mat behind; 300 x 200 x 20 cm safety mats beside; 25 m run-up.
+- Tumbling: track 25 x 2 m, 30 cm high; edge lines 150 cm apart outside to outside and a centre line, 5 cm; landing
+  mat 600 x 300 cm level with the track with a 400 x 200 cm landing zone; additional safety mat behind; thin side
+  matting 1 m wide; 10 m run-up level with the track.
+
 ### Movement reference from video
 Best input for modelling realistic motion (all disciplines, essential for tumbling):
 - Short clips, one skill per clip, labelled with the DD code (e.g. `roundoff.mp4`, `flic.mp4`, `whip.mp4`, `40o.mp4`).
