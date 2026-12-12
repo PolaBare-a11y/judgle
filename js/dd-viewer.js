@@ -185,10 +185,6 @@
       var plat = new THREE.Mesh(new THREE.BoxGeometry(2, 0.98, 3), base); plat.position.set(sgn * 3.53, -0.63, 0); g.add(plat);
     });
     scene.add(g);
-    var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -1.16; floor.receiveShadow = true; scene.add(floor);
-    var grid = new THREE.GridHelper(40, 40, 0x2c2f38, 0x272a32); grid.position.y = -1.155; scene.add(grid);
-    g.userData.floor = floor; g.userData.grid = grid;
     return g;
   }
 
@@ -750,6 +746,117 @@
     return { segs: segs, total: t, skills: skills };
   }
 
+  /* ---------- The hall ----------
+     A bright competition hall shared by all three apparatus, built from simple shapes so it stays quick on phones:
+     a timber floor with a blue competition area, a barrier of banners with stands and spectators behind it, roof
+     trusses with light panels, and the judges' table at the front. Floor level is y 0 inside the group; the group is
+     moved to each apparatus's floor. The judges' camera looks from +z towards the back wall at -z. */
+  var HALL = { x0: -28, x1: 46, z0: -15, z1: 15, h: 12, barrier: -8.5 };
+  function canvasTex(w, h, draw, rx, ry) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+  function buildHall(scene) {
+    var g = new THREE.Group(), W = HALL.x1 - HALL.x0, D = HALL.z1 - HALL.z0, cx = (HALL.x0 + HALL.x1) / 2;
+    var rnd = root.DDRules ? root.DDRules.rng(4242) : Math.random;
+    function box(w, h, d, m, x, y, z) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; }
+    // three.js (legacy colour mode) treats hex colours as linear, which brightens them: convert so they show as written
+    function lin(c) { return new THREE.Color(c).convertSRGBToLinear(); }
+    function mat(c, r) { return new THREE.MeshStandardMaterial({ color: lin(c), roughness: r == null ? 0.85 : r }); }
+    // timber floor: planks 4 m to a tile
+    var wood = canvasTex(512, 512, function (x, w, h) {
+      for (var i = 0; i < 32; i++) {
+        var l = 0.62 + rnd() * 0.12;
+        x.fillStyle = 'rgb(' + Math.round(196 * l + 30) + ',' + Math.round(142 * l + 22) + ',' + Math.round(88 * l + 14) + ')';
+        x.fillRect(0, i * 16, w, 16);
+        x.fillStyle = 'rgba(60,35,15,0.35)'; x.fillRect(0, i * 16, w, 1);
+        var cut = rnd() * w; x.fillRect(cut, i * 16, 1, 16);
+      }
+    }, W / 4, D / 4);
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, 0); floor.receiveShadow = true; g.add(floor);
+    // the competition area: blue carpet under the apparatus
+    var area = new THREE.Mesh(new THREE.PlaneGeometry(62, 11), mat(0x26354d, 0.95));
+    area.rotation.x = -Math.PI / 2; area.position.set(9, 0.004, -0.5); area.receiveShadow = true; g.add(area);
+    // walls (a light concrete colour), with a darker skirting band
+    var wallM = mat(0x3b4350, 0.95), bandM = mat(0x2a2f38, 0.9);
+    box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z0);
+    box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z1);
+    box(0.3, HALL.h, D, wallM, HALL.x0, HALL.h / 2, 0);
+    box(0.3, HALL.h, D, wallM, HALL.x1, HALL.h / 2, 0);
+    box(W, 1.2, 0.32, bandM, cx, 0.6, HALL.z0 + 0.01);
+    // stands behind the barrier: stepped tiers with seated spectators
+    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x30353e, 0.9);
+    for (var t = 0; t < tiers; t++) box(W - 2, 0.45 * (t + 1), tierD, standM, cx, 0.225 * (t + 1), HALL.barrier - 0.6 - tierD * (t + 0.5));
+    var people = [], shirts = [0x2b3550, 0x5a3036, 0x34483a, 0x8a8f96, 0x3a3f47, 0x6b4a32, 0x47395a, 0x2f4f56, 0x5d4a40, 0x22272e, 0x7a6a3a, 0x5a3048];   // muted, so the athlete stands out
+    for (t = 0; t < tiers; t++) for (var px = HALL.x0 + 2; px < HALL.x1 - 2; px += 0.55) {
+      if (rnd() < 0.55) continue;
+      people.push({ x: px + (rnd() - 0.5) * 0.2, y: 0.45 * (t + 1), z: HALL.barrier - 0.6 - tierD * (t + 0.55), c: shirts[Math.floor(rnd() * shirts.length)], s: 0.9 + rnd() * 0.2 });
+    }
+    var bodyG = new THREE.BoxGeometry(0.42, 0.62, 0.3), headG = new THREE.SphereGeometry(0.11, 8, 6);
+    var bodies = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), people.length);
+    var heads = new THREE.InstancedMesh(headG, new THREE.MeshStandardMaterial({ roughness: 0.8 }), people.length);
+    var m4 = new THREE.Matrix4(), col = new THREE.Color();
+    people.forEach(function (p, i) {
+      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.31 * p.s, p.z); bodies.setMatrixAt(i, m4); bodies.setColorAt(i, col.set(p.c).convertSRGBToLinear());
+      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.74 * p.s, p.z); heads.setMatrixAt(i, m4); heads.setColorAt(i, col.set(SKINS[i % SKINS.length]).convertSRGBToLinear().multiplyScalar(0.6));
+    });
+    g.add(bodies); g.add(heads);
+    // the barrier: a row of event banners (navy with JUDGLE, blue with waves)
+    var banA = canvasTex(1024, 128, function (x, w, h) {
+      x.fillStyle = '#1b2b5e'; x.fillRect(0, 0, w, h); x.fillStyle = '#3f7fd0'; x.fillRect(0, h - 14, w, 14);
+      x.fillStyle = '#ffffff'; x.font = 'bold 74px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JUDGLE', w / 2, h / 2 - 4);
+    });
+    var banB = canvasTex(1024, 128, function (x, w, h) {
+      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#2f6fd0'); gr.addColorStop(1, '#5fb3f0'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 6;
+      for (var k = 0; k < 3; k++) { x.beginPath(); for (var i = 0; i <= w; i += 16) x.lineTo(i, 40 + k * 26 + 10 * Math.sin(i / 60 + k)); x.stroke(); }
+    });
+    var banW = 4, banMs = [new THREE.MeshStandardMaterial({ map: banA, roughness: 0.8 }), new THREE.MeshStandardMaterial({ map: banB, roughness: 0.8 })];
+    for (var bx = HALL.x0 + 1 + banW / 2, k2 = 0; bx < HALL.x1 - 1; bx += banW + 0.05, k2++) {
+      var b = new THREE.Mesh(new THREE.BoxGeometry(banW, 1, 0.06), [mat(0x1b2b5e), mat(0x1b2b5e), mat(0x1b2b5e), mat(0x1b2b5e), banMs[k2 % 2], mat(0x1b2b5e)]);
+      b.position.set(bx, 0.5, HALL.barrier); g.add(b);
+    }
+    // roof: steel trusses across the hall with rows of light panels between them
+    var steel = new THREE.MeshStandardMaterial({ color: lin(0x4a4f57), roughness: 0.6, metalness: 0.3 });
+    var trussX = []; for (var tx = HALL.x0 + 4; tx < HALL.x1; tx += 7) trussX.push(tx);
+    var chords = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, D), steel, trussX.length * 2);
+    var webN = Math.floor(D / 1.2), webs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.3, 0.06), steel, trussX.length * webN);
+    var q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3(), wi = 0;
+    trussX.forEach(function (x, i) {
+      m4.makeTranslation(x, HALL.h - 1.6, 0); chords.setMatrixAt(i * 2, m4);
+      m4.makeTranslation(x, HALL.h - 0.4, 0); chords.setMatrixAt(i * 2 + 1, m4);
+      for (var j = 0; j < webN; j++) {
+        q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), (j % 2 ? 1 : -1) * 0.75);
+        m4.compose(pos.set(x, HALL.h - 1.0, HALL.z0 + 0.6 + j * 1.2), q, one); webs.setMatrixAt(wi++, m4);
+      }
+    });
+    g.add(chords); g.add(webs);
+    var lampM = new THREE.MeshBasicMaterial({ color: 0xfffaf0 }), lampXs = [];
+    trussX.forEach(function (x, i) { if (i < trussX.length - 1) lampXs.push(x + 3.5); });
+    var lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.08, 0.6), lampM, lampXs.length * 4);
+    lampXs.forEach(function (x, i) { [-9, -3, 3, 9].forEach(function (z, j) { m4.makeTranslation(x, HALL.h - 1.7, z); lamps.setMatrixAt(i * 4 + j, m4); }); });
+    g.add(lamps);
+    box(W, 0.2, D, mat(0x2a303a, 1), cx, HALL.h, 0);                          // the roof
+    // the judges' table: a skirted table with screens, moved in front of each apparatus
+    var judges = new THREE.Group(), skirt = mat(0x1b2b5e, 0.9), top = mat(0xf0f0f0, 0.7), screenM = mat(0x22252b, 0.4);
+    var tableW = 6;
+    var tb = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.74, 0.8), skirt); tb.position.y = 0.37; tb.receiveShadow = true; judges.add(tb);
+    var tt = new THREE.Mesh(new THREE.BoxGeometry(tableW + 0.06, 0.03, 0.84), top); tt.position.y = 0.755; judges.add(tt);
+    for (var sx = -tableW / 2 + 0.6; sx < tableW / 2; sx += 1.2) {
+      var sc = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.03), screenM); sc.position.set(sx, 0.92, -0.15); sc.rotation.x = -0.25; judges.add(sc);
+      var ps = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.005, 0.3), top); ps.position.set(sx + 0.35, 0.775, 0.05); judges.add(ps);
+    }
+    g.add(judges);
+    g.userData.judges = judges;
+    scene.add(g);
+    return g;
+  }
+  // Where the judges' table sits for each apparatus (in front, towards the camera; tumbling: the middle of the track).
+  var JUDGES_AT = { TRA: [0, 5.2], DMT: [2, 4.6], TUM: [12.5, 4.2] };
+
   /* ---------- Viewer ---------- */
   function hasWebGL() {
     try { var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
@@ -768,18 +875,23 @@
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;           // camera-like colour and contrast
+    renderer.toneMappingExposure = 0.9;
     wrap.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1b1d24);
-    scene.fog = new THREE.Fog(0x1b1d24, 18, 40);
-    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x30333c, 0.85));
-    var sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    // Arena lighting: soft light from the roof and a warm bounce off the timber floor, a main light from above
+    // (casting the shadows, it follows the athlete), and a warm fill from the judges' side.
+    scene.background = new THREE.Color(0x2a303a);
+    scene.fog = new THREE.Fog(0x2a303a, 30, 85);
+    scene.add(new THREE.HemisphereLight(0xfff3e3, 0x6b5038, 0.55));
+    var fill = new THREE.DirectionalLight(0xffe2c2, 0.3); fill.position.set(-4, 5, 10); scene.add(fill);
+    var sun = new THREE.DirectionalLight(0xf2f6ff, 0.85);
     sun.position.set(3, 9, 5); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
-    var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), mode = { disc: 'TRA', passLens: null };
+    var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), hall = buildHall(scene), mode = { disc: 'TRA', passLens: null };
     scene.add(sun.target);
     function makeTimeline() {
       return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : mode.disc === 'TUM' ? buildTUMTimeline(elements, parts) : buildTimeline(elements, parts);
@@ -788,8 +900,9 @@
       var d = mode.disc === 'DMT', tu = mode.disc === 'TUM';
       tramp.visible = !d && !tu; dmt.visible = d; tum.visible = tu;
       var fy = d ? DMT.floor - 0.005 : tu ? TUMT.floor - 0.005 : -1.16;
-      if (!tu) { sun.position.x = 3; sun.target.position.x = 0; tramp.userData.floor.position.x = tramp.userData.grid.position.x = 0; }
-      tramp.userData.floor.position.y = fy; tramp.userData.grid.position.y = fy + 0.005;
+      if (!tu) { sun.position.x = 3; sun.target.position.x = 0; }
+      hall.position.y = fy;
+      var ja = JUDGES_AT[mode.disc]; hall.userData.judges.position.set(ja[0], 0, ja[1]);
       if (!d) view.target.x = 0;
     }
 
@@ -828,9 +941,8 @@
       var f = s.at(clamp01((t - s.t0) / s.dur));
       parts.root.position.set(f.x || 0, f.y, f.z || 0);
       if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, f.x || 0, f.z || 0);
-      if (mode.disc === 'TUM') {                                    // the light, floor and grid travel down the track with the athlete
+      if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
         sun.position.x = (f.x || 0) + 3; sun.target.position.x = f.x || 0;
-        tramp.userData.floor.position.x = tramp.userData.grid.position.x = Math.round(f.x || 0);
       }
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.max(-1.5, Math.min(3, f.x || 0)), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : 0;
       parts.root.quaternion.copy(f.q);

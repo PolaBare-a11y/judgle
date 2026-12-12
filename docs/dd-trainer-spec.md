@@ -272,6 +272,16 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Getting real movement in (see below): the suite's Position Analyser already runs MediaPipe pose detection,
   so it can turn real video into joint-angle curves to drive the 3D figure.
 
+### Hall and lighting (Dec 2026)
+- One competition hall shared by all three apparatus (`buildHall` in dd-viewer.js): timber floor, a dark blue
+  competition area, a barrier of JUDGLE banners with stepped stands and muted spectators behind, roof trusses with
+  light panels, and the judges' table in front of each apparatus (`JUDGES_AT`). Built from simple and instanced
+  shapes so phones stay smooth. Kept darker and calm so the athlete stands out.
+- Lighting: filmic tone mapping, soft roof light with a warm bounce off the floor, a main light from above (casts the
+  shadows, follows the athlete on tumbling) and a warm fill from the judges' side. Hall colours are converted from
+  sRGB because three.js r149 runs in legacy colour mode.
+- Possible next steps: reflections from the room (environment map), more detail on the walls.
+
 ### Movement reference from video
 Best input for modelling realistic motion (all disciplines, essential for tumbling):
 - Short clips, one skill per clip, labelled with the DD code (e.g. `roundoff.mp4`, `flic.mp4`, `whip.mp4`, `40o.mp4`).
