@@ -105,7 +105,7 @@ skill, and the page marks the answers.
 - Twisting doubles (user, final): forward 801, 803o/<, 821, 823, 825 (no 812, 814). Backward double full: tuck
   822o, 813o or 831o; pike 813< or 831< (no 822<); straight 822/ only.
 - Tucked multiple twisters (user, Dec 2026): backward 822o / 833o (and 12222o) twist continuously in an open tuck
-  with the arms in, then kick out; 831o goes straight into the tuck; nobody does 824o, 842o, 844o (removed from the
+  with the arms in, then kick out; 831o goes straight into the tuck; 831< twists 1 1/2 fully straight, pikes, then the half out straight; nobody does 824o, 842o, 844o (removed from the
   generator). Forward (821o, 823o, 825o): straight into the tuck, or an open tuck the whole way (seeded: athletes
   with a low "open to twist" amount); with 3+ halves out (823o, 825o) the tuck kicks to straight for the last part
   of the twist.

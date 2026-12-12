@@ -331,6 +331,8 @@
     // real athletes range from fully straight to staying close to the shape.
     var openToTwist = !straightish && !short && halfs > 0;
     var openAmt = el.open == null ? 1 : el.open;
+    // Piked multiple twisters (831<, 813<): the twisting is done fully straight, then the pike (user, Dec 2026).
+    if (el.shape === '<' && n >= 2) openAmt = 1;
     /* Tucked multiple twisters (user, Dec 2026):
        - backward with a full twist or more in every somersault (822o, 833o, 12222o): one continuous twist in an
          open tuck with the arms in; nobody does 824o and the like.
@@ -645,7 +647,7 @@
   P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0, head: -15 };   // toe-off: laid back, arched
   P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0, head: -35 };   // reaching back for the track
   P.flicSit   = { hip: 38, knee: 42,  sh: 70,  el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0, head: 8 };   // a quick sit back before a flic
-  P.push      = { hip: 12, knee: 0,  sh: 160, el: 0,  abd: 6,  ankle: -60, spine: -4,  hipAbd: 0, head: -10 };   // shoulders push off the track
+  P.push      = { hip: 4, knee: 0,  sh: 170, el: 0,  abd: 6,  ankle: -60, spine: -10, hipAbd: 0, head: -10 };   // shoulders push off the track
   P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0, head: 18 };   // snap-down: piked, legs driven under
   P.snapLand  = { hip: 34, knee: 20, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0, head: 15 };   // feet down, chest forward
   P.block     = { hip: 30, knee: 34, sh: 70,  el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0, head: 5 };   // rebound into a somersault
@@ -699,6 +701,24 @@
     for (var i = 1; i < keys.length; i++) if (u <= keys[i][0]) return lerpPose(keys[i - 1][1], keys[i][1], range(u, keys[i - 1][0], keys[i][0]));
     return keys[keys.length - 1][1];
   }
+  // A smooth path from p0 to p1 over T seconds that leaves at velocity v0 and arrives at v1 (cubic Hermite), so
+  // speed and direction carry across from one phase to the next with no jolt.
+  function hermite(p0, v0, p1, v1, T, s) {
+    var s2 = s * s, s3 = s2 * s, a = 2 * s3 - 3 * s2 + 1, b = s3 - 2 * s2 + s, c = -2 * s3 + 3 * s2, d = s3 - s2;
+    return { x: a * p0.x + b * T * v0.x + c * p1.x + d * T * v1.x, y: a * p0.y + b * T * v0.y + c * p1.y + d * T * v1.y };
+  }
+  // A segment's velocity (m/s, x and y) as it starts (end false) or finishes (end true), from its own path.
+  function segVel(seg, end) {
+    var e = 0.002, a = seg.at(end ? 1 - e : 0), b = seg.at(end ? 1 : e);
+    return { x: (b.x - a.x) / (e * seg.dur), y: (b.y - a.y) / (e * seg.dur) };
+  }
+  // Legs reaching a foot spot (root frame, metres) for a hip-root pose: [hip, knee] degrees (two-joint reach).
+  function legReach(B, dx, dy) {
+    var Tt = B.thigh, Sh = B.shin, D = Math.max(Math.abs(Tt - Sh) + 0.01, Math.min(Tt + Sh - 0.002, Math.hypot(dx, dy)));
+    var to = Math.atan2(dx, -dy), a = Math.acos(Math.max(-1, Math.min(1, (Tt * Tt + D * D - Sh * Sh) / (2 * Tt * D))));
+    var k = Math.PI - Math.acos(Math.max(-1, Math.min(1, (Tt * Tt + Sh * Sh - D * D) / (2 * Tt * Sh))));
+    return [(to + a) / DEG, k / DEG];
+  }
   function curveAt(keys, u) {                               // keys: [[u, value], ...], smooth (cubic) through them
     var n = keys.length, i = 1; while (i < n - 1 && u > keys[i][0]) i++;
     var a = keys[i - 1], b = keys[i], h = b[0] - a[0], t = clamp01((u - a[0]) / h);
@@ -717,12 +737,12 @@
   var TUM_SP = {
     F: { dur: 0.44, on: 0.2, off: 0.62, hand: 1.3, land: 2.65, off0: 30, land0: -28,
       rot: [[0, 30], [0.2, 138], [0.43, 180], [0.62, 230], [1, 332]],
-      poses: function () { return [[0, P.flicOff], [0.16, P.flicReach], [0.22, P.hands], [0.46, P.hands], [0.6, P.push], [0.74, P.snap], [1, P.snapLand]]; } },
+      poses: function () { return [[0, P.flicOff], [0.16, P.flicReach], [0.22, P.hands], [0.38, P.hands], [0.64, P.push], [0.78, P.snap], [1, P.snapLand]]; } },
     '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.0, off0: 40, land0: -28,
       rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 230], [1, 332]],
       poses: function () { return [[0, P.reachFwd], [0.3, P.hands], [0.52, P.hands], [0.68, P.push], [0.82, P.snap], [1, P.snapLand]]; } },
-    H: { dur: 0.46, on: 0.22, off: 0.54, hand: 1.45, land: 2.6, off0: 35, land0: -18,
-      rot: [[0, 35], [0.22, 132], [0.42, 180], [0.54, 205], [1, 342]],
+    H: { dur: 0.46, on: 0.22, off: 0.54, hand: 1.45, land: 2.75, off0: 22, land0: -26,
+      rot: [[0, 22], [0.22, 132], [0.42, 180], [0.54, 205], [1, 334]],
       poses: function () { return [[0, P.takeoff], [0.18, P.reachFwd], [0.26, P.hands], [0.46, P.hands], [0.62, P.archLand], [1, P.archLand]]; } },
     '^': { dur: 0.4, land: 2.6, off0: 30, land0: -26, apex: 0.45,
       rot: [[0, 30], [0.5, 185], [1, 334]],
@@ -770,15 +790,29 @@
       var T = (u1 - u0) * D, t = (u - u0) * D, s = T > 0 ? t / T : 1;
       return { x: lerp(a.x, b.x, s), y: lerp(a.y, b.y, s) + G / 2 * t * (T - t) };
     }
-    var rA = whip ? null : onHands(S.on), rB = whip ? null : onHands(S.off);
+    var rA = whip ? null : onHands(S.on), rB = whip ? null : onHands(S.off), e = 0.004, vA, vB, vT, vL, vLu;
+    if (!whip) {
+      // speeds on the hands as they land and as they leave; the flights onto and off the hands are smooth paths
+      // that join those speeds, so there is no jolt at hand contact or release
+      var a1 = onHands(S.on + e), b0 = onHands(S.off - e);
+      vA = { x: (a1.x - rA.x) / (e * D), y: (a1.y - rA.y) / (e * D) }; vB = { x: (rB.x - b0.x) / (e * D), y: (rB.y - b0.y) / (e * D) };
+      var T1 = S.on * D, T2 = (1 - S.off) * D;
+      vT = { x: (rA.x - r0.x) / T1 * 1.4 - vA.x * 0.4, y: (rA.y - r0.y) / T1 + G * T1 / 2 };      // take-off speed
+      vL = { x: (r1.x - rB.x) / T2 * 1.15, y: (r1.y - rB.y) / T2 - G * T2 / 2 };      // landing speed
+      if (S.lunge) { var f1 = feetDown(e); vLu = { x: (f1.x - r0.x) / (e * D), y: (f1.y - r0.y) / (e * D) }; }
+    }
     return {
       kind: 'flight', dur: D, endYaw: endYaw, endPose: keys[keys.length - 1][1], endLean: S.land0, absX: true, sp: S,
       at: function (u) {
         var r;
         if (whip) r = { x: lerp(r0.x, r1.x, u), y: lerp(r0.y, r1.y, u) + S.apex * 4 * u * (1 - u) };
-        else if (u < S.on) r = S.lunge ? feetDown(u) : flightY(r0, rA, 0, S.on, u);
+        else if (u < S.on && S.lunge) {                       // the lunge: feet down, easing into the speed on the hands
+          var fd = feetDown(u), hm = hermite(r0, vLu, rA, vA, S.on * D, u / S.on), w = range(u, S.on * 0.45, S.on);
+          r = { x: lerp(fd.x, hm.x, w), y: lerp(fd.y, hm.y, w) };
+        }
+        else if (u < S.on) r = hermite(r0, vT, rA, vA, S.on * D, u / S.on);
         else if (u <= S.off) r = onHands(u);
-        else r = flightY(rB, r1, S.off, 1, u);
+        else r = hermite(rB, vB, r1, vL, (1 - S.off) * D, (u - S.off) / (1 - S.off));
         return { x: r.x, y: r.y, q: q(u), pose: pose(u), shapeAmount: 0, dip: 0 };
       }
     };
@@ -801,13 +835,32 @@
   }
   // The rebound between elements: feet planted at x, the body swinging from the landing lean to the take-off lean.
   function makeTumContact(parts, x, y, yaw, from, to, dur) {
-    var B = parts.B;
-    return { kind: 'contact', dur: dur, absX: true, at: function (s) {
+    var B = parts.B, fy = y + TUMT.footY;
+    function base(s) {
       var pose = s < 0.5 ? lerpPose(from.pose, to.mid, range(s, 0, 0.5)) : lerpPose(to.mid, to.pose, range(s, 0.5, 1));
-      var lean = curveAt([[0, from.lean], [0.5, lerp(from.lean, to.lean, 0.45)], [1, to.lean]], s), q = leanQ(yaw, lean);
-      var r = rootFor(x, y + TUMT.footY, ankleLocal(B, pose), q);
-      return { x: r.x, y: r.y, q: q, pose: pose, shapeAmount: 0, dip: 0 };
+      var lean = curveAt([[0, from.lean], [0.5, lerp(from.lean, to.lean, 0.45)], [1, to.lean]], s);
+      return { pose: pose, q: leanQ(yaw, lean) };
+    }
+    var b0 = base(0), b1 = base(1), p0 = rootFor(x, fy, ankleLocal(B, b0.pose), b0.q), p1 = rootFor(x, fy, ankleLocal(B, b1.pose), b1.q);
+    var inv = new THREE.Quaternion(), v = new THREE.Vector3();
+    var seg = { kind: 'contact', dur: dur, absX: true, at: function (s) {
+      var b = base(s), pose = b.pose;
+      if (seg.vIn && seg.vOut) {
+        // the hips carry on from the landing speed to the take-off speed; the knees and hips bend to keep the feet put
+        var r;
+        if (seg.absorb) {                                     // landing: sink into the mat with the landing speed, then stand
+          var ta = seg.absorb, pa = { x: p0.x + seg.vIn.x * ta * 0.3, y: Math.max(p1.y - 0.32, p0.y + seg.vIn.y * ta * 0.3) };
+          r = s * dur < ta ? hermite(p0, seg.vIn, pa, { x: 0, y: 0 }, ta, s * dur / ta) : hermite(pa, { x: 0, y: 0 }, p1, seg.vOut, dur - ta, (s * dur - ta) / (dur - ta));
+        } else r = hermite(p0, seg.vIn, p1, seg.vOut, dur, s);
+        inv.copy(b.q).invert(); v.set(x - r.x, fy - r.y, 0).applyQuaternion(inv);
+        var lr = legReach(B, v.x, v.y + 0.07);
+        pose = Object.assign({}, pose, { hip: lr[0], knee: lr[1] });
+        return { x: r.x, y: r.y, q: b.q, pose: pose, shapeAmount: 0, dip: 0 };
+      }
+      var rr = rootFor(x, fy, ankleLocal(B, pose), b.q);
+      return { x: rr.x, y: rr.y, q: b.q, pose: pose, shapeAmount: 0, dip: 0 };
     } };
+    return seg;
   }
   // How an element wants to leave the track: the take-off lean and pose, and the rebound pose between.
   function tumTakeoff(el, prevPose) {
@@ -823,12 +876,15 @@
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var travel = elements.map(function (el, i) { return tumTravel(el, i === elements.length - 1); });
     var total = travel.reduce(function (a, b) { return a + b; }, 0), xEnd = TUMT.mat0 + 2, x = xEnd - total, yaw = 0;
-    var prev = { lean: -4, pose: P.landFeet };                // coming down out of the hurdle
+    var prev = { lean: -4, pose: P.landFeet }, vPrev = { x: 1.4 / 0.3, y: -0.7 / 0.3 };   // coming down out of the hurdle
     elements.forEach(function (el, i) {
       var lastEl = i === elements.length - 1, x1 = x + travel[i], yEnd = lastEl ? TUMT.matH : 0, f;
       var to = tumTakeoff(el, prev.pose);
       // on the track only 2-3 video frames between skills (elite passes, NSW State 2026): about 0.08-0.1 s
       var c = makeTumContact(parts, x, 0, yaw, prev, to, i === 0 ? 0.14 : el.sp ? 0.08 : 0.1);
+      if (el.sp) f = makeTumSpecial(el, yaw, parts, x, yEnd);
+      else f = makeTumSalto(el, yaw, parts, x, x1, yEnd, to.lean, lastEl ? LEAN.last : LEAN.salto.land);
+      c.vIn = vPrev; c.vOut = segVel(f, false);
       if (i === 0) {                                          // the hurdle: coming down out of the run into the first element
         var h = c.at(0), hq = orient(0, 0, 0);
         push({ kind: 'flight', dur: 0.3, absX: true, at: function (u) {
@@ -836,15 +892,15 @@
         } });
       }
       push(c);
-      if (el.sp) f = makeTumSpecial(el, yaw, parts, x, yEnd);
-      else f = makeTumSalto(el, yaw, parts, x, x1, yEnd, to.lean, lastEl ? LEAN.last : LEAN.salto.land);
       push(f);
+      vPrev = segVel(f, true);
       skills.push({ start: c.t0, end: f.t1, el: el });
       yaw = f.endYaw; prev = { lean: f.endLean, pose: f.endPose }; x = x1;
     });
     // the landing on the mat: absorb, then stand up straight
     var y = TUMT.matH, xs = x;
-    push(makeTumContact(parts, x, y, yaw, prev, { lean: 0, pose: P.stand, mid: P.crouch }, 0.8));
+    var landC = makeTumContact(parts, x, y, yaw, prev, { lean: 0, pose: P.stand, mid: P.crouch }, 0.8);
+    landC.vIn = vPrev; landC.vOut = { x: 0, y: 0 }; landC.absorb = 0.22; push(landC);
     var qS = leanQ(yaw, 0), rS = rootFor(xs, y + TUMT.footY, ankleLocal(parts.B, P.stand), qS);
     push({ kind: 'contact', dur: 0.4, absX: true, at: function () { return { y: rS.y, q: qS, pose: P.stand, shapeAmount: 0, x: rS.x, dip: 0 }; } });
     return { segs: segs, total: t, skills: skills, breaks: [] };
