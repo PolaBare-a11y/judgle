@@ -241,6 +241,18 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   the DD band), track, mat and handspring/round-off/whip models in dd-viewer.js. 14 real passes (REAL_TUM) from
   the JC24 tumbling videos, all totals verified. Presets: Novice 1.5-3.5, Intermediate 3.5-6, Advanced 6-9,
   Elite 9-12.5. No per-video picker on any discipline: real passes/routines are random, shared via the link.
+- Movement model rebuilt Dec 2026 from the owner's side-on video of a good pass (front salto, round-off, flic-flacs,
+  full back; clip Good_Flics_1.MOV, 30 fps). What the video showed, and what the model now does:
+  - Flic-flac: sit back, leave laid right back and arched with arms overhead, a short flight (~0.08 s) onto the
+    hands, about 0.2 s on the hands through the handstand, then a piked snap-down (~0.12 s) landing chest forward
+    with the feet ahead of the hips. The hands stay on one spot; the body swings over them.
+  - Rebounds: feet planted, the body swings from the landing lean (chest forward) to the take-off lean (into the
+    travel), so elements link instead of passing through standing upright. Before a somersault: stand up through
+    the arm swing and leave nearly upright.
+  - Round-off: a lunge (feet down while the chest goes down to the hands), legs split through the quarter turns,
+    then the same snap-down as the flic. Front handspring and whip use the same hand / snap model.
+  - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
+    `tests/dd-viewer-run.js` checks hands and feet stay put, hips stay off the track and nothing jumps.
 - Original notes:
 - Pass of 8 elements down a 25 m track. Much faster than trampoline: slow motion and frame stepping matter
   more, and the camera should track along the track (side-on judges' view plus an end view).
