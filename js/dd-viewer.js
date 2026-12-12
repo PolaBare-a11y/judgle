@@ -87,7 +87,8 @@
     root.add(pelvis); pelvis.position.y = -0.07;
     pelvis.add(spine);
     // hips block
-    var hips = capsule(B.torsoR * 0.95, B.hipW * 2 + 0.16, bottoms); hips.rotation.x = Math.PI / 2; pelvis.add(hips);
+    var hips = capsule(B.torsoR * (shortsOn ? 0.95 : 0.88), B.hipW * 2 + 0.16, bottoms); hips.rotation.x = Math.PI / 2; pelvis.add(hips);
+    if (!shortsOn) hips.position.y = 0.035;                          // a leotard ends at the hip, not over the thighs
     // torso, with a front panel and a back panel (the easy-mode twist aid)
     var torso = capsule(B.torsoR, B.torso, suit); torso.position.y = B.torso / 2; spine.add(torso);
     var panelF = new THREE.Mesh(new THREE.BoxGeometry(0.02, B.torso * 0.62, B.shW * 1.05), front);
@@ -111,7 +112,7 @@
       var hip = limb(B.thigh, B.limbR * 1.25, skin); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);   // bare legs
       if (shortsOn) {                                                // shorts to about half way down the thigh
         var leg = capsule(B.limbR * 1.42, B.thigh * 0.55, shortsM); leg.position.y = -B.thigh * 0.22; hip.add(leg);
-      } else { var thighTop = capsule(B.limbR * 1.32, 0.16, suit); thighTop.position.y = -0.05; hip.add(thighTop); }   // leotard cut
+      }                                                              // a leotard is cut high on the leg: bare from the hip
       var knee = limb(B.shin, B.limbR, skin); knee.position.y = -B.thigh; hip.add(knee);
       var ankle = new THREE.Group(); ankle.position.y = -B.shin; knee.add(ankle);
       var foot = capsule(0.04, 0.22, skin); foot.rotation.z = Math.PI / 2; foot.position.set(0.07, -0.02, 0); ankle.add(foot);
@@ -1012,7 +1013,8 @@
       l.sleeves = r() < 0.6 ? 'long' : 'short';
       var sh = r(); l.shorts = l.sex === 'male' || sh < 0.15;
       // shorts are never the colour of the singlet or leotard: white, navy or black (women: black or white)
-      var sc = r(); l.shortsColor = l.sex === 'male' ? (sc < 0.4 ? 0xf2f2f2 : sc < 0.7 ? 0x1b1f2a : 0x111111) : (sc < 0.75 ? 0x111111 : 0xf2f2f2);
+      var sc = r(), c = new THREE.Color(l.leotard), dark = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.2;   // dark top: white shorts
+      l.shortsColor = dark ? 0xf2f2f2 : l.sex === 'male' ? (sc < 0.4 ? 0xf2f2f2 : sc < 0.7 ? 0x1b1f2a : 0x111111) : (sc < 0.75 ? 0x111111 : 0xf2f2f2);
       return l;
     }
 
