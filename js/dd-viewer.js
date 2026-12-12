@@ -79,7 +79,10 @@
     var B = BODY[look.sex] || BODY.female;
     var skin = mat(look.skin), suit = mat(look.leotard), dark = mat(0x15151c);
     var front = mat(look.easy ? 0xfff3a0 : look.leotard), back = mat(look.easy ? 0x101018 : look.leotard);
-    var bottoms = look.sex === 'male' ? mat(0x1b1f2a) : suit;
+    var male = look.sex === 'male', shortsOn = male || !!look.shorts;
+    var shortsM = mat(look.shortsColor != null ? look.shortsColor : male ? 0x1b1f2a : 0x111111);
+    var bottoms = shortsOn ? shortsM : suit;
+    var sleeves = male ? 'none' : look.sleeves || 'long';
     var root = new THREE.Group(), pelvis = new THREE.Group(), spine = new THREE.Group();
     root.add(pelvis); pelvis.position.y = -0.07;
     pelvis.add(spine);
@@ -105,15 +108,19 @@
     }
     var parts = { root: root, spine: spine, legs: [], arms: [] };
     [-1, 1].forEach(function (side) {
-      var hip = limb(B.thigh, B.limbR * 1.25, bottoms); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);
-      if (look.sex === 'female') hip.children[0].material = skin;      // leotard cut: bare legs
-      var thighTop = capsule(B.limbR * 1.32, 0.16, bottoms); thighTop.position.y = -0.05; hip.add(thighTop);
+      var hip = limb(B.thigh, B.limbR * 1.25, skin); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);   // bare legs
+      if (shortsOn) {                                                // shorts to about half way down the thigh
+        var leg = capsule(B.limbR * 1.42, B.thigh * 0.55, shortsM); leg.position.y = -B.thigh * 0.22; hip.add(leg);
+      } else { var thighTop = capsule(B.limbR * 1.32, 0.16, suit); thighTop.position.y = -0.05; hip.add(thighTop); }   // leotard cut
       var knee = limb(B.shin, B.limbR, skin); knee.position.y = -B.thigh; hip.add(knee);
       var ankle = new THREE.Group(); ankle.position.y = -B.shin; knee.add(ankle);
       var foot = capsule(0.04, 0.22, skin); foot.rotation.z = Math.PI / 2; foot.position.set(0.07, -0.02, 0); ankle.add(foot);
       parts.legs.push({ hip: hip, knee: knee, ankle: ankle, side: side });
-      var sh = limb(B.upper, B.limbR * 0.95, look.sex === 'male' ? skin : suit); sh.position.set(0, B.torso - 0.06, side * (B.shW + 0.02)); spine.add(sh);
-      var el = limb(B.fore, B.limbR * 0.8, skin); el.position.y = -B.upper; sh.add(el);
+      // arms: men's singlet bare; women's leotard with long sleeves (to the wrist) or short sleeves
+      var sh = limb(B.upper, B.limbR * 0.95, sleeves === 'long' ? suit : skin); sh.position.set(0, B.torso - 0.06, side * (B.shW + 0.02)); spine.add(sh);
+      if (sleeves === 'short') { var sl = capsule(B.limbR * 1.08, B.upper * 0.45, suit); sl.position.y = -B.upper * 0.18; sh.add(sl); }
+      var el = limb(B.fore, B.limbR * 0.8, sleeves === 'long' ? suit : skin); el.position.y = -B.upper; sh.add(el);
+      if (sleeves === 'long') { var hand = new THREE.Mesh(new THREE.SphereGeometry(B.limbR * 0.9, 10, 8), skin); hand.position.y = -B.fore; el.add(hand); }
       parts.arms.push({ sh: sh, el: el, side: side });
     });
     parts.B = B;
@@ -994,8 +1001,15 @@
     }
     function randomLook(seed, sex) {
       var r = root.DDRules ? root.DDRules.rng(seed * 7919 + 13) : Math.random;
-      return { sex: sex || (r() < 0.5 ? 'female' : 'male'), leotard: LEOTARDS[Math.floor(r() * LEOTARDS.length)],
+      var l = { sex: sex || (r() < 0.5 ? 'female' : 'male'), leotard: LEOTARDS[Math.floor(r() * LEOTARDS.length)],
         skin: SKINS[Math.floor(r() * SKINS.length)], hair: HAIR[Math.floor(r() * HAIR.length)] };
+      // Uniform (drawn after the look above, so existing routine numbers keep their colours): women a leotard with
+      // long or short sleeves, now and then shorts over it; men a singlet with shorts.
+      l.sleeves = r() < 0.6 ? 'long' : 'short';
+      var sh = r(); l.shorts = l.sex === 'male' || sh < 0.15;
+      // shorts are never the colour of the singlet or leotard: white, navy or black (women: black or white)
+      var sc = r(); l.shortsColor = l.sex === 'male' ? (sc < 0.4 ? 0xf2f2f2 : sc < 0.7 ? 0x1b1f2a : 0x111111) : (sc < 0.75 ? 0x111111 : 0xf2f2f2);
+      return l;
     }
 
     function frameAt(t) {
