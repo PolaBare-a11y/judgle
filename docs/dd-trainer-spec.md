@@ -119,6 +119,9 @@ skill, and the page marks the answers.
   level's minimum to just under the next level's: 0.4, 0.5, 1.1, 2.0, 2.9, 4.0, W6.0/M6.7, W8.0/M9.2, W9.6/M11.6,
   W10.8/M14.0 (L10 +2.5). Levels 1-2 spotter and dismount skills only. Level 1 runs 0.4-0.5 (0.4 exactly needs a
   repeat, which L1-2 allow but the trainer doesn't). DMT twist jumps 01 (0.2), 02 (0.4) added.
+- Double mini timing (Dec 2026), from an elite triple-triple pass (NSW State 2026, 30 fps): jump on about 0.33 s;
+  about 0.1 s on the mounting zone; mount flight about 1.35 s (tScale 0.77); about 0.2 s on the spotter zone;
+  dismount about 1.43 s (tScale 0.82). Doubles scale the same way.
 - Double mini pairs pause after pass 1 (athlete standing on the mat) with a Pass 2 button, so the judge is ready.
 - ALP tumbling, for when it is built: also combined DD of 2 passes per level (short/long track variants);
   minimums start L1 0.0, L2 0.2, L3 0.5, L4 1.9 ... read them from the ALP when building tumbling.

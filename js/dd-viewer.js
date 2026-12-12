@@ -503,7 +503,7 @@
   }
   // Jump on: the athlete comes into shot from the run-up, facing the double mini, and lands on the mounting zone.
   function makeJumpOn(parts, yaw1) {
-    var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 0.8, dur = Math.sqrt(2 * Hd / G);
+    var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 0.55, dur = Math.sqrt(2 * Hd / G);   // about 0.33 s in (video)
     return {
       kind: 'flight', dur: dur, v1: G * dur,
       at: function (u) {
@@ -536,9 +536,12 @@
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
         var yb0 = dmtBedY(x), yb1 = lastEl ? DMT.mat : dmtBedY(x1);
         var fe = {}; for (var key in el) fe[key] = el[key];
-        fe.tScale = h.skill ? 0.82 : 0.7;                    // double mini: lower and quicker than trampoline
+        // Double mini: lower and quicker than trampoline. Timed from an elite triple-triple pass (NSW State 2026,
+        // 30 fps): the mount flies about 1.35 s, the dismount about 1.43 s; on the bed only about 0.1 s on the
+        // mounting zone (straight off the jump on) and about 0.2 s on the spotter zone.
+        fe.tScale = !h.skill ? 0.7 : i === 0 ? 0.77 : 0.82;
         var f = placeSeg(makeFlight(fe, yaw, parts), x, x1, yb0, yb1, x);
-        var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, Math.min(0.32, 2.4 / ((vIn + f.v0) / 2)), false, vIn, f.v0), x, x, yb0, yb0, x));
+        var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, i === 0 ? 0.1 : 0.2, false, vIn, f.v0), x, x, yb0, yb0, x));
         push(f);
         if (h.skill) skills.push({ start: c.t0, end: f.t1, el: el });
         yaw = f.endYaw; pose = f.endPose; vIn = f.v1; x = x1;
@@ -1125,5 +1128,6 @@
     // for the tests: a tumbling pass's timeline and the hand / ankle points, without a page or WebGL
     _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
       handLocal: function (p, sex) { return handLocal(BODY[sex] || BODY.female, p); }, ankleLocal: function (p, sex) { return ankleLocal(BODY[sex] || BODY.female, p); },
-      track: TUMT, specials: TUM_SP } };
+      track: TUMT, specials: TUM_SP,
+      dmtTimeline: function (els, sex, passLens) { return buildDMTTimeline(els, { B: BODY[sex] || BODY.female }, passLens || null, null); } } };
 })(this);
