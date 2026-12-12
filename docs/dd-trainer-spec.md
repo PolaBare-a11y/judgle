@@ -73,8 +73,11 @@ skill, and the page marks the answers.
   video (the site's collapsed-card pattern): Easy mode, repeats, pair, load routine #,
   skill lab, New routine with these settings.
 - Routine height (user): a trampoline routine starts in the air at full height (coming down from the build-up
-  bounce) and loses height slowly: feet-to-feet skills fly as long as the routine's biggest skill, less 1.3%
+  bounce) and loses height slowly: feet-to-feet skills fly as long as the routine's biggest skill, less 0.6%
   each skill; drops and low skills fly at most 75% of that. Level requirements sit in a collapsed line.
+  Timing checked against an elite routine (NSW State 2026, 30 fps, Dec 2026): about 1.7-1.75 s in the air and
+  about 0.27-0.3 s on the bed per skill, height dropping only ~5% over the routine. Bed contact is 2.5 / speed
+  (about 0.29 s for a triple-height bounce, 0.32 s at double height).
 - Execution (CoP TRA 20.2.1), outside easy mode, seeded per skill as `exec`: tuck/pike somersaults open by the
   clock (last somersault 12 o'clock = inverted; 11 early, 12 on time 40%, 1 22%, 2 16%, 3 8%, never fully open 4%),
   then stay straight to 3 o'clock unless piking down (15%); bent knees in pike/straight (25%); arms out at the end

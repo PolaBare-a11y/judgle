@@ -788,7 +788,7 @@
     elements.forEach(function (el) { if (el.from === 'feet' && el.to === 'feet' && el.q >= 4) base = Math.max(base, flightTime(el)); });
     var els = elements.map(function (el, i) {
       var c = {}; for (var k in el) c[k] = el[k];
-      var fade = 1 - 0.013 * i, low = el.from !== 'feet' || el.to !== 'feet';
+      var fade = 1 - 0.006 * i, low = el.from !== 'feet' || el.to !== 'feet';
       var T = (low ? Math.min(flightTime(el), base * 0.75) : base) * fade;
       c.tScale = T / flightTime(el);
       return c;
@@ -807,8 +807,9 @@
     }
     els.forEach(function (el, i) {
       var f = makeFlight(el, yaw, parts), tv = el.travel || [0, 0];
-      // contact time: shorter for big bounces so the bed dips at most about 0.8 m (dip ~ time x speed / 4)
-      var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = Math.min(el.from === 'feet' ? 0.55 : 0.45, 3.2 / vAvg);
+      // contact time: shorter for big bounces (dip ~ time x speed / 4). Timed from an elite routine (NSW State 2026,
+      // 30 fps): about 0.27-0.3 s on the bed and about 1.7-1.75 s in the air, losing only a little height per skill.
+      var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = Math.min(el.from === 'feet' ? 0.45 : 0.4, 2.5 / vAvg);
       var c = push(at(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0), px, pz, px, pz));
       push(at(f, px, pz, px + tv[0], pz + tv[1]));
       px += tv[0]; pz += tv[1];
@@ -1129,5 +1130,6 @@
     _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
       handLocal: function (p, sex) { return handLocal(BODY[sex] || BODY.female, p); }, ankleLocal: function (p, sex) { return ankleLocal(BODY[sex] || BODY.female, p); },
       track: TUMT, specials: TUM_SP,
+      traTimeline: function (els, sex) { return buildTimeline(els, { B: BODY[sex] || BODY.female }); },
       dmtTimeline: function (els, sex, passLens) { return buildDMTTimeline(els, { B: BODY[sex] || BODY.female }, passLens || null, null); } } };
 })(this);
