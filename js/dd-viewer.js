@@ -497,11 +497,28 @@
 
   /* ---------- Tumbling ----------
      Travel is along +x down a 25 m track (x 0 to 25, surface y 0), into a landing mat (x 25 to 31). The judges
-     sit side-on. Special elements go through the hands (round-off, flic-flac, front handspring) or are a low,
-     fast whip; somersaults use the same flight model as trampoline, lower and quicker. */
-  var TUMT = { len: 25, halfW: 0.75, mat0: 25, mat1: 31, matH: 0.3, floor: -0.2 };
-  P.hands = { hip: -12, knee: 0, sh: 176, el: 0, abd: 4, ankle: -60, spine: -14, hipAbd: 0 };
-  P.whip = { hip: -20, knee: 6, sh: 70, el: 10, abd: 14, ankle: -60, spine: -24, hipAbd: 0 };
+     sit side-on. Modelled from side-on video of a good pass (round-off, flic-flacs, full back, Dec 2026):
+     - Every take-off leaves leaning into the travel and every landing arrives with the feet ahead of the hips,
+       so the rebounds link: lean is the body's tilt from upright towards the travel (+) or away from it (-).
+     - Round-off, flic-flac and front handspring go through the hands: a short flight onto the hands, about
+       0.2 s on them (the hands stay put and the body swings over them), then a quick snap-down to the feet.
+     - A flic-flac leaves from a sit-back with the body laid right back and arched, arms overhead; the snap-down
+       lands chest forward, hips piked, feet ahead. A whip is the same shape with no hands.
+     - Feet stay planted on the track through each rebound, and the body pivots over them. */
+  var TUMT = { len: 25, halfW: 0.75, mat0: 25, mat1: 31, matH: 0.3, floor: -0.2, footY: 0.045, handY: 0.03 };
+  P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0 };   // arched over the hands
+  P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0 };   // toe-off: laid back, arched
+  P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0 };   // reaching back for the track
+  P.flicSit   = { hip: 62, knee: 80,  sh: 40,  el: 10, abd: 8,  ankle: 0,   spine: 8,   hipAbd: 0 };   // sit back before a flic
+  P.push      = { hip: 12, knee: 0,  sh: 160, el: 0,  abd: 6,  ankle: -60, spine: -4,  hipAbd: 0 };   // shoulders push off the track
+  P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0 };   // snap-down: piked, legs driven under
+  P.snapLand  = { hip: 40, knee: 22, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0 };   // feet down, chest forward
+  P.block     = { hip: 30, knee: 34, sh: 70,  el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0 };   // rebound into a somersault
+  P.whip      = { hip: -28, knee: 6, sh: 60,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0 };
+  P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0 };   // reaching forward for the track
+  P.archLand  = { hip: 8,  knee: 18, sh: 172, el: 0,  abd: 8,  ankle: 0,   spine: -14, hipAbd: 0 };   // front handspring lands arched, arms up
+  var LEAN = { salto: { off: 12, land: -22 }, last: -14 };
+
   function buildTUM(scene) {
     var g = new THREE.Group();
     var trackM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
@@ -520,74 +537,173 @@
     g.visible = false; scene.add(g);
     return g;
   }
-  // How far each element travels along the track (m).
+  // Where the hand and the ankle sit from the hip root for a pose (root frame, metres): the same chain as applyPose.
+  function rotZ(x, y, a) { var c = Math.cos(a * DEG), s = Math.sin(a * DEG); return [x * c - y * s, x * s + y * c]; }
+  function ankleLocal(B, p) {
+    var ca = Math.cos(p.hipAbd * DEG), a = (p.hip - p.knee) * DEG;
+    return new THREE.Vector3(B.thigh * Math.sin(p.hip * DEG) + B.shin * Math.sin(a), -0.07 - (B.thigh * Math.cos(p.hip * DEG) + B.shin * Math.cos(a)) * ca, 0);
+  }
+  function handLocal(B, p) {
+    var ca = Math.cos(p.abd * DEG), x = B.upper * Math.sin(p.sh * DEG) + B.fore * Math.sin((p.sh + p.el) * DEG);
+    var y = B.torso - 0.06 - (B.upper * Math.cos(p.sh * DEG) + B.fore * Math.cos((p.sh + p.el) * DEG)) * ca;
+    var r = rotZ(x, y, -p.spine * 0.5);
+    return new THREE.Vector3(r[0], r[1] - 0.07, 0);
+  }
+  var AX_W = new THREE.Vector3(0, 0, 1);
+  // The orientation for a facing (yaw 0: towards the travel) with the body tilted by lean degrees.
+  function leanQ(yaw, lean) { return new THREE.Quaternion().setFromAxisAngle(AX_W, -lean * DEG).multiply(orient(yaw, 0, 0)); }
+  // Hip root that puts a body point (local vector) on a world spot.
+  function rootFor(spotX, spotY, local, q) { var v = local.clone().applyQuaternion(q); return { x: spotX - v.x, y: spotY - v.y }; }
+  function poseAt(keys, u) {                                // keys: [[u, pose], ...], eased between
+    for (var i = 1; i < keys.length; i++) if (u <= keys[i][0]) return lerpPose(keys[i - 1][1], keys[i][1], range(u, keys[i - 1][0], keys[i][0]));
+    return keys[keys.length - 1][1];
+  }
+  function curveAt(keys, u) {                               // keys: [[u, value], ...], smooth (cubic) through them
+    var n = keys.length, i = 1; while (i < n - 1 && u > keys[i][0]) i++;
+    var a = keys[i - 1], b = keys[i], h = b[0] - a[0], t = clamp01((u - a[0]) / h);
+    function slope(k) {
+      var s1 = k > 0 ? (keys[k][1] - keys[k - 1][1]) / (keys[k][0] - keys[k - 1][0]) : null;
+      var s2 = k < n - 1 ? (keys[k + 1][1] - keys[k][1]) / (keys[k + 1][0] - keys[k][0]) : null;
+      return s1 == null ? s2 : s2 == null ? s1 : (s1 + s2) / 2;
+    }
+    var m0 = slope(i - 1) * h, m1 = slope(i) * h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[1] + (t3 - t2) * m1;
+  }
+
+  /* The special elements. rot: body angle keys (degrees of the turn over, start = take-off lean, 360 less the
+     landing lean at the end); hand / land: where the hands and feet come down, metres along from the take-off;
+     the hands are on the track from u = on to u = off. */
+  var TUM_SP = {
+    F: { dur: 0.42, on: 0.2, off: 0.62, hand: 1.25, land: 2.35, off0: 55, land0: -55,
+      rot: [[0, 55], [0.2, 140], [0.43, 180], [0.62, 230], [1, 305]],
+      poses: function () { return [[0, P.flicOff], [0.16, P.flicReach], [0.22, P.hands], [0.46, P.hands], [0.6, P.push], [0.74, P.snap], [1, P.snapLand]]; } },
+    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.0, off0: 40, land0: -55,
+      rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 230], [1, 305]],
+      poses: function () { return [[0, P.reachFwd], [0.3, P.hands], [0.52, P.hands], [0.68, P.push], [0.82, P.snap], [1, P.snapLand]]; } },
+    H: { dur: 0.46, on: 0.22, off: 0.54, hand: 1.45, land: 2.6, off0: 35, land0: -18,
+      rot: [[0, 35], [0.22, 132], [0.42, 180], [0.54, 205], [1, 342]],
+      poses: function () { return [[0, P.takeoff], [0.18, P.reachFwd], [0.26, P.hands], [0.46, P.hands], [0.62, P.archLand], [1, P.archLand]]; } },
+    '^': { dur: 0.34, land: 2.3, off0: 50, land0: -50, apex: 0.3,
+      rot: [[0, 50], [0.5, 185], [1, 310]],
+      poses: function () { return [[0, P.flicOff], [0.22, P.whip], [0.6, P.whip], [0.82, P.snap], [1, P.snapLand]]; } }
+  };
   function tumTravel(el, last) {
-    if (el.sp) return { '(': 1.7, F: 1.5, H: 1.8, '^': 2.1 }[el.sp];
+    if (el.sp) return TUM_SP[el.sp].land;
     var n = Math.floor(el.q / 4);
     return (n === 1 ? 2.2 : 2.5) + (last ? 0.4 : 0);
   }
-  // A round-off, flic-flac or front handspring (through the hands), or a whip (low and fast, no hands).
-  function makeTumSpecial(el, yaw, parts) {
-    var sp = el.sp, whip = sp === '^', fwd = sp === '(' || sp === 'H';
-    var dur = { '(': 0.44, F: 0.4, H: 0.44, '^': 0.38 }[sp], h0 = standHeight(parts, P.takeoff), h1 = standHeight(parts, P.landFeet);
-    var endYaw = sp === '(' ? (yaw + 180) % 360 : yaw, B = parts.B, handL = B.torso + B.upper + B.fore + 0.02;   // hips above the hands in a handstand
+  // A special element as a flight segment, with x and y set for take-off feet at (x0, 0) and landing feet at (x0 + land, y1).
+  function makeTumSpecial(el, yaw, parts, x0, y1) {
+    var S = TUM_SP[el.sp], B = parts.B, sp = el.sp, fwd = sp === '(' || sp === 'H', sg = fwd ? -1 : 1, whip = sp === '^';
+    var keys = S.poses(), endYaw = sp === '(' ? (yaw + 180) % 360 : yaw, D = S.dur, rot = S.rot, hand = S.hand;
+    function q(u) {
+      var psi = sp === '(' ? 180 * range(u, S.on - 0.08, S.off) : 0;
+      return orient(yaw, sg * curveAt(rot, u), psi);
+    }
+    function pose(u) {
+      var p = poseAt(keys, u);
+      if (sp === '(') {
+        // legs stay under the body while it tips onto the hands (hips bend as the chest goes down), then kick over
+        var kick = range(u, S.on, S.on + 0.16), down = P.reachFwd.hip + 0.6 * (curveAt(rot, Math.min(u, S.on)) - rot[0][1]);
+        p = Object.assign({}, p, { hip: lerp(down, p.hip, kick), hipAbd: 30 * Math.sin(Math.PI * range(u, 0.1, S.off)) });   // the legs split through the turn
+      }
+      return p;
+    }
+    var footY = TUMT.footY, xL = x0 + S.land;
+    // A round-off is a lunge: the feet stay down while the body tips over until the hands reach the track.
+    function feetDown(u) { return rootFor(x0, footY, ankleLocal(B, pose(u)), q(u)); }
+    if (S.lunge) {
+      rot = S.rot.map(function (k) { return k.slice(); });
+      var lo = 60, hi = 170;
+      for (var it = 0; it < 30; it++) {
+        rot[1][1] = (lo + hi) / 2;
+        var rr = feetDown(S.on), hv = handLocal(B, pose(S.on)).applyQuaternion(q(S.on));
+        if (rr.y + hv.y > TUMT.handY) lo = rot[1][1]; else hi = rot[1][1];
+      }
+      var rh = feetDown(S.on); hand = rh.x + handLocal(B, pose(S.on)).applyQuaternion(q(S.on)).x - x0;
+    }
+    var r0 = rootFor(x0, footY, ankleLocal(B, pose(0)), q(0)), r1 = rootFor(xL, y1 + footY, ankleLocal(B, pose(1)), q(1));
+    function onHands(u) { return rootFor(x0 + hand, TUMT.handY, handLocal(B, pose(u)), q(u)); }
+    function flightY(a, b, u0, u1, u) {                       // a ballistic arc between two roots
+      var T = (u1 - u0) * D, t = (u - u0) * D, s = T > 0 ? t / T : 1;
+      return { x: lerp(a.x, b.x, s), y: lerp(a.y, b.y, s) + G / 2 * t * (T - t) };
+    }
+    var rA = whip ? null : onHands(S.on), rB = whip ? null : onHands(S.off);
     return {
-      kind: 'flight', dur: dur, endYaw: endYaw, endPose: P.landFeet,
+      kind: 'flight', dur: D, endYaw: endYaw, endPose: keys[keys.length - 1][1], endLean: S.land0, absX: true, sp: S,
       at: function (u) {
-        // Through the hands the body pivots over them: hips low as the hands reach the floor, a handstand's
-        // height upside down, slower over the top. A whip is a low flight with no hands.
-        var r = whip ? u : u + 0.1 * Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 6.28 * 0.16;
-        var theta = (fwd ? -360 : 360) * r, psi = sp === '(' ? 180 * range(u, 0.22, 0.62) : 0, y;
-        if (whip) y = lerp(h0, h1, u) + 1.6 * u * (1 - u);
-        else {
-          var c = Math.cos(theta * DEG), stand = lerp(h0, h1, u);
-          y = Math.max(-c * handL, 0.5 + (stand - 0.5) * Math.abs(c));
-        }
-        var mid = whip ? P.whip : P.hands, pose;
-        if (u < 0.2) pose = lerpPose(P.takeoff, mid, range(u, 0, 0.2));
-        else if (u < 0.72) pose = sp === '(' ? Object.assign({}, mid, { hipAbd: 28 * Math.sin(Math.PI * range(u, 0.2, 0.62)) }) : mid;
-        else pose = lerpPose(mid, P.landFeet, range(u, 0.72, 1));
-        return { y: y, q: orient(sp === '(' ? yaw : yaw, theta, psi), pose: pose, shapeAmount: 0 };
+        var r;
+        if (whip) r = { x: lerp(r0.x, r1.x, u), y: lerp(r0.y, r1.y, u) + S.apex * 4 * u * (1 - u) };
+        else if (u < S.on) r = S.lunge ? feetDown(u) : flightY(r0, rA, 0, S.on, u);
+        else if (u <= S.off) r = onHands(u);
+        else r = flightY(rB, r1, S.off, 1, u);
+        return { x: r.x, y: r.y, q: q(u), pose: pose(u), shapeAmount: 0, dip: 0 };
       }
     };
   }
-  // The rebound between elements: a short, sharp contact on the feet.
-  function makeTumContact(fromPose, yaw, parts, dur) {
-    var q = orient(yaw, 0, 0);
-    return { kind: 'contact', dur: dur, at: function (s) {
-      var pose = s < 0.5 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.5) * 0.6) : lerpPose(lerpPose(fromPose, P.crouch, 0.6), P.takeoff, range(s, 0.5, 1));
-      return { y: standHeight(parts, pose), q: q, pose: pose, shapeAmount: 0, dip: 0 };
+  // A somersault: the trampoline flight, laid on a lean from take-off to landing and placed between the feet spots.
+  function makeTumSalto(el, yaw, parts, x0, x1, y1, lean0, lean1) {
+    var fe = {}; for (var k in el) fe[k] = el[k];
+    var n = Math.floor(el.q / 4);
+    fe.tScale = n === 1 ? 0.5 : n === 2 ? 0.62 : 0.68;                       // tumbling: lower and quicker than trampoline
+    var f = makeFlight(fe, yaw, parts), at = f.at, B = parts.B;
+    var lean = function (u) { return new THREE.Quaternion().setFromAxisAngle(AX_W, -lerp(lean0, lean1, u) * DEG); };
+    var a0 = at(0), a1 = at(1), q0 = lean(0).multiply(a0.q), q1 = lean(1).multiply(a1.q);
+    var r0 = rootFor(x0, TUMT.footY, ankleLocal(B, a0.pose), q0), r1 = rootFor(x1, y1 + TUMT.footY, ankleLocal(B, a1.pose), q1);
+    f.absX = true; f.endLean = lean1;
+    f.at = function (u) {
+      var a = at(u), bump = a.y - lerp(a0.y, a1.y, u);
+      return { x: lerp(r0.x, r1.x, u), y: lerp(r0.y, r1.y, u) + bump, q: lean(u).multiply(a.q), pose: a.pose, shapeAmount: a.shapeAmount, dip: 0 };
+    };
+    return f;
+  }
+  // The rebound between elements: feet planted at x, the body swinging from the landing lean to the take-off lean.
+  function makeTumContact(parts, x, y, yaw, from, to, dur) {
+    var B = parts.B;
+    return { kind: 'contact', dur: dur, absX: true, at: function (s) {
+      var pose = s < 0.5 ? lerpPose(from.pose, to.mid, range(s, 0, 0.5)) : lerpPose(to.mid, to.pose, range(s, 0.5, 1));
+      var lean = curveAt([[0, from.lean], [0.5, lerp(from.lean, to.lean, 0.45)], [1, to.lean]], s), q = leanQ(yaw, lean);
+      var r = rootFor(x, y + TUMT.footY, ankleLocal(B, pose), q);
+      return { x: r.x, y: r.y, q: q, pose: pose, shapeAmount: 0, dip: 0 };
     } };
+  }
+  // How an element wants to leave the track: the take-off lean and pose, and the rebound pose between.
+  function tumTakeoff(el, prevPose) {
+    if (el.sp) {
+      var S = TUM_SP[el.sp];
+      if (el.sp === 'F' || el.sp === '^') return { lean: S.off0, pose: S.poses()[0][1], mid: P.flicSit };
+      return { lean: S.off0, pose: S.poses()[0][1], mid: P.takeoff };
+    }
+    return { lean: LEAN.salto.off, pose: P.takeoff, mid: P.block };
   }
   function buildTUMTimeline(elements, parts) {
     var segs = [], t = 0, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var travel = elements.map(function (el, i) { return tumTravel(el, i === elements.length - 1); });
-    var total = travel.reduce(function (a, b) { return a + b; }, 0), xEnd = TUMT.mat0 + 2, x = xEnd - total, yaw = 0, pose = P.landFeet;
-    // the hurdle: coming down out of the run into the first element
-    var hs = standHeight(parts, P.landFeet), hd = 0.35, x0 = x;
-    push({ kind: 'flight', dur: 0.3, at: function (u) {
-      return { y: hs + hd * (1 - u * u), q: orient(0, 0, 0), pose: lerpPose(P.open, P.landFeet, range(u, 0.3, 1)), shapeAmount: 0, x: lerp(x0 - 1.4, x0, u), dip: 0 };
-    } });
+    var total = travel.reduce(function (a, b) { return a + b; }, 0), xEnd = TUMT.mat0 + 2, x = xEnd - total, yaw = 0;
+    var prev = { lean: -4, pose: P.landFeet };                // coming down out of the hurdle
     elements.forEach(function (el, i) {
       var lastEl = i === elements.length - 1, x1 = x + travel[i], yEnd = lastEl ? TUMT.matH : 0, f;
-      if (el.sp) f = makeTumSpecial(el, yaw, parts);
-      else {
-        var fe = {}; for (var k in el) fe[k] = el[k];
-        var n = Math.floor(el.q / 4);
-        fe.tScale = n === 1 ? 0.5 : n === 2 ? 0.62 : 0.68;                  // tumbling: lower and quicker than trampoline
-        f = makeFlight(fe, yaw, parts);
+      var to = tumTakeoff(el, prev.pose);
+      var c = makeTumContact(parts, x, 0, yaw, prev, to, i === 0 ? 0.16 : el.sp === 'F' || el.sp === '^' ? 0.18 : 0.15);
+      if (i === 0) {                                          // the hurdle: coming down out of the run into the first element
+        var h = c.at(0), hq = orient(0, 0, 0);
+        push({ kind: 'flight', dur: 0.3, absX: true, at: function (u) {
+          return { y: h.y + 0.35 * (1 - u * u), q: hq.clone().slerp(h.q, u), pose: lerpPose(P.open, prev.pose, range(u, 0.3, 1)), shapeAmount: 0, x: lerp(h.x - 1.4, h.x, u), dip: 0 };
+        } });
       }
-      var c = push(placeSeg(makeTumContact(pose, yaw, parts, i === 0 ? 0.12 : 0.09), x, x, 0, 0, x));
-      push(placeSeg(f, x, x1, 0, yEnd, x));
+      push(c);
+      if (el.sp) f = makeTumSpecial(el, yaw, parts, x, yEnd);
+      else f = makeTumSalto(el, yaw, parts, x, x1, yEnd, to.lean, lastEl ? LEAN.last : LEAN.salto.land);
+      push(f);
       skills.push({ start: c.t0, end: f.t1, el: el });
-      yaw = f.endYaw; pose = f.endPose; x = x1;
+      yaw = f.endYaw; prev = { lean: f.endLean, pose: f.endPose }; x = x1;
     });
-    var land = placeSeg(makeContact(pose, 'feet', yaw, false, parts, 0.8, true, 4, 0), x, x, TUMT.matH, TUMT.matH, x);
-    var at = land.at; land.at = function (s) { var f = at(s); f.y += f.dip * 0.75; f.dip = 0; return f; };
-    push(land);
-    var q = orient(yaw, 0, 0), yS = standHeight(parts, P.stand) + TUMT.matH, xs = x;
-    push({ kind: 'contact', dur: 0.4, at: function () { return { y: yS, q: q, pose: P.stand, shapeAmount: 0, x: xs, dip: 0 }; } });
+    // the landing on the mat: absorb, then stand up straight
+    var y = TUMT.matH, xs = x;
+    push(makeTumContact(parts, x, y, yaw, prev, { lean: 0, pose: P.stand, mid: P.crouch }, 0.8));
+    var qS = leanQ(yaw, 0), rS = rootFor(xs, y + TUMT.footY, ankleLocal(parts.B, P.stand), qS);
+    push({ kind: 'contact', dur: 0.4, absX: true, at: function () { return { y: rS.y, q: qS, pose: P.stand, shapeAmount: 0, x: rS.x, dip: 0 }; } });
     return { segs: segs, total: t, skills: skills, breaks: [] };
   }
 
@@ -814,5 +930,9 @@
     return api;
   }
 
-  root.DDViewer = { create: create, _poses: P };
+  root.DDViewer = { create: create, _poses: P,
+    // for the tests: a tumbling pass's timeline and the hand / ankle points, without a page or WebGL
+    _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
+      handLocal: function (p, sex) { return handLocal(BODY[sex] || BODY.female, p); }, ankleLocal: function (p, sex) { return ankleLocal(BODY[sex] || BODY.female, p); },
+      track: TUMT, specials: TUM_SP } };
 })(this);

@@ -59,7 +59,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 3. **Run the tests** (Node 20, as in `.github/workflows/tests.yml`):
    ```
    node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js \
-     && node tests/worker-run.js && node tests/assess-run.js && node tests/precache-check.js
+     && node tests/worker-run.js && node tests/assess-run.js && node tests/dd-viewer-run.js && node tests/precache-check.js
    ```
    `tests/browser-smoke.js` needs Playwright. Run it if it's installed; otherwise CI runs it on push.
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
