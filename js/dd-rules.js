@@ -369,9 +369,9 @@
       if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
       var off = officialTw({ q: 8, tw: [a, b], shape: '/' });
       var straightOk = T < 2 || (off[0] === a && off[1] === b);           // straight: official spread only
-      // Backward, tucked/piked, two twists or more: all but the last half in the first somersault (831), or
-      // 822 in a loose tuck. (The viewer opens up 822o.)
-      var shaped = T < 4 || T % 2 ? ['o', '<'] : (a === Math.min(4, T - 1) && b === T - a) || (a === 1 && b === 3) ? ['o', '<'] : (a === 2 && b === 2) || (a === 3 && b === 3) ? ['o'] : [];   // 813 and 833o are in senior routines
+      // Backward, tucked/piked, two twists or more: 831 (all but the last half in) and 813, or 822o / 833o
+      // twisted in an open tuck (user, Dec 2026: nobody does 824o, 842o, 844o and the like).
+      var shaped = T < 4 || T % 2 ? ['o', '<'] : (a === 3 && b === 1) || (a === 1 && b === 3) ? ['o', '<'] : (a === 2 && b === 2) || (a === 3 && b === 3) ? ['o'] : [];   // 813 and 833o are in senior routines
       var shapes = shaped.concat(straightOk ? ['/'] : []);
       if (!shapes.length) continue;
       L = L.concat(withShapes(8, [a, b], twistDir(T), 'feet', 'feet', common, shapes));

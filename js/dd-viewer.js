@@ -49,7 +49,9 @@
     // shape jumps: up, shape at the top, out of it to land
     tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0 },
     pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0 },
-    straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 }
+    straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 },
+    // twisting in an open tuck: hips and knees about 90-100 degrees, arms pulled in across the chest
+    twistTuck: { hip: 96, knee: 104, sh: 16, el: 128, abd: 0, ankle: -75, spine: 12, hipAbd: 0 }
   };
   var LIE = { back: P.lieBack, front: P.lieFront, seat: P.seat };
 
@@ -236,7 +238,6 @@
     var holdA = jump ? 0.38 : short ? 0.18 : 0.2, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
     // el.tight (0..1, default 1): how tight the shape is, from the loosest that still counts to fully closed.
     var tight = el.tight == null ? 1 : clamp01(el.tight);
-    if (el.q >= 8 && el.shape === 'o' && el.tw[0] >= 2 && el.tw[1] >= 2) tight = Math.min(tight, 0.25);   // 822o: a loose tuck
     var shapeP = jump ? ({ o: lerpPose(P.tuckJumpLoose, P.tuckJump, tight), '<': lerpPose(P.pikeJumpLoose, P.pikeJump, tight),
         '^': lerpPose(P.straddleLoose, P.straddle, tight) }[el.shape] || P.straight)
       : el.shape === 'o' ? lerpPose(P.tuckLoose, P.tuck, tight) : el.shape === '<' ? lerpPose(P.pikeLoose, P.pike, tight) : P.straight;
@@ -253,6 +254,16 @@
     // real athletes range from fully straight to staying close to the shape.
     var openToTwist = !straightish && !short && halfs > 0;
     var openAmt = el.open == null ? 1 : el.open;
+    /* Tucked multiple twisters (user, Dec 2026):
+       - backward with a full twist or more in every somersault (822o, 833o, 12222o): one continuous twist in an
+         open tuck with the arms in; nobody does 824o and the like.
+       - backward 831o (and 813o): straight for the twist-in, then the tuck (the usual shaped model below).
+       - forward (821o, 823o, 825o): either straight into the tuck, or an open tuck the whole way (athletes who
+         stay closer to the shape: el.open under 0.6); with 3 or more halves out (823o, 825o) the tuck kicks to
+         straight for the last part of the twist. */
+    var contTuck = el.shape === 'o' && n >= 2 && el.dir === 'B' && el.tw.every(function (t) { return t >= 2; });
+    var fwdTuck = el.shape === 'o' && n >= 2 && el.dir === 'F' && halfs > 0 && openAmt < 0.6;
+    var tuckTwist = contTuck || fwdTuck, kickLate = tuckTwist && el.dir === 'F' && el.tw[n - 1] >= 3;
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
 
     /* Twist windows, in each somersault's own progress (0..1). */
@@ -264,7 +275,7 @@
       if (!(t > 0)) return;
       var prevTw = k > 0 && el.tw[k - 1] > 0, nextTw = k < n - 1 && el.tw[k + 1] > 0, a, b, rin = 0.12, rout = 0.12;
       if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.05; b = twistEnd(t); } else { a = 0.32; b = twistEnd(t); } }
-      else if (straightish) {
+      else if (straightish || contTuck) {
         a = prevTw ? 0 : (k === 0 ? 0.05 : 0.1); b = nextTw ? 1 : (k === n - 1 ? twistEnd(t) : 0.85);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
       } else if (k === 0) { a = 0.02; b = Math.min(0.72, 0.4 + 0.09 * t); }   // bigger twist-ins (1 1/2 in) take longer, so they can be read
@@ -306,7 +317,9 @@
     rot = buildRot(null);
     // The out twist of a multiple is a kick out of the shape: the body opens nearly straight whatever el.open says.
     function openFor(r) { return n > 1 && r * n >= n - 1 ? Math.max(openAmt, 0.9) : openAmt; }
-    if (openToTwist) { var first = rot; rot = buildRot(function (u) { var r0 = first(u); return openFor(r0) * twisting(r0); }); }
+    if (openToTwist) { var first = rot; rot = buildRot(function (u) { var r0 = first(u); return (tuckTwist ? 0.5 : openFor(r0)) * twisting(r0); }); }
+    // the kick to straight late in the out twist (823o, 825o in an open tuck)
+    function kickAt(r) { return kickLate ? range(r * n - (n - 1), 0.5, 0.64) : 0; }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? P.landFeet : LIE[el.to];
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
@@ -325,7 +338,8 @@
       at: function (u) {
         var r = rot(u), twAng = twistAt(r), e = env(u);
         var mid = shapeP;
-        if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openFor(r)));
+        if (halfs && !short && tuckTwist) mid = lerpPose(lerpPose(shapeP, P.twistTuck, twisting(r)), P.twist, kickAt(r) * twisting(r));
+        else if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openFor(r)));
         if (X.knees && (el.shape === '<' || straightish) && !jump && !drop) mid = bendKnees(mid, X.knees * range(u, 0.05, 0.25));
         var pose;
         if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
