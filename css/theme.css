@@ -205,7 +205,7 @@ html { background: var(--bg-dark); }
        </div>
      </header>
    Add .jg-header-app on full-screen tools (jed, rtinput): fixed 44px, never wraps.
-   The home button (left) and ? button (right) are fixed on top of the header's side padding.
+   The home button (left), theme toggle and ? button (right) are fixed on top of the header's side padding.
    ========================================================================== */
 .jg-header {
   --jg-accent: var(--wgym-blue);
@@ -380,6 +380,31 @@ html:fullscreen .jg-help-btn { display: none; }
 
 /* ---- Help button (top-right) and help sheet ---- */
 .jg-help { left: auto; right: 8px; font: 700 16px/1 var(--font-ui); cursor: pointer; }
+
+/* Theme toggle: pinned beside the ? button (top-right), so a long title or subtitle never moves it.
+   The button stays in the header markup; this just fixes its place. Pages with no ? put it in the corner. */
+.jg-header .jg-header-btn[data-theme-toggle],
+.jg-header .jg-header-btn.jg-icon-only[data-theme-toggle] {
+  position: fixed; top: 6px; right: 46px; z-index: 60;
+  width: 32px; height: 32px; padding: 0; border-radius: 8px; justify-content: center;
+}
+.jg-header .jg-header-btn[data-theme-toggle] svg { width: 17px; height: 17px; }
+html:not(:has(.jg-help)) .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
+/* Room on the right of the header for both pinned buttons */
+.jg-header { padding-right: 86px; }
+html:not(:has(.jg-help)) .jg-header { padding-right: 52px; }
+@media (max-width: 600px) {
+  .jg-header { padding-right: 82px; }
+  html:not(:has(.jg-help)) .jg-header { padding-right: 46px; }
+}
+/* When the ? hides (full-screen judging / playback stages), the theme toggle slides into the corner */
+html:has(#judgingStage:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
+html:has(#playbackOverlayStage:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
+html:has(#gridScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
+html:has(#swipeScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
+html:has(#multiTouchScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
+html:has(#recognizerScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
+html:fullscreen .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
 
 .jg-sheet-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
 .jg-sheet-overlay[hidden] { display: none; }
