@@ -282,6 +282,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
     somersault, with a shallow sit; leans trimmed to about 30 degrees (landing) and 30 degrees (take-off) to fit.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
     `tests/dd-viewer-run.js` checks hands and feet stay put, hips stay off the track and nothing jumps.
+  - Smoothness (Dec 2026, user: "janky", "slowing down when the hands hit"): the hips follow smooth paths through
+    rebounds, hand contacts and landings, with matched speeds at each join. On a flic the body's turn over the hands is
+    set so the hips cross the hands at a steady speed (about 6 m/s) with no stall or sink; the shoulder push starts
+    as the hands leave.
 - Original notes:
 - Pass of 8 elements down a 25 m track. Much faster than trampoline: slow motion and frame stepping matter
   more, and the camera should track along the track (side-on judges' view plus an end view).
