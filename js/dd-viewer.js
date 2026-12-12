@@ -509,10 +509,10 @@
   P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0 };   // arched over the hands
   P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0 };   // toe-off: laid back, arched
   P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0 };   // reaching back for the track
-  P.flicSit   = { hip: 62, knee: 80,  sh: 40,  el: 10, abd: 8,  ankle: 0,   spine: 8,   hipAbd: 0 };   // sit back before a flic
+  P.flicSit   = { hip: 38, knee: 42,  sh: 70,  el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0 };   // a quick sit back before a flic
   P.push      = { hip: 12, knee: 0,  sh: 160, el: 0,  abd: 6,  ankle: -60, spine: -4,  hipAbd: 0 };   // shoulders push off the track
   P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0 };   // snap-down: piked, legs driven under
-  P.snapLand  = { hip: 40, knee: 22, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0 };   // feet down, chest forward
+  P.snapLand  = { hip: 34, knee: 20, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0 };   // feet down, chest forward
   P.block     = { hip: 30, knee: 34, sh: 70,  el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0 };   // rebound into a somersault
   P.whip      = { hip: -28, knee: 6, sh: 60,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0 };
   P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0 };   // reaching forward for the track
@@ -574,17 +574,17 @@
      landing lean at the end); hand / land: where the hands and feet come down, metres along from the take-off;
      the hands are on the track from u = on to u = off. */
   var TUM_SP = {
-    F: { dur: 0.42, on: 0.2, off: 0.62, hand: 1.25, land: 2.35, off0: 55, land0: -55,
-      rot: [[0, 55], [0.2, 140], [0.43, 180], [0.62, 230], [1, 305]],
+    F: { dur: 0.44, on: 0.2, off: 0.62, hand: 1.3, land: 2.65, off0: 30, land0: -28,
+      rot: [[0, 30], [0.2, 138], [0.43, 180], [0.62, 230], [1, 332]],
       poses: function () { return [[0, P.flicOff], [0.16, P.flicReach], [0.22, P.hands], [0.46, P.hands], [0.6, P.push], [0.74, P.snap], [1, P.snapLand]]; } },
-    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.0, off0: 40, land0: -55,
-      rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 230], [1, 305]],
+    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.0, off0: 40, land0: -28,
+      rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 230], [1, 332]],
       poses: function () { return [[0, P.reachFwd], [0.3, P.hands], [0.52, P.hands], [0.68, P.push], [0.82, P.snap], [1, P.snapLand]]; } },
     H: { dur: 0.46, on: 0.22, off: 0.54, hand: 1.45, land: 2.6, off0: 35, land0: -18,
       rot: [[0, 35], [0.22, 132], [0.42, 180], [0.54, 205], [1, 342]],
       poses: function () { return [[0, P.takeoff], [0.18, P.reachFwd], [0.26, P.hands], [0.46, P.hands], [0.62, P.archLand], [1, P.archLand]]; } },
-    '^': { dur: 0.34, land: 2.3, off0: 50, land0: -50, apex: 0.3,
-      rot: [[0, 50], [0.5, 185], [1, 310]],
+    '^': { dur: 0.4, land: 2.6, off0: 30, land0: -26, apex: 0.45,
+      rot: [[0, 30], [0.5, 185], [1, 334]],
       poses: function () { return [[0, P.flicOff], [0.22, P.whip], [0.6, P.whip], [0.82, P.snap], [1, P.snapLand]]; } }
   };
   function tumTravel(el, last) {
@@ -685,7 +685,8 @@
     elements.forEach(function (el, i) {
       var lastEl = i === elements.length - 1, x1 = x + travel[i], yEnd = lastEl ? TUMT.matH : 0, f;
       var to = tumTakeoff(el, prev.pose);
-      var c = makeTumContact(parts, x, 0, yaw, prev, to, i === 0 ? 0.16 : el.sp === 'F' || el.sp === '^' ? 0.18 : 0.15);
+      // on the track only 2-3 video frames between skills (elite passes, NSW State 2026): about 0.08-0.1 s
+      var c = makeTumContact(parts, x, 0, yaw, prev, to, i === 0 ? 0.14 : el.sp ? 0.08 : 0.1);
       if (i === 0) {                                          // the hurdle: coming down out of the run into the first element
         var h = c.at(0), hq = orient(0, 0, 0);
         push({ kind: 'flight', dur: 0.3, absX: true, at: function (u) {
