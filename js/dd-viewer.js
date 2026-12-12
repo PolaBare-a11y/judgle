@@ -65,63 +65,87 @@
   var HAIR = [0x2b1d14, 0x5a3a22, 0x8d6a3f, 0x1a1a1a, 0xc9a25e, 0x7a2e1a];
 
   function mat(c) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.65, metalness: 0.02 }); }
-  function capsule(r, len, m) {
-    var g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r), 6, 12);
+  /* Smooth, shaped body parts (lathe profiles): a limb is a list of radii from its joint (top) to its far end,
+     closed with rounded caps; it hangs down (-y) from the joint. */
+  function lathe(len, radii, m, seg) {
+    var pts = [], n = radii.length - 1, r0 = radii[0], r1 = radii[n], k;
+    for (k = 0; k <= 6; k++) { var a = Math.PI / 2 * (1 - k / 6); pts.push(new THREE.Vector2(r1 * Math.cos(a), -len - r1 * Math.sin(a) * 0.9)); }
+    for (k = n - 1; k >= 1; k--) pts.push(new THREE.Vector2(radii[k], -len * k / n));
+    for (k = 0; k <= 6; k++) { var b = Math.PI / 2 * k / 6; pts.push(new THREE.Vector2(r0 * Math.cos(b), r0 * Math.sin(b) * 0.9)); }
+    var g = new THREE.LatheGeometry(pts, seg || 18); g.computeVertexNormals();
     var mesh = new THREE.Mesh(g, m); mesh.castShadow = true; return mesh;
   }
-  // A joint: a group at the joint, with the limb hanging down (-Y) from it.
-  function limb(len, r, m) {
-    var j = new THREE.Group(), c = capsule(r, len + r, m);
-    c.position.y = -len / 2; j.add(c); j.userData.len = len; return j;
+  function blob(rx, ry, rz, m) {                                   // an ellipsoid
+    var mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m); mesh.scale.set(rx, ry, rz); mesh.castShadow = true; return mesh;
   }
+  function joint(len) { var j = new THREE.Group(); j.userData.len = len; return j; }
 
   function buildAthlete(look) {
     var B = BODY[look.sex] || BODY.female;
-    var skin = mat(look.skin), suit = mat(look.leotard), dark = mat(0x15151c);
-    var front = mat(look.easy ? 0xfff3a0 : look.leotard), back = mat(look.easy ? 0x101018 : look.leotard);
+    var skin = mat(look.skin), suit = mat(look.leotard);
     var male = look.sex === 'male', shortsOn = male || !!look.shorts;
     var shortsM = mat(look.shortsColor != null ? look.shortsColor : male ? 0x1b1f2a : 0x111111);
-    var bottoms = shortsOn ? shortsM : suit;
     var sleeves = male ? 'none' : look.sleeves || 'long';
+    var R = B.limbR, T = B.torsoR;
     var root = new THREE.Group(), pelvis = new THREE.Group(), spine = new THREE.Group();
     root.add(pelvis); pelvis.position.y = -0.07;
     pelvis.add(spine);
-    // hips block
-    var hips = capsule(B.torsoR * (shortsOn ? 0.95 : 0.88), B.hipW * 2 + 0.16, bottoms); hips.rotation.x = Math.PI / 2; pelvis.add(hips);
-    if (!shortsOn) hips.position.y = 0.035;                          // a leotard ends at the hip, not over the thighs
-    // torso, with a front panel and a back panel (the easy-mode twist aid)
-    var torso = capsule(B.torsoR, B.torso, suit); torso.position.y = B.torso / 2; spine.add(torso);
-    var panelF = new THREE.Mesh(new THREE.BoxGeometry(0.02, B.torso * 0.62, B.shW * 1.05), front);
-    panelF.position.set(B.torsoR * 0.93, B.torso * 0.55, 0); spine.add(panelF);
-    var panelB = new THREE.Mesh(new THREE.BoxGeometry(0.02, B.torso * 0.62, B.shW * 1.05), back);
-    panelB.position.set(-B.torsoR * 0.93, B.torso * 0.55, 0); spine.add(panelB);
-    var shoulders = capsule(0.07, B.shW * 2 + 0.08, suit); shoulders.rotation.x = Math.PI / 2; shoulders.position.y = B.torso - 0.06; spine.add(shoulders);
-    // head with a nose so the facing is readable; bun for female figures
+    // hips: a rounded pelvis in the shorts colour, or the leotard (cut high on the leg)
+    var hips = blob(T * 0.82, T * (shortsOn ? 0.95 : 0.78), B.hipW + R * 1.35, shortsOn ? shortsM : suit);
+    hips.position.y = shortsOn ? 0 : 0.03; pelvis.add(hips);
+    // torso: narrower at the waist, wider at the chest, flatter front to back than side to side
+    var chest = male ? 1.12 : 1.0, ys = [0, 0.18, 0.38, 0.6, 0.8, 0.92];
+    var rs = [0.86, 0.8, 0.82 * chest, 0.98 * chest, 1.0 * chest, 0.86];
+    var tp = [new THREE.Vector2(0.001, -0.005)];
+    ys.forEach(function (y, k) { tp.push(new THREE.Vector2(T * rs[k], B.torso * y)); });
+    for (var a = 1; a <= 5; a++) { var an = Math.PI / 2 * a / 5; tp.push(new THREE.Vector2(T * 0.86 * Math.cos(an) + 0.001, B.torso * 0.92 + T * 0.55 * Math.sin(an))); }
+    var tg = new THREE.LatheGeometry(tp, 32), torso;
+    if (look.easy) {
+      // the easy-mode twist aid: the chest and the back coloured into the leotard itself (no panel sticking out)
+      var tpos = tg.attributes.position, cols = [], cS = new THREE.Color(look.leotard), cF = new THREE.Color(0xfff3a0), cB = new THREE.Color(0x101018);
+      for (var vi = 0; vi < tpos.count; vi++) {
+        var vx = tpos.getX(vi), vy = tpos.getY(vi), vz = tpos.getZ(vi), ang = Math.atan2(vz, vx), inY = vy > B.torso * 0.34 && vy < B.torso * 0.86;
+        var cc = inY && Math.abs(ang) < 0.8 ? cF : inY && Math.abs(ang) > Math.PI - 0.8 ? cB : cS;
+        cols.push(cc.r, cc.g, cc.b);
+      }
+      tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      torso = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.02 }));
+    } else torso = new THREE.Mesh(tg, suit);
+    torso.castShadow = true;
+    var depth = 0.74, width = (B.shW + 0.02) / (T * 0.98 * chest);
+    torso.scale.set(depth, 1, width); spine.add(torso);
+    // neck and head (a nose so the facing is readable; a bun for female figures)
     var neck = new THREE.Group(); neck.position.y = B.torso - 0.04; spine.add(neck);
-    var neckM = capsule(0.045, 0.14, skin); neckM.position.y = 0.06; neck.add(neckM);
-    var head = new THREE.Mesh(new THREE.SphereGeometry(B.headR, 20, 16), skin); head.position.y = B.headR + 0.08; head.castShadow = true; neck.add(head);
-    var nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 8), skin); nose.rotation.z = -Math.PI / 2; nose.position.set(B.headR + 0.015, B.headR + 0.07, 0); neck.add(nose);
+    var neckM = lathe(0.1, [0.045, 0.048], skin, 14); neckM.position.y = 0.11; neck.add(neckM);
+    var head = blob(B.headR * 0.98, B.headR * 1.1, B.headR * 0.92, skin); head.position.y = B.headR + 0.09; neck.add(head);
+    var nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.04, 10), skin); nose.rotation.z = -Math.PI / 2; nose.position.set(B.headR * 0.98 + 0.01, B.headR + 0.075, 0); neck.add(nose);
     var hairM = mat(look.hair);
-    var hair = new THREE.Mesh(new THREE.SphereGeometry(B.headR * 1.04, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM);
-    hair.position.y = B.headR + 0.085; hair.rotation.z = 0.35; neck.add(hair);
-    if (look.sex === 'female') {
-      var bun = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), hairM); bun.position.set(-B.headR * 0.95, B.headR * 1.45 + 0.02, 0); neck.add(bun);
-    }
+    var hair = new THREE.Mesh(new THREE.SphereGeometry(B.headR * 1.04, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM);
+    hair.scale.set(1, 1.08, 0.96); hair.position.y = B.headR + 0.095; hair.rotation.z = 0.35; neck.add(hair);
+    if (!male) { var bun = blob(0.05, 0.05, 0.05, hairM); bun.position.set(-B.headR * 0.95, B.headR * 1.45 + 0.03, 0); neck.add(bun); }
     var parts = { root: root, spine: spine, legs: [], arms: [] };
     [-1, 1].forEach(function (side) {
-      var hip = limb(B.thigh, B.limbR * 1.25, skin); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);   // bare legs
-      if (shortsOn) {                                                // shorts to about half way down the thigh
-        var leg = capsule(B.limbR * 1.42, B.thigh * 0.55, shortsM); leg.position.y = -B.thigh * 0.22; hip.add(leg);
-      }                                                              // a leotard is cut high on the leg: bare from the hip
-      var knee = limb(B.shin, B.limbR, skin); knee.position.y = -B.thigh; hip.add(knee);
+      // legs: thigh tapering to the knee, a calf, slim ankle; shorts to about half way down the thigh
+      var hip = joint(B.thigh); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);
+      var thighR = [R * 1.32, R * 1.28, R * 1.18, R * 1.02, R * 0.86];
+      hip.add(lathe(B.thigh, thighR, skin));
+      if (shortsOn) hip.add(lathe(B.thigh * 0.5, thighR.slice(0, 3).map(function (r) { return r * 1.1; }), shortsM));
+      var knee = joint(B.shin); knee.position.y = -B.thigh; hip.add(knee);
+      knee.add(lathe(B.shin, [R * 0.84, R * 1.02, R * 0.98, R * 0.78, R * 0.6, R * 0.5], skin));
       var ankle = new THREE.Group(); ankle.position.y = -B.shin; knee.add(ankle);
-      var foot = capsule(0.04, 0.22, skin); foot.rotation.z = Math.PI / 2; foot.position.set(0.07, -0.02, 0); ankle.add(foot);
+      var foot = blob(0.115, 0.032, 0.042, skin); foot.position.set(0.07, -0.013, 0); ankle.add(foot);   // sole level with the bed
+      var heel = blob(0.04, 0.035, 0.036, skin); heel.position.set(-0.005, -0.01, 0); ankle.add(heel);
       parts.legs.push({ hip: hip, knee: knee, ankle: ankle, side: side });
-      // arms: men's singlet bare; women's leotard with long sleeves (to the wrist) or short sleeves
-      var sh = limb(B.upper, B.limbR * 0.95, sleeves === 'long' ? suit : skin); sh.position.set(0, B.torso - 0.06, side * (B.shW + 0.02)); spine.add(sh);
-      if (sleeves === 'short') { var sl = capsule(B.limbR * 1.08, B.upper * 0.45, suit); sl.position.y = -B.upper * 0.18; sh.add(sl); }
-      var el = limb(B.fore, B.limbR * 0.8, sleeves === 'long' ? suit : skin); el.position.y = -B.upper; sh.add(el);
-      if (sleeves === 'long') { var hand = new THREE.Mesh(new THREE.SphereGeometry(B.limbR * 0.9, 10, 8), skin); hand.position.y = -B.fore; el.add(hand); }
+      // arms: a rounded shoulder, upper arm, forearm and a hand; men's singlet bare, women's leotard with
+      // long sleeves (to the wrist) or short sleeves
+      var sh = joint(B.upper); sh.position.set(0, B.torso - 0.06, side * (B.shW + 0.02)); spine.add(sh);
+      var armM = sleeves === 'long' ? suit : skin, upR = [R * 1.0, R * 0.96, R * 0.9, R * 0.78];
+      var delt = blob(R * 1.15, R * 1.1, R * 1.1, male ? skin : suit); delt.position.y = -0.01; sh.add(delt);
+      sh.add(lathe(B.upper, upR, armM));
+      if (sleeves === 'short') sh.add(lathe(B.upper * 0.42, upR.slice(0, 3).map(function (r) { return r * 1.1; }), suit));
+      var el = joint(B.fore); el.position.y = -B.upper; sh.add(el);
+      el.add(lathe(B.fore, [R * 0.78, R * 0.84, R * 0.7, R * 0.55], armM));
+      var hand = blob(R * 0.52, R * 1.05, R * 0.8, skin); hand.position.y = -B.fore - R * 0.55; el.add(hand);
       parts.arms.push({ sh: sh, el: el, side: side });
     });
     parts.B = B;
@@ -571,7 +595,7 @@
      - Feet stay planted on the track through each rebound, and the body pivots over them. */
   // WGYM Apparatus Norms TRA 3: track 25 m x 2 m, 30 cm high; edge lines 150 cm apart (outside to outside) and a centre
   // line, all 5 cm; landing mat 600 x 300 cm level with the track, landing zone 400 x 200 cm; run-up 10 m.
-  var TUMT = { len: 25, halfW: 1.0, lineHalf: 0.75, mat0: 25, mat1: 31, matH: 0, floor: -0.3, footY: 0.045, handY: 0.03 };
+  var TUMT = { len: 25, halfW: 1.0, lineHalf: 0.75, mat0: 25, mat1: 31, matH: 0, floor: -0.3, footY: 0.045, handY: 0.085 };   // handY: wrist height with the palm flat on the track
   P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0 };   // arched over the hands
   P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0 };   // toe-off: laid back, arched
   P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0 };   // reaching back for the track

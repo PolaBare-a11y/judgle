@@ -248,6 +248,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   (60%) or short sleeves, and now and then (15%) shorts over it (black or white); men a singlet (bare arms) with
   shorts to mid-thigh (white, navy or black). Shorts are never the colour of the singlet or leotard (user); a dark top always gets white
   shorts. A leotard is cut high on the leg (ends at the hip), so it never reads as matching shorts.
+- Figure shape (Dec 2026): smooth lathe-shaped limbs (thigh tapering to the knee, a calf, forearm and wrist),
+  a torso narrower at the waist than the chest (broader for men), rounded shoulders and pelvis, shaped feet and
+  hands. Joint lengths unchanged, so all movement is the same; tumbling hand height allows for the hand (handY).
+  Easy mode colours the chest (pale yellow) and back (near black) into the torso itself; no panel sticks out (user).
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
 
