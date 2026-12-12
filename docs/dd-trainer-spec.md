@@ -251,6 +251,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
     the arm swing and leave nearly upright.
   - Round-off: a lunge (feet down while the chest goes down to the hands), legs split through the quarter turns,
     then the same snap-down as the flic. Front handspring and whip use the same hand / snap model.
+  - Speed between skills (user: "too slow on the track"), from two elite NSW State 2026 passes (Alexsa Kachan,
+    Ethan McGuinness, 30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
+    take about 0.45 s, whips about 0.4 s and fly high. Rebounds are now 0.08 s before a special and 0.1 s before a
+    somersault, with a shallow sit; leans trimmed to about 30 degrees (landing) and 30 degrees (take-off) to fit.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
     `tests/dd-viewer-run.js` checks hands and feet stay put, hips stay off the track and nothing jumps.
 - Original notes:
