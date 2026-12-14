@@ -168,7 +168,12 @@
       // long sleeves (to the wrist) or short sleeves
       var sh = joint(B.upper); sh.position.set(0, B.torso - 0.06 - mid, side * (B.shW + 0.02)); chestG.add(sh);
       var armM = sleeves === 'long' ? suit : skin, AR = R * B.arm, upR = [AR * 1.04, AR * 1.02, AR * 0.92, AR * 0.78];
-      var delt = blob(AR * 1.2, AR * 1.15, AR * 1.18, male ? skin : suit); delt.position.y = -0.01; sh.add(delt);
+      // deltoid: a cap that tapers down into the upper arm (not a ball sitting on top)
+      var delt = lathe(B.upper * 0.42, [AR * 1.02, AR * 1.2, AR * 1.14, AR * 0.98], male ? skin : armM, 20);
+      delt.scale.z = 0.92; delt.position.y = -0.005; sh.add(delt);
+      // trapezius: a sloping fill from the base of the neck out to the shoulder, so the line runs neck, slope, arm
+      var trap = blob(T * 0.56, 0.042, B.shW * 0.66, suit);
+      trap.position.set(-0.008, B.torso - 0.04 - mid, side * B.shW * 0.6); trap.rotation.x = side * 0.36; chestG.add(trap);
       sh.add(lathe(B.upper, upR, armM));
       if (sleeves === 'short') sh.add(lathe(B.upper * 0.42, upR.slice(0, 3).map(function (r) { return r * 1.1; }), suit));
       var el = joint(B.fore); el.position.y = -B.upper; sh.add(el);
