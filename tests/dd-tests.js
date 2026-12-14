@@ -171,7 +171,8 @@ module.exports = function (D) {
     var lastDir = 'B';
     seq.forEach(function (e) {
       if (e.from !== pos) bad++; pos = e.to;
-      if (e.q >= 4 && e.from === 'feet' && e.to === 'feet') { if (e.dir === lastDir) bad++; lastDir = e.dir; }
+      // generated routines alternate; a real routine (realPick) is kept as the athlete did it
+      if (!round.realPick && e.q >= 4 && e.from === 'feet' && e.to === 'feet') { if (e.dir === lastDir) bad++; lastDir = e.dir; }
       if (e.q >= 12 && e.shape === '/') bad++;                 // no straight triples
     });
     if (pos !== 'feet') bad++;
@@ -180,6 +181,37 @@ module.exports = function (D) {
     if (s % 3 === 0 && !sc.rows.some(function (r) { return r.repeatOf; })) bad++;
   }
   t('TRA generator: 10 linked skills, feet to feet, repeat when asked', bad === 0, bad + ' problems');
+
+  /* ---------- Real routines (senior list + club log) ---------- */
+  var pool = D.realPool(), rbad = [];
+  D.REAL_CLUB.forEach(function (c, i) { if (!D.realClub(i)) rbad.push('cannot read #' + i + ': ' + c); });
+  pool.forEach(function (els, i) {
+    var p = 'feet';
+    if (els.length !== 10) rbad.push(i + ': ' + els.length + ' skills');
+    els.forEach(function (e) { if (e.from !== p) rbad.push(i + ': breaks the chain'); p = e.to; if (e.q >= 12 && e.shape === '/') rbad.push(i + ': straight triple'); });
+    if (p !== 'feet') rbad.push(i + ': ends on ' + p);
+    if (D.code('TRA', els[0]) === '41/' && els[0].dir !== 'F') rbad.push(i + ': barani backward');
+  });
+  t('real routines: every one reads, 10 skills linked from feet to feet', rbad.length === 0, rbad.slice(0, 3).join('; '));
+  t('real routines: club log read (54) and senior list', D.REAL_CLUB.length === 54 && pool.length === D.REAL_TRA.length + 54, pool.length);
+  // odd twists go forward, even backward; a 40 before a barani goes backward (back layout, barani)
+  var lb = D.readCodes('TRA', '40/ 41/ 40o 41o 40< 41< 42/ 43/ 40/ 800o');
+  t('real routines: directions read from the skills around them', lb && lb[0].dir === 'B' && lb[1].dir === 'F' && lb[6].dir === 'B' && lb[7].dir === 'F', lb && lb.map(function (e) { return e.dir; }).join(''));
+  var drop = D.readCodes('TRA', '10/>back 10/(feet) 10/>front 10/(feet) 40o 41o 40< 41< 40/ 41/');
+  t('real routines: ">back" / ">front" say where a drop lands', drop && drop[0].to === 'back' && drop[2].to === 'front', drop && drop.map(function (e) { return e.to; }).join(','));
+  // about half of the generated DD-range routines are a real routine in range; level 1st routines still meet the requirements
+  var rp = 0, rin = 0, rq = 0;
+  for (var sd = 1; sd <= 200; sd++) {
+    var gr = D.generate({ disc: 'TRA', min: 6, max: 10, seed: sd });
+    if (gr.realPick) { rp++; var tt = D.scoreRound(gr)[0].total; if (tt >= 60 && tt <= 100) rin++; }
+    var g6 = D.generate({ disc: 'TRA', level: 6, routine: 1, seed: sd });
+    if (g6.realPick && !D.meetsReq(g6.passes[0], D.ALP_REQ[6])) rq++;
+  }
+  t('real routines: about half of DD-range routines are real, all in range', rp > 60 && rp < 140 && rin === rp, rp + ' real, ' + rin + ' in range');
+  t('real routines: a real 1st routine always meets the level requirements', rq === 0, rq);
+  var gen = 0, seen = 0;
+  for (var sd2 = 1; sd2 <= 120; sd2++) { var gg = D.generate({ disc: 'TRA', min: 12, max: 14, seed: sd2 }); if (!gg.realPick) { gen++; gg.passes[0].forEach(function (e) { if (D.realPrior(e) > 0.5) seen++; }); } }
+  t('generator favours skills athletes really do (most skills seen in real routines)', gen > 0 && seen / (gen * 10) > 0.7, (seen / (gen * 10)).toFixed(2));
   t('TRA generator: totals in range (DD 3-15)', outOfRange === 0, outOfRange + ' of 60 out of range');
   var dOut = 0;
   for (s = 1; s <= 40; s++) {

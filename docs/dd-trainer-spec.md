@@ -94,7 +94,13 @@ skill, and the page marks the answers.
 - No straight triples (never competed). Triples (user): 12000, a half twist at the end (12001), otherwise 12201 or
   12003. Backward: 12101, 12301, 12103, 12222 (all competed). No other spreads. Shape jumps: o tuck, < pike, ^ straddle, 0.1, no direction.
 - TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
-- Next: real VSA routines from the user to replace or weight the generator.
+- Real club routines (Dec 2026): the owner's routine log (Routine Log.xlsx: National Clubs 2018, Nationals 2018, Vic Park
+  Interclub 2019) gave 54 complete trampoline routines, converted to today's codes as `REAL_CLUB` (no names; DDs worked out
+  with today's Code, the log's were older). About half of DD-range and level routines (`REAL_SHARE`) are now a real routine
+  in range (meeting the level's requirements for 1st routines); the rest are generated with each skill weighted by how
+  often it is in real routines (`realPrior`). Real routines keep the athlete's directions (e.g. back layout then barani;
+  barani then rudi), so they don't always alternate. The log's DMT rows use "-" (a spotter jump?) and were left out.
+  Changing the generator changes what an old routine number gives.
 - Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
   hips (seat, stretch up with a half turn, seat). Low skills from or to back/front carry the same note, e.g.
   10/ (feet) back drop to feet. Drops and returns go in straight (user). Assumed, to confirm: 11/ (feet), 20/ (front), 21/ (back) cradle.
