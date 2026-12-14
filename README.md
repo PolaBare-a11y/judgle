@@ -171,7 +171,8 @@ search engines skip it.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure: hands and feet stay put, nothing jumps between frames.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
-  Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.
+  Position Analyser rules, quiz and pose model, reloading offline, and Judge Allocation's "Changed on another device"
+  (two devices, Keep mine / Use theirs, against the real worker with a pretend KV store). Needs `npm i --no-save playwright`.
 
 ## Rules version and About page
 

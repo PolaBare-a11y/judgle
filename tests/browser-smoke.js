@@ -289,6 +289,61 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('jed: batch export opens and its Sample CSV button shows', await p.isVisible('.jed-batch-tools button'));
     await m.close(); }
 
+  // 3e. Judge Allocation: two devices change the allocations; the second save gets "Changed on another device".
+  //     The real proxy worker runs here with a pretend KV store (made-up judges only), so the page talks to the same
+  //     code as the live site.
+  { const vm = require('vm');
+    const wsrc = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sporttech-proxy', 'worker.js'), 'utf8').replace('export default', 'var worker =');
+    const wctx = vm.createContext({ Response, Headers, URL, Request, JSON, Date, Math, console, crypto, Uint8Array, Intl, TextEncoder, TextDecoder,
+      fetch: async () => new Response('no upstream in this test', { status: 502 }) });
+    vm.runInContext(wsrc, wctx);
+    const REG = { judges: [
+      { id: 'ann', n: 'Ann Alpha', f: ['ann'], l: 'alpha', em: [], b: { TRP: 2, DMT: 0, TUM: 0 } },
+      { id: 'bob', n: 'Bob Beta', f: ['bob'], l: 'beta', em: [], b: { TRP: 3, DMT: 0, TUM: 0 } } ], hist: [] };
+    async function run(keepMine) {
+      const kv = {};
+      const env = { ALLOC_PASSWORD: 'barani', QUALIFY: { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { kv[k] = v; }, delete: async k => { delete kv[k]; } } };
+      const call = (p, body, h) => wctx.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+        headers: Object.assign({ Origin: 'https://www.judgle.com', 'Content-Type': 'application/json' }, h || {}) }), env, {}).then(r => r.json());
+      // Device B (here in Node) signs in and sets up the plan
+      const b = await call('/alloc/signin', { name: 'Device B' }, { 'X-Alloc-Password': 'barani' });
+      const B = { 'X-Alloc-Session': b.token };
+      const s1 = await call('/alloc/save', { base: {}, parts: { register: REG, alloc: {} } }, B);
+      // Device A: the page, with its proxy calls answered by the worker above
+      const m = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ alloc: 1 })); } catch (e) {} });
+      await m.route(u => u.hostname === 'sporttech-proxy.jed-spear.workers.dev', async route => {
+        const rq = route.request(), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+        if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+        const h = Object.assign({}, rq.headers(), { origin: 'https://www.judgle.com' });
+        const r = await wctx.worker.fetch(new Request('https://proxy.test' + new URL(rq.url()).pathname, { method: 'POST', body: rq.postData() || '{}', headers: h }), env, {});
+        route.fulfill({ status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors), body: await r.text() });
+      });
+      const p = await m.newPage(); watch(p);
+      // ?proxy= points the page at the live Worker's address (on localhost it would use the local dev server); route() answers it
+      await p.goto(base + 'judge-allocation.html?proxy=https://sporttech-proxy.jed-spear.workers.dev'); await p.waitForTimeout(300);
+      await p.fill('#who', 'Device A'); await p.fill('#pw', 'barani'); await p.click('#signinForm button[type=submit]');
+      await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(async () => { console.log('ALLOCDBG', await p.textContent('#signinError'), await p.textContent('#syncText'), await p.evaluate(() => ['signin','firstRun','app'].map(i => i + ':' + document.getElementById(i).className).join(' '))); throw new Error('alloc: not signed in'); });
+      // B puts Bob on Baku TRP, then A (still on the old plan) puts Ann there
+      await call('/alloc/save', { base: { alloc: s1.revs.alloc }, parts: { alloc: { 'baku|TRP': ['bob'] } } }, B);
+      await p.click('button[data-ch="baku|TRP"]'); await p.click('tr.j[data-j="ann"]');
+      await p.waitForSelector('#conflictDialog[open]', { timeout: 6000 }).catch(() => {});
+      const open = await p.evaluate(() => document.getElementById('conflictDialog').open);
+      const tag = keepMine ? 'Keep mine' : 'Use theirs';
+      check('alloc ' + tag + ': a stale save asks which copy to keep', open);
+      const txt = await p.textContent('#conflictText');
+      check('alloc ' + tag + ': says who changed what', /Device B saved the allocations on another device/.test(txt), txt);
+      await p.click(keepMine ? '#btnKeepMine' : '#btnTakeTheirs');
+      await p.waitForTimeout(keepMine ? 2500 : 600);
+      const shown = await p.evaluate(() => [...document.querySelectorAll('[data-chip^="baku|TRP|"]')].map(e => e.dataset.chip.split('|')[2]));
+      const server = (await call('/alloc/get', {}, B)).parts.alloc['baku|TRP'];
+      if (keepMine) check('alloc Keep mine: this device\'s choice is saved over the other', JSON.stringify(shown) === '["ann"]' && JSON.stringify(server) === '["ann"]', [shown, server]);
+      else check('alloc Use theirs: the other device\'s choice shows and nothing is overwritten', JSON.stringify(shown) === '["bob"]' && JSON.stringify(server) === '["bob"]', [shown, server]);
+      check('alloc ' + tag + ': dialog closed and saved', !(await p.evaluate(() => document.getElementById('conflictDialog').open)) && /Saved/.test(await p.textContent('#syncText')), await p.textContent('#syncText'));
+      await m.close();
+    }
+    await run(false); await run(true); }
+
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
   { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
