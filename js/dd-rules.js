@@ -626,6 +626,10 @@
   // Weight for a skill from how often it is in real routines: never seen 0.15, a few times ~1, common up to ~2.
   var REAL_PRIOR_MIN = 0.15, REAL_PRIOR_SPAN = 1.8, REAL_PRIOR_HALF = 4;
   function realPrior(e) { var n = realFreq()[freqKey(e)] || 0; return REAL_PRIOR_MIN + REAL_PRIOR_SPAN * n / (n + REAL_PRIOR_HALF); }
+  // Where the DD sits in a real routine (data/dd-real.json, Dec 2026: 2,341 trampoline routines and 3,788 double mini passes,
+  // Level 5 to Senior): each skill's DD as a multiple of the routine's average skill. The first and last trampoline skills
+  // are the biggest, the 3rd next, the 7th-9th the smallest; a double mini dismount carries about 60% of the pass.
+  var POS_PROFILE = { TRA: [1.31, 0.93, 1.08, 1.00, 0.93, 0.90, 0.87, 0.81, 0.79, 1.39], DMT: [0.76, 1.24] };
   // Share of generated trampoline routines (DD range or 2nd routine) that are a real routine in that range, when there is one.
   var REAL_SHARE = 0.5;
 
@@ -731,7 +735,8 @@
         });
         if (!options.length) return null;
         var weights = options.map(function (el) {
-          var g = (el.dd - target) / Math.max(3, target * 0.45);
+          var tgt = target * ((POS_PROFILE[disc] || [])[i] || 1);   // aim each skill where real routines put their DD
+          var g = (el.dd - tgt) / Math.max(3, tgt * 0.45);
           var w = el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
           if (disc === 'TRA') w *= realPrior(el);
           // Senior double mini (user's passes): from a pass DD of about 4.5 the mount and dismount are doubles or
@@ -876,7 +881,7 @@
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
-    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

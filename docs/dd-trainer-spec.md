@@ -101,6 +101,9 @@ skill, and the page marks the answers.
   often it is in real routines (`realPrior`). Real routines keep the athlete's directions (e.g. back layout then barani;
   barani then rudi), so they don't always alternate. The log's DMT rows use "-" (a spotter jump?) and were left out.
   Changing the generator changes what an old routine number gives.
+- Routine shape (Dec 2026, data/dd-real.json from Sporttech: 2,341 trampoline routines and 3,788 double mini passes, Level 5 to
+  Senior): each skill's DD as a multiple of the routine's average skill, `POS_PROFILE` TRA 1.31 0.93 1.08 1.00 0.93 0.90 0.87
+  0.81 0.79 1.39 (first and last biggest), DMT 0.76 / 1.24 (the dismount carries ~60%). The generator aims each skill there.
 - Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
   hips (seat, stretch up with a half turn, seat). Low skills from or to back/front carry the same note, e.g.
   10/ (feet) back drop to feet. Drops and returns go in straight (user). Assumed, to confirm: 11/ (feet), 20/ (front), 21/ (back) cradle.

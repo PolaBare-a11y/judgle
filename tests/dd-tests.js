@@ -211,6 +211,17 @@ module.exports = function (D) {
   t('real routines: a real 1st routine always meets the level requirements', rq === 0, rq);
   var gen = 0, seen = 0;
   for (var sd2 = 1; sd2 <= 120; sd2++) { var gg = D.generate({ disc: 'TRA', min: 12, max: 14, seed: sd2 }); if (!gg.realPick) { gen++; gg.passes[0].forEach(function (e) { if (D.realPrior(e) > 0.5) seen++; }); } }
+  // Shape of the routine (data/dd-real.json): first and last skills carry the most DD, as in real routines
+  var sh = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ng = 0, dm = [0, 0], nd = 0;
+  for (var s3 = 1; s3 <= 150; s3++) {
+    var g3 = D.generate({ disc: 'TRA', min: 7, max: 11, seed: s3 });
+    if (!g3.realPick) { ng++; var tt3 = g3.passes[0].reduce(function (a, e) { return a + e.dd; }, 0) || 1; g3.passes[0].forEach(function (e, k) { sh[k] += e.dd / tt3; }); }
+    var gd = D.generate({ disc: 'DMT', min: 4, max: 7, seed: s3 });
+    gd.passes.forEach(function (ps) { dm[0] += ps[0].dd; dm[1] += ps[1].dd; nd++; });
+  }
+  var mid = (sh[4] + sh[5] + sh[6] + sh[7]) / 4;
+  t('routine shape: first and last trampoline skills are the biggest, like real routines', sh[0] > mid * 1.2 && sh[9] > mid * 1.2, sh.map(function (x) { return (x / ng * 10).toFixed(2); }).join(' '));
+  t('routine shape: a double mini dismount carries more DD than the mount', dm[1] > dm[0] * 1.2, dm.join(' / '));
   t('generator favours skills athletes really do (most skills seen in real routines)', gen > 0 && seen / (gen * 10) > 0.7, (seen / (gen * 10)).toFixed(2));
   t('TRA generator: totals in range (DD 3-15)', outOfRange === 0, outOfRange + ' of 60 out of range');
   var dOut = 0;
