@@ -8,8 +8,8 @@
   var esc = window.JudgleUtils.escapeHtml;
   var base = window.JudgleSporttech.proxyBase();
   var D = R.DISCS, E = R.EVENTS, EM = R.EM;
-  var PARTS = ['register', 'alloc', 'noms', 'set'];
-  var PART_NAMES = { register: 'judge register', alloc: 'allocations', noms: 'nominations', set: 'pick lists' };
+  var PARTS = ['register', 'alloc', 'noms', 'set', 'notes'];
+  var PART_NAMES = { register: 'judge register', alloc: 'allocations', noms: 'nominations', set: 'pick lists', notes: 'notes' };
   var SAVE_DELAY = 1200, POLL_MS = 30000, RETRY_MS = 15000;
 
   function $(id) { return document.getElementById(id); }
@@ -20,8 +20,9 @@
   var auth = null;                                   // { token, name, expires, remember }
   var plan = { revs: {}, at: '', by: '' };           // what the proxy last said: revision of each part
   var register = null;
-  var st = { alloc: {}, noms: {}, set: R.defaultSet() };
+  var st = { alloc: {}, noms: {}, set: R.defaultSet(), notes: {} };
   var M = null;
+  var noteKey = null;                                // the appointment whose note is being edited
   var dirty = {};                                    // part -> number of changes not yet saved
   var inflight = false, saveTimer = null, retryTimer = null, conflict = null;
   var undoS = [], redoS = [];
@@ -176,7 +177,7 @@
   }
 
   /* ---------- changes ---------- */
-  function snap() { return JSON.stringify({ a: st.alloc, s: st.set.slots }); }
+  function snap() { return JSON.stringify({ a: st.alloc, s: st.set.slots, n: st.notes }); }
   function btns() { $('btnUndo').disabled = !undoS.length; $('btnRedo').disabled = !redoS.length; }
   function pushUndo() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; btns(); }
   function markDiff(a, b) {
@@ -188,9 +189,13 @@
   }
   function restore(x) {
     var o = JSON.parse(x), prev = st.alloc;
+    var notes = JSON.stringify(st.notes);
     st.alloc = o.a; st.set.slots = o.s || {};
+    if (o.n) st.notes = o.n;
     markDiff(prev, st.alloc); rebuild();
-    markChanged('alloc'); markChanged('set'); render();
+    markChanged('alloc'); markChanged('set');
+    if (JSON.stringify(st.notes) !== notes) markChanged('notes');
+    render();
   }
   function undo() { if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); btns(); status('Undone.'); }
   function redo() { if (!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); btns(); status('Redone.'); }
@@ -253,7 +258,36 @@
         if (!copy && can(ontoJ, fd)) { var fa = (st.alloc[from] || []).filter(function (x) { return x !== ontoJ; }); fa.splice(Math.max(0, fi), 0, ontoJ); st.alloc[from] = uniq(fa); }
       } else put(te, td, j);
       if (!copy) trimSlots(from);
+      carryNote(from + '|' + j, to + '|' + j, copy);
+      if (ti >= 0 && !copy && can(ontoJ, fd)) carryNote(to + '|' + ontoJ, from + '|' + ontoJ, false);
     }, ontoJ && !copy ? 'Swapped ' + esc(nm(j)) + ' and ' + esc(nm(ontoJ)) + '.' : describe(j, te, td));
+  }
+  // A note follows its judge to another slot (and is copied with them when copying).
+  function carryNote(fromK, toK, copy) {
+    if (fromK === toK || !st.notes[fromK] || st.notes[toK]) return;
+    st.notes[toK] = st.notes[fromK];
+    if (!copy) delete st.notes[fromK];
+    markChanged('notes');
+  }
+  function openNote(k) {
+    var p = k.split('|');
+    noteKey = k;
+    $('noteTitle').textContent = nm(p[2]) + ' · ' + EM[p[0]].n + ' ' + p[1];
+    $('noteText').value = st.notes[k] || '';
+    $('noteText').maxLength = R.NOTE_MAX;
+    $('btnNoteDelete').classList.toggle('hidden', !st.notes[k]);
+    $('noteDialog').showModal();
+    setTimeout(function () { $('noteText').focus(); }, 30);
+  }
+  function saveNote(text) {
+    var k = noteKey, t = String(text || '').trim().slice(0, R.NOTE_MAX);
+    noteKey = null; $('noteDialog').close();
+    if ((st.notes[k] || '') === t) return;
+    pushUndo();
+    if (t) st.notes[k] = t; else delete st.notes[k];
+    var p = k.split('|'); changed.cells[p[0] + '|' + p[1]] = 1;
+    rebuild(); markChanged('notes'); render();
+    status(t ? 'Note saved for <b>' + esc(nm(p[2])) + '</b>. It goes in the email summary.' : 'Note removed.');
   }
   function suggest() {
     var n = 0;
@@ -304,8 +338,10 @@
           return '<div class="al-chip' + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
             '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="c">Cat ' + M.brevet(j, d) + '</span></div>' +
             '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
-            (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div></div>' +
-            '<button class="al-x" type="button" data-un="' + esc(k + '|' + j) + '" aria-label="Remove ' + esc(nm(j)) + '">×</button></div>';
+            (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div>' +
+            (M.noteFor(e.id, d, j) ? '<div class="nt">' + esc(M.noteFor(e.id, d, j)) + '</div>' : '') + '</div>' +
+            '<span class="al-cbtn"><button class="al-x al-nb' + (M.noteFor(e.id, d, j) ? ' on' : '') + '" type="button" data-note="' + esc(k + '|' + j) + '" aria-label="Note for ' + esc(nm(j)) + '" title="Note for the email summary"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i></button>' +
+            '<button class="al-x" type="button" data-un="' + esc(k + '|' + j) + '" aria-label="Remove ' + esc(nm(j)) + '">×</button></span></div>';
         }).join('');
         var empty = n - a.length, isT = target === k, add = '';
         for (var i = 0; i < empty; i++) add += '<button class="al-add' + (isT ? ' on' : '') + '" type="button" data-ch="' + k + '">' + (isT ? 'Choosing…' : selJ && can(selJ, d) ? '+ Put ' + esc(first(nm(selJ))) + ' here' : '+ Choose') + '</button>';
@@ -438,7 +474,8 @@
       pushUndo();
       st.alloc = imp.alloc; st.noms = imp.noms;
       st.set = imp.set ? Object.assign(R.defaultSet(), imp.set) : R.defaultSet();
-      markChanged('alloc'); markChanged('noms'); markChanged('set');
+      st.notes = imp.notes;
+      markChanged('alloc'); markChanged('noms'); markChanged('set'); markChanged('notes');
     }
     rebuild();
     return imp;
@@ -555,6 +592,7 @@
     if (t.hasAttribute('data-close')) { t.closest('dialog').close(); return; }
     var ds = t.dataset;
     if (ds.un) { var u = ds.un.split('|'); removeJ(u[0], u[1], u[2]); return; }
+    if (ds.note) { openNote(ds.note); return; }
     if (ds.ch || ds.more) {
       var k = ds.ch || ds.more, p = k.split('|');
       if (ds.ch && selJ && !target) { assign(p[0], p[1], selJ); return; }
@@ -604,14 +642,16 @@
       case 'btnResetRules': st.set.rules = R.defaultSet().rules; markChanged('set'); rebuild(); renderRules(); render(); break;
       case 'btnFirst': firstRun(); break;
       case 'btnReg': updateRegister(); break;
-      case 'btnBackup': download('judge-allocation-backup-' + stamp() + '.json', JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: register, alloc: st.alloc, noms: st.noms, set: st.set }), 'application/json'); break;
+      case 'btnBackup': download('judge-allocation-backup-' + stamp() + '.json', JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: register, alloc: st.alloc, noms: st.noms, set: st.set, notes: st.notes }), 'application/json'); break;
       case 'btnClearAll':
         if (t.dataset.sure) { commit(function () { st.alloc = {}; }, 'Cleared all allocations. Undo brings them back.'); $('setupDialog').close(); }
         else { t.dataset.sure = '1'; t.textContent = 'Tap again to clear'; setTimeout(function () { delete t.dataset.sure; t.textContent = 'Clear all allocations'; }, 3000); }
         break;
       case 'btnSignOut':
-        $('setupDialog').close(); cacheClear(); register = null; st = { alloc: {}, noms: {}, set: R.defaultSet() }; plan = { revs: {}, at: '', by: '' }; dirty = {}; M = null;
+        $('setupDialog').close(); cacheClear(); register = null; st = { alloc: {}, noms: {}, set: R.defaultSet(), notes: {} }; plan = { revs: {}, at: '', by: '' }; dirty = {}; M = null;
         signedOut('Signed out. The plan has been cleared from this device.'); break;
+      case 'btnNoteSave': saveNote($('noteText').value); break;
+      case 'btnNoteDelete': saveNote(''); break;
       case 'btnKeepMine': resolve(true); break;
       case 'btnTakeTheirs': resolve(false); break;
     }

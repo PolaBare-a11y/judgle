@@ -449,8 +449,9 @@ async function assess(request, env, url, cors, okOrigin) {
      POST /alloc/save     { base: { part: rev }, parts: { part: value } }
                           saves the parts sent. If another device saved one of those parts since this one read it, nothing
                           is saved and the reply is 409 with the plan as it is now, so the page can ask what to keep.
-   Parts: register (judges and their 2025-26 events), alloc (who goes where), noms (nominations), set (pick lists, groups). */
-const ALLOC_PARTS = ['register', 'alloc', 'noms', 'set'];
+   Parts: register (judges and their 2025-26 events), alloc (who goes where), noms (nominations), set (pick lists, groups),
+   notes (a note on each appointment, for the email summary). */
+const ALLOC_PARTS = ['register', 'alloc', 'noms', 'set', 'notes'];
 const ALLOC_MAX_BYTES = 400000;
 async function readPlan(kv) {
   const raw = await kv.get('alloc:plan');

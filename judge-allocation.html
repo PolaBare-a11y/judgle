@@ -153,6 +153,18 @@
     </div>
   </dialog>
 
+  <!-- Note on one appointment -->
+  <dialog id="noteDialog" class="al-dialog">
+    <h2>Note</h2>
+    <p class="ig-muted" id="noteTitle"></p>
+    <textarea id="noteText" class="ig-input al-note" rows="3" placeholder="Shown under the name in the email summary"></textarea>
+    <div class="ig-row al-row">
+      <button class="ig-btn ig-primary" type="button" id="btnNoteSave">Save note</button>
+      <button class="ig-btn al-danger" type="button" id="btnNoteDelete">Remove</button>
+      <button class="ig-btn" type="button" data-close>Cancel</button>
+    </div>
+  </dialog>
+
   <!-- Saved on two devices at once -->
   <dialog id="conflictDialog" class="al-dialog">
     <h2>Changed on another device</h2>

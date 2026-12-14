@@ -52,6 +52,11 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-chip .ef { font-size: .72rem; color: var(--text-sub); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .al-chip .ef.k { color: var(--wgym-teal); font-weight: 700; }
 .al-chip .ef.s { color: var(--wgym-orange); }
+.al-chip .nt { font-size: .72rem; color: var(--text-sub); font-style: italic; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-cbtn { display: inline-flex; align-items: start; }
+.al-nb { font-size: .8rem; opacity: .55; }
+.al-nb.on { opacity: 1; color: var(--wgym-orange); }
+.al-note { width: 100%; min-height: 80px; margin: 6px 0; font-size: 1rem; }
 .al-tg { display: inline-block; font-size: .62rem; font-weight: 800; color: var(--wgym-orange); border: 1px solid var(--wgym-orange); border-radius: 4px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
 .al-x { border: 0; background: none; width: 28px; height: 28px; border-radius: 6px; font-size: 1.05rem; color: var(--text-sub); cursor: pointer; line-height: 1; flex: none; }
 .al-x:hover { background: var(--surface-3); color: var(--text-main); }
@@ -151,7 +156,8 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
   .al-bt td.al-cell::before { content: attr(data-d); font-weight: 800; font-size: .8rem; margin-right: 6px; }
   .al-ch { display: inline-flex; width: calc(100% - 40px); vertical-align: middle; }
   .al-ev { margin-bottom: 4px; }
-  .al-chip .ef { white-space: normal; }
+  .al-chip .ef, .al-chip .nt { white-space: normal; }
+  .al-nb { opacity: .8; }
   .al-add { min-height: 40px; }
   .al-plus { padding: 3px 8px; }
   .al-x { width: 36px; height: 36px; }
