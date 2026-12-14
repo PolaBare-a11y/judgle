@@ -144,7 +144,8 @@ window.JUDGLE_HELP = {
       'Tumbling codes: ( round-off, F flic-flac, H front handspring, ^ whip; each - is a somersault with no twist, a digit the half twists in that somersault, . in front means forward (.1 barani). Back full: 2. --/ double back straight, 22/ full-in full-out straight.',
       'Tumbling DD: specials 0.1, whip 0.2; each somersault 0.5 plus twist and shape bonus, and doubles and triples multiply the whole element. Women get +1.0 for each 2nd and later element of 2.0 or more, men for 4.4 or more. Real competition passes come from the WGYM judge course videos.',
       'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',
-      'Trampoline routines start with a forward somersault and then alternate forward and backward. Jumps can go anywhere.',
+      'About half the trampoline routines in a DD range are real routines that athletes have competed (the line under the title says "a real routine"). The rest are made up, using mostly the skills athletes really do.',
+      'Made-up trampoline routines start with a forward somersault and then alternate forward and backward. Real routines are shown as the athlete did them. Jumps can go anywhere.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
     ]
   },

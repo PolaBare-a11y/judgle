@@ -522,6 +522,113 @@
     var prev = 'B';
     return REAL_TRA[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
   }
+  /* Real club and national routines (the owner's routine log: National Clubs 2018, Nationals 2018, Vic Park Interclub
+     2019, Levels 2-3 and up). Written as DD codes in order; ">back" / ">front" says where a drop lands when the code alone
+     doesn't. DDs are worked out with today's Code (the log's were from an older Code). No names. */
+  var REAL_CLUB = [
+    "803< 800o 803o 800< 801< 811< 801o 811o 41< 813<",
+    "12001< 811< 12001o 831< 801o 800< 803< 811o 821< 813<",
+    "12001< 12101o 12001o 831< 823/ 813< 803< 811< 821< 833/",
+    "12001< 811< 12001o 822/ 803< 813< 801o 811o 801o 813o",
+    "12001< 811< 12001o 811o 821o 800o 803o 800< 821/ 822/",
+    "803< 800o 801< 800< 41o 40o 41/ 40/ 801o 800/",
+    "821< 40< 803< 800o 803o 800< 801< 811o 801o 820<",
+    "12001o 811< 803< 800< 801< 811o 821o 800o 821< 822/",
+    "821< 811< 801< 800< 801o 800o 41o 40/ 41/ 800/",
+    "12001o 811< 41o 800< 803< 800o 801< 811o 821o 802/",
+    "12001o 811< 801< 800o 821o 40< 801o 800< 41/ 822/",
+    "12001o 40< 41o 40/ 41< 40o 41/ 800o 801o 813<",
+    "800o o 40/ 41/ 42/ 43/ 40< 41< 40o 800o",
+    "40< 40/ 41/ 42/ 43/ 44/ 41o 40o 41< 40<",
+    "801o 40/ 41/ 800o 41o 40< 41< 42/ 43/ 44/",
+    "801< 40/ 41o 40< 41< 42/ 43/ 40o 41o 44/",
+    "801< 800o 41< 40o 43/ 40/ 41o 40< 801o 800<",
+    "801< 40< 801o 800o 41< 42/ 43/ 40/ 41/ 800<",
+    "801< 800< 801o 800o 41< 40/ 41/ 40o 41o 800/",
+    "801< 800o 801o 40/ 44/ 41/ 43/ 40o 41o 811o",
+    "801< 800o 801o 40/ 41/ 42/ 43/ 40o 41o 800<",
+    "803o 800o 801< 800o 801o 40/ 43/ 42/ 41/ 800/",
+    "801< 800o 801o 40/ 41/ 40< 41< 40o 41o 800<",
+    "801< 40< 801o 40/ 41/ 42/ 41< 40o 41o 800o",
+    "801< 40< 801o 40/ 41/ 42/ 41< 40o 41o 800<",
+    "801< 800< 41/ 42/ 43/ 44/ 41o 800o 801o 800/",
+    "801< 800< 801o 800o 41< 40/ 41/ 40o 41o 811o",
+    "821/ 40o 801o 811o 801< 42/ 43/ 800o 41o 800<",
+    "12001o 811< 803< 800< 801< 811o 801o 800o 803o 822/",
+    "12001< 811< 12001o 800o 803< 811o 803o 800< 801< 820<",
+    "12001o 800o 803< 811o 801< 40< 803o 800< 801o 800/",
+    "12001< 811< 12001o 811o 821< 831< 801< 800< 801o 822/",
+    "803< 800o 801< 811o 801o 40/ 41/ 40o 41o 811<",
+    "801< 800o 801o 40/ 41/ 42/ 43/ 40< 41o 800<",
+    "803< 800< 801< 800o 801o 40/ 43/ 42/ 41o 811o",
+    "803< 40< 801< 800< 801o 800o 41< 40/ 41/ 811o",
+    "803< 800o 801< 800< 801o 40/ 43/ 42/ 41/ 800/",
+    "821< 40< 803< 811o 803o 800< 801< 800o 801o 800/",
+    "40< 41< o 40o 41o o 40/ 41/ o 40<",
+    "41/ 40/ ^ 41< 40< ^ 41o 40o ^ 43/",
+    "40/ ^ 41o o 40o < 41< 02 o 40<",
+    "41/ 40/ ^ 41< 40< ^ 41o 40o ^ 42/",
+    "40/ 41/ 40o 41o o 01(seat) 01(feet) o 40< 41<",
+    "41/ 40/ ^ 41< ^ 41o ^ 40o ^ 40<",
+    "40/ 41/ o 40< 41< o 40o 41o o 40<",
+    "40/ ^ 40< ^ 40o ^ 41o ^ ^ 41<",
+    "11/>front 11/(feet) 02 o 01(seat) 01(swivel) 01(feet) ^ 10/>back 11/(feet)",
+    "00(seat) 01(feet) o 10/>front 10/(feet) ^ 10/>back 10/(feet) 10/>back 11/(feet)",
+    "11/>front 11/(feet) 02 o 01(seat) 01(swivel) 01(feet) ^ o 40o",
+    "41< ^ 40/ ^ 41o ^ 40o o ^ 40o",
+    "11/>front 11/(feet) ^ 01(seat) 01(feet) o 40o o ^ 40<",
+    "40o o 01(seat) 01(feet) 02 o 40o o ^ 40<",
+    "40/ ^ 41< ^ 40o o 41o o ^ 40<",
+    "40/ o 01(seat) 01(feet) 02 o 41o o ^ 40<"
+  ];
+  // A routine written as DD codes -> elements: each code is found in the library from where the last skill landed;
+  // feet-to-feet somersaults start forward and alternate (jumps, drops and seat skills fit anywhere).
+  function readCodes(disc, str) {
+    var lib = library(disc), pos = 'feet', last = null, out = [];
+    var parts = str.split(' ');
+    // A skill done only one way (odd twists forward, even backward) fixes the direction; one that can go either way
+    // (40, 800, 12000...) goes opposite to the somersault before it, or the first time, opposite to the next fixed one.
+    function fixedDir(tok) {
+      var t = tok.split('>')[0], dirs = {};
+      lib.forEach(function (el) { if (el.from === 'feet' && el.to === 'feet' && el.q >= 4 && code(disc, el).replace(/ /g, '') === t) dirs[el.dir] = 1; });
+      var k = Object.keys(dirs); return k.length === 1 ? k[0] : null;
+    }
+    for (var i = 0; i < parts.length; i++) {
+      var tk = parts[i].split('>'), want = last ? (last === 'F' ? 'B' : 'F') : null;
+      if (!want) { for (var j = i + 1; j < parts.length && !want; j++) { var fd = fixedDir(parts[j]); if (fd) want = fd === 'F' ? 'B' : 'F'; } want = want || 'F'; }
+      var c = lib.filter(function (el) { return el.from === pos && code(disc, el).replace(/ /g, '') === tk[0] && (!tk[1] || el.to === tk[1]); });
+      if (!c.length) return null;
+      var d = c.filter(function (el) { return el.dir === want || el.dir === 'N'; });
+      var el = clone((d.length ? d : c)[0]); el.dd = dd(disc, el);
+      out.push(el); pos = el.to;
+      if (el.q >= 4 && el.from === 'feet' && el.to === 'feet') last = el.dir;
+    }
+    return pos === 'feet' ? out : null;
+  }
+  function realClub(i) { return readCodes('TRA', REAL_CLUB[i]); }
+  // Every real trampoline routine (senior list and club log), with its DD, read once.
+  var realPoolCache = null;
+  function realPool() {
+    if (realPoolCache) return realPoolCache;
+    realPoolCache = REAL_TRA.map(function (x, i) { return realRoutine(i); }).concat(REAL_CLUB.map(function (x, i) { return realClub(i); }))
+      .filter(Boolean).map(function (els) { els.forEach(function (e) { e.dd = dd('TRA', e); }); return els; });
+    return realPoolCache;
+  }
+  // How often each skill turns up in real routines: the generator favours skills athletes actually do.
+  var realFreqCache = null;
+  function realFreq() {
+    if (realFreqCache) return realFreqCache;
+    var f = {};
+    realPool().forEach(function (els) { els.forEach(function (e) { var k = freqKey(e); f[k] = (f[k] || 0) + 1; }); });
+    realFreqCache = f; return f;
+  }
+  function freqKey(e) { return e.q + '|' + e.tw.join('') + '|' + e.shape + '|' + e.from + '|' + e.to; }
+  // Weight for a skill from how often it is in real routines: never seen 0.15, a few times ~1, common up to ~2.
+  var REAL_PRIOR_MIN = 0.15, REAL_PRIOR_SPAN = 1.8, REAL_PRIOR_HALF = 4;
+  function realPrior(e) { var n = realFreq()[freqKey(e)] || 0; return REAL_PRIOR_MIN + REAL_PRIOR_SPAN * n / (n + REAL_PRIOR_HALF); }
+  // Share of generated trampoline routines (DD range or 2nd routine) that are a real routine in that range, when there is one.
+  var REAL_SHARE = 0.5;
+
   function noRepeatAcross(a, b) {
     var k = {}; a.forEach(function (e) { k[repKey(e)] = 1; });
     return !b.some(function (e) { return k[repKey(e)]; });
@@ -626,6 +733,7 @@
         var weights = options.map(function (el) {
           var g = (el.dd - target) / Math.max(3, target * 0.45);
           var w = el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
+          if (disc === 'TRA') w *= realPrior(el);
           // Senior double mini (user's passes): from a pass DD of about 4.5 the mount and dismount are doubles or
           // triples (801, 821 into 822/, 12000), not fancy singles; at about 8.5 the dismount is often a triple.
           if (disc === 'DMT' && (lo + hi) / 2 >= 45 && el.q < 8) w *= el.q === 0 ? 0.03 : 0.1;
@@ -680,6 +788,19 @@
     }
     function passTotal(seq) { return score(disc, seq, { athlete: athlete }).total; }
 
+    // Trampoline: about half the time, a real routine whose DD is in the range (and meets the level's requirements).
+    if (disc === 'TRA' && !opts.repeats && r() < REAL_SHARE) {
+      var fits = realPool().filter(function (els) {
+        var t = score('TRA', els, { athlete: athlete }).total;
+        return t >= lo && t <= hi && (!req || meetsReq(els, req));
+      });
+      if (fits.length) {
+        meta.passes = [fits[Math.floor(r() * fits.length)].map(clone).map(function (e) { e.dd = dd('TRA', e); return e; })];
+        meta.inRange = true; meta.min = opts.min; meta.max = opts.max; meta.pair = false; meta.realPick = true;
+        meta.requirements = req ? req.list : null;
+        return meta;
+      }
+    }
     var passes = disc === 'DMT' && opts.pair ? 2 : 1, result = [], allInRange = true;
     for (var p = 0; p < passes; p++) {
       best = null; bestGap = Infinity;
@@ -755,7 +876,7 @@
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
-    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

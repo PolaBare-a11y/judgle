@@ -28,6 +28,8 @@ jobs:
         run: node tests/dd-viewer-run.js
       - name: Difficulty Trainer rules (DD codes and DD)
         run: node tests/dd-run.js
+      - name: Difficulty Trainer real routines reader
+        run: node tests/dd-real-run.js
       - name: Results-book converter (Python, no PDFs needed)
         run: python3 tests/results-books-run.py
       - name: Offline cache check
