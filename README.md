@@ -169,6 +169,8 @@ search engines skip it.
   (made-up judges only).
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure: hands and feet stay put, nothing jumps between frames.
+- `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events
+  (shape, index.json, no full dates of birth, skill counts still match today's rules). No PDFs or pdfplumber needed.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.

@@ -60,8 +60,10 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
    ```
    node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js \
      && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/dd-run.js && node tests/dd-viewer-run.js \
-     && node tests/precache-check.js
+     && node tests/precache-check.js && python3 tests/results-books-run.py
    ```
+   Changed `tools/results-books/convert.py`'s skill-count rules? Re-run it for the books it affects, or the golden check in
+   `tests/results-books-run.py` fails.
    `tests/browser-smoke.js` needs Playwright. Run it if it's installed; otherwise CI runs it on push.
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
 5. Checked the suite against a new Code of Points or newsletter? Update `data/meta.js`.
