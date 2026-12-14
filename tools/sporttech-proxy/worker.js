@@ -15,6 +15,10 @@
    3. Judge assessment (needs the ASSESS KV binding and the ASSESS_ADMIN_PASSWORD secret), for assess.html and
       assess-admin.html. The panel's answers stay here: judges only ever get videos and empty boxes. See "Assessment" below.
 
+   4. Judge allocation (needs the QUALIFY KV binding and the ALLOC_PASSWORD secret), for judge-allocation.html.
+      The judge register, nominations and allocations are confidential: they are kept here, never in the public repo,
+      and only sent to someone signed in with the allocation password. See "Judge allocation" below.
+
    Sign-ins, the same for editors (AGC Qualification, Athlete Dashboard) and GA admins (Assessment Admin):
    the password is sent once (POST /qualify/editor, POST /assess/admin/check, with { name, remember }) and swapped for a
    signed sign-in (X-Editor-Session / X-Admin-Session) that lasts SESSION_HOURS, or REMEMBER_DAYS when "Keep me signed in"
@@ -58,7 +62,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': okOrigin ? origin : ALLOWED_ORIGINS[0],
       'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password, X-Admin-Session, X-Editor-Session',
+      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password, X-Admin-Session, X-Editor-Session, X-Alloc-Password, X-Alloc-Session',
       'Access-Control-Expose-Headers': 'ETag, X-Qualify-Source',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin'
@@ -67,6 +71,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (url.pathname.startsWith('/qualify/')) return qualify(request, env, url, cors, okOrigin, ctx);
     if (url.pathname.startsWith('/assess/')) return assess(request, env, url, cors, okOrigin);
+    if (url.pathname.startsWith('/alloc/')) return alloc(request, env, url, cors, okOrigin);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Read-only proxy', { status: 405, headers: cors });
 
     const isList = EVENT_LIST.test(url.pathname);
@@ -434,6 +439,57 @@ async function assess(request, env, url, cors, okOrigin) {
   await env.ASSESS.put(key, JSON.stringify(next));
   if (path === '/assess/save') return json({ ok: true, savedAt: next.savedAt }, 200, cors);
   return json({ ok: true, submittedAt: next.submittedAt, result: feedbackFor(course, pack, next, now) }, 200, cors);
+}
+
+/* ---------------- Judge allocation ----------------
+   One KV entry, 'alloc:plan' in QUALIFY: { rev, at, by, revs: { part: rev }, parts: { register, alloc, noms, set } }.
+   Everything needs the allocation sign-in (X-Alloc-Session) or password (X-Alloc-Password), and only from the allowed pages:
+     POST /alloc/signin   { name, remember }   swaps the password for a sign-in
+     POST /alloc/get                           the whole plan
+     POST /alloc/save     { base: { part: rev }, parts: { part: value } }
+                          saves the parts sent. If another device saved one of those parts since this one read it, nothing
+                          is saved and the reply is 409 with the plan as it is now, so the page can ask what to keep.
+   Parts: register (judges and their 2025-26 events), alloc (who goes where), noms (nominations), set (pick lists, groups). */
+const ALLOC_PARTS = ['register', 'alloc', 'noms', 'set'];
+const ALLOC_MAX_BYTES = 400000;
+async function readPlan(kv) {
+  const raw = await kv.get('alloc:plan');
+  const p = raw ? JSON.parse(raw) : null;
+  return p && p.parts ? p : { rev: 0, at: '', by: '', revs: {}, parts: {} };
+}
+async function alloc(request, env, url, cors, okOrigin) {
+  if (!env.QUALIFY) return json({ error: 'Shared storage is not set up (no QUALIFY KV binding).' }, 501, cors);
+  if (request.method !== 'POST') return json({ error: 'Not found.' }, 404, cors);
+  if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
+  if (!env.ALLOC_PASSWORD) return json({ error: 'No allocation password set yet (ALLOC_PASSWORD secret).' }, 501, cors);
+  const now = Date.now();
+  const who = await signedIn(request, env.QUALIFY, 'alloc', env.ALLOC_PASSWORD, 'X-Alloc-Session', 'X-Alloc-Password', now, cors);
+  if (who.refused) return who.refused;
+  const text = await request.text();
+  if (text.length > ALLOC_MAX_BYTES) return json({ error: 'Too much to save at once.' }, 413, cors);
+  let body = {};
+  try { body = text ? (JSON.parse(text) || {}) : {}; } catch (e) { return json({ error: 'Not JSON.' }, 400, cors); }
+  const path = url.pathname;
+
+  if (path === '/alloc/signin') return json(await signInReply(env.QUALIFY, 'alloc', env.ALLOC_PASSWORD, who.session, body, now), 200, cors);
+  if (path === '/alloc/get') return json(await readPlan(env.QUALIFY), 200, cors);
+  if (path === '/alloc/save') {
+    const parts = body.parts && typeof body.parts === 'object' ? body.parts : {};
+    const base = body.base && typeof body.base === 'object' ? body.base : {};
+    const names = Object.keys(parts).filter(function (k) { return ALLOC_PARTS.indexOf(k) > -1; });
+    if (!names.length) return json({ error: 'Nothing to save.' }, 400, cors);
+    for (const k of names) if (!parts[k] || typeof parts[k] !== 'object' || Array.isArray(parts[k])) return json({ error: 'Bad ' + k + '.' }, 400, cors);
+    const plan = await readPlan(env.QUALIFY);
+    const stale = names.filter(function (k) { return (plan.revs[k] || 0) !== (+base[k] || 0); });
+    if (stale.length) return json(Object.assign({ error: 'Changed on another device.', stale: stale }, plan), 409, cors);
+    plan.rev = (plan.rev || 0) + 1;
+    plan.at = new Date(now).toISOString();
+    plan.by = str((who.session && who.session.name) || body.by, 40);
+    names.forEach(function (k) { plan.parts[k] = parts[k]; plan.revs[k] = plan.rev; });
+    await env.QUALIFY.put('alloc:plan', JSON.stringify(plan));
+    return json({ ok: true, rev: plan.rev, at: plan.at, revs: plan.revs }, 200, cors);
+  }
+  return json({ error: 'Not found.' }, 404, cors);
 }
 
 /* ---- Sign-ins (editors and GA admins alike): "<expires>.<name>.<signature>". Signed with a random key kept in that

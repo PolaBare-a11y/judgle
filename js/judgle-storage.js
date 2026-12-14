@@ -19,7 +19,9 @@
     assessJudge: 'judgle_assess_judge',            // judge assessment sign-in: course code, name, GA number (js/judgle-signin.js)
     assessDrafts: 'judgle_assess_drafts',          // answers typed but not yet saved to the server, per course and judge
     assessAdmin: 'judgle_assess_admin',            // GA admin sign-in and name (js/judgle-signin.js); never the password
-    assessPreview: 'judgle_assess_preview'         // exam pack the admin is previewing as a judge
+    assessPreview: 'judgle_assess_preview',        // exam pack the admin is previewing as a judge
+    allocSignin: 'judgle_alloc_signin',            // judge allocation sign-in (js/judgle-signin.js); never the password
+    allocCache: 'judgle_alloc_cache'               // judge allocation plan kept on this device while signed in (tab only, or 30 days)
   };
   function getJSON(key, fallback) {
     try { var raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; }

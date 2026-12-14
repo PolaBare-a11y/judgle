@@ -1,0 +1,726 @@
+/* JUDGE ALLOCATION - page code for judge-allocation.html. Rules and summaries are in js/alloc-rules.js.
+   The register, nominations and plan come from the proxy (tools/sporttech-proxy/worker.js, /alloc/) behind the
+   allocation password. A copy is kept on this device (for the tab only, or 30 days with "Keep me signed in") so the
+   page opens straight away and keeps working with no signal; changes are sent a moment after they are made. */
+(function () {
+  'use strict';
+  var R = window.AllocRules, SI = window.JudgleSignIn, KEYS = window.JudgleStorage.KEYS;
+  var esc = window.JudgleUtils.escapeHtml;
+  var base = window.JudgleSporttech.proxyBase();
+  var D = R.DISCS, E = R.EVENTS, EM = R.EM;
+  var PARTS = ['register', 'alloc', 'noms', 'set'];
+  var PART_NAMES = { register: 'judge register', alloc: 'allocations', noms: 'nominations', set: 'pick lists' };
+  var SAVE_DELAY = 1200, POLL_MS = 30000, RETRY_MS = 15000;
+
+  function $(id) { return document.getElementById(id); }
+  function qsa(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function first(n) { return String(n || '').split(' ')[0]; }
+
+  var auth = null;                                   // { token, name, expires, remember }
+  var plan = { revs: {}, at: '', by: '' };           // what the proxy last said: revision of each part
+  var register = null;
+  var st = { alloc: {}, noms: {}, set: R.defaultSet() };
+  var M = null;
+  var dirty = {};                                    // part -> number of changes not yet saved
+  var inflight = false, saveTimer = null, retryTimer = null, conflict = null;
+  var undoS = [], redoS = [];
+  var selJ = null, selChip = null, target = null, jFilter = 'all', drag = null;
+  var changed = { cells: {}, judges: {} };
+  var IMP = null;
+
+  function rebuild() {
+    if (!st.set) st.set = R.defaultSet();
+    ['groups', 'slots'].forEach(function (k) { if (!st.set[k]) st.set[k] = {}; });
+    if (!st.set.rules) st.set.rules = R.defaultSet().rules;
+    M = R.model(register, st);
+  }
+  function wide() { return window.matchMedia('(min-width: 1100px)').matches; }
+
+  /* ---------- copy on this device ---------- */
+  function stores() { var s = []; try { s.push(sessionStorage); } catch (e) {} try { s.push(localStorage); } catch (e) {} return s; }
+  function cacheSave() {
+    if (!auth) return;
+    var v = JSON.stringify({ plan: plan, register: register, st: st, dirty: dirty });
+    try { (auth.remember ? localStorage : sessionStorage).setItem(KEYS.allocCache, v); } catch (e) {}
+  }
+  function cacheLoad() {
+    var list = stores();
+    for (var i = 0; i < list.length; i++) {
+      try { var v = JSON.parse(list[i].getItem(KEYS.allocCache) || 'null'); if (v && v.register) return v; } catch (e) {}
+    }
+    return null;
+  }
+  function cacheClear() { stores().forEach(function (s) { try { s.removeItem(KEYS.allocCache); } catch (e) {} }); }
+
+  /* ---------- proxy ---------- */
+  function api(path, body, password) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (password) headers['X-Alloc-Password'] = password; else if (auth) headers['X-Alloc-Session'] = auth.token;
+    return fetch(base + path, { method: 'POST', headers: headers, cache: 'no-store', body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; e.data = j; throw e; }
+        return j;
+      });
+    });
+  }
+  function setSync(kind, text) {
+    var dot = $('syncDot');
+    dot.className = 'ig-dot' + (kind ? ' ' + kind : '');
+    $('syncText').textContent = text;
+  }
+  function signedOut(msg) {
+    auth = null; SI.clear(KEYS.allocSignin);
+    show('signin');
+    $('signinError').textContent = msg || '';
+    setSync('', 'Not signed in');
+  }
+
+  /* ---------- reading and saving ---------- */
+  // Takes the parts another device changed, unless this device has unsaved changes to them (saving sorts those out).
+  function applyServer(p) {
+    var took = [];
+    PARTS.forEach(function (k) {
+      var rv = (p.revs || {})[k] || 0;
+      if (rv === (plan.revs[k] || 0) || dirty[k]) return;
+      if (p.parts && p.parts[k] !== undefined) {
+        if (k === 'register') register = p.parts[k]; else st[k] = p.parts[k];
+      }
+      plan.revs[k] = rv; took.push(k);
+    });
+    plan.at = p.at || plan.at; plan.by = p.by || plan.by;
+    return took;
+  }
+  function pull(quiet) {
+    if (!auth || !base) return Promise.resolve();
+    return api('/alloc/get').then(function (p) {
+      var had = !!register, took = applyServer(p);
+      if (!register) { show('firstRun'); setSync('ok', 'Signed in'); return; }
+      rebuild(); show('app'); cacheSave();
+      if (took.length) { render(); if (had && !quiet) status('Updated from another device' + (p.by ? ' (' + esc(p.by) + ')' : '') + ': ' + took.map(function (k) { return PART_NAMES[k]; }).join(', ') + '.'); }
+      if (!Object.keys(dirty).length) setSync('ok', savedText());
+      else scheduleSave(0);
+    }, function (e) {
+      if (e.status === 401) return signedOut(e.data && e.data.ended ? 'Your sign-in has ended. Sign in again.' : '');
+      if (e.status === 501) { setSync('err', 'Not set up yet'); status('<b>' + esc(e.message) + '</b>'); return; }
+      setSync('err', register ? 'Offline: kept on this device' : 'Offline');
+      if (!register) { show('signin'); $('signinError').textContent = "Can't reach the Judgle proxy. Check your connection and sign in again."; }
+    });
+  }
+  function savedText() {
+    if (!plan.at) return 'Saved';
+    var d = new Date(plan.at);
+    return 'Saved ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  function markChanged(part) {
+    dirty[part] = (dirty[part] || 0) + 1;
+    cacheSave();
+    setSync('wait', 'Saving…');
+    scheduleSave(SAVE_DELAY);
+  }
+  function scheduleSave(ms) { clearTimeout(saveTimer); saveTimer = setTimeout(save, ms); }
+  function save() {
+    if (!auth || conflict) return;
+    if (inflight) { scheduleSave(SAVE_DELAY); return; }
+    var parts = Object.keys(dirty);
+    if (!parts.length) return;
+    var sent = {}, body = { parts: {}, base: {} };
+    parts.forEach(function (k) { sent[k] = dirty[k]; body.parts[k] = k === 'register' ? register : st[k]; body.base[k] = plan.revs[k] || 0; });
+    inflight = true; setSync('wait', 'Saving…');
+    api('/alloc/save', body).then(function (r) {
+      inflight = false;
+      parts.forEach(function (k) { plan.revs[k] = r.revs[k]; if (dirty[k] === sent[k]) delete dirty[k]; });
+      plan.at = r.at; plan.by = auth && auth.name || plan.by;
+      cacheSave();
+      if (Object.keys(dirty).length) scheduleSave(SAVE_DELAY); else setSync('ok', savedText());
+    }, function (e) {
+      inflight = false;
+      if (e.status === 409) return onConflict(e.data);
+      if (e.status === 401) return signedOut('Your sign-in has ended. Sign in again: your changes are kept on this device.');
+      if (e.status === 501) { setSync('err', 'Not set up yet'); return; }
+      setSync('err', 'Offline: kept on this device');
+      clearTimeout(retryTimer); retryTimer = setTimeout(save, RETRY_MS);
+    });
+  }
+  function onConflict(server) {
+    var stale = (server.stale || []).slice();
+    applyServer(server);                          // parts with no local changes are simply taken
+    conflict = { server: server, stale: stale };
+    var when = server.at ? new Date(server.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    $('conflictText').textContent = (server.by || 'Someone') + ' saved the ' + stale.map(function (k) { return PART_NAMES[k]; }).join(' and ') +
+      ' on another device' + (when ? ' (' + when + ')' : '') + ' after this device last read them. Keep the version on this device, or use theirs?';
+    setSync('err', 'Changed elsewhere');
+    rebuild(); render();
+    $('conflictDialog').showModal();
+  }
+  function resolve(keepMine) {
+    var c = conflict; conflict = null;
+    $('conflictDialog').close();
+    c.stale.forEach(function (k) {
+      plan.revs[k] = (c.server.revs || {})[k] || 0;
+      if (!keepMine) {
+        if (k === 'register') register = c.server.parts[k]; else st[k] = c.server.parts[k];
+        delete dirty[k];
+      }
+    });
+    if (!keepMine) { undoS = []; redoS = []; btns(); }
+    rebuild(); render(); cacheSave();
+    if (Object.keys(dirty).length) scheduleSave(0); else setSync('ok', savedText());
+  }
+
+  /* ---------- screens ---------- */
+  function show(which) {
+    ['signin', 'firstRun', 'app'].forEach(function (id) { $(id).classList.toggle('hidden', id !== which); });
+    $('acts').classList.toggle('hidden', which !== 'app');
+    document.body.classList.toggle('al-on', which === 'app');
+  }
+
+  /* ---------- changes ---------- */
+  function snap() { return JSON.stringify({ a: st.alloc, s: st.set.slots }); }
+  function btns() { $('btnUndo').disabled = !undoS.length; $('btnRedo').disabled = !redoS.length; }
+  function pushUndo() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; btns(); }
+  function markDiff(a, b) {
+    var ks = {}; Object.keys(a).concat(Object.keys(b)).forEach(function (k) { ks[k] = 1; });
+    Object.keys(ks).forEach(function (k) {
+      var x = a[k] || [], y = b[k] || [];
+      if (x.join() !== y.join()) { changed.cells[k] = 1; x.concat(y).forEach(function (j) { changed.judges[j] = 1; }); }
+    });
+  }
+  function restore(x) {
+    var o = JSON.parse(x), prev = st.alloc;
+    st.alloc = o.a; st.set.slots = o.s || {};
+    markDiff(prev, st.alloc); rebuild();
+    markChanged('alloc'); markChanged('set'); render();
+  }
+  function undo() { if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); btns(); status('Undone.'); }
+  function redo() { if (!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); btns(); status('Redone.'); }
+  // fn changes st.alloc (and maybe the slot counts); returning false means nothing changed.
+  function commit(fn, msg) {
+    pushUndo();
+    var prev = clone(st.alloc), slots = JSON.stringify(st.set.slots);
+    if (fn() === false) { undoS.pop(); btns(); return; }
+    Object.keys(st.alloc).forEach(function (k) { if (!st.alloc[k].length) delete st.alloc[k]; });
+    markDiff(prev, st.alloc);
+    rebuild();
+    markChanged('alloc');
+    if (JSON.stringify(st.set.slots) !== slots) markChanged('set');
+    render();
+    if (msg) status(msg);
+  }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function put(e, d, j, idx) {
+    var k = R.key(e, d), a = (st.alloc[k] || []).filter(function (x) { return x !== j; });
+    if (idx != null && idx < a.length) a[idx] = j; else a.push(j);
+    st.alloc[k] = uniq(a);
+    if (st.alloc[k].length > (st.set.slots[k] || 1)) st.set.slots[k] = st.alloc[k].length;
+  }
+  function linkPair(e, d, j) {
+    var p = EM[e].pair;
+    if (p && st.set.link && EM[p].d.indexOf(d) > -1) { var k = R.key(p, d); if (!(st.alloc[k] || []).length) st.alloc[k] = [j]; }
+  }
+  function can(j, d) { return !!M.brevet(j, d); }
+  function nm(j) { return M.JM[j] ? M.JM[j].n : j; }
+  function describe(j, e, d) {
+    var ef = M.effect(j, e, d), c = M.clash(j, e, d);
+    var p = ['<b>' + esc(nm(j)) + '</b> → ' + esc(EM[e].n) + ' ' + d + ': ' + esc(ef.long)];
+    if (M.hasNoms()) p.push(M.nomFor(j, e, d) ? 'nominated' : '<b>not nominated</b>');
+    if (c) p.push('<b>clashes with ' + esc(c) + '</b>');
+    return p.join(' · ');
+  }
+  function noBrevet(j, d) { status('<b>' + esc(nm(j)) + ' has no ' + d + ' brevet.</b>'); }
+  function assign(e, d, j, idx) {
+    if (!can(j, d)) return noBrevet(j, d);
+    commit(function () { put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d));
+  }
+  function trimSlots(k) {
+    var n = (st.alloc[k] || []).length;
+    if (st.set.slots[k] && n < st.set.slots[k]) st.set.slots[k] = Math.max(1, n);
+    if (st.set.slots[k] <= 1) delete st.set.slots[k];
+  }
+  function removeJ(e, d, j) {
+    if (selChip === R.key(e, d) + '|' + j) selChip = null;
+    commit(function () { var k = R.key(e, d); st.alloc[k] = (st.alloc[k] || []).filter(function (x) { return x !== j; }); trimSlots(k); },
+      'Removed ' + esc(nm(j)) + ' from ' + esc(EM[e].n) + ' ' + d + '.');
+  }
+  function move(from, to, j, copy, ontoJ) {
+    var fd = from.split('|')[1], tp = to.split('|'), te = tp[0], td = tp[1];
+    if (!can(j, td)) return noBrevet(j, td);
+    commit(function () {
+      var ta = st.alloc[to] || [], ti = ontoJ ? ta.indexOf(ontoJ) : -1, fi = (st.alloc[from] || []).indexOf(j);
+      if (!copy) st.alloc[from] = (st.alloc[from] || []).filter(function (x) { return x !== j; });
+      if (ti >= 0) {
+        var na = ta.slice(); na[ti] = j; st.alloc[to] = uniq(na);
+        if (!copy && can(ontoJ, fd)) { var fa = (st.alloc[from] || []).filter(function (x) { return x !== ontoJ; }); fa.splice(Math.max(0, fi), 0, ontoJ); st.alloc[from] = uniq(fa); }
+      } else put(te, td, j);
+      if (!copy) trimSlots(from);
+    }, ontoJ && !copy ? 'Swapped ' + esc(nm(j)) + ' and ' + esc(nm(ontoJ)) + '.' : describe(j, te, td));
+  }
+  function suggest() {
+    var n = 0;
+    commit(function () { n = M.suggest(); if (!n) return false; });
+    status(n ? 'Suggest filled <b>' + n + '</b> slot' + (n > 1 ? 's' : '') + ', highlighted. Change any you like; undo takes them all back.' : 'No empty slot had a judge who fits.');
+  }
+  function status(h) { $('st').innerHTML = h; }
+
+  /* ---------- drawing ---------- */
+  function render() {
+    if (!M) return;
+    renderStats(); renderBoard(); renderPanel(); renderDetail(); flash();
+  }
+  function flash() {
+    var c = changed; changed = { cells: {}, judges: {} };
+    requestAnimationFrame(function () {
+      Object.keys(c.cells).forEach(function (k) { var el = document.querySelector('[data-cell="' + k + '"]'); if (el) { el.classList.remove('al-flash'); void el.offsetWidth; el.classList.add('al-flash'); } });
+      Object.keys(c.judges).forEach(function (j) { qsa('tr[data-j="' + j + '"] td').forEach(function (td) { td.classList.remove('al-flash'); void td.offsetWidth; td.classList.add('al-flash'); }); });
+    });
+  }
+  function renderStats() {
+    var c = M.counts();
+    var list = [[c.fill + '/' + c.tot, 'slots filled', false], [c.moLeft, 'of ' + c.mo + ' with no 2025–26 event unplaced', false],
+      [c.nd, 'short of keeping a category', false], [c.cl, c.cl === 1 ? 'judge with a clash' : 'judges with a clash', c.cl > 0]];
+    if (M.hasNoms()) list.push([c.nn, 'allocated without nomination', c.nn > 0]);
+    $('stats').innerHTML = list.map(function (s) { return '<div class="al-stat' + (s[2] ? ' alert' : '') + '"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
+    $('headSub').textContent = '2027 Australian WGYM judges · ' + c.fill + ' of ' + c.tot + ' slots filled';
+  }
+  function cellClass(e, d) {
+    if (!selJ || (st.alloc[R.key(e, d)] || []).indexOf(selJ) > -1) return '';
+    if (!can(selJ, d)) return ' h-no';
+    if (M.clash(selJ, e, d)) return ' h-cl';
+    if (M.hasNoms()) return M.nomFor(selJ, e, d) ? ' h-nom' : ' h-nn';
+    return ' h-nom';
+  }
+  function renderBoard() {
+    var h = '<colgroup><col style="width:25%"><col><col><col></colgroup><tr class="hd"><th>Event</th>' + D.map(function (d) { return '<th class="d">' + d + '</th>'; }).join('') + '</tr>';
+    h += E.map(function (e) {
+      var g = M.grp(e.id);
+      var row = '<tr><td class="al-ev" title="' + esc(e.p) + '"><h3>' + esc(e.n) + '</h3><div class="m">' + R.dates(e) + ' · ' + esc(e.p.split(' · ')[0]) +
+        ' <span class="al-pill' + (g ? '' : ' a') + '">' + (g ? 'Group ' + g : "Doesn't count") + '</span>' + (e.pair ? ' <span class="al-pill">With ' + esc(EM[e.pair].sh) + '</span>' : '') + '</div></td>';
+      row += D.map(function (d) {
+        if (e.d.indexOf(d) < 0) return '<td class="al-cell na" data-d="' + d + '">Not held</td>';
+        var k = R.key(e.id, d), a = st.alloc[k] || [], r = M.ruleFor(e.id, d), n = M.slotsOf(k);
+        var nomN = M.hasNoms() ? M.J.filter(function (j) { return j.b[d] && M.nomFor(j.id, e.id, d); }).length : null;
+        var chips = a.map(function (j) {
+          var ef = M.effect(j, e.id, d), c = M.clash(j, e.id, d), nn = M.hasNoms() && !M.nomFor(j, e.id, d);
+          return '<div class="al-chip' + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
+            '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="c">Cat ' + M.brevet(j, d) + '</span></div>' +
+            '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
+            (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div></div>' +
+            '<button class="al-x" type="button" data-un="' + esc(k + '|' + j) + '" aria-label="Remove ' + esc(nm(j)) + '">×</button></div>';
+        }).join('');
+        var empty = n - a.length, isT = target === k, add = '';
+        for (var i = 0; i < empty; i++) add += '<button class="al-add' + (isT ? ' on' : '') + '" type="button" data-ch="' + k + '">' + (isT ? 'Choosing…' : selJ && can(selJ, d) ? '+ Put ' + esc(first(nm(selJ))) + ' here' : '+ Choose') + '</button>';
+        var info = [];
+        if (nomN != null) info.push(nomN + ' nominated');
+        if (r && r.j.length) info.push('Pick list: ' + r.j.map(function (x) { return esc(first(nm(x))); }).join(', '));
+        return '<td class="al-cell' + cellClass(e.id, d) + (isT ? ' tg' : '') + '" data-cell="' + k + '" data-d="' + d + '"><div class="al-ch"><span>' + info.join(' · ') + '</span>' +
+          (!empty ? '<button class="al-plus' + (isT ? ' on' : '') + '" type="button" data-more="' + k + '" title="Add another judge here">' + (isT ? 'Choosing…' : '+ judge') + '</button>' : '') + '</div>' + chips + add + '</td>';
+      }).join('');
+      return row + '</tr>';
+    }).join('');
+    $('board').innerHTML = h;
+  }
+  var FILTERS = [['all', 'All'], ['needs', 'Short of category'], ['missed', 'No event 2025–26'], ['alloc', 'Allocated'], ['none', 'Not allocated'], ['clash', 'Clashes'], ['nom', 'Nominated']];
+  function cbadge(j, d) {
+    var s = M.dstat(j, d);
+    if (s.k === 'no') return '<span class="al-cb no">–</span>';
+    if (s.k === 'c4') return '<span class="al-cb c4" title="Cat 4: nothing needed">4</span>';
+    if (s.k === 'ok') return '<span class="al-cb ok" title="Keeps Cat ' + s.cat + ' from 2025–26 events">' + s.cat + ' ✓</span>';
+    if (s.k === 'now') return '<span class="al-cb now" title="Keeps Cat ' + s.cat + ' with this allocation">' + s.cat + ' ✓</span>';
+    return '<span class="al-cb short" title="Short of keeping Cat ' + s.cat + ': ' + esc(R.fmt(s.s)) + '">' + s.cat + ' −' + R.sumShort(s.s) + '</span>';
+  }
+  function flags(j) {
+    var f = [];
+    if (M.missed(j)) f.push('<span class="al-pill a">No event 25–26</span>');
+    if (M.judgeClashes(j).length) f.push('<span class="al-pill a">Clash</span>');
+    if (M.JM[j].up) f.push('<span class="al-pill" title="Upgrade or fast track used this cycle">Upgraded</span>');
+    if (M.hasNoms() && !st.noms[j]) f.push('<span class="al-pill">No nominations</span>');
+    return f.join(' ');
+  }
+  function jrow(j, tg) {
+    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.hist(j).length + al.filter(function (a) { return M.grp(a.e); }).length, mid;
+    if (tg) {
+      var p = tg.split('|'), e = p[0], d = p[1], ef = M.effect(j, e, d), c = M.clash(j, e, d);
+      mid = '<td>' + cbadge(j, d) + '</td><td><div class="al-eff' + (ef.k === 1 ? ' k' : '') + '">' + esc(ef.long) + '</div>' + (c ? '<div class="al-wr">Clashes with ' + esc(c) + '</div>' : '') +
+        (M.hasNoms() ? (M.nomFor(j, e, d) ? '<span class="al-pill s">Nominated</span> ' : '<span class="al-pill">Not nominated</span> ') : '') + (M.missed(j) ? '<span class="al-pill a">No event 25–26</span>' : '') + '</td>';
+    } else mid = D.map(function (d) { return '<td>' + cbadge(j, d) + '</td>'; }).join('') + '<td class="fl">' + flags(j) + '</td>';
+    return '<tr class="j' + (selJ === j ? ' sel' : '') + '" draggable="true" data-j="' + esc(j) + '"><td class="n">' + esc(J1.n) +
+      '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d; }).join(', ') : 'Nothing in 2027') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
+      mid + '<td class="al-num" title="2027 events">' + M.evCount(j) + '</td><td class="al-num cy" title="Counted events 2025–27">' + cyc + '</td></tr>';
+  }
+  function renderPanel() {
+    var q = $('jq').value.trim().toLowerCase();
+    if (target) {
+      var p = target.split('|'), e = p[0], d = p[1], r = M.ruleFor(e, d), cur = st.alloc[target] || [];
+      $('target').innerHTML = '<div class="al-tgt"><b>Choosing for ' + esc(EM[e].n) + ' · ' + d + '</b>' +
+        (M.hasNoms() ? '<button class="al-f" type="button" id="btnNomOnly" aria-pressed="' + !!st.set.nomOnly + '">Nominated only</button>' : '') +
+        '<button class="al-f" type="button" id="btnCancelT">Cancel</button></div>';
+      $('sideTitle').textContent = 'Best fit first'; $('sideNote').textContent = 'Tap a judge to allocate';
+      $('filters').innerHTML = '';
+      var list = M.J.filter(function (j) { return j.b[d] && cur.indexOf(j.id) < 0 && (!q || j.n.toLowerCase().indexOf(q) > -1); });
+      var pick = r ? list.filter(function (j) { return r.j.indexOf(j.id) > -1; }) : [];
+      var rest = list.filter(function (j) { return pick.indexOf(j) < 0; }), hidden = 0;
+      if (M.hasNoms() && st.set.nomOnly) { var before = rest.length; rest = rest.filter(function (j) { return M.nomFor(j.id, e, d); }); hidden = before - rest.length; }
+      var by = function (a, b) { return M.score(b.id, e, d) - M.score(a.id, e, d); };
+      pick.sort(by); rest.sort(by);
+      var h = '<tr><th>Judge</th><th>' + d + '</th><th>If allocated</th><th title="2027 events">2027</th><th class="cy" title="Counted events 2025–27">Cycle</th></tr>';
+      if (pick.length) h += '<tr class="sec"><td colspan="5">Pick list: ' + esc(r.label) + '</td></tr>' + pick.map(function (j) { return jrow(j.id, target); }).join('');
+      if (rest.length) h += '<tr class="sec"><td colspan="5">' + (pick.length ? 'Everyone else' : 'Judges') + ' with a ' + d + ' brevet</td></tr>' + rest.map(function (j) { return jrow(j.id, target); }).join('');
+      if (hidden) h += '<tr class="sec"><td colspan="5">' + hidden + ' more with a ' + d + ' brevet didn\'t nominate. Turn off "Nominated only" to see them.</td></tr>';
+      if (!pick.length && !rest.length && !hidden) h += '<tr class="sec"><td colspan="5">No judge matches.</td></tr>';
+      $('judges').innerHTML = h;
+      return;
+    }
+    $('target').innerHTML = '';
+    $('sideTitle').textContent = 'Judges'; $('sideNote').textContent = 'Category · ✓ kept · −n events short';
+    $('filters').innerHTML = FILTERS.filter(function (f) { return f[0] !== 'nom' || M.hasNoms(); }).map(function (f) {
+      return '<button class="al-f" type="button" data-jf="' + f[0] + '" aria-pressed="' + (jFilter === f[0]) + '">' + f[1] + '</button>';
+    }).join('');
+    var tests = {
+      needs: function (j) { return M.needs(j.id); }, missed: function (j) { return M.missed(j.id); }, alloc: function (j) { return M.allocOf(j.id).length; },
+      none: function (j) { return !M.allocOf(j.id).length; }, clash: function (j) { return M.judgeClashes(j.id).length; }, nom: function (j) { return st.noms[j.id]; }
+    };
+    var rows = M.J.filter(function (j) { return (!q || j.n.toLowerCase().indexOf(q) > -1) && (!tests[jFilter] || tests[jFilter](j)); });
+    $('judges').innerHTML = '<tr><th>Judge · 2027</th>' + D.map(function (d) { return '<th>' + d + '</th>'; }).join('') + '<th class="fl">Flags</th><th title="2027 events">2027</th><th class="cy" title="Counted events 2025–27">Cycle</th></tr>' +
+      (rows.map(function (j) { return jrow(j.id); }).join('') || '<tr class="sec"><td colspan="7">No judge matches.</td></tr>');
+  }
+  function renderDetail() {
+    var el = $('detail');
+    if (!selJ || !M.JM[selJ]) { el.classList.add('hidden'); return; }
+    var j = M.JM[selJ], al = M.allocOf(selJ);
+    el.classList.remove('hidden');
+    var rows = D.filter(function (d) { return j.b[d]; }).map(function (d) {
+      var hd = M.hist(selJ, d), ad = al.filter(function (a) { return a.d === d; }), k = M.keepStatus(selJ, d), n = M.nextStatus(selJ, d);
+      return '<div class="al-dl"><div class="t"><span>' + d + ' · Cat ' + j.b[d] + '</span><span>' + (hd.length + ad.filter(function (a) { return M.grp(a.e); }).length) + ' counted</span></div><div class="r">' +
+        '<span>2025–26</span><span>' + (hd.length ? hd.map(function (x) { return esc(x.ev) + ' ' + x.y + (x.ap ? ' (appointed)' : ''); }).join(', ') : 'None') + '</span>' +
+        '<span>2027</span><span>' + (ad.length ? ad.map(function (a) { return esc(EM[a.e].n) + (M.grp(a.e) ? '' : " (doesn't count)"); }).join(', ') : 'None yet') + '</span>' +
+        '<span>Keep Cat ' + j.b[d] + '</span><span class="' + (k.none || k.met ? '' : 'al-short') + '">' + (k.none ? 'Nothing needed' : k.met ? 'Met' : esc(R.fmt(k.s))) + '</span>' +
+        (n ? '<span>Cat ' + n.cat + '</span><span>' + (n.met ? 'Experience met' : esc(R.fmt(n.s))) + '</span>' : '') + '</div></div>';
+    }).join('');
+    var noms = st.noms[selJ] ? Object.keys(st.noms[selJ]).map(function (e) { var ds = st.noms[selJ][e]; return esc((EM[e] && EM[e].sh) || e) + (ds.indexOf('*') > -1 ? '' : ' ' + ds.join('/')); }).join(', ') : '';
+    el.innerHTML = '<div class="al-sh-top"><h3>' + esc(j.n) + '</h3><button class="al-x" type="button" id="btnCloseDet" aria-label="Close judge details">×</button></div>' +
+      '<div>' + flags(selJ) + '</div>' + (j.note ? '<p class="ig-muted">' + esc(j.note) + '</p>' : '') +
+      (M.hasNoms() ? '<p class="ig-muted">Nominated for: ' + (noms || 'nothing') + '</p>' : '') + rows +
+      '<p class="ig-muted">On the events: outlined slots suit ' + esc(first(j.n)) + (M.hasNoms() ? ' (bold outline nominated, faint not)' : '') + ', striped would clash, faded have no brevet.</p>';
+  }
+
+  /* ---------- side panel on phones ---------- */
+  function openSide(on) { document.body.classList.toggle('al-side-open', !!on); }
+
+  /* ---------- email ---------- */
+  function today() { var d = new Date(); return d.getDate() + ' ' + R.MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  function stamp() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function mail() { return R.summary(M, $('mailNoms').checked, today()); }
+  function openMail() { $('mailPrev').innerHTML = mail().html; $('mailDialog').showModal(); }
+  function copyRich() {
+    var s = mail();
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([s.html], { type: 'text/html' }), 'text/plain': new Blob([s.text], { type: 'text/plain' }) })])
+        .then(function () { status('Summary copied. Paste it into your email.'); }, copyPlain);
+    } else copyPlain();
+  }
+  function copyPlain() {
+    var s = mail();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s.text).then(function () { status('Summary copied as plain text.'); }, function () { status("<b>Couldn't copy.</b> Select the summary and copy it instead."); });
+    else status("<b>Couldn't copy.</b> Select the summary and copy it instead.");
+  }
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  /* ---------- bringing data in ---------- */
+  function takeImport(text, withPlan) {
+    var imp = R.readImport(text);
+    register = imp.register; markChanged('register');
+    if (withPlan) {
+      pushUndo();
+      st.alloc = imp.alloc; st.noms = imp.noms;
+      st.set = imp.set ? Object.assign(R.defaultSet(), imp.set) : R.defaultSet();
+      markChanged('alloc'); markChanged('noms'); markChanged('set');
+    }
+    rebuild();
+    return imp;
+  }
+  function firstRun() {
+    $('firstError').textContent = '';
+    try { takeImport($('firstPaste').value, true); } catch (e) { $('firstError').textContent = e.message; return; }
+    $('firstPaste').value = '';
+    undoS = []; btns();
+    show('app'); render(); scheduleSave(0);
+    status('Brought in <b>' + M.J.length + '</b> judges. Saving it behind the password now.');
+  }
+  function updateRegister() {
+    $('regError').textContent = '';
+    var imp;
+    try { imp = takeImport($('regPaste').value, $('regPlan').checked); } catch (e) { $('regError').textContent = e.message; return; }
+    $('regPaste').value = ''; $('setupDialog').close();
+    render(); scheduleSave(0);
+    status('Register updated: <b>' + imp.register.judges.length + '</b> judges' + ($('regPlan').checked ? ', with the allocations, nominations and pick lists from it.' : '.'));
+  }
+
+  /* ---------- nominations ---------- */
+  function startImport(rows, label) {
+    var sheet = R.readSheet(rows);
+    if (!sheet) { $('imp').innerHTML = '<p class="al-error">No rows found. Check that the heading row is included.</p>'; return; }
+    IMP = { sheet: sheet, label: label, manual: {} }; renderImport();
+  }
+  function renderImport() {
+    var res = R.readNominations(IMP.sheet, M.J, IMP.manual), sheet = IMP.sheet;
+    var opts = [['skip', 'Ignore'], ['name', 'Name'], ['first', 'First name'], ['last', 'Last name'], ['email', 'Email'], ['multi', 'Several events in one column']].concat(E.map(function (e) { return ['ev:' + e.id, e.n]; }));
+    var matched = res.filter(function (r) { return r.j; }), un = res.filter(function (r) { return !r.j && (r.name || r.email); });
+    var cols = sheet.head.map(function (h, i) { return { h: h, i: i, s: sheet.body.map(function (r) { return r[i]; }).filter(function (v) { return String(v == null ? '' : v).trim(); })[0] }; })
+      .filter(function (c) { return sheet.roles[c.i] !== 'skip' || c.s; });
+    var open = !sheet.roles.some(function (r) { return r.indexOf('ev:') === 0 || r === 'multi'; });
+    $('imp').innerHTML = '<h3>' + esc(IMP.label) + ': ' + sheet.body.length + ' rows, ' + matched.length + ' matched</h3>' +
+      '<details' + (open ? ' open' : '') + '><summary>Check what each column holds</summary><div class="ig-table-wrap"><table class="al-tb"><tr><th>Column</th><th>Example</th><th>Reads as</th></tr>' +
+      cols.map(function (c) {
+        return '<tr><td>' + esc(c.h) + '</td><td>' + esc(String(c.s == null ? '' : c.s).slice(0, 80)) + '</td><td><select data-role="' + c.i + '" aria-label="What ' + esc(c.h) + ' holds">' +
+          opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (sheet.roles[c.i] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></td></tr>';
+      }).join('') + '</table></div></details>' +
+      (un.length ? '<p class="al-error">' + un.length + ' row' + (un.length > 1 ? 's' : '') + " didn't match a judge. Choose who each is, or leave as not a judge.</p>" +
+        un.map(function (r) {
+          return '<div class="al-grp"><span>' + esc(r.name || r.email) + '</span><select data-man="' + r.ri + '" aria-label="Judge for ' + esc(r.name || r.email) + '"><option value="">Not a judge</option>' +
+            M.J.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.n) + '</option>'; }).join('') + '</select></div>';
+        }).join('') : '') +
+      '<div class="ig-table-wrap"><table class="al-tb"><tr><th>Judge</th><th>Nominated for</th></tr>' + matched.map(function (r) {
+        return '<tr><td>' + esc(nm(r.j)) + '</td><td>' + (Object.keys(r.nom).map(function (id) { var ds = r.nom[id]; return esc(EM[id].n) + ' ' + (ds.indexOf('*') > -1 ? '(any)' : ds.join(', ')); }).join('; ') || '<span class="al-error">Nothing read</span>') + '</td></tr>';
+      }).join('') + '</table></div>' +
+      '<div class="ig-row al-row"><button class="ig-btn ig-primary" type="button" id="btnApplyImp">Use these nominations</button><button class="ig-btn" type="button" id="btnCancelImp">Cancel</button></div>';
+  }
+  function applyImport() {
+    st.noms = R.nominationsFrom(R.readNominations(IMP.sheet, M.J, IMP.manual));
+    st.set.nomOnly = true;
+    IMP = null; $('imp').innerHTML = '';
+    rebuild(); markChanged('noms'); markChanged('set'); renderNoms(); render();
+    status('Nominations saved for <b>' + Object.keys(st.noms).length + '</b> judges. Allocated judges who weren\'t nominated now have a dashed outline.');
+  }
+  function readNomFile(f) {
+    $('nomFileName').textContent = f.name;
+    var fail = function (e) { $('imp').innerHTML = '<p class="al-error">' + esc(e && e.message || "That file couldn't be read.") + ' Try saving it as CSV, or paste the rows.</p>'; };
+    if (/\.(csv|tsv|txt)$/i.test(f.name)) { f.text().then(function (t) { startImport(R.parseCSV(t), f.name); }, fail); return; }
+    f.arrayBuffer().then(function (b) { return window.XlsxLite.read(b); }).then(function (rows) { startImport(rows, f.name); }, fail);
+  }
+  function renderNoms() {
+    var n = Object.keys(st.noms).length;
+    $('nomSum').textContent = n ? n + ' judges have nominations.' : 'No nominations yet.';
+    $('nomTable').innerHTML = n ? '<tr><th>Event</th><th>Nominated</th></tr>' + E.map(function (e) {
+      return e.d.map(function (d) {
+        var l = M.J.filter(function (j) { return M.nomFor(j.id, e.id, d); });
+        return '<tr><td>' + esc(e.n) + ' ' + d + '</td><td>' + (l.length ? l.map(function (j) { return esc(j.n) + (j.b[d] ? '' : ' (no ' + d + ' brevet)'); }).join(', ') : 'None') + '</td></tr>';
+      }).join('');
+    }).join('') : '';
+    $('btnClearNoms').classList.toggle('hidden', !n);
+  }
+  function renderRules() {
+    $('rules').innerHTML = st.set.rules.map(function (r, i) {
+      return '<div class="al-rule"><label class="ig-check"><input type="checkbox" data-ron="' + i + '"' + (r.on ? ' checked' : '') + '> <b>' + esc(r.label) + '</b></label>' +
+        '<div class="ig-muted">' + r.ev.map(function (id) { return esc(EM[id].n); }).join(', ') + '</div><div class="al-who">' +
+        M.J.filter(function (j) { return j.b[r.d]; }).map(function (j) { return '<button class="al-f" type="button" data-rj="' + i + '|' + esc(j.id) + '" aria-pressed="' + (r.j.indexOf(j.id) > -1) + '">' + esc(j.n) + '</button>'; }).join('') + '</div></div>';
+    }).join('') + '<button class="ig-btn" type="button" id="btnResetRules">Clear pick lists</button>';
+    $('link').checked = !!st.set.link;
+    $('groups').innerHTML = E.map(function (e) {
+      return '<div class="al-grp"><span><b>' + esc(e.n) + '</b> <span class="ig-muted">' + R.dates(e) + (M.grp(e.id) !== e.g ? ' · changed' : '') + '</span></span><select class="ig-select" data-g="' + e.id + '" aria-label="How ' + esc(e.n) + ' counts">' +
+        [[1, 'Group 1'], [2, 'Group 2'], [3, 'Group 3'], [4, 'Group 4'], [0, "Doesn't count"]].map(function (o) { return '<option value="' + o[0] + '"' + (M.grp(e.id) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    }).join('');
+  }
+  function setupTab(t) {
+    qsa('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+    ['noms', 'rules', 'data'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+    if (t === 'noms') renderNoms();
+    if (t === 'rules') renderRules();
+    if (t === 'data') $('regAsOf').textContent = register && register.asOf ? 'Register as of ' + register.asOf + ', ' + M.J.length + ' judges.' : M.J.length + ' judges.';
+  }
+
+  /* ---------- clicks ---------- */
+  function setTarget(k) {
+    target = k;
+    if (k) { selChip = null; var p = k.split('|'); status('Choosing for <b>' + esc(EM[p[0]].n) + ' ' + p[1] + '</b>: tap a judge in the list, or drag one here. Esc cancels.'); openSide(true); }
+    render();
+    if (k) $('judges').parentNode.scrollTop = 0;
+  }
+  function cancelTarget() {
+    if (target && st.set.slots[target] && (st.alloc[target] || []).length < st.set.slots[target]) { trimSlots(target); markChanged('set'); }
+    target = null; status('Ready.'); openSide(false); render();
+  }
+  function selectJudge(j) {
+    selJ = selJ === j ? null : j; selChip = null;
+    status(selJ ? '<b>' + esc(nm(selJ)) + '</b> selected. Tap <b>+ Put here</b> on a slot, or drag them.' : 'Ready.');
+    render();
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('button, tr.j, .al-chip');
+    if (!t) return;
+    if (t.hasAttribute('data-close')) { t.closest('dialog').close(); return; }
+    var ds = t.dataset;
+    if (ds.un) { var u = ds.un.split('|'); removeJ(u[0], u[1], u[2]); return; }
+    if (ds.ch || ds.more) {
+      var k = ds.ch || ds.more, p = k.split('|');
+      if (ds.ch && selJ && !target) { assign(p[0], p[1], selJ); return; }
+      if (target === k) { cancelTarget(); return; }
+      if (ds.more) { st.set.slots[k] = M.slotsOf(k) + 1; }
+      setTarget(k); return;
+    }
+    if (t.matches('tr.j')) {
+      var j = t.dataset.j;
+      if (target) {
+        var tp = target.split('|'), tk = target; target = null;
+        assign(tp[0], tp[1], j);
+        if (st.set.slots[tk] && (st.alloc[tk] || []).length < st.set.slots[tk]) { trimSlots(tk); markChanged('set'); render(); }
+        openSide(false); return;
+      }
+      selectJudge(j); return;
+    }
+    if (t.matches('.al-chip')) {
+      var ck = t.dataset.chip; selChip = selChip === ck ? null : ck; selJ = selChip ? ck.split('|')[2] : null; target = null;
+      if (selChip) { var cp = ck.split('|'); status(describe(cp[2], cp[0], cp[1]) + ' · Delete removes'); }
+      render(); return;
+    }
+    if (ds.jf) { jFilter = ds.jf; renderPanel(); return; }
+    if (ds.tab) { setupTab(ds.tab); return; }
+    if (ds.rj) { var rp = ds.rj.split('|'), rule = st.set.rules[+rp[0]]; rule.j = rule.j.indexOf(rp[1]) > -1 ? rule.j.filter(function (x) { return x !== rp[1]; }) : rule.j.concat(rp[1]); markChanged('set'); rebuild(); renderRules(); render(); return; }
+    switch (t.id) {
+      case 'btnCancelT': cancelTarget(); break;
+      case 'btnNomOnly': st.set.nomOnly = !st.set.nomOnly; markChanged('set'); renderPanel(); break;
+      case 'btnCloseDet': selJ = null; selChip = null; render(); break;
+      case 'btnCloseSide': if (target) cancelTarget(); else openSide(false); break;
+      case 'btnJudges': openSide(!document.body.classList.contains('al-side-open')); break;
+      case 'btnSuggest': suggest(); break;
+      case 'btnUndo': undo(); break;
+      case 'btnRedo': redo(); break;
+      case 'btnEmail': openMail(); break;
+      case 'btnSetup': setupTab('noms'); $('setupDialog').showModal(); break;
+      case 'btnCopyRich': copyRich(); break;
+      case 'btnCopyText': copyPlain(); break;
+      case 'btnMailFile': download('judge-allocations-2027-' + stamp() + '.html', '<!DOCTYPE html><html><head><meta charset="utf-8"><title>2027 judge allocations</title></head><body>' + mail().html + '</body></html>', 'text/html'); break;
+      case 'btnNomPaste': startImport(R.parseCSV($('nomPaste').value), 'Pasted rows'); break;
+      case 'btnApplyImp': applyImport(); break;
+      case 'btnCancelImp': IMP = null; $('imp').innerHTML = ''; break;
+      case 'btnClearNoms':
+        if (t.dataset.sure) { st.noms = {}; rebuild(); markChanged('noms'); renderNoms(); render(); delete t.dataset.sure; t.textContent = 'Clear nominations'; }
+        else { t.dataset.sure = '1'; t.textContent = 'Tap again to clear'; setTimeout(function () { delete t.dataset.sure; t.textContent = 'Clear nominations'; }, 3000); }
+        break;
+      case 'btnResetRules': st.set.rules = R.defaultSet().rules; markChanged('set'); rebuild(); renderRules(); render(); break;
+      case 'btnFirst': firstRun(); break;
+      case 'btnReg': updateRegister(); break;
+      case 'btnBackup': download('judge-allocation-backup-' + stamp() + '.json', JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: register, alloc: st.alloc, noms: st.noms, set: st.set }), 'application/json'); break;
+      case 'btnClearAll':
+        if (t.dataset.sure) { commit(function () { st.alloc = {}; }, 'Cleared all allocations. Undo brings them back.'); $('setupDialog').close(); }
+        else { t.dataset.sure = '1'; t.textContent = 'Tap again to clear'; setTimeout(function () { delete t.dataset.sure; t.textContent = 'Clear all allocations'; }, 3000); }
+        break;
+      case 'btnSignOut':
+        $('setupDialog').close(); cacheClear(); register = null; st = { alloc: {}, noms: {}, set: R.defaultSet() }; plan = { revs: {}, at: '', by: '' }; dirty = {}; M = null;
+        signedOut('Signed out. The plan has been cleared from this device.'); break;
+      case 'btnKeepMine': resolve(true); break;
+      case 'btnTakeTheirs': resolve(false); break;
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target, ds = t.dataset;
+    if (ds.role !== undefined) { IMP.sheet.roles[+ds.role] = t.value; renderImport(); return; }
+    if (ds.man !== undefined) { IMP.manual[+ds.man] = t.value || null; renderImport(); return; }
+    if (ds.ron !== undefined) { st.set.rules[+ds.ron].on = t.checked; markChanged('set'); rebuild(); render(); return; }
+    if (ds.g) { var v = +t.value; if (v === EM[ds.g].g) delete st.set.groups[ds.g]; else st.set.groups[ds.g] = v; markChanged('set'); rebuild(); renderRules(); render(); return; }
+    if (t.id === 'link') { st.set.link = t.checked; markChanged('set'); return; }
+    if (t.id === 'mailNoms') { $('mailPrev').innerHTML = mail().html; return; }
+    if (t.id === 'nomFile' && t.files[0]) { readNomFile(t.files[0]); t.value = ''; }
+  });
+  $('jq').addEventListener('input', renderPanel);
+  $('btnKeepMine').closest('dialog').addEventListener('cancel', function (e) { e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(tag) || !M || $('app').classList.contains('hidden')) return;
+    if (e.key === 'Escape') { if (target) cancelTarget(); else if (selJ || selChip) { selJ = null; selChip = null; status('Ready.'); render(); } else openSide(false); return; }
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selChip) { e.preventDefault(); var p = selChip.split('|'); removeJ(p[0], p[1], p[2]); return; }
+    if (e.key === '/') { e.preventDefault(); $('jq').focus(); }
+  });
+
+  /* ---------- drag and drop (mouse; on phones, tap to choose) ---------- */
+  document.addEventListener('dragstart', function (e) {
+    var c = e.target.closest && e.target.closest('.al-chip'), r = e.target.closest && e.target.closest('tr.j');
+    if (c) { var p = c.dataset.chip.split('|'); drag = { j: p[2], from: p[0] + '|' + p[1] }; }
+    else if (r) drag = { j: r.dataset.j };
+    else return;
+    e.dataTransfer.effectAllowed = 'copyMove';
+    try { e.dataTransfer.setData('text/plain', drag.j); } catch (x) {}
+    selJ = drag.j;
+    qsa('.al-cell[data-cell]').forEach(function (td) { var k = td.dataset.cell.split('|'); td.className = 'al-cell' + cellClass(k[0], k[1]); });
+  });
+  document.addEventListener('dragover', function (e) {
+    var td = e.target.closest && e.target.closest('.al-cell[data-cell]');
+    if (!td || !drag) return;
+    e.preventDefault();
+    var copy = e.ctrlKey || e.metaKey || e.altKey;
+    e.dataTransfer.dropEffect = drag.from && !copy ? 'move' : 'copy';
+    if (td.classList.contains('over')) return;
+    qsa('.al-cell.over').forEach(function (x) { x.classList.remove('over'); });
+    td.classList.add('over');
+    var k = td.dataset.cell.split('|'), onto = e.target.closest('.al-chip');
+    var swap = onto && onto.dataset.chip.split('|')[2] !== drag.j;
+    status(!can(drag.j, k[1]) ? '<b>' + esc(nm(drag.j)) + ' has no ' + k[1] + ' brevet.</b>' : (swap ? (drag.from ? 'Swap · ' : 'Replace · ') : copy ? 'Copy · ' : '') + describe(drag.j, k[0], k[1]));
+  });
+  document.addEventListener('dragleave', function (e) {
+    var td = e.target.closest && e.target.closest('.al-cell.over');
+    if (td && !td.contains(e.relatedTarget)) td.classList.remove('over');
+  });
+  document.addEventListener('drop', function (e) {
+    var td = e.target.closest && e.target.closest('.al-cell[data-cell]');
+    if (!td || !drag) return;
+    e.preventDefault(); td.classList.remove('over');
+    var to = td.dataset.cell, k = to.split('|'), onto = e.target.closest('.al-chip');
+    var ontoJ = onto ? onto.dataset.chip.split('|')[2] : null, copy = e.ctrlKey || e.metaKey || e.altKey, d = drag;
+    drag = null; selJ = null; target = null;
+    if (d.from === to && !ontoJ) { render(); return; }
+    if (d.from) move(d.from, to, d.j, copy, ontoJ && ontoJ !== d.j ? ontoJ : null);
+    else if (ontoJ && ontoJ !== d.j) {
+      if (!can(d.j, k[1])) { noBrevet(d.j, k[1]); render(); return; }
+      commit(function () { var a = (st.alloc[to] || []).filter(function (x) { return x !== d.j; }); a[a.indexOf(ontoJ)] = d.j; st.alloc[to] = a; }, 'Replaced ' + esc(nm(ontoJ)) + ' · ' + describe(d.j, k[0], k[1]));
+    } else assign(k[0], k[1], d.j);
+  });
+  document.addEventListener('dragend', function () {
+    qsa('.al-cell.over').forEach(function (x) { x.classList.remove('over'); });
+    if (drag) { drag = null; selJ = null; render(); }
+  });
+
+  /* ---------- sign-in ---------- */
+  $('signinForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var pw = $('pw').value, name = $('who').value.trim().slice(0, 40), remember = $('remember').checked;
+    $('signinError').textContent = '';
+    if (!base) { $('signinError').textContent = 'No proxy address is set for this site.'; return; }
+    setSync('wait', 'Signing in…');
+    api('/alloc/signin', { name: name, remember: remember }, pw).then(function (d) {
+      auth = SI.save(KEYS.allocSignin, { token: d.token, name: d.name, expires: d.expires }, remember);
+      $('pw').value = '';
+      var c = cacheLoad();
+      if (c) { plan = c.plan; register = c.register; st = c.st; dirty = c.dirty || {}; rebuild(); show('app'); render(); }
+      return pull(true);
+    }).catch(function (e) {
+      setSync('', 'Not signed in');
+      $('signinError').textContent = e.status === 401 ? 'That password is not right.' : e.status === 429 ? e.message :
+        e.status === 501 ? 'The allocation password hasn\'t been set up yet (ALLOC_PASSWORD in Cloudflare).' : 'Could not sign in: ' + e.message;
+    });
+  });
+
+  /* ---------- start ---------- */
+  function start() {
+    auth = SI.load(KEYS.allocSignin);
+    if (!auth) { cacheClear(); show('signin'); return; }
+    var c = cacheLoad();
+    if (c) {
+      plan = c.plan || plan; register = c.register; st = c.st || st; dirty = c.dirty || {};
+      rebuild(); show('app'); render();
+      setSync(Object.keys(dirty).length ? 'wait' : 'ok', Object.keys(dirty).length ? 'Unsaved changes' : 'Checking…');
+    } else { show('none'); setSync('wait', 'Loading…'); }
+    pull(true);
+  }
+  setInterval(function () { if (!document.hidden && auth && !inflight && !conflict && !Object.keys(dirty).length) pull(); }, POLL_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && auth && !inflight && !conflict) { if (Object.keys(dirty).length) save(); else pull(); } });
+  window.addEventListener('online', function () { if (auth) save(); });
+  window.addEventListener('resize', function () { if (wide()) openSide(false); });
+  start();
+})();

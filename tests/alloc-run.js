@@ -1,0 +1,101 @@
+/* Judge allocation rule tests. Run: node tests/alloc-run.js
+   Uses made-up judges only: real names and nominations never go in the repo. */
+const R = require('../js/alloc-rules.js');
+let pass = 0, fail = 0;
+function eq(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  if (!ok) console.log('FAIL ' + name + '\n   got  ' + JSON.stringify(got) + '\n   want ' + JSON.stringify(want));
+}
+
+const reg = {
+  judges: [
+    { id: 'ann', n: 'Ann Alpha', f: ['ann'], l: 'alpha', em: ['ann@x.test'], b: { TRP: 2, DMT: 0, TUM: 0 } },
+    { id: 'bob', n: 'Bob Beta', f: ['bob', 'robert'], l: 'beta', em: [], b: { TRP: 3, DMT: 4, TUM: 0 } },
+    { id: 'cat', n: 'Cat Gamma', f: ['cat'], l: 'gamma', em: [], b: { TRP: 4, DMT: 0, TUM: 3 } },
+    { id: 'dan', n: 'Dan Delta', f: ['dan'], l: 'delta', em: [], b: { TRP: 3, DMT: 0, TUM: 0 }, away: true },
+    { id: 'eve', n: 'Eve Beta', f: ['eve'], l: 'beta', em: [], b: { TRP: 2, DMT: 0, TUM: 0 } }
+  ],
+  hist: [
+    { j: 'ann', d: 'TRP', ev: 'World Cup', y: 2025, g: 2 }, { j: 'ann', d: 'TRP', ev: 'Worlds', y: 2026, g: 2 },
+    { j: 'bob', d: 'TRP', ev: 'WAGC', y: 2025, g: 4 },
+    { j: 'eve', d: 'TRP', ev: 'World Cup', y: 2025, g: 2 }, { j: 'eve', d: 'TRP', ev: 'Worlds', y: 2025, g: 2 }, { j: 'eve', d: 'TRP', ev: 'WAGC', y: 2026, g: 4 }
+  ]
+};
+const fresh = () => ({ alloc: {}, noms: {}, set: R.defaultSet() });
+
+// Keeping a category
+let st = fresh(), m = R.model(reg, st);
+eq('Cat 2 with two Group 2 events: one more needed', m.dstat('ann', 'TRP'), { k: 'short', cat: 2, s: { t: 1, g13: 0, g12: 0 } });
+eq('Cat 2 kept by 2025-26 events', m.dstat('eve', 'TRP').k, 'ok');
+eq('Cat 4: nothing to keep', m.dstat('cat', 'TRP').k, 'c4');
+eq('no brevet', m.dstat('ann', 'DMT').k, 'no');
+eq('a World Cup keeps Ann at Cat 2', m.effect('ann', 'baku', 'TRP'), { txt: 'Keeps Cat 2', long: 'This keeps Cat 2', k: 1 });
+eq("USA Tour doesn't count", m.effect('ann', 'usa', 'TRP').k, 0);
+eq('WAGC (Group 4) helps Bob keep Cat 3', m.effect('bob', 'wagc', 'TRP').txt, 'Keeps Cat 3');
+eq('Cat 3 towards Cat 2 needs Group 1-3 events', m.effect('bob', 'wagc', 'TRP').long, 'This keeps Cat 3');
+st.alloc['baku|TRP'] = ['ann']; m = R.model(reg, st);
+eq('kept with this allocation', m.dstat('ann', 'TRP').k, 'now');
+eq('no event 2025-26', [m.missed('cat'), m.missed('ann')], [true, false]);
+eq('Group changed to "doesn\'t count" stops it counting', (() => { const s = fresh(); s.alloc['baku|TRP'] = ['ann']; s.set.groups.baku = 0; return R.model(reg, s).dstat('ann', 'TRP').k; })(), 'short');
+
+// Clashes
+st = fresh(); st.alloc = { 'jwc|TRP': ['bob'], 'wagc|TRP': ['bob'] }; m = R.model(reg, st);
+eq('Junior Worlds and WAGC same discipline is not a clash', m.judgeClashes('bob'), []);
+st.alloc['wagc|DMT'] = ['bob']; m = R.model(reg, st);
+eq('different discipline on the same dates is', m.clash('bob', 'wagc', 'DMT'), 'Junior Worlds TRP');
+st = fresh(); st.alloc = { 'tt|TRP': ['ann'], 'ric|TRP': ['ann'] }; m = R.model(reg, st);
+eq('overlapping dates clash', m.clash('ann', 'ric', 'TRP'), 'Trans-Tasman TRP');
+eq('counts the judge once', m.counts().cl, 1);
+
+// Suggest
+st = fresh(); st.set.rules[0].j = ['eve']; m = R.model(reg, st);
+const n = m.suggest();
+eq('suggest fills slots', n > 5, true);
+eq('pick list used for World Cups', [st.alloc['baku|TRP'], st.alloc['metz|TRP']], [['eve'], ['eve']]);
+eq('never a clash', reg.judges.every(j => m.judgeClashes(j.id).length === 0), true);
+eq('judge who said they are not judging internationally goes last', Object.values(st.alloc).some(a => a.indexOf('dan') > -1) && Object.values(st.alloc).filter(a => a.indexOf('dan') > -1).length > Object.values(st.alloc).filter(a => a.indexOf('cat') > -1).length, false);
+st = fresh(); st.noms = { cat: { usa: ['TRP'] } }; m = R.model(reg, st); m.suggest();
+eq('with nominations, only nominated judges', [st.alloc['usa|TRP'], st.alloc['baku|TRP']], [['cat'], undefined]);
+st = fresh(); st.set.rules[2].j = ['bob']; m = R.model(reg, st); m.suggest();
+eq('Junior Worlds and WAGC get the same judge', [st.alloc['jwc|TRP'], st.alloc['wagc|TRP']], [['bob'], ['bob']]);
+
+// Nominations spreadsheet
+eq('event names', ['Baku World Cup', 'Junior World Championships', 'World Age Group Competitions', 'World Championships', 'Trans-Tasman', 'AERE Riccione'].map(R.evMatch), ['baku', 'jwc', 'wagc', 'wch', 'tt', 'ric']);
+eq('several events in one cell', R.multi('Baku World Cup TRP, Junior World Championships DMT & TUM; WAGC'), { baku: ['TRP'], jwc: ['DMT', 'TUM'], wagc: ['*'] });
+eq('CSV with quotes', R.parseCSV('Name,Events\n"Beta, Bob","Baku TRP, Metz TRP"\n'), [['Name', 'Events'], ['Beta, Bob', 'Baku TRP, Metz TRP']]);
+eq('match by email', R.matchJudge(reg.judges, 'Someone Else', 'ANN@x.test'), 'ann');
+eq('match by first and last name', R.matchJudge(reg.judges, 'Robert Beta', ''), 'bob');
+eq('same surname, unknown first name: no guess', R.matchJudge(reg.judges, 'Zed Beta', ''), null);
+const rows = R.parseCSV('Timestamp,First name,Last name,Email,Baku World Cup,Junior World Championships\n1,Ann,Alpha,,TRP,\n2,Robert,Beta,,,Trampoline\n3,Nobody,Here,,Yes,\n');
+const sheet = R.readSheet(rows);
+eq('columns read', sheet.roles, ['skip', 'first', 'last', 'email', 'ev:baku', 'ev:jwc']);
+const res = R.readNominations(sheet, reg.judges);
+eq('rows matched', res.map(r => r.j), ['ann', 'bob', null]);
+eq('nominations', R.nominationsFrom(res), { ann: { baku: ['TRP'] }, bob: { jwc: ['TRP'] } });
+eq('chosen by hand', R.readNominations(sheet, reg.judges, { 2: 'cat' })[2].j, 'cat');
+
+// Bringing in the register
+const imp = R.readImport(JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: reg, alloc: { 'baku|TRP': ['ann', 'ghost'], 'ric|DMT': ['bob'], 'nope|TRP': ['ann'] }, noms: {}, set: null }));
+eq('import: judges and events', [imp.register.judges.length, imp.register.hist.length], [5, 6]);
+eq('import: unknown judges, events and disciplines dropped', imp.alloc, { 'baku|TRP': ['ann'] });
+eq('import: wrong text refused', (() => { try { R.readImport('{"a":1}'); return 'ok'; } catch (e) { return e.message; } })(), "That isn't the text from \"Copy for Judgle\".");
+eq('import: no judges refused', (() => { try { R.readImport('{"kind":"judgle-alloc-import","register":{"judges":[]}}'); return 'ok'; } catch (e) { return e.message; } })(), 'It has no judges in it.');
+
+// Email summary
+st = fresh(); st.alloc = { 'baku|TRP': ['ann'], 'tt|TRP': ['ann'], 'ric|TRP': ['ann'] }; st.noms = { ann: { baku: ['TRP'] } }; m = R.model(reg, st);
+const s = R.summary(m, true, '14 Dec 2026');
+eq('summary: allocations', s.text.indexOf('  TRP: Ann Alpha') > -1, true);
+eq('summary: not nominated flagged', s.text.indexOf('Ann Alpha is allocated to Trans-Tasman Cup TRP without a nomination') > -1, true);
+eq('summary: clash listed', s.text.indexOf('Ann Alpha clashes: Trans-Tasman TRP and Riccione WC TRP') > -1, true);
+eq('summary: no-event judges listed', s.text.indexOf('Cat Gamma: not allocated') > -1, true);
+eq('summary: names escaped in the email', R.summary(R.model({ judges: [{ id: 'x', n: '<b>X</b>', b: { TRP: 4 } }], hist: [] }, { alloc: { 'usa|TRP': ['x'] }, noms: {} }), false, 'd').html.indexOf('<b>X</b>') < 0, true);
+eq('summary: without nomination checks', R.summary(m, false, 'd').text.indexOf('without a nomination') < 0, true);
+
+// Nothing confidential in the public files
+const fs = require('fs'), path = require('path');
+const pub = ['js/alloc-rules.js', 'js/alloc.js', 'judge-allocation.html', 'css/alloc.css', 'data/help.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []).filter(x => !/x\.test$/.test(x)), []);
+
+console.log(pass + ' allocation tests passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

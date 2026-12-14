@@ -59,7 +59,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 3. **Run the tests** (Node 20, as in `.github/workflows/tests.yml`):
    ```
    node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js \
-     && node tests/worker-run.js && node tests/assess-run.js && node tests/dd-viewer-run.js && node tests/precache-check.js
+     && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/dd-viewer-run.js && node tests/precache-check.js
    ```
    `tests/browser-smoke.js` needs Playwright. Run it if it's installed; otherwise CI runs it on push.
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
@@ -68,20 +68,22 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 ## Sporttech proxy worker (`tools/sporttech-proxy/`)
 
 - The Cloudflare Worker at sporttech-proxy.jed-spear.workers.dev: the Sporttech CORS proxy, shared AGC / athlete storage
-  (KV `QUALIFY`) and Judge Assessment storage and marking (KV `ASSESS`).
+  (KV `QUALIFY`), Judge Assessment storage and marking (KV `ASSESS`) and the private Judge Allocation plan (KV `QUALIFY`, key `alloc:plan`).
 - **Deploys automatically** through GitHub Actions (`deploy-worker.yml`) when files in `tools/sporttech-proxy/` change on `main`.
   Don't ask the owner to paste code into the Cloudflare dashboard.
-- Keep both KV bindings in `wrangler.toml`, or a deploy drops them. Passwords (`EDITOR_PASSWORD`, `ASSESS_ADMIN_PASSWORD`)
+- Keep both KV bindings in `wrangler.toml`, or a deploy drops them. Passwords (`EDITOR_PASSWORD`, `ASSESS_ADMIN_PASSWORD`, `ALLOC_PASSWORD`)
   are Cloudflare secrets. Never put them in the repo.
 - Changed the slimmed event copies? Bump `SLIM_VERSION` in the worker and `CACHE_V` in `js/athlete.js` together.
 - `assess.html` / `assess-admin.html` have a strict Content-Security-Policy: no inline scripts or `onclick=`, and requests
   only to the worker. If the worker address changes, update `connect-src` in both pages too.
 - The panel's assessment answers must never be sent to judges' browsers (except practice sections).
+- Judge Allocation: judge names, emails, brevets, notes, nominations and allocations are confidential. They live only in
+  KV behind `ALLOC_PASSWORD`: never put them in the repo, test fixtures or help text (`tests/alloc-run.js` uses made-up judges).
 
 ## Product decisions to respect
 
-- **Don't link new tools from the home page** (`js/index.js`) until the owner says so. integrity, qualify, athlete and
-  assess are deliberately unlinked.
+- **Don't link new tools from the home page** (`js/index.js`) until the owner says so. integrity, qualify, athlete,
+  assess and judge-allocation are deliberately unlinked.
 - Video Quiz stays hidden from the home page until it has resources.
 - Google Analytics is switched off (commented out in `index.html`). Leave it off.
 - In the Athlete Dashboard and AGC tool, **editors** choose the event list, not users. Keep the layout clean and minimal.
