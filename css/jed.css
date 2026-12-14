@@ -1728,3 +1728,35 @@ html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
   /* While judging, the video's own box already shows "Skill 1 / 10" */
   .jg-header-app #skillCounter { display: none; }
 }
+
+/* ---- Setup screen: folded sections (Video options, Batch export) and handwriting training ---- */
+.jed-fold > summary { cursor: pointer; list-style: none; }
+.jed-fold > summary::-webkit-details-marker { display: none; }
+.jed-fold > summary::after {
+      content: ''; flex-shrink: 0; margin-left: auto; width: 8px; height: 8px;
+      border-right: 2px solid var(--text-sub); border-bottom: 2px solid var(--text-sub);
+      transform: rotate(45deg); transition: transform .15s;
+    }
+.jed-fold[open] > summary::after { transform: rotate(-135deg); }
+.jed-fold { display: block; }   /* <details> as flex isn't reliable on older phones */
+.jed-fold[open] > summary { margin-bottom: 12px; }
+.jed-fold > :not(summary) + :not(summary) { margin-top: 12px; }
+.jed-fold-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jed-fold-sub { font-size: 0.72rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-sub); }
+.jed-batch-tools { display: flex; justify-content: flex-end; }
+
+.jed-train { margin-top: 4px; border-top: 1px solid var(--border-col); padding-top: 8px; }
+.jed-train > summary {
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; font-weight: 700; color: var(--wgym-green);
+    }
+.jed-train > summary { list-style: none; }
+.jed-train > summary::-webkit-details-marker { display: none; }
+.jed-train > summary::after {
+      content: ''; width: 6px; height: 6px; margin-left: 2px;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s;
+    }
+.jed-train[open] > summary::after { transform: rotate(45deg); }
+.jed-train[open] > summary { margin-bottom: 8px; }
+.jed-train-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px; }
+.jed-train-hint { font-size: 0.75rem; color: var(--text-sub); }
