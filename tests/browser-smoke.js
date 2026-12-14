@@ -354,16 +354,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       Object.defineProperty(window, 'DDViewer', { configurable: true, get() { return real; },
         set(x) { const c = x.create; x.create = function () { const v = c.apply(this, arguments); window.__ddv.push(v); return v; }; real = x; } });
     });
-    const p = await m.newPage(); watch(p);
     for (const [d, seed] of [['TRA', 12345], ['TRA', 777], ['DMT', 4242], ['TUM', 9001]]) {
+      const p = await m.newPage(); watch(p);
       await p.goto(base + 'dd.html?d=' + d + '&seed=' + seed + '&real=1'); await p.waitForTimeout(1200);
       const r = await p.evaluate(() => {
         const v = window.__ddv[window.__ddv.length - 1]; if (!v || !v._inFrame) return null;
         v.pause(); let worst = 1, at = 0;
-        for (let t = 0; t < v.total; t += 0.1) { v.seek(t); const f = v._inFrame(); if (f < worst) { worst = f; at = t; } }
+        for (let t = 0; t < v.total; t += 0.1) { const f = v._inFrameAt(t, 0.9); if (f < worst) { worst = f; at = t; } }
         return { worst, at: +at.toFixed(1) };
       });
-      check('dd camera (' + dev + ', ' + d + ' #' + seed + '): whole athlete in shot throughout', r && r.worst === 1, JSON.stringify(r));
+      check('dd camera (' + dev + ', ' + d + ' #' + seed + '): whole athlete in shot throughout, clear of the edges', r && r.worst === 1, JSON.stringify(r));
+      await p.close();
     }
     await m.close();
   }

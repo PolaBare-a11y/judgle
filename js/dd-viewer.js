@@ -1123,8 +1123,8 @@
     var camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
     var view = { target: new THREE.Vector3(0, 1.8, 0), az: 0, el: 5, dist: 8.2, follow: true };
     var VIEWS = { judges: { az: 0, el: 5, dist: 8.2 }, end: { az: 90, el: 5, dist: 8.2 }, high: { az: 35, el: 26, dist: 9 }, close: { az: 0, el: 3, dist: 4.6 } };
-    // Room above the camera's aim point for the athlete's hips: 80% of half the view height, less 1 m for arms and legs.
-    function camRoom() { return 0.8 * view.dist * Math.tan(camera.fov / 2 * DEG) - 1.0; }
+    // Room above the camera's aim point for the athlete's hips: 75% of half the view height, less 1.3 m for arms overhead.
+    function camRoom() { return 0.75 * view.dist * Math.tan(camera.fov / 2 * DEG) - 1.3; }
     function placeCamera() {
       var a = view.az * DEG, e = view.el * DEG;
       camera.position.set(view.target.x + view.dist * Math.cos(e) * Math.sin(a), view.target.y + view.dist * Math.sin(e), view.target.z + view.dist * Math.cos(e) * Math.cos(a));
@@ -1254,12 +1254,13 @@
       setView: function (name) { var v = VIEWS[name]; if (v) { view.az = v.az; view.el = v.el; view.dist = v.dist; } },
       _view: function (az, el) { view.az = az; view.el = el; },
       // for the tests: how much of the athlete is on screen (0..1 of the bounding box's corners) at the current time
-      _inFrame: function () {
+      _inFrameAt: function (t, margin) { state.t = t; for (var i = 0; i < 30; i++) frameAt(t); return api._inFrame(margin); },   // no drawing: quick in tests
+      _inFrame: function (margin) {   // margin: share of the frame to stay inside, e.g. 0.9
         placeCamera(); camera.updateMatrixWorld(); parts.root.updateMatrixWorld(true);
         var box = new THREE.Box3().setFromObject(parts.root), inside = 0, c = new THREE.Vector3();
         for (var i = 0; i < 8; i++) {
           c.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
-          if (Math.abs(c.x) <= 1 && Math.abs(c.y) <= 1) inside++;
+          if (Math.abs(c.x) <= (margin || 1) && Math.abs(c.y) <= (margin || 1)) inside++;
         }
         return inside / 8;
       },
