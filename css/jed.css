@@ -129,7 +129,7 @@
       background: var(--card-bg);
       padding: 5px 8px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-col);
     }
 
 .cheat-arrow {
@@ -263,19 +263,7 @@
       background: var(--accent-soft-bg);
     }
 
-.theme-swatches {
-      display: flex;
-      justify-content: center;
-      gap: 5px;
-      margin-top: 6px;
-    }
 
-.theme-swatch-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-    }
 
 .num-guide-grid {
       display: grid;
@@ -492,11 +480,11 @@
       white-space: nowrap;
     }
 
-.bs-st-unmatched { background: rgba(244, 67, 54, 0.2); color: #fca5a5; }
+.bs-st-unmatched { background: rgba(244, 67, 54, 0.2); color: var(--wgym-red); }
 
-.bs-st-ready     { background: rgba(138, 138, 158, 0.22); color: #cbd5e1; }
+.bs-st-ready     { background: rgba(138, 138, 158, 0.22); color: var(--text-sub); }
 
-.bs-st-scanned   { background: rgba(125, 95, 179, 0.28); color: #d8b4fe; }
+.bs-st-scanned   { background: rgba(125, 95, 179, 0.28); color: var(--wgym-purple); }
 
 .bs-st-queued    { background: rgba(155, 217, 139, 0.25); color: var(--wgym-green); }
 
@@ -972,7 +960,7 @@ canvas#bsWaveCanvas {
       scrollbar-width: none;
       -ms-overflow-style: none;
       padding-top: 2px;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      border-top: 1px solid var(--border-col);
       touch-action: pan-x;
     }
 
@@ -1760,3 +1748,33 @@ html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
 .jed-train[open] > summary { margin-bottom: 8px; }
 .jed-train-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px; }
 .jed-train-hint { font-size: 0.75rem; color: var(--text-sub); }
+
+/* ---- Helpers that replaced inline styles in jed.html (theme tokens only) ---- */
+.jd-c-blue { color: var(--wgym-blue); }      .jd-s-blue { stroke: var(--wgym-blue); }
+.jd-c-purple { color: var(--wgym-purple); }  .jd-s-purple { stroke: var(--wgym-purple); }
+.jd-c-orange { color: var(--wgym-orange); }  .jd-s-orange { stroke: var(--wgym-orange); }
+.jd-c-green { color: var(--wgym-green); }    .jd-s-green { stroke: var(--wgym-green); }
+.jd-c-pink { color: var(--wgym-pink); }
+.jd-divide { padding-top: 4px; border-top: 1px solid var(--border-col); }
+.jd-divide.jd-mt4 { padding-top: 6px; }
+.jd-mt2 { margin-top: 2px; } .jd-mt4 { margin-top: 4px; } .jd-mt10 { margin-top: 10px; }
+.jd-span2 { grid-column: span 2; }
+.jd-f12 { flex: 1.2; } .jd-f11 { flex: 1.1; } .jd-f095 { flex: 0.95; } .jd-f075 { flex: 0.75; }
+.jd-bold { font-weight: 700; }
+.jd-note { font-size: 0.75rem; color: var(--text-sub); }
+.jd-time { font-size: 0.75rem; font-family: monospace; color: var(--text-sub); }
+.jd-empty-note { font-size: 0.78rem; color: var(--text-sub); padding: 6px; }
+.jd-label-plain { font-size: 0.68rem; text-transform: none; font-weight: 500; }
+.jd-toggle-orange { padding: 4px 2px; color: var(--wgym-orange); }
+.jd-mw460 { max-width: 460px; }
+.jd-input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+.jd-file-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border-col); }
+.jd-inset-panel { width: 100%; text-align: left; background: var(--surface-deep); border: 1px solid var(--border-col); border-radius: 10px; padding: 10px; }
+.btn-header.jd-btn-outline-green { border-color: var(--wgym-green); color: var(--wgym-green); }
+.btn-header.jd-btn-purple { background: var(--wgym-purple); color: var(--on-accent); border: none; font-weight: 700; }
+.btn-header.jd-btn-green { background: var(--wgym-green); color: var(--on-light-accent); border: none; font-weight: 800; }
+.btn-header.jd-btn-blue { background: var(--wgym-blue); color: var(--on-light-accent); border: none; font-weight: 800; }
+.btn-primary.jd-bg-orange-pink { background: linear-gradient(135deg, var(--wgym-orange), var(--wgym-pink)); }
+.btn-summary-action.jd-bg-green-blue { background: linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color: #111; border: none; }
+.btn-summary-action.jd-bg-purple-blue { background: linear-gradient(135deg, var(--wgym-purple), var(--wgym-blue)); color: #111; border: none; }
+.btn-summary-action.jd-btn-danger { background: var(--danger-btn-bg); border-color: var(--wgym-pink); color: var(--wgym-pink); }

@@ -79,26 +79,23 @@
 
   function loadSavedBrandingSettings() {
     try {
-      const raw = localStorage.getItem(BRANDING_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          brandingState.slateEnabled = Boolean(parsed.slateEnabled);
-          brandingState.slateTitle = String(parsed.slateTitle || '');
-          brandingState.slateSubtitle = String(parsed.slateSubtitle || '');
-          brandingState.slateDurationSec = [2, 3, 4, 5].includes(Number(parsed.slateDurationSec))
-            ? Number(parsed.slateDurationSec)
-            : 3;
-          brandingState.endSlateEnabled = (parsed.endSlateEnabled !== undefined)
-            ? Boolean(parsed.endSlateEnabled)
-            : true;
-          brandingState.endSlateDurationSec = [3, 4, 5, 6].includes(Number(parsed.endSlateDurationSec))
-            ? Number(parsed.endSlateDurationSec)
-            : 4;
-          brandingState.watermarkText = String(parsed.watermarkText || '');
-          brandingState.sliceSkillsEnabled = Boolean(parsed.sliceSkillsEnabled);
-          if (parsed.exportPalette === 'mono' || parsed.exportPalette === 'wgym') brandingState.exportPalette = parsed.exportPalette;
-        }
+      const parsed = JudgleStorage.getJSON(BRANDING_STORAGE_KEY, null);
+      if (parsed && typeof parsed === 'object') {
+        brandingState.slateEnabled = Boolean(parsed.slateEnabled);
+        brandingState.slateTitle = String(parsed.slateTitle || '');
+        brandingState.slateSubtitle = String(parsed.slateSubtitle || '');
+        brandingState.slateDurationSec = [2, 3, 4, 5].includes(Number(parsed.slateDurationSec))
+          ? Number(parsed.slateDurationSec)
+          : 3;
+        brandingState.endSlateEnabled = (parsed.endSlateEnabled !== undefined)
+          ? Boolean(parsed.endSlateEnabled)
+          : true;
+        brandingState.endSlateDurationSec = [3, 4, 5, 6].includes(Number(parsed.endSlateDurationSec))
+          ? Number(parsed.endSlateDurationSec)
+          : 4;
+        brandingState.watermarkText = String(parsed.watermarkText || '');
+        brandingState.sliceSkillsEnabled = Boolean(parsed.sliceSkillsEnabled);
+        if (parsed.exportPalette === 'mono' || parsed.exportPalette === 'wgym') brandingState.exportPalette = parsed.exportPalette;
       }
     } catch (e) {}
     if (!brandingState.exportPalette) brandingState.exportPalette = (JudgleTheme.get() === 'mono') ? 'mono' : 'wgym';
@@ -116,9 +113,7 @@
 
   function persistBrandingSettings() {
     updateVideoOptionsSummary();
-    try {
-      localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(brandingState));
-    } catch (e) {}
+    JudgleStorage.setJSON(BRANDING_STORAGE_KEY, brandingState);
   }
 
   function applyBrandingStateToInputs() {

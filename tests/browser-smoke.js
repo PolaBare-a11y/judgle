@@ -261,6 +261,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('jed: no empty black video box before a batch routine is picked', await p.evaluate(() => getComputedStyle(document.querySelector('.bs-video-stage')).display === 'none'));
     await m.close(); }
 
+  // 3d. JED page code: styles in css/jed.css (only the header accent and JS-toggled display:none stay inline);
+  //     settings saved through JudgleStorage
+  { const html = fs.readFileSync(path.join(__dirname, '..', 'jed.html'), 'utf8');
+    const inline = (html.match(/\sstyle="[^"]*"/g) || []).filter(x => !/^\sstyle="(--jg-accent: var\(--wgym-\w+\)|display:none;)"$/.test(x));
+    check('jed.html: no inline styles left (besides the header accent and display:none)', inline.length === 0, inline.slice(0, 3).join(' '));
+    const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'jed.js'), 'utf8');
+    check('jed.js: no direct localStorage (uses JudgleStorage)', !/localStorage\./.test(js)); }
+
   // 3c. JED setup layout: short on a phone, options folded, overlay colours kept apart from the page theme
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
