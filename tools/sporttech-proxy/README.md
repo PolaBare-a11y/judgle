@@ -41,6 +41,19 @@ full dates of birth) are deleted by the Worker itself the next time an editor si
 then notes the version so it isn't done again), so there's nothing to delete by hand. The Athlete Dashboard deletes its older
 copies on each device by itself.
 
+## Judge Allocation (judge-allocation.html) - about 2 minutes
+
+Keeps the private 2027 judge allocation plan (judge register, nominations, allocations, pick lists) in the `QUALIFY` store
+under one key, `alloc:plan`. It has its own password, so AGC editors can't open it.
+
+1. Cloudflare dashboard → **Workers & Pages** → `sporttech-proxy` → **Settings** → **Variables and secrets** → **Add** →
+   type **Secret**, name `ALLOC_PASSWORD`, value: the allocation password → **Save**.
+   (Not the same as `EDITOR_PASSWORD` or `ASSESS_ADMIN_PASSWORD`.)
+2. Open `https://www.judgle.com/judge-allocation.html` and sign in with it.
+
+The code itself deploys from GitHub; nothing to paste. Until the secret is added the page says the password isn't set up.
+To change the password, edit the secret: that signs every device out. Deleting the `alloc:plan` key deletes the plan.
+
 ## Judge Assessment (assess.html, assess-admin.html) - about 5 minutes
 
 Keeps GA Education's exam packs (with the panel's answers), courses and every judge's answers, and does the marking, so the

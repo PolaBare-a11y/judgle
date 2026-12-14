@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Judge Allocation - Judgle</title>
+  <meta name="jg-footer" content="Private planning tool. Judge details, nominations and allocations are only sent to someone signed in with the allocation password.">
+  <meta name="jg-help" content="alloc">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/alloc.css">
+</head>
+<body class="al-body">
+  <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
+    <div class="jg-header-title">
+      <h1>Judge Allocation</h1> <span class="jg-header-tag">Private</span>
+      <p class="jg-header-sub" id="headSub">2027 Australian WGYM judges · 2025–28 cycle</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="syncDot" class="ig-dot" title="Saving"></span><span id="syncText" class="ig-status">Not signed in</span></span>
+      <span class="al-acts hidden" id="acts">
+        <button class="jg-header-btn is-primary" type="button" id="btnSuggest" title="Fill empty slots from the pick lists">Suggest</button>
+        <button class="jg-header-btn jg-icon-only" type="button" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+        <button class="jg-header-btn jg-icon-only" type="button" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+        <button class="jg-header-btn jg-icon-only al-phone" type="button" id="btnJudges" title="Judges" aria-label="Show the judges"><i class="fa-solid fa-users" aria-hidden="true"></i></button>
+        <button class="jg-header-btn" type="button" id="btnEmail" title="Summary to paste into an email"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</button>
+        <button class="jg-header-btn jg-icon-only" type="button" id="btnSetup" title="Nominations, pick lists and data" aria-label="Nominations, pick lists and data"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+      </span>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main class="al-wrap">
+    <!-- Sign-in -->
+    <section id="signin" class="ig-card al-narrow">
+      <h2>Sign in</h2>
+      <form id="signinForm">
+        <label class="ig-label" for="pw">Allocation password</label>
+        <input id="pw" class="ig-input" type="password" autocomplete="current-password" required>
+        <label class="ig-label" for="who">Your name (shown as who last saved)</label>
+        <input id="who" class="ig-input" type="text" maxlength="40" autocomplete="name">
+        <label class="ig-check jg-remember" for="remember"><input type="checkbox" id="remember"> Keep me signed in on this device for 30 days</label>
+        <p class="ig-muted">Leave it unticked on a shared device. You're then signed out, and the plan is cleared from the device, when you close the tab.</p>
+        <p id="signinError" class="al-error" role="alert"></p>
+        <button class="ig-btn ig-primary" type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <!-- Signed in, nothing stored yet -->
+    <section id="firstRun" class="ig-card al-narrow hidden">
+      <h2>Bring in the judge register <button type="button" class="jg-info" data-info="firstInfo" aria-label="Where this comes from"></button></h2>
+      <p class="jg-info-text hidden" id="firstInfo">Open the private 2027 judge allocation page in Claude, tap "Copy for Judgle", then paste it here. It brings the 31 judges, their 2025–26 events and any allocations you've made. It is saved behind the allocation password, never on the public site.</p>
+      <textarea id="firstPaste" class="ig-input al-paste" placeholder="Paste the text from &quot;Copy for Judgle&quot;"></textarea>
+      <p id="firstError" class="al-error" role="alert"></p>
+      <button class="ig-btn ig-primary" type="button" id="btnFirst">Bring it in</button>
+    </section>
+
+    <!-- The planner -->
+    <div id="app" class="hidden">
+      <div class="al-stats" id="stats"></div>
+      <div class="al-main">
+        <section class="al-board" aria-label="Events">
+          <table class="al-bt" id="board"></table>
+          <p class="ig-muted al-hint">Drag a judge onto a slot, or tap <b>+ Choose</b> and pick from the list. Drag a name between slots to move it, or onto another name to swap. Hold Ctrl to copy.</p>
+        </section>
+        <aside class="al-side" id="side" aria-label="Judges">
+          <div class="al-sh">
+            <div id="target"></div>
+            <div class="al-sh-top"><h2 id="sideTitle">Judges</h2><span class="ig-muted" id="sideNote"></span><button class="al-x al-phone" type="button" id="btnCloseSide" aria-label="Close">×</button></div>
+            <input type="search" id="jq" class="ig-input" placeholder="Search judges" aria-label="Search judges">
+            <div class="al-filters" id="filters"></div>
+          </div>
+          <div class="al-jl"><table class="al-jt" id="judges"></table></div>
+          <div class="al-det hidden" id="detail"></div>
+        </aside>
+      </div>
+      <div class="al-status" role="status"><span id="st">Ready.</span><span class="al-keys">Ctrl+Z undo · Ctrl+Shift+Z redo · Delete removes the selected name · Esc cancels</span></div>
+    </div>
+  </main>
+
+  <!-- Nominations, pick lists and data -->
+  <dialog id="setupDialog" class="al-dialog al-wide">
+    <div class="al-dtop"><h2>Nominations, pick lists and data</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="ig-seg al-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="noms" class="on">Nominations</button>
+      <button type="button" role="tab" data-tab="rules">Pick lists</button>
+      <button type="button" role="tab" data-tab="data">Data</button>
+    </div>
+    <div class="al-dbody">
+      <div id="tab-noms">
+        <h3>Bring in the nominations <button type="button" class="jg-info" data-info="nomInfo" aria-label="About the nominations list"></button></h3>
+        <p class="jg-info-text hidden" id="nomInfo">Choose the spreadsheet (.xlsx or .csv), or paste rows copied from it with the heading row first. Judges are matched by email first, then by name. Check what each column holds before using it. This replaces the nominations already here.</p>
+        <div class="ig-row al-row">
+          <label class="ig-btn ig-primary" for="nomFile">Choose file</label><input type="file" id="nomFile" accept=".xlsx,.csv,.tsv,.txt" hidden>
+          <span class="ig-muted" id="nomFileName"></span>
+        </div>
+        <details><summary>Or paste rows</summary>
+          <textarea id="nomPaste" class="ig-input al-paste" placeholder="Paste the rows here, with the heading row first"></textarea>
+          <button class="ig-btn" type="button" id="btnNomPaste">Read pasted rows</button>
+        </details>
+        <div id="imp"></div>
+        <h3>Who nominated for what</h3>
+        <p class="ig-muted" id="nomSum"></p>
+        <div class="ig-table-wrap"><table class="al-tb" id="nomTable"></table></div>
+        <button class="ig-btn al-danger" type="button" id="btnClearNoms">Clear nominations</button>
+      </div>
+      <div id="tab-rules" class="hidden">
+        <h3>Pick lists <button type="button" class="jg-info" data-info="ruleInfo" aria-label="About pick lists"></button></h3>
+        <p class="jg-info-text hidden" id="ruleInfo">Judges on a pick list come first, and Suggest uses them, for those slots. Anyone can still be chosen.</p>
+        <div id="rules"></div>
+        <label class="ig-check al-row" for="link"><input type="checkbox" id="link"> Same judge for Junior Worlds and WAGC in each discipline</label>
+        <h3>How events count <button type="button" class="jg-info" data-info="groupInfo" aria-label="About event groups"></button></h3>
+        <p class="jg-info-text hidden" id="groupInfo">Groups follow the WGYM General Judges' Rules. "Doesn't count" is for events outside the WGYM groups, such as the USA Tour and Trans-Tasman.</p>
+        <div id="groups"></div>
+      </div>
+      <div id="tab-data" class="hidden">
+        <h3>Update the register <button type="button" class="jg-info" data-info="regInfo" aria-label="About the register"></button></h3>
+        <p class="jg-info-text hidden" id="regInfo">Paste the text from "Copy for Judgle" on the private Claude page. The judges and their 2025–26 events are replaced. Tick the box to also take the allocations, nominations and pick lists from it.</p>
+        <p class="ig-muted" id="regAsOf"></p>
+        <textarea id="regPaste" class="ig-input al-paste" placeholder="Paste the text from &quot;Copy for Judgle&quot;"></textarea>
+        <label class="ig-check al-row" for="regPlan"><input type="checkbox" id="regPlan"> Also replace allocations, nominations and pick lists</label>
+        <p id="regError" class="al-error" role="alert"></p>
+        <button class="ig-btn ig-primary" type="button" id="btnReg">Update the register</button>
+        <h3>Backup</h3>
+        <div class="ig-row al-row">
+          <button class="ig-btn" type="button" id="btnBackup">Download a backup</button>
+          <button class="ig-btn al-danger" type="button" id="btnClearAll">Clear all allocations</button>
+        </div>
+        <h3>This device</h3>
+        <button class="ig-btn" type="button" id="btnSignOut">Sign out and clear this device</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Email summary -->
+  <dialog id="mailDialog" class="al-dialog al-wide">
+    <div class="al-dtop"><h2>Email summary</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="al-dbody">
+      <div class="ig-row al-row">
+        <button class="ig-btn ig-primary" type="button" id="btnCopyRich">Copy for email</button>
+        <button class="ig-btn" type="button" id="btnCopyText">Copy as plain text</button>
+        <button class="ig-btn" type="button" id="btnMailFile">Download</button>
+        <label class="ig-check" for="mailNoms"><input type="checkbox" id="mailNoms" checked> Nomination checks</label>
+      </div>
+      <div class="al-mail" id="mailPrev"></div>
+    </div>
+  </dialog>
+
+  <!-- Saved on two devices at once -->
+  <dialog id="conflictDialog" class="al-dialog">
+    <h2>Changed on another device</h2>
+    <p class="ig-muted" id="conflictText"></p>
+    <div class="ig-row al-row">
+      <button class="ig-btn ig-primary" type="button" id="btnKeepMine">Keep mine</button>
+      <button class="ig-btn" type="button" id="btnTakeTheirs">Use theirs</button>
+    </div>
+  </dialog>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/xlsx-lite.js"></script>
+  <script src="js/alloc-rules.js"></script>
+  <script src="js/alloc.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

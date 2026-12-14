@@ -7,6 +7,7 @@ athlete.html     Athlete Dashboard: one athlete's levels, best / average / lates
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
 assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (not linked from index)
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (not linked from index)
+judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (not linked from index)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -133,14 +134,37 @@ number, type their answers and submit.
   https video file). To move to Cloudflare R2, change the routine links (or add an `r2` provider there).
 - Answers are kept on the judge's phone as they type and saved to the server every few seconds.
 
+## Judge Allocation (judge-allocation.html)
+
+A private planner for allocating Australian WGYM judges to the 2027 events. Not linked from the home page, and marked so
+search engines skip it.
+
+- **Nothing confidential is in this repo.** Judge names, emails, brevets, notes, nominations and allocations are kept by the
+  Cloudflare Worker (`/alloc/...`, one KV entry `alloc:plan` in the `QUALIFY` store) and only sent to someone signed in with
+  the allocation password (`ALLOC_PASSWORD` secret; setup in `tools/sporttech-proxy/README.md`). The page code, the 2027
+  event list and the requirement rules (`js/alloc-rules.js`) are public.
+- The register comes in by pasting the text from "Copy for Judgle" on the private Claude page (first sign-in, or gear → Data).
+- Wide screens show the events grid and the judges panel side by side on one screen, with drag and drop. Phones show the
+  events as cards; + Choose opens the judges list from the bottom.
+- Each judge's category status for the next cycle, event counts, no-event flags, clashes and nominations update on every change.
+  Rules: `js/alloc-rules.js` (EVENTS, REQ, DEF_RULES).
+- Saving: every change is sent about a second later, per part (register, allocations, nominations, pick lists). Other devices
+  pick it up within 30 seconds, or when the page is opened again. If two devices change the same part, the page asks which to keep.
+- A copy is kept on the device while signed in (only for the tab, or 30 days with "Keep me signed in"), so it opens offline.
+  Signing out from the gear clears it.
+- Nominations: .xlsx (read by `js/xlsx-lite.js`, no library), .csv or pasted rows; matched by email, then name.
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
-- `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment.
+- `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
+  judge allocation storage and its password.
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
+- `node tests/alloc-run.js` - Judge allocation: category requirements, clashes, Suggest, nominations import, email summary
+  (made-up judges only).
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.

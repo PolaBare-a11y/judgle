@@ -333,6 +333,41 @@ window.JUDGLE_HELP = {
     ]
     },
 
+  alloc: {
+    title: 'Judge Allocation',
+    purpose: 'Plan which Australian WGYM judges go to the 2027 events, and see straight away where each choice leaves them: their category for the next cycle, their event count, judges with no event in 2025–26, clashes and nominations.',
+    quick: [
+      'Sign in with the allocation password. Tick Keep me signed in only on your own device.',
+      'The first time, paste the text from "Copy for Judgle" on the private Claude page. It brings in the judges, their 2025–26 events and any allocations so far.',
+      'To put a judge on an event: tap + Choose on the slot, then tap a judge in the list. Best fits are at the top, pick list first. On a computer you can also drag a judge from the list onto a slot.',
+      'Drag a name between slots to move it, or drop it on another name to swap them. Hold Ctrl while dragging to copy.',
+      'Tap a judge to see their details. The events light up: outlined slots suit them, striped ones would clash, faded ones are disciplines they have no brevet for.',
+      'Suggest fills the empty slots from the pick lists and the judges who most need an event. Undo takes all of them back.',
+      'When the nominations spreadsheet arrives, open the gear, then Nominations, and choose the file. Judges allocated without a nomination get a dashed orange outline.',
+      'Email copies a summary you can paste into an email, with a table of allocations and the checks.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Suggest', 'Fill empty slots'], ['Curved arrows', 'Undo and redo (Ctrl+Z, Ctrl+Shift+Z)'],
+        ['People icon (phone)', 'Show the judges list'], ['Email', 'Summary to paste into an email, or download'],
+        ['Gear', 'Nominations, pick lists, how each event counts, updating the register, backup and signing out'],
+        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['×', 'Remove a judge from a slot']
+      ] },
+      { heading: 'Judges list', items: [
+        ['2 ✓ (plain)', 'Keeps that category from their 2025–26 events'], ['2 ✓ (filled)', 'Keeps it with this allocation'],
+        ['2 −1 (orange)', 'Still 1 event short of keeping it'], ['4', 'Category 4: nothing needed to keep it'],
+        ['2027 / Cycle', 'Events in 2027, and counted events across 2025–27']
+      ] }
+    ],
+    tips: [
+      'Requirements to keep a category: Cat 3 two events in the cycle; Cat 2 three, two of them from Groups 1–3; Cat 1 four, one from Groups 1–2 and another from Groups 1–3. WGYM hasn\'t set the 2025–28 numbers yet, so this uses the current table.',
+      'The USA Tour and Trans-Tasman don\'t count towards requirements. Change how any event counts under the gear, Pick lists.',
+      'Junior Worlds and WAGC run together, so the same judge on both in one discipline is not a clash.',
+      'Every change saves a moment later and shows on your other devices when you switch to them. If two devices change the same thing, you choose which to keep.',
+      'Judge details, nominations and allocations are kept behind the password, never in the website\'s public files. Sign out from the gear to clear them from a device.'
+    ]
+  },
+
   qualify: {
     title: 'AGC Qualification',
     purpose: 'Reads several Sporttech events and lists which athletes have met the Australian Gymnastics Championships qualifying standards (GA TRP Technical Regulations 2026, Appendix 1) in trampoline, double mini and tumbling, and the division each one would enter.',
