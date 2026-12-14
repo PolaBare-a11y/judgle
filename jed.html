@@ -41,8 +41,8 @@
     <div class="jg-header-actions">
       <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" data-on-click='["finishRoutineEarly"]'>Finish Early</button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
-      <button class="jg-header-btn" type="button" data-on-click='["toggleFullscreen"]'>Fullscreen</button>
-      <button class="jg-header-btn" type="button" data-on-click='["resetToSetup"]'>New Video</button>
+      <button class="jg-header-btn" type="button" title="Fullscreen" aria-label="Fullscreen" data-on-click='["toggleFullscreen"]'><svg class="jg-btn-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="jg-btn-label">Fullscreen</span></button>
+      <button class="jg-header-btn jed-new-video" type="button" data-on-click='["resetToSetup"]'>New Video</button>
     </div>
   </header>
 
@@ -102,7 +102,7 @@
         </div>
         <input type="file" id="videoFileInput" accept="video/*" class="hidden" data-on-change='["handleVideoFileSelected", "$event"]'>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:4px; border-top:1px solid var(--border-col);">
           <span id="loadedJsonStatus" style="font-size:0.75rem; color:var(--text-sub);">Have an exported routine <code style="color:var(--wgym-blue);">.json</code> or <code style="color:var(--wgym-green);">.csv</code> file?</span>
           <button type="button" class="btn-header" style="border-color:var(--wgym-green); color:var(--wgym-green); font-weight:700;" data-on-click='["@click", "routineJsonInput"]'>📂 Load Routine File</button>
           <input type="file" id="routineJsonInput" accept=".json,.csv,application/json,text/csv" class="hidden" data-on-change='["handleRoutineJsonSelected", "$event"]'>
@@ -266,7 +266,7 @@
             <input type="text" id="introSlateSubtitleInput" class="branding-text-input" placeholder="e.g. Pass 1: Judge Execution Only • Pass 2: Official Deductions" maxlength="120" data-on-input='["handleBrandingSettingsChange"]'>
           </div>
 
-          <div class="branding-field-group" style="padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);">
+          <div class="branding-field-group" style="padding-top:4px; border-top:1px solid var(--border-col);">
             <div class="branding-label-row">
               <span>Closing Routine Summary Title Card</span>
               <label class="branding-toggle-lbl">
@@ -604,14 +604,14 @@
           </div>
           <input type="text" id="modalSlateTitleInput" class="branding-text-input" placeholder="Intro Title (optional)" maxlength="80" data-on-input='["syncModalSlateToSetup"]'>
           <input type="text" id="modalSlateSubtitleInput" class="branding-text-input" placeholder="Intro Subtitle / Instructions (optional)" maxlength="120" data-on-input='["syncModalSlateToSetup"]'>
-          <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.06);">
+          <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid var(--border-col);">
             <span>Closing Routine Breakdown Card</span>
             <label class="branding-toggle-lbl">
               <input type="checkbox" id="modalEndSlateEnabledCheckbox" checked data-on-change='["syncModalSlateToSetup"]'>
               Include End Card
             </label>
           </div>
-          <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.06);">
+          <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid var(--border-col);">
             <span>Slice Individual Skill Clips</span>
             <label class="branding-toggle-lbl" style="color:var(--wgym-orange);">
               <input type="checkbox" id="modalSliceSkillsCheckbox" data-on-change='["handleSliceSkillsSettingChange", "$checked"]'>
