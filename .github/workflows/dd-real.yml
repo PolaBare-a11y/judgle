@@ -1,0 +1,33 @@
+# Gathers real routines (per-skill DD, no names) for the Difficulty Trainer from the Australian Sporttech events the
+# editors chose, into data/dd-real.json, and offers it as a pull request. Runs on the 1st of each month, or on demand.
+name: Difficulty Trainer real routines
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 20 1 * *'
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  gather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read the events
+        run: node tools/dd-real/gather.js
+      - name: Offer the new data as a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/dd-real.json && git ls-files --error-unmatch data/dd-real.json >/dev/null 2>&1; then echo "No change."; exit 0; fi
+          b=dd-real-$(date +%Y-%m-%d-%H%M)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$b"
+          git add data/dd-real.json
+          git commit -m "Difficulty Trainer: real routines from Sporttech ($(date +%Y-%m-%d))"
+          git push origin "$b"
+          gh pr create --base main --head "$b" --title "Difficulty Trainer: real routines from Sporttech" --body "Made by the Difficulty Trainer real routines workflow (tools/dd-real/gather.js). Per-skill DD of complete routines at Australian events chosen by the editors; no names or clubs." || echo "Branch $b pushed (pull request not created here)."
