@@ -263,6 +263,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   a torso narrower at the waist than the chest (broader for men), rounded shoulders and pelvis, shaped feet and
   hands. Joint lengths unchanged, so all movement is the same; tumbling hand height allows for the hand (handY).
   Easy mode colours the chest (pale yellow) and back (near black) into the torso itself; no panel sticks out (user).
+- Figure realism, step 1 (Dec 2026): gymnast build (limbR up ~15%, fuller thighs and calves, stronger arms and shoulders for
+  men), hair covering the top and back of the head (short for men, bun for women), ears and a hint of eyes and brows, a flat
+  hand with a thumb, knee and elbow caps so bends don't crease, snug shorts, lycra with a slight sheen. Joint lengths are
+  unchanged, so every movement is the same.
 - Technique on the figure (Dec 2026): hands grab the shins in a tuck and reach the lower legs in a pike (pose key
   `grab`, a two-joint arm reach; CoP TRA 13.5); twisting arms wrap unevenly, one high across the chest (`asym`,
   only once the arms fold in); the head tucks for tuck/pike, goes back to find the hands in a flic and up for
