@@ -92,6 +92,19 @@ eq('summary: no-event judges listed', s.text.indexOf('Cat Gamma: not allocated')
 eq('summary: names escaped in the email', R.summary(R.model({ judges: [{ id: 'x', n: '<b>X</b>', b: { TRP: 4 } }], hist: [] }, { alloc: { 'usa|TRP': ['x'] }, noms: {} }), false, 'd').html.indexOf('<b>X</b>') < 0, true);
 eq('summary: without nomination checks', R.summary(m, false, 'd').text.indexOf('without a nomination') < 0, true);
 
+// Notes on appointments
+st = fresh(); st.alloc = { 'baku|TRP': ['ann'], 'jwc|TRP': ['bob', 'eve'] }; st.notes = { 'baku|TRP|ann': 'Reserve: Eve', 'jwc|TRP|eve': '<b>Shadow</b> judge', 'ric|TRP|ann': 'old note' };
+m = R.model(reg, st);
+eq('note for an appointment', [m.noteFor('baku', 'TRP', 'ann'), m.noteFor('baku', 'TRP', 'bob')], ['Reserve: Eve', '']);
+const sn = R.summary(m, false, 'd');
+eq('note in the plain-text summary', sn.text.indexOf('  TRP: Ann Alpha - Reserve: Eve') > -1, true);
+eq('two judges, one with a note', sn.text.indexOf('  TRP: Bob Beta; Eve Beta - <b>Shadow</b> judge') > -1, true);
+eq('note in the email table, escaped', [sn.html.indexOf('Reserve: Eve') > -1, sn.html.indexOf('<b>Shadow</b>') < 0, sn.html.indexOf('&lt;b&gt;Shadow') > -1], [true, true, true]);
+eq('a note left from a removed appointment is not printed', sn.text.indexOf('old note') < 0, true);
+eq('model starts notes empty', (() => { const x = { alloc: {} }; R.model(reg, x); return x.notes; })(), {});
+const impN = R.readImport(JSON.stringify({ kind: 'judgle-alloc-import', register: reg, notes: { 'baku|TRP|ann': '  keep  ', 'baku|TRP|ghost': 'x', 'baku|XYZ|ann': 'x', 'metz|TRP|bob': 'y'.repeat(500), 'cot|TRP|eve': 3 } }));
+eq('import: notes cleaned and trimmed', [impN.notes['baku|TRP|ann'], Object.keys(impN.notes).sort(), impN.notes['metz|TRP|bob'].length], ['keep', ['baku|TRP|ann', 'metz|TRP|bob'], R.NOTE_MAX]);
+
 // Nothing confidential in the public files
 const fs = require('fs'), path = require('path');
 const pub = ['js/alloc-rules.js', 'js/alloc.js', 'judge-allocation.html', 'css/alloc.css', 'data/help.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');

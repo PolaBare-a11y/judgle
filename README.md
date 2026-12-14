@@ -148,11 +148,13 @@ search engines skip it.
   events as cards; + Choose opens the judges list from the bottom.
 - Each judge's category status for the next cycle, event counts, no-event flags, clashes and nominations update on every change.
   Rules: `js/alloc-rules.js` (EVENTS, REQ, DEF_RULES).
-- Saving: every change is sent about a second later, per part (register, allocations, nominations, pick lists). Other devices
+- Saving: every change is sent about a second later, per part (register, allocations, nominations, pick lists, notes). Other devices
   pick it up within 30 seconds, or when the page is opened again. If two devices change the same part, the page asks which to keep.
 - A copy is kept on the device while signed in (only for the tab, or 30 days with "Keep me signed in"), so it opens offline.
   Signing out from the gear clears it.
 - Nominations: .xlsx (read by `js/xlsx-lite.js`, no library), .csv or pasted rows; matched by email, then name.
+- Notes: each appointment can have a short note (note icon on the name). Notes are saved as their own part, follow a judge
+  who is moved, and print under the name in the email summary.
 
 ## Tests (run automatically on every push)
 

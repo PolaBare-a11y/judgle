@@ -344,6 +344,7 @@ window.JUDGLE_HELP = {
       'Tap a judge to see their details. The events light up: outlined slots suit them, striped ones would clash, faded ones are disciplines they have no brevet for.',
       'Suggest fills the empty slots from the pick lists and the judges who most need an event. Undo takes all of them back.',
       'When the nominations spreadsheet arrives, open the gear, then Nominations, and choose the file. Judges allocated without a nomination get a dashed orange outline.',
+      'To add a note to an appointment (e.g. "Reserve for Worlds"), tap the note icon beside the name. Notes show under the name and go in the email summary.',
       'Email copies a summary you can paste into an email, with a table of allocations and the checks.'
     ],
     controls: [
@@ -351,7 +352,7 @@ window.JUDGLE_HELP = {
         ['Suggest', 'Fill empty slots'], ['Curved arrows', 'Undo and redo (Ctrl+Z, Ctrl+Shift+Z)'],
         ['People icon (phone)', 'Show the judges list'], ['Email', 'Summary to paste into an email, or download'],
         ['Gear', 'Nominations, pick lists, how each event counts, updating the register, backup and signing out'],
-        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['×', 'Remove a judge from a slot']
+        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Add or change a note on that appointment (orange when it has one)'], ['×', 'Remove a judge from a slot']
       ] },
       { heading: 'Judges list', items: [
         ['2 ✓ (plain)', 'Keeps that category from their 2025–26 events'], ['2 ✓ (filled)', 'Keeps it with this allocation'],

@@ -364,6 +364,41 @@ function eq(name, got, want) {
     const broken = Object.assign({}, tkv, { list: async () => { throw new Error('KV down'); } });
     eq('cleanup: a KV problem never stops signing in', (await W.worker.fetch(new Request('https://proxy.test/qualify/editor', { method: 'POST', body: '{}', headers: { Origin: 'https://www.judgle.com', 'X-Editor-Password': 'jump' } }), { EDITOR_PASSWORD: 'jump', QUALIFY: Object.assign(broken, { get: async k => (k === 'tidied' ? null : tkv.get(k)) }) }, {})).status, 200); }
 
+  /* ---------------- Judge allocation ---------------- */
+  { const kv = {};
+    const aenv = { ALLOC_PASSWORD: 'barani', EDITOR_PASSWORD: 'jump', QUALIFY: { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { kv[k] = v; }, delete: async k => { delete kv[k]; } } };
+    const go = (p, body, h, e) => W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+      headers: Object.assign({ Origin: 'https://www.judgle.com', 'Content-Type': 'application/json' }, h || {}) }), e || aenv, {});
+    eq('alloc: no password set says so', (await go('/alloc/get', {}, { 'X-Alloc-Password': 'x' }, { QUALIFY: aenv.QUALIFY })).status, 501);
+    eq('alloc: nothing without signing in', (await go('/alloc/get')).status, 401);
+    eq('alloc: wrong password refused', (await go('/alloc/get', {}, { 'X-Alloc-Password': 'jump' })).status, 401);
+    eq('alloc: editor sign-in does not open it', (await go('/alloc/get', {}, { 'X-Alloc-Session': JSON.parse(await (await go('/qualify/editor', {}, { 'X-Editor-Password': 'jump' })).text()).token })).status, 401);
+    eq('alloc: other pages refused', (await go('/alloc/get', {}, { 'X-Alloc-Password': 'barani', Origin: 'https://evil.example' })).status, 403);
+    eq('alloc: GET refused', (await W.worker.fetch(new Request('https://proxy.test/alloc/get', { headers: { Origin: 'https://www.judgle.com' } }), aenv, {})).status, 404);
+    const si = await (await go('/alloc/signin', { name: 'Jed', remember: true }, { 'X-Alloc-Password': 'barani' })).json();
+    const S = { 'X-Alloc-Session': si.token };
+    eq('alloc: sign-in for 30 days', [si.name, Math.round((si.expires - Date.now()) / 864e5)], ['Jed', 30]);
+    eq('alloc: empty to start', await (await go('/alloc/get', {}, S)).json(), { rev: 0, at: '', by: '', revs: {}, parts: {} });
+    const s1 = await (await go('/alloc/save', { base: {}, parts: { register: { judges: [{ id: 'a' }] }, alloc: { 'baku|TRP': ['a'] } } }, S)).json();
+    eq('alloc: save', [s1.ok, s1.rev, s1.revs], [true, 1, { register: 1, alloc: 1 }]);
+    const g = await (await go('/alloc/get', {}, S)).json();
+    eq('alloc: read back, with who saved', [g.parts.alloc, g.by, g.rev], [{ 'baku|TRP': ['a'] }, 'Jed', 1]);
+    const s2 = await (await go('/alloc/save', { base: { noms: 0 }, parts: { noms: { a: { baku: ['TRP'] } } } }, S)).json();
+    eq('alloc: a part nobody else changed saves', [s2.rev, s2.revs.noms, s2.revs.alloc], [2, 2, 1]);
+    const c = await go('/alloc/save', { base: { alloc: 0 }, parts: { alloc: {} } }, S);
+    const cj = await c.json();
+    eq('alloc: stale part refused with the current plan', [c.status, cj.stale, cj.parts.alloc], [409, ['alloc'], { 'baku|TRP': ['a'] }]);
+    const sn = await (await go('/alloc/save', { base: { notes: 0 }, parts: { notes: { 'baku|TRP|a': 'Reserve' } } }, S)).json();
+    eq('alloc: notes save as their own part', [sn.ok, sn.revs.notes, sn.revs.alloc], [true, 3, 1]);
+    eq('alloc: notes read back', (await (await go('/alloc/get', {}, S)).json()).parts.notes, { 'baku|TRP|a': 'Reserve' });
+    eq('alloc: bad part refused', (await go('/alloc/save', { base: {}, parts: { alloc: [] } }, S)).status, 400);
+    eq('alloc: unknown parts ignored', (await go('/alloc/save', { base: {}, parts: { other: {} } }, S)).status, 400);
+    eq('alloc: too big refused', (await go('/alloc/save', { base: { set: 0 }, parts: { set: { x: 'y'.repeat(500000) } } }, S)).status, 413);
+    eq('alloc: CORS allows the sign-in header', (await W.worker.fetch(new Request('https://proxy.test/alloc/get', { method: 'OPTIONS' }), aenv, {})).headers.get('Access-Control-Allow-Headers').includes('X-Alloc-Session'), true);
+    aenv.ALLOC_PASSWORD = 'changed';
+    eq('alloc: changing the password signs everyone out', (await go('/alloc/get', {}, S)).status, 401);
+  }
+
   console.log(pass + ' worker tests passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

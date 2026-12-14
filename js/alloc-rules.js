@@ -12,6 +12,7 @@
      EVENTS     the 2027 events on the nomination form (dates, disciplines, WGYM event group: 0 = doesn't count)
      REQ        events needed in the cycle to keep each category
      DEF_RULES  pick-list slots (the judges on each list are saved with the plan, not here)
+     NOTE_MAX   longest note on one appointment
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -37,6 +38,7 @@
     { id: 'wch', label: 'World Championships, trampoline', ev: ['wch'], d: 'TRP', j: [], on: true },
     { id: 'jr', label: 'Junior Worlds and WAGC, trampoline', ev: ['jwc', 'wagc'], d: 'TRP', j: [], on: true }
   ];
+  var NOTE_MAX = 200;                 // characters in a note on one appointment
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -67,9 +69,12 @@
     if (!st.set) st.set = defaultSet();
     if (!st.alloc) st.alloc = {};
     if (!st.noms) st.noms = {};
+    if (!st.notes) st.notes = {};
 
     function grp(id) { var g = st.set.groups && st.set.groups[id]; return g != null ? g : EM[id].g; }
     function slotsOf(k) { return Math.max((st.set.slots && st.set.slots[k]) || 1, (st.alloc[k] || []).length); }
+    // The note on one appointment (event, discipline, judge), or ''.
+    function noteFor(e, d, j) { return String(st.notes[key(e, d) + '|' + j] || ''); }
     function hasNoms() { return Object.keys(st.noms).length > 0; }
     function nomFor(j, e, d) { var n = st.noms[j] && st.noms[j][e]; return !!n && (n.indexOf('*') > -1 || n.indexOf(d) > -1); }
     function brevet(j, d) { return (JM[j] && JM[j].b && JM[j].b[d]) || 0; }
@@ -206,7 +211,7 @@
       return c;
     }
     return {
-      J: J, JM: JM, H: H, st: st, grp: grp, slotsOf: slotsOf, hasNoms: hasNoms, nomFor: nomFor, brevet: brevet,
+      J: J, JM: JM, H: H, st: st, grp: grp, noteFor: noteFor, slotsOf: slotsOf, hasNoms: hasNoms, nomFor: nomFor, brevet: brevet,
       allocOf: allocOf, evCount: evCount, hist: hist, missed: missed, keepStatus: keepStatus, nextStatus: nextStatus,
       dstat: dstat, needs: needs, clash: clash, judgeClashes: judgeClashes, ruleFor: ruleFor, effect: effect, score: score,
       suggest: suggest, counts: counts
@@ -230,8 +235,12 @@
         if (e.d.indexOf(d) < 0) return '<span style="color:#999999">–</span>';
         var a = st.alloc[key(e.id, d)] || [];
         var nn = function (j) { return withNoms && m.hasNoms() && !m.nomFor(j, e.id, d); };
-        T.push('  ' + d + ': ' + (a.length ? a.map(function (j) { return m.JM[j].n + (nn(j) ? ' (not nominated)' : ''); }).join(', ') : 'not allocated'));
-        return a.length ? a.map(function (j) { return esc(m.JM[j].n) + (nn(j) ? ' <i style="color:#b3261e">(not nominated)</i>' : ''); }).join('<br>') : '<span style="color:#b3261e">Not allocated</span>';
+        var note = function (j) { return m.noteFor(e.id, d, j); };
+        T.push('  ' + d + ': ' + (a.length ? a.map(function (j) { return m.JM[j].n + (nn(j) ? ' (not nominated)' : '') + (note(j) ? ' - ' + note(j) : ''); }).join('; ') : 'not allocated'));
+        return a.length ? a.map(function (j) {
+          return esc(m.JM[j].n) + (nn(j) ? ' <i style="color:#b3261e">(not nominated)</i>' : '') +
+            (note(j) ? '<br><span style="color:#666666;font-size:12px">' + esc(note(j)) + '</span>' : '');
+        }).join('<br>') : '<span style="color:#b3261e">Not allocated</span>';
       });
       H.push('<tr style="background:' + (i % 2 ? '#f5f5f5' : '#ffffff') + '"><td style="' + line + '"><b>' + esc(e.n) + '</b><br><span style="color:#666666;font-size:12px">' + esc(place) + (counts ? '' : " · doesn't count") +
         '</span></td><td style="' + line + ';white-space:nowrap">' + dates(e) + '</td>' + cells.map(function (c) { return '<td style="' + line + '">' + c + '</td>'; }).join('') + '</tr>');
@@ -422,12 +431,17 @@
       return out;
     }
     var set = o.set && typeof o.set === 'object' ? o.set : null;
+    var notes = {};
+    Object.keys(o.notes && typeof o.notes === 'object' ? o.notes : {}).forEach(function (k) {
+      var p = k.split('|');
+      if (EM[p[0]] && EM[p[0]].d.indexOf(p[1]) > -1 && ids[p[2]] && typeof o.notes[k] === 'string' && o.notes[k].trim()) notes[k] = o.notes[k].trim().slice(0, NOTE_MAX);
+    });
     return { register: { asOf: String(reg.asOf || '').slice(0, 40), judges: judges, hist: hist },
-      alloc: cleanAlloc(o.alloc), noms: o.noms && typeof o.noms === 'object' ? o.noms : {}, set: set };
+      alloc: cleanAlloc(o.alloc), noms: o.noms && typeof o.noms === 'object' ? o.noms : {}, set: set, notes: notes };
   }
 
   var API = {
-    DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON,
+    DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON, NOTE_MAX: NOTE_MAX,
     defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary,
     evMatch: evMatch, discs: discs, multi: multi, parseCSV: parseCSV, matchJudge: matchJudge, readSheet: readSheet,
     readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport
