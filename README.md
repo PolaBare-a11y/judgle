@@ -173,7 +173,8 @@ search engines skip it.
   (shape, index.json, no full dates of birth, skill counts still match today's rules). No PDFs or pdfplumber needed.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
-  Position Analyser rules, quiz and pose model, and reloading offline. Needs `npm i --no-save playwright`.
+  Position Analyser rules, quiz and pose model, reloading offline, and Judge Allocation's "Changed on another device"
+  (two devices, Keep mine / Use theirs, against the real worker with a pretend KV store). Needs `npm i --no-save playwright`.
 
 ## Rules version and About page
 
