@@ -240,6 +240,27 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
     await m.close(); }
 
+  // 3b. JED header on a small phone (360px): every button reachable on setup and while judging; light theme readable
+  { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); localStorage.setItem('judgle_theme', 'light'); } catch (e) {} });
+    const p = await m.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(400);
+    const fits = () => p.evaluate(() => { const a = document.querySelector('.jg-header-actions'); const r = a.getBoundingClientRect();
+      return a.scrollWidth - a.clientWidth <= 1 && r.right <= window.innerWidth + 1; });
+    const h1 = await p.evaluate(() => getComputedStyle(document.querySelector('.jg-header h1')).display);
+    check('jed phone: setup header shows the tool name', h1 !== 'none', h1);
+    check('jed phone: setup header buttons all fit', await fits(), 'overflow');
+    await p.evaluate(() => { ['setupScreen'].forEach(i => document.getElementById(i).classList.add('hidden'));
+      ['judgingStage', 'btnFinishRoutine', 'skillCounter'].forEach(i => document.getElementById(i).classList.remove('hidden')); });
+    await p.waitForTimeout(100);
+    check('jed phone: judging header buttons all fit', await fits(), 'overflow');
+    check('jed: New Video hidden while judging', await p.evaluate(() => getComputedStyle(document.querySelector('.jed-new-video')).display === 'none'));
+    await p.evaluate(() => { document.getElementById('judgingStage').classList.add('hidden'); document.getElementById('setupScreen').classList.remove('hidden'); });
+    const dz = await p.evaluate(() => { const m = getComputedStyle(document.getElementById('bsCsvDrop')).backgroundColor.match(/[\d.]+/g).map(Number);
+      return m.length === 4 && m[3] < 0.3 ? 255 : (m[0] + m[1] + m[2]) / 3; });
+    check('jed light: batch drop boxes are light, not dark grey', dz > 150, dz);
+    check('jed: no empty black video box before a batch routine is picked', await p.evaluate(() => getComputedStyle(document.querySelector('.bs-video-stage')).display === 'none'));
+    await m.close(); }
+
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
   { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });

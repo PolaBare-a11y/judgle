@@ -434,7 +434,7 @@
       text-align: center;
       cursor: pointer;
       transition: 0.15s border-color, 0.15s background;
-      background: rgba(8, 8, 13, 0.72);
+      background: var(--dropzone-soft-bg);
     }
 
 .bs-dropzone:hover, .bs-dropzone.dragover {
@@ -646,7 +646,7 @@ canvas#bsWaveCanvas {
       display: block;
       cursor: ew-resize;
       border-radius: 6px;
-      background: #050509;
+      background: var(--surface-inset);
     }
 
 .bs-progress-bar {
@@ -1702,3 +1702,29 @@ canvas#bsWaveCanvas {
 .overlay-zone-map { position: absolute; right: 16px; bottom: 70px; z-index: 25; width: 192px; height: 104px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .overlay-zone-map.visible { opacity: 1; }
 .overlay-right-list-panel.zone-map-on { bottom: 186px; }
+
+
+/* ---- Header (PR: JED phone header) ----
+   New Video is hidden while a routine is being judged, so it can't be tapped by accident mid-routine
+   (Finish Early, then Start Screen on the summary, does the same job). */
+html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
+.jg-header-btn .jg-btn-icon { flex-shrink: 0; }
+.jg-header-btn .jg-btn-icon + .jg-btn-label { margin-left: 5px; }
+
+/* Batch export: no empty black video and wave boxes before a routine is picked */
+.bs-workspace:has(#bsVideoPlayer:not([src])) .bs-video-stage,
+.bs-workspace:has(#bsVideoPlayer:not([src])) .bs-anchor-banner,
+.bs-workspace:has(#bsVideoPlayer:not([src])) .bs-wave-wrap { display: none; }
+
+@media (max-width: 600px) {
+  /* Fullscreen shows as an icon only */
+  .jg-header-app .jg-header-btn .jg-btn-label { display: none; }
+  .jg-header-app .jg-header-btn:has(.jg-btn-icon) { width: 28px; padding: 0; justify-content: center; }
+  /* On the setup screen show the tool's name, not the "Setup video" badge */
+  html:has(#setupScreen:not(.hidden)) .jg-header-app h1 { display: block; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app #phaseBadge { display: none; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app .jg-header-title { flex-shrink: 1; min-width: 0; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app .jg-header-actions { flex-shrink: 0; }
+  /* While judging, the video's own box already shows "Skill 1 / 10" */
+  .jg-header-app #skillCounter { display: none; }
+}
