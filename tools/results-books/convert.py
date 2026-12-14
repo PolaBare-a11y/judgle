@@ -258,7 +258,7 @@ def estimate_trp(model):
                 stopped = h < full_hd
             else:
                 stopped = t < TRP_TOF_SHARE * ref
-            least = -(-max(h * 10, e * 5) // 1000)                # ceil(max(HD, E / 2)), HD in hundredths, E in tenths
+            least = -(-max(h * 10, e * 50) // 1000)                # ceil(max(HD, E / 2)) in thousandths: HD in hundredths x 10, E in tenths x 100 / 2
             f['NElements'] = max(1, least, min(9, round(h / 100))) if stopped else 10
 
 
