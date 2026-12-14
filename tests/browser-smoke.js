@@ -344,6 +344,31 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     }
     await run(false); await run(true); }
 
+  // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer
+  //     and a phone (the judges' view follows the athlete up, so big skills don't fly out of the top of the frame)
+  for (const [w, h, dev] of [[1100, 850, 'computer'], [390, 844, 'phone']]) {
+    const m = await browser.newContext({ viewport: { width: w, height: h } });
+    await m.addInitScript(() => {
+      try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {}
+      window.__ddv = []; let real;
+      Object.defineProperty(window, 'DDViewer', { configurable: true, get() { return real; },
+        set(x) { const c = x.create; x.create = function () { const v = c.apply(this, arguments); window.__ddv.push(v); return v; }; real = x; } });
+    });
+    for (const [d, seed] of [['TRA', 12345], ['TRA', 777], ['DMT', 4242], ['TUM', 9001]]) {
+      const p = await m.newPage(); watch(p);
+      await p.goto(base + 'dd.html?d=' + d + '&seed=' + seed + '&real=1'); await p.waitForTimeout(1200);
+      const r = await p.evaluate(() => {
+        const v = window.__ddv[window.__ddv.length - 1]; if (!v || !v._inFrame) return null;
+        v.pause(); let worst = 1, at = 0;
+        for (let t = 0; t < v.total; t += 0.1) { const f = v._inFrameAt(t, 0.9); if (f < worst) { worst = f; at = t; } }
+        return { worst, at: +at.toFixed(1) };
+      });
+      check('dd camera (' + dev + ', ' + d + ' #' + seed + '): whole athlete in shot throughout, clear of the edges', r && r.worst === 1, JSON.stringify(r));
+      await p.close();
+    }
+    await m.close();
+  }
+
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
   { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
