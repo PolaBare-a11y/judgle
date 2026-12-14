@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- Used only by tools/dd-clips/extract.js (not part of the site): runs MediaPipe Pose on one image at a time. -->
+<html><head><meta charset="utf-8"><title>Pose reader</title>
+<script src="../../vendor/mediapipe/pose/pose.js"></script></head>
+<body><canvas id="c"></canvas>
+<script>
+(function () {
+  'use strict';
+  var pose = new Pose({ locateFile: function (f) { return '../../vendor/mediapipe/pose/' + f; } });
+  pose.setOptions({ modelComplexity: 2, smoothLandmarks: false, enableSegmentation: false, minDetectionConfidence: 0.3, minTrackingConfidence: 0.3 });
+  var pending = null;
+  pose.onResults(function (r) { var p = pending; pending = null; if (p) p(r); });
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+  function run(img, flip) {
+    c.width = img.width; c.height = img.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (flip) { ctx.translate(img.width, img.height); ctx.rotate(Math.PI); }
+    ctx.drawImage(img, 0, 0);
+    return new Promise(function (res) { pending = res; try { pose.reset(); } catch (e) {} pose.send({ image: c }); });
+  }
+  function pack(r, flip) {
+    if (!r.poseLandmarks) return null;
+    var lm = r.poseLandmarks.map(function (p) {
+      var x = flip ? 1 - p.x : p.x, y = flip ? 1 - p.y : p.y;
+      return [+x.toFixed(4), +y.toFixed(4), +(p.visibility || 0).toFixed(2)];
+    });
+    var wl = (r.poseWorldLandmarks || []).map(function (p) {
+      // world landmarks are in metres about the hips; a 180 degree turn flips x and y
+      return [+(flip ? -p.x : p.x).toFixed(3), +(flip ? -p.y : p.y).toFixed(3), +p.z.toFixed(3)];
+    });
+    var vis = 0; [11, 12, 23, 24, 25, 26, 27, 28].forEach(function (i) { vis += lm[i][2]; });
+    return { lm: lm, wl: wl, vis: +(vis / 8).toFixed(3), flip: flip ? 1 : 0 };
+  }
+  // read an image the right way up and upside down (people in a somersault), keep the clearer one
+  window.readPose = function (url) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        run(img, false).then(function (a) {
+          var A = pack(a, false);
+          return run(img, true).then(function (b) {
+            var Bp = pack(b, true);
+            res(!A ? Bp : !Bp ? A : Bp.vis > A.vis ? Bp : A);
+          });
+        }).catch(rej);
+      };
+      img.onerror = function () { rej(new Error('image did not load')); };
+      img.src = url;
+    });
+  };
+  window.poseReady = false;
+  pose.initialize().then(function () { window.poseReady = true; });
+})();
+</script></body></html>
