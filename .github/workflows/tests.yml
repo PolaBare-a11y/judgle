@@ -26,6 +26,8 @@ jobs:
         run: node tests/alloc-run.js
       - name: DD Trainer tumbling model tests
         run: node tests/dd-viewer-run.js
+      - name: Difficulty Trainer rules (DD codes and DD)
+        run: node tests/dd-run.js
       - name: Offline cache check
         run: node tests/precache-check.js
       - name: Install browser

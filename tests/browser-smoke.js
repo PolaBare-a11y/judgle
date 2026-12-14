@@ -106,8 +106,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'dd'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
