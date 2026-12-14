@@ -171,10 +171,19 @@ search engines skip it.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure: hands and feet stay put, nothing jumps between frames.
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events
   (shape, index.json, no full dates of birth, skill counts still match today's rules). No PDFs or pdfplumber needed.
+- `node tests/dd-real-run.js` - Difficulty Trainer real routines reader (tools/dd-real/gather.js): complete routines only, no names.
 - `node tests/precache-check.js` - every file a page uses is in the offline cache list.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, reloading offline, and Judge Allocation's "Changed on another device"
   (two devices, Keep mine / Use theirs, against the real worker with a pretend KV store). Needs `npm i --no-save playwright`.
+
+## Difficulty Trainer real routines (data/dd-real.json)
+
+`tools/dd-real/gather.js` reads the per-skill DD of every complete routine at the Australian Sporttech events the
+editors chose (Athlete Dashboard and AGC Qualification lists), from competitions that enter DD skill by skill. It keeps
+only the discipline, level or age group, gender, round and the skill DDs: no names or clubs. GitHub Actions runs it
+(`.github/workflows/dd-real.yml`) on the 1st of each month or on demand, and offers the result as a pull request.
+The Difficulty Trainer uses it to make routines that look like real ones at each level.
 
 ## Rules version and About page
 
