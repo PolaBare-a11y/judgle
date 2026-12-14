@@ -75,28 +75,28 @@ window.JUDGLE_HELP = {
     purpose: 'Record deductions against a routine video, then burn them into an overlay video or a two-pass training video.',
     quick: [
       '1. Load your routine video, or load a saved routine .json or .csv file.',
-      '2. Choose the discipline (TRP, HD, DMT or TUM) and, if you like, train your handwriting digits.',
-      '3. Pick Directional Swipe, Number Recognizer or Keyboard / Numpad and judge as the video plays: one deduction per skill, then the landing (HD has no landing).',
+      '2. Choose the discipline (TRP, HD, DMT or TUM). Video options (title cards, watermark, WGYM or Mono colours) are folded under section 3.',
+      '3. Under Start judging with, tap Directional Swipe, Number Recogniser or Keyboard / Numpad. The video starts: one deduction per skill, then the landing (HD has no landing).',
       '4. On Review, add the DD, tick fault tags (not used for HD) and adjust any value.',
       '5. Apply Overlay & Play to preview, or Export MP4 / Create Training Video. Use Add to Queue to export several routines in one go.'
     ],
     controls: [
       { heading: 'Live judging', items: [
         ['Swipe', 'Tap 0.0, up 0.1, right 0.2, down 0.3, left 0.4, circle 0.5 (landing: left 0.5, circle 1.0)'],
-        ['Number Recognizer', 'Write 0 to 5, or 10 for landing 1.0'],
+        ['Number Recogniser', 'Write 0 to 5, or 10 for landing 1.0. Train my handwriting (under the start buttons) teaches it how you write.'],
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
         ['HD (horizontal displacement)', 'Ten skills, no landing, no fault tags. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. Other values are ignored.'],
         ['HD zone map', 'On Review, tap the cell where each skill landed. It sets the deduction too (centre 0.0, either side 0.1, ends and edges 0.3, corners 0.5). Tap the cell again to clear it. In the overlay, a bed map bottom right lights the zone green, yellow, orange or red.'],
         ['Pause / Restart', 'Buttons at the bottom of the video'],
-        ['Finish Early', 'Stops after the skills so far']
+        ['Finish Early', 'Stops after the skills so far. New Video is hidden while judging: use Finish Early, then Start Screen.']
       ] },
-      { heading: 'Batch CSV sync (section 7)', items: [
+      { heading: 'Batch export (section 5, best on a computer)', items: [
         ['Spacebar on Skill 1', 'Marks Skill 1; later skills snap to the purple dots, landing is 3.0 s after'],
         ['Drag markers', 'Fine-tune any skill or landing time on the wave']
       ] }
     ],
     tips: [
-      'Title cards, the closing breakdown card and the watermark are set in section 5 and appear in exports.',
+      'Title cards, the closing breakdown card, the watermark and the overlay colours (WGYM or Mono) are in Video options (section 3) and appear in exports. The page theme is the sun / moon button at the top.',
       'Training video: a clean pass to judge first, a short fade to black, then the pass again with overlays.',
       'MP4 export needs a recent Chrome, Edge or Safari (16.4 or later). Keep the tab open while it renders.',
       'Each export also downloads a .json and .csv copy of the routine so you can reload it later.',

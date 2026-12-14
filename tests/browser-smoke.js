@@ -261,6 +261,26 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('jed: no empty black video box before a batch routine is picked', await p.evaluate(() => getComputedStyle(document.querySelector('.bs-video-stage')).display === 'none'));
     await m.close(); }
 
+  // 3c. JED setup layout: short on a phone, options folded, overlay colours kept apart from the page theme
+  { const m = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
+    const p = await m.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(400);
+    const h = await p.evaluate(() => document.getElementById('setupScreen').scrollHeight);
+    check('jed phone: setup screen under 1,400px tall (was ~2,700)', h < 1400, h + 'px');
+    check('jed: Video options, handwriting training and batch export start folded', await p.evaluate(() =>
+      ['videoOptionsCard', 'jedTrainFold', 'batchCsvSyncSection'].every(i => !document.getElementById(i).open)));
+    check('jed: start buttons come after Video options', await p.evaluate(() =>
+      !!(document.getElementById('videoOptionsCard').compareDocumentPosition(document.querySelector('.btn-swipe-start')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    await p.click('#videoOptionsCard > summary'); await p.click('[data-palette="mono"]');
+    check('jed: Mono overlay colours show in the folded summary', /Mono colours/.test(await p.textContent('#videoOptionsSummary')));
+    const themeBefore = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    await p.reload(); await p.waitForTimeout(400);
+    check('jed: overlay colours remembered and page theme unchanged', await p.evaluate(() => currentColorScheme === 'mono') &&
+      (await p.evaluate(() => document.documentElement.getAttribute('data-theme'))) === themeBefore);
+    await p.click('#batchCsvSyncSection > summary'); await p.waitForTimeout(100);
+    check('jed: batch export opens and its Sample CSV button shows', await p.isVisible('.jed-batch-tools button'));
+    await m.close(); }
+
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
   { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });

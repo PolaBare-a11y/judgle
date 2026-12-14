@@ -1,22 +1,30 @@
   /* ==========================================================================
      COLOUR SCHEME MANAGEMENT (DEFAULT WGYM VS MONOCHROMATIC)
      ========================================================================== */
+    // Colours drawn on the video overlay and burned into exported videos: 'default' (WGYM ribbon) or 'mono'.
+    // Chosen under Video options (brandingState.exportPalette), separate from the page theme in the header.
     let currentColorScheme = 'default';
 
-  function setColorScheme(scheme, persist = true) {
-    // scheme: 'default' (dark) | 'mono' | 'light'. Burned-in exports only use dark or mono palettes.
-    const mode = (scheme === 'mono' || scheme === 'light') ? scheme : 'default';
-    currentColorScheme = (mode === 'mono') ? 'mono' : 'default';
-    JudgleTheme.set(mode === 'default' ? 'dark' : mode, persist);
-    [['themeDefaultCard', 'default'], ['themeMonoCard', 'mono'], ['themeLightCard', 'light']].forEach(([id, key]) => {
-      const el = document.getElementById(id);
-      if (el) el.classList.toggle('selected', mode === key);
+  function setExportPalette(palette, persist = true) {
+    brandingState.exportPalette = (palette === 'mono') ? 'mono' : 'wgym';
+    currentColorScheme = (brandingState.exportPalette === 'mono') ? 'mono' : 'default';
+    document.querySelectorAll('#exportPalettePills .duration-pill-btn').forEach(btn => {
+      btn.classList.toggle('selected', btn.getAttribute('data-palette') === brandingState.exportPalette);
     });
+    if (persist) persistBrandingSettings(); else updateVideoOptionsSummary();
   }
 
-  function loadSavedColorScheme() {
-    const t = JudgleTheme.get();
-    setColorScheme(t === 'dark' ? 'default' : t, false);
+  // One line under "Video options" so the folded section still says what is set.
+  function updateVideoOptionsSummary() {
+    const el = document.getElementById('videoOptionsSummary');
+    if (!el) return;
+    const parts = [
+      brandingState.slateEnabled ? 'Intro card on' : 'Intro card off',
+      brandingState.endSlateEnabled ? 'End card on' : 'End card off'
+    ];
+    if (brandingState.watermarkText) parts.push('Watermark');
+    parts.push(brandingState.exportPalette === 'mono' ? 'Mono colours' : 'WGYM colours');
+    el.textContent = parts.join(' \u00B7 ');
   }
 
   function getThemeCanvasColors() {
@@ -52,7 +60,6 @@
     };
   }
 
-  loadSavedColorScheme();
 
   /* ==========================================================================
      INTRO SLATE (TITLE CARD) & BOTTOM-LEFT FAINT WATERMARK PERSISTENCE
@@ -66,7 +73,8 @@
     endSlateEnabled: true,
     endSlateDurationSec: 4,
     watermarkText: '',
-    sliceSkillsEnabled: false
+    sliceSkillsEnabled: false,
+    exportPalette: null      // 'wgym' | 'mono'; first visit: Mono if the page theme is Mono
   };
 
   function loadSavedBrandingSettings() {
@@ -89,9 +97,11 @@
             : 4;
           brandingState.watermarkText = String(parsed.watermarkText || '');
           brandingState.sliceSkillsEnabled = Boolean(parsed.sliceSkillsEnabled);
+          if (parsed.exportPalette === 'mono' || parsed.exportPalette === 'wgym') brandingState.exportPalette = parsed.exportPalette;
         }
       }
     } catch (e) {}
+    if (!brandingState.exportPalette) brandingState.exportPalette = (JudgleTheme.get() === 'mono') ? 'mono' : 'wgym';
     applyBrandingStateToInputs();
   }
 
@@ -105,6 +115,7 @@
   }
 
   function persistBrandingSettings() {
+    updateVideoOptionsSummary();
     try {
       localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(brandingState));
     } catch (e) {}
@@ -138,6 +149,7 @@
       const sec = Number(btn.getAttribute('data-sec'));
       btn.classList.toggle('selected', sec === brandingState.endSlateDurationSec);
     });
+    setExportPalette(brandingState.exportPalette, false);
   }
 
   function handleBrandingSettingsChange() {
