@@ -24,7 +24,7 @@
   <header class="jg-header jg-header-app" style="--jg-accent: var(--wgym-blue)">
     <div class="jg-header-title">
       <!-- Square Olympic Trampoline SVG Icon -->
-      <svg width="20" height="20" style="stroke:var(--wgym-orange);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="jd-s-orange" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="6" width="18" height="8" rx="1.5"></rect>
         <rect x="6" y="8" width="12" height="4" rx="0.5"></rect>
         <line x1="3" y1="6" x2="6" y2="8"></line>
@@ -54,8 +54,8 @@
 
       <!-- BATCH EXPORT QUEUE CARD (SHOWN WHEN >= 1 ROUTINE IS QUEUED) -->
       <div id="batchQueueCard" class="setup-section-card batch-queue-card hidden">
-        <div class="section-title" style="color:var(--wgym-green);">
-          <svg class="section-title-icon" style="stroke:var(--wgym-green);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="section-title jd-c-green">
+          <svg class="section-title-icon jd-s-green" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="8" y1="6" x2="21" y2="6"></line>
             <line x1="8" y1="12" x2="21" y2="12"></line>
             <line x1="8" y1="18" x2="21" y2="18"></line>
@@ -71,7 +71,7 @@
 
         <div id="batchQueueList" class="batch-queue-list"></div>
 
-        <label class="branding-toggle-lbl" style="padding: 4px 2px; color: var(--wgym-orange);">
+        <label class="branding-toggle-lbl jd-toggle-orange">
           <input type="checkbox" id="batchSliceSkillsCheckbox" data-on-change='["handleSliceSkillsSettingChange", "$checked"]'>
           Also slice &amp; export individual skill clips (prev skill → +0.5s)
         </label>
@@ -85,7 +85,7 @@
       <!-- STEP 1: VIDEO FILE SELECTOR -->
       <div class="setup-section-card">
         <div class="section-title">
-          <svg class="section-title-icon" style="stroke:var(--wgym-blue);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="section-title-icon jd-s-blue" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="23 7 16 12 23 17 23 7"></polygon>
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
           </svg>
@@ -102,17 +102,17 @@
         </div>
         <input type="file" id="videoFileInput" accept="video/*" class="hidden" data-on-change='["handleVideoFileSelected", "$event"]'>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:4px; border-top:1px solid var(--border-col);">
-          <span id="loadedJsonStatus" style="font-size:0.75rem; color:var(--text-sub);">Have an exported routine <code style="color:var(--wgym-blue);">.json</code> or <code style="color:var(--wgym-green);">.csv</code> file?</span>
-          <button type="button" class="btn-header" style="border-color:var(--wgym-green); color:var(--wgym-green); font-weight:700;" data-on-click='["@click", "routineJsonInput"]'>📂 Load Routine File</button>
+        <div class="jd-file-row">
+          <span class="jd-note" id="loadedJsonStatus">Have an exported routine <code class="jd-c-blue">.json</code> or <code class="jd-c-green">.csv</code> file?</span>
+          <button type="button" class="btn-header jd-btn-outline-green jd-bold" data-on-click='["@click", "routineJsonInput"]'>📂 Load Routine File</button>
           <input type="file" id="routineJsonInput" accept=".json,.csv,application/json,text/csv" class="hidden" data-on-change='["handleRoutineJsonSelected", "$event"]'>
         </div>
       </div>
 
       <!-- STEP 2: DISCIPLINE SELECTOR -->
       <div class="setup-section-card">
-        <div class="section-title" style="color:var(--wgym-purple);">
-          <svg class="section-title-icon" style="stroke:var(--wgym-purple);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="section-title jd-c-purple">
+          <svg class="section-title-icon jd-s-purple" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <path d="M12 6v6l4 2"></path>
           </svg>
@@ -136,13 +136,13 @@
             <p>8 Skills + Landing</p>
           </div>
         </div>
-        <div class="section-desc hidden" id="hdInputNote" style="margin-top:10px;">Horizontal displacement scale: 0.0, 0.1, 0.3, 0.5. Swipe: tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. One deduction per skill, no landing.</div>
+        <div class="section-desc hidden jd-mt10" id="hdInputNote">Horizontal displacement scale: 0.0, 0.1, 0.3, 0.5. Swipe: tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. One deduction per skill, no landing.</div>
       </div>
 
       <!-- STEP 3: VIDEO OPTIONS (folded): title cards, watermark, overlay / export colours -->
       <details class="setup-section-card jed-fold" id="videoOptionsCard">
-        <summary class="section-title" style="color:var(--wgym-blue);">
-          <svg class="section-title-icon" style="stroke:var(--wgym-blue);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+        <summary class="section-title jd-c-blue">
+          <svg class="section-title-icon jd-s-blue" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
           <span class="jed-fold-head">3. Video options <span class="jed-fold-sub" id="videoOptionsSummary">Intro card off · End card on · WGYM colours</span></span>
           <button type="button" class="jg-info" data-info="jedBrandInfo" aria-label="About video options"></button>
         </summary>
@@ -173,7 +173,7 @@
             <input type="text" id="introSlateSubtitleInput" class="branding-text-input" placeholder="e.g. Pass 1: Judge Execution Only • Pass 2: Official Deductions" maxlength="120" data-on-input='["handleBrandingSettingsChange"]'>
           </div>
 
-          <div class="branding-field-group" style="padding-top:4px; border-top:1px solid var(--border-col);">
+          <div class="branding-field-group jd-divide">
             <div class="branding-label-row">
               <span>Closing Routine Summary Title Card</span>
               <label class="branding-toggle-lbl">
@@ -181,8 +181,8 @@
                 Include End Title Card
               </label>
             </div>
-            <div class="branding-label-row" style="margin-top:2px;">
-              <span style="font-size:0.68rem; text-transform:none; font-weight:500;">Full-screen breakdown of all skills, DD, faults &amp; net E- or H-Score</span>
+            <div class="branding-label-row jd-mt2">
+              <span class="jd-label-plain">Full-screen breakdown of all skills, DD, faults &amp; net E- or H-Score</span>
               <div class="slate-duration-pills" id="endSlateDurationPills">
                 <button type="button" class="duration-pill-btn" data-sec="3" data-on-click='["setEndSlateDuration", 3]'>3s</button>
                 <button type="button" class="duration-pill-btn selected" data-sec="4" data-on-click='["setEndSlateDuration", 4]'>4s</button>
@@ -198,7 +198,7 @@
             </div>
             <input type="text" id="watermarkTextInput" class="branding-text-input" placeholder="e.g. Gymnastics Australia – Judge Education" maxlength="70" data-on-input='["handleBrandingSettingsChange"]'>
           </div>
-          <div class="branding-field-group" style="padding-top:4px; border-top:1px solid var(--border-col);">
+          <div class="branding-field-group jd-divide">
             <div class="branding-label-row">
               <span>Overlay and export colours</span>
               <div class="slate-duration-pills" id="exportPalettePills">
@@ -212,8 +212,8 @@
 
       <!-- STEP 4: START JUDGING (the input buttons start the video) -->
       <div class="setup-section-card">
-        <div class="section-title" style="color:var(--wgym-orange);">
-          <svg class="section-title-icon" style="stroke:var(--wgym-orange);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="section-title jd-c-orange">
+          <svg class="section-title-icon jd-s-orange" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
             <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v6"></path>
             <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
@@ -223,7 +223,7 @@
         </div>
         <div class="section-desc jg-info-text hidden" id="jedInputInfo">Tap how you want to enter deductions and the video starts. Swipe: flick over the video. Number Recogniser: write the digit over the video. Keyboard: type on a computer keyboard or numpad.</div>
 
-        <div class="input-mode-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:4px;">
+        <div class="input-mode-grid jd-input-grid">
           <button class="btn-primary btn-swipe-start" data-on-click='["startVideoJudging", "swipe"]'>Directional Swipe</button>
           <button class="btn-primary btn-recognizer-start" data-on-click='["startVideoJudging", "recognizer"]'>Number Recogniser</button>
           <button class="btn-primary btn-keyboard-start keyboard-only-ui" data-on-click='["startVideoJudging", "keyboard"]'>⌨️ Keyboard / Numpad</button>
@@ -238,8 +238,8 @@
           <div class="cheat-item"><span class="cheat-arrow">⬅️</span><span>Left: <span class="cheat-val">0.4</span></span></div>
           <div class="cheat-item"><span class="cheat-arrow">⭕</span><span>Circle: <span class="cheat-val">0.5</span></span></div>
         </div>
-        <div class="swipe-cheat-sheet keyboard-only-ui" style="margin-top:4px;">
-          <div class="cheat-item" style="grid-column: span 2;"><span class="cheat-arrow">⌨️</span><span>Skills Keys: <span class="cheat-val">0, 1, 2, 3, 4, 5</span> (0.0 to 0.5)</span></div>
+        <div class="swipe-cheat-sheet keyboard-only-ui jd-mt4">
+          <div class="cheat-item jd-span2"><span class="cheat-arrow">⌨️</span><span>Skills Keys: <span class="cheat-val">0, 1, 2, 3, 4, 5</span> (0.0 to 0.5)</span></div>
           <div class="cheat-item"><span class="cheat-arrow">🎯</span><span>Landing: <span class="cheat-val">0–3, 5, 9 (1.0)</span></span></div>
         </div>
               <!-- Handwriting training for the Number Recogniser (folded) -->
@@ -278,8 +278,8 @@
             <div class="num-guide-val">0.5</div>
             <div class="num-guide-hint" id="hint-5"><span>Tap to train</span></div>
           </div>
-          <div class="num-guide-card" data-on-click='["openTemplateTrainer", "10"]' style="grid-column: span 2;">
-            <div class="num-guide-digit" style="color:var(--wgym-pink);">10</div>
+          <div class="num-guide-card jd-span2" data-on-click='["openTemplateTrainer", "10"]'>
+            <div class="num-guide-digit jd-c-pink">10</div>
             <div class="num-guide-val">1.0 (landing)</div>
             <div class="num-guide-hint" id="hint-10"><span>Tap to train</span></div>
           </div>
@@ -290,8 +290,8 @@
 
       <!-- STEP 5: BATCH EXPORT (folded; drag and drop + spacebar, so best on a computer) -->
       <details class="setup-section-card batch-sync-section jed-fold" id="batchCsvSyncSection">
-        <summary class="section-title" style="color:var(--wgym-purple);">
-          <svg class="section-title-icon" style="stroke:var(--wgym-purple);" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <summary class="section-title jd-c-purple">
+          <svg class="section-title-icon jd-s-purple" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
           </svg>
           <span class="jed-fold-head">5. Batch export <span class="jed-fold-sub">Many routines from one CSV. Best on a computer.</span></span>
@@ -320,7 +320,7 @@
 
             <div class="section-subtitle">Matched Routines (<span id="bsMatchCount">0</span>)</div>
             <div class="bs-routine-list" id="bsRoutineList">
-              <div style="font-size:0.78rem; color:var(--text-sub); padding:6px;">
+              <div class="jd-empty-note">
                 Load a Master CSV and matching video files to begin.
               </div>
             </div>
@@ -330,13 +330,13 @@
           <div class="bs-workspace">
             <div class="bs-toolbar">
               <div class="bs-btn-group">
-                <button type="button" id="bsBtnMarkSkill1" class="btn-header" style="background:var(--wgym-purple); color:#fff; border:none; font-weight:700;" disabled>Mark Skill 1 (Spacebar)</button>
+                <button type="button" id="bsBtnMarkSkill1" class="btn-header jd-btn-purple" disabled>Mark Skill 1 (Spacebar)</button>
                 <button type="button" id="bsBtnSpeed" class="btn-header" disabled>Speed: 1.5x</button>
-                <button type="button" id="bsBtnQueueRoutine" class="btn-header" style="border-color:var(--wgym-green); color:var(--wgym-green); font-weight:700;" disabled>➕ Confirm &amp; Add to Batch Queue</button>
+                <button type="button" id="bsBtnQueueRoutine" class="btn-header jd-btn-outline-green jd-bold" disabled>➕ Confirm &amp; Add to Batch Queue</button>
               </div>
               <div class="bs-btn-group">
-                <button type="button" id="bsBtnExportStandard" class="btn-header" style="background:var(--wgym-green); color:#111; border:none; font-weight:800;" disabled data-on-click='["startBatchExport", "standard"]'>🎬 Bulk Export MP4s (0)</button>
-                <button type="button" id="bsBtnExportTraining" class="btn-header" style="background:var(--wgym-blue); color:#111; border:none; font-weight:800;" disabled data-on-click='["startBatchExport", "training"]'>🎓 Bulk Training MP4s (0)</button>
+                <button type="button" id="bsBtnExportStandard" class="btn-header jd-btn-green" disabled data-on-click='["startBatchExport", "standard"]'>🎬 Bulk Export MP4s (0)</button>
+                <button type="button" id="bsBtnExportTraining" class="btn-header jd-btn-blue" disabled data-on-click='["startBatchExport", "training"]'>🎓 Bulk Training MP4s (0)</button>
               </div>
             </div>
 
@@ -413,7 +413,7 @@
           <span class="score-lbl">Skills</span>
           <div class="value-controls-group">
             <button class="btn-step" data-on-click='["adjustSkillsCount", -1]'>−</button>
-            <span class="sk-val" id="skillsCountDisplay" style="color:var(--wgym-blue);">10</span>
+            <span class="sk-val jd-c-blue" id="skillsCountDisplay">10</span>
             <button class="btn-step" data-on-click='["adjustSkillsCount", 1]'>+</button>
           </div>
         </div>
@@ -432,11 +432,11 @@
       <div class="review-list" id="reviewList"></div>
 
       <div class="review-action-bar">
-        <button class="btn-primary" data-on-click='["confirmAndEnterOverlayPlayback"]' style="flex: 1.2; background: linear-gradient(135deg, var(--wgym-orange), var(--wgym-pink));">▶ Apply Overlay & Play</button>
-        <button class="btn-primary btn-queue-add" data-on-click='["addCurrentRoutineToBatchQueue"]' style="flex: 1.1;">➕ Add to Queue</button>
-        <button class="btn-primary btn-download" data-on-click='["openFilenameModal", "standard"]' style="flex: 0.95;">🎬 Export MP4</button>
-        <button class="btn-primary btn-training" data-on-click='["openFilenameModal", "training"]' style="flex: 1.1;">🎓 Create Training Video</button>
-        <button class="btn-primary btn-secondary" data-on-click='["resetToSetup"]' style="flex: 0.75;">New Video</button>
+        <button class="btn-primary jd-f12 jd-bg-orange-pink" data-on-click='["confirmAndEnterOverlayPlayback"]'>▶ Apply Overlay & Play</button>
+        <button class="btn-primary btn-queue-add jd-f11" data-on-click='["addCurrentRoutineToBatchQueue"]'>➕ Add to Queue</button>
+        <button class="btn-primary btn-download jd-f095" data-on-click='["openFilenameModal", "standard"]'>🎬 Export MP4</button>
+        <button class="btn-primary btn-training jd-f11" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
+        <button class="btn-primary btn-secondary jd-f075" data-on-click='["resetToSetup"]'>New Video</button>
       </div>
     </div>
 
@@ -502,12 +502,12 @@
 
         <!-- END OF REPLAY CENTERED BOTTOM NAVIGATION BOX -->
         <div id="overlayEndNavBox" class="overlay-end-nav-box">
-          <button class="btn-summary-action" style="border-color:var(--wgym-green); color:var(--wgym-green);" data-on-click='["addCurrentRoutineToBatchQueue"]'>➕ Add to Queue</button>
-          <button class="btn-summary-action" style="background:linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color:#111; border:none;" data-on-click='["openFilenameModal", "standard"]'>🎬 Export MP4</button>
-          <button class="btn-summary-action" style="background:linear-gradient(135deg, var(--wgym-purple), var(--wgym-blue)); color:#111; border:none;" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
+          <button class="btn-summary-action jd-btn-outline-green" data-on-click='["addCurrentRoutineToBatchQueue"]'>➕ Add to Queue</button>
+          <button class="btn-summary-action jd-bg-green-blue" data-on-click='["openFilenameModal", "standard"]'>🎬 Export MP4</button>
+          <button class="btn-summary-action jd-bg-purple-blue" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
           <button class="btn-summary-action" data-on-click='["exitOverlayToReview"]'>✏️ Adjust Deductions</button>
           <button class="btn-summary-action" data-on-click='["restartOverlayPlayback"]'>🔁 Replay Video</button>
-          <button class="btn-summary-action" style="background:var(--danger-btn-bg); border-color:var(--wgym-pink); color:var(--wgym-pink);" data-on-click='["resetToSetup"]'>🏠 Start Screen</button>
+          <button class="btn-summary-action jd-btn-danger" data-on-click='["resetToSetup"]'>🏠 Start Screen</button>
         </div>
 
         <!-- BOTTOM PLAYBACK BAR -->
@@ -517,7 +517,7 @@
             <input type="range" id="pbScrubber" class="playback-scrubber" min="0" max="100" value="0" step="0.1" data-on-input='["scrubPlaybackVideo", "$value"]'>
             <div id="scrubberDotsLayer" class="scrubber-dots-layer"></div>
           </div>
-          <span id="pbTimeDisplay" style="font-size:0.75rem; font-family:monospace; color:var(--text-sub);">00:00 / 00:00</span>
+          <span class="jd-time" id="pbTimeDisplay">00:00 / 00:00</span>
           <button class="btn-header" data-on-click='["exitOverlayToReview"]'>Edit Deductions</button>
         </div>
       </div>
@@ -528,7 +528,7 @@
 
     <!-- 6. FILENAME & QUICK SLATE EDIT MODAL -->
     <div id="filenameModal" class="modal-overlay hidden">
-      <div class="trainer-modal-card" style="max-width:460px;">
+      <div class="trainer-modal-card jd-mw460">
         <div class="trainer-header">
           <div class="trainer-title" id="filenameModalTitle">Export Burned MP4 Video</div>
           <div class="trainer-subtitle" id="filenameModalSubtitle">Enter a filename to download or share to Google Drive</div>
@@ -540,7 +540,7 @@
         </div>
 
         <!-- Quick Intro Slate Overrides before export -->
-        <div class="branding-fields-grid" style="width:100%; text-align:left; background:#0d0d14; border:1px solid var(--border-col); border-radius:10px; padding:10px;">
+        <div class="branding-fields-grid jd-inset-panel">
           <div class="branding-label-row">
             <span>Intro Title Card</span>
             <label class="branding-toggle-lbl">
@@ -550,16 +550,16 @@
           </div>
           <input type="text" id="modalSlateTitleInput" class="branding-text-input" placeholder="Intro Title (optional)" maxlength="80" data-on-input='["syncModalSlateToSetup"]'>
           <input type="text" id="modalSlateSubtitleInput" class="branding-text-input" placeholder="Intro Subtitle / Instructions (optional)" maxlength="120" data-on-input='["syncModalSlateToSetup"]'>
-          <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid var(--border-col);">
+          <div class="branding-label-row jd-divide jd-mt4">
             <span>Closing Routine Breakdown Card</span>
             <label class="branding-toggle-lbl">
               <input type="checkbox" id="modalEndSlateEnabledCheckbox" checked data-on-change='["syncModalSlateToSetup"]'>
               Include End Card
             </label>
           </div>
-          <div class="branding-label-row" style="margin-top:4px; padding-top:6px; border-top:1px solid var(--border-col);">
+          <div class="branding-label-row jd-divide jd-mt4">
             <span>Slice Individual Skill Clips</span>
-            <label class="branding-toggle-lbl" style="color:var(--wgym-orange);">
+            <label class="branding-toggle-lbl jd-c-orange">
               <input type="checkbox" id="modalSliceSkillsCheckbox" data-on-change='["handleSliceSkillsSettingChange", "$checked"]'>
               Separate Clip Per Skill
             </label>
@@ -588,7 +588,7 @@
           <div class="export-progress-fill" id="exportProgressFill"></div>
         </div>
 
-        <div class="trainer-btn-group" style="margin-top:4px;">
+        <div class="trainer-btn-group jd-mt4">
           <button class="trainer-btn btn-cancel" data-on-click='["cancelVideoExport"]'>Cancel Export</button>
         </div>
       </div>
