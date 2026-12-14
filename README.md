@@ -185,6 +185,14 @@ only the discipline, level or age group, gender, round and the skill DDs: no nam
 (`.github/workflows/dd-real.yml`) on the 1st of each month or on demand, and offers the result as a pull request.
 The Difficulty Trainer uses it to make routines that look like real ones at each level.
 
+## Difficulty Trainer skill clips (movement)
+
+`tools/dd-clips/extract.js` reads the body position in each frame of real skill clips with MediaPipe Pose (the same
+library as position.html, run through `tools/dd-clips/pose.html`). It reads each frame the right way up and upside down
+and keeps the clearer one, so somersaults read too. GitHub Actions runs it by hand (`.github/workflows/dd-clips.yml`):
+it downloads the clips from a Google Drive folder shared as "Anyone with the link", and pushes only the body positions
+(no video) to the `dd-clips-data` branch. They are used to tune the athlete's take-offs, kick-outs and landings.
+
 ## Rules version and About page
 
 `data/meta.js` says which Code of Points and newsletters the suite follows, and when it was last checked.

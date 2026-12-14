@@ -1,0 +1,62 @@
+# Reads body positions from skill clips in a shared Google Drive folder, for tuning the Difficulty Trainer athlete's
+# movement. Run it by hand. The folder must be shared as "Anyone with the link". The videos are not kept: only the
+# body positions (tools/dd-clips/extract.js) are pushed, to the dd-clips-data branch (not to main, not to the site).
+name: Difficulty Trainer skill clips
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Drive file ids, comma separated (name=id or just id)'
+        required: true
+        default: 'back-tuck=1P4J54LhhDENxibMesYFIx15iYrvnIQDx,back-tuck-feet-cut=1BuxWqJQ1WyO3Jc7rkhCMxhU1PtCL0ksU,back-landing=1QH340A6uKPYoJ0tyhqQ1_IYpDK1pzWso,front-sault-tuck=1I0D8wop0JExVdciZDDSoLrmtia6973HS,front-landing=1uh8I8u7igGeZx08bS0R_Bsz8nGeWKgJh'
+      fps:
+        description: 'Frames per second to read'
+        required: false
+        default: '30'
+permissions:
+  contents: write
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get Playwright and ffmpeg
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Download the clips
+        env:
+          FILES: ${{ github.event.inputs.files }}
+        run: |
+          mkdir -p /tmp/clips
+          IFS=',' read -ra list <<< "$FILES"
+          for item in "${list[@]}"; do
+            item=$(echo "$item" | xargs)
+            if [[ "$item" == *=* ]]; then name="${item%%=*}"; id="${item#*=}"; else name="$item"; id="$item"; fi
+            curl -sSL -o "/tmp/clips/$name.mp4" "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t"
+            type=$(file -b --mime-type "/tmp/clips/$name.mp4")
+            if [[ "$type" != video/* ]]; then
+              echo "::error::$name is not a video ($type). Is the Drive folder shared as 'Anyone with the link'?"
+              rm "/tmp/clips/$name.mp4"
+            else
+              echo "$name: $(du -h "/tmp/clips/$name.mp4" | cut -f1)"
+            fi
+          done
+          ls /tmp/clips | grep -q . || exit 1
+      - name: Read body positions
+        run: node tools/dd-clips/extract.js /tmp/clips /tmp/poses ${{ github.event.inputs.fps }}
+      - name: Push the body positions to the dd-clips-data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin dd-clips-data && git checkout -q -B dd-clips-data origin/dd-clips-data || git checkout -q --orphan dd-clips-data
+          git rm -rq --cached . >/dev/null 2>&1 || true
+          mkdir -p clips && cp /tmp/poses/*.json clips/
+          git add clips
+          git commit -qm "Skill clip body positions ($(date +%Y-%m-%d))" || { echo "No change."; exit 0; }
+          git push -q origin dd-clips-data
