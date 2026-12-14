@@ -1,8 +1,10 @@
 # Difficulty Trainer: design spec
 
-Status: agreed design, not built yet. Source of rules: WGYM Trampoline Gymnastics Code of Points 2025-2028
-(Part I TRA §13, §14, §17.1, §21.4; Part I DMT §3.2, §13, §16.1; Part II B, C, I). A newer WGYM text dated
-21 July 2025 exists; check it for changes before building.
+Status (Dec 2026): built for trampoline, double mini and tumbling, with the 3D figure. Still hidden from the home
+page while in testing (open dd.html directly). Still to do: marking execution faults (they are shown, not marked).
+See Status below for details. Source of rules: WGYM Trampoline Gymnastics Code of Points 2025-2028
+(Part I TRA §13, §14, §17.1, §21.4; Part I DMT §3.2, §13, §16.1; Part I TUM §13, §16.1; Part II B-K). A newer WGYM
+text dated 21 July 2025 exists; check it for changes.
 
 ## What it is
 A practice page for writing DD code notation and working out difficulty (DD). The user picks a discipline and a
@@ -12,15 +14,15 @@ skill, and the page marks the answers.
 ## Decisions
 | Area | Decision |
 |---|---|
-| Disciplines | Trampoline (TRA) and double mini (DMT) first. Tumbling later, as a separate project. |
+| Disciplines | Trampoline (TRA), double mini (DMT) and tumbling (TUM, built Dec 2026). |
 | Difficulty setting | DD range only (e.g. 8.0-11.0). No level system for now. |
 | TRA round | 10-skill routine. |
 | DMT round | Single pass (mounting or spotter element + dismount) by default. "Competition pair" setting generates 2 passes and can include repeats. |
 | Audience | Easy mode by default (chest and back coloured differently, clean shapes). Hard-mode toggle: plain colours, borderline shapes. |
 | Answers | User types the DD code AND the DD for each skill. Both are marked. Direction (forward/backward) is not entered; a wrong direction shows up as a wrong DD. |
 | Marking | DD code per skill, DD per skill, repeat rules. Total DD shown, not marked separately. |
-| Location | New page `dd.html` with its own card on the home page. Add it to `PRECACHE` in `sw.js`. |
-| Tests | DD engine tested against the CoP table values below, in `tests/run.js`. |
+| Location | `dd.html`. Its home page card is hidden while in testing (`visible: false` in `js/index.js`). |
+| Tests | DD engine: `tests/dd-run.js` (CoP table values below). 3D figure: `tests/dd-viewer-run.js`. Both run on every push. |
 
 ## Architecture
 - `js/dd-rules.js`: parse a DD code into quarters, half twists per somersault, shape; compute DD for TRA and
@@ -39,8 +41,8 @@ skill, and the page marks the answers.
 - Phase 1 done: `js/dd-rules.js`, `tests/dd-tests.js`, `dd.html` text quiz.
 - Phase 2 prototype done: `js/dd-viewer.js` (three.js r149 in `vendor/three/`). Procedural mannequin, routine
   playback with chained positions (drops, ballouts, codys), camera presets, easy mode, watch-only, skill lab.
-  Known gaps: drops fly as high as somersaults; DMT is shown on a trampoline (no run-up or landing mat);
-  twisting in tuck/pike doubles opens only slightly; no execution faults yet.
+  Gaps at the time (since fixed, see below): drops flew as high as somersaults; DMT was shown on a trampoline;
+  twisting in tuck/pike doubles opened only slightly; no execution faults.
 - Twist timing: tucked/piked skills twist straight (multiples: in early, out late, shaped between; singles:
   shape then open). Straight twisting flows across somersaults. Outside easy mode each twisting skill gets
   a seeded "open to twist" amount (0.35-1), the start of execution variety.
@@ -147,7 +149,7 @@ skill, and the page marks the answers.
 2. 3D mannequin playing a single skill from its code. Riskiest part, so prove it early.
 3. Full routine playback, camera and speed controls, answer and marking.
 4. Borderline shapes, repeats, shareable seeds, DMT competition pair.
-5. Tumbling.
+5. Tumbling (done Dec 2026).
 
 ## DD code notation
 Quarter somersaults, then half twists in each somersault, then shape: `o` tuck, `<` pike, `/` straight.
