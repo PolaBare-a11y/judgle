@@ -1226,7 +1226,7 @@
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
         sun.position.x = (f.x || 0) + 3; sun.target.position.x = f.x || 0;
       }
-      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : 0;
+      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? 0.5 * (f.x || 0) : 0;   // trampoline zoom: half the travel
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
       // zoom: follow the hips, but never below standing height (the camera would look up under the bed)
