@@ -122,7 +122,8 @@ window.JUDGLE_HELP = {
       { heading: '3D view', items: [
         ['Play all / play button', 'Play the whole routine, or one skill'],
         ['Space', 'Pause or resume'], ['R', 'Replay the current skill'],
-        ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view. It stays still and stands back far enough to keep the athlete in shot for the whole routine']
+        ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view. It stays still and stands back far enough to keep the athlete in shot for the whole routine'],
+        ['Magnifying glass', 'Zoom in: a closer camera that follows the athlete up and down. Tap again for the still view. The page remembers your choice']
       ] },
       { heading: 'Options (under the video)', items: [
         ['Easy mode', 'Chest light, back dark, clean skills, to help count twists. Turn it off to see real execution: kick-outs at 12 to 3 o\'clock or never fully open, bent knees, pike down, arms out to stop a twist, feet apart, toes not pointed, loose shapes'],

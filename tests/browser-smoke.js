@@ -367,12 +367,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
             if (name === 'judges') { const c = v._cam(); yLo = Math.min(yLo, c.y); yHi = Math.max(yHi, c.y); }
           }
         }
+        // zoom: closer, and the whole athlete still in shot as the camera follows
+        v.setView('judges'); const dStill = v._cam().d; v.setZoom(true); const dZoom = v._cam().d; let zWorst = 1, zAt = 0;
+        for (let t = 0; t < v.total; t += 0.1) { const f = v._inFrameAt(t, 0.95); if (f < zWorst) { zWorst = f; zAt = t; } }
+        v.setZoom(false);
         v.setView('judges'); const d0 = v._cam().d, cv = document.querySelector('#viewerBox canvas');
         cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -600, bubbles: true, cancelable: true }));
-        return { worst, at: +at.toFixed(1), pan: +(yHi - yLo).toFixed(3), zoomed: v._cam().d !== d0 };
+        return { worst, at: +at.toFixed(1), pan: +(yHi - yLo).toFixed(3), zoomed: v._cam().d !== d0, zWorst, zAt: +zAt.toFixed(1), closer: dZoom <= dStill };
       });
       check('dd camera (' + dev + ', ' + d + ' #' + seed + '): whole athlete in shot throughout, clear of the edges', r && r.worst === 1, JSON.stringify(r));
       check('dd camera (' + dev + ', ' + d + ' #' + seed + '): no panning up and down, no scroll zoom', r && r.pan < 0.01 && !r.zoomed, JSON.stringify(r));
+      check('dd camera (' + dev + ', ' + d + ' #' + seed + '): zoom button view is closer and keeps the athlete in shot', r && r.closer && r.zWorst === 1, JSON.stringify(r));
       await p.close();
     }
     await m.close();
