@@ -156,9 +156,12 @@ skill, and the page marks the answers.
 - Skill rows show no written description or common name (user): the video and the code only; the answer code and DD
   appear on checking. Watch only and Show common names options removed. Shaped twist-ins take longer as the twist
   grows (first-somersault window ends at 0.4 + 0.09 per half twist, max 0.72), so 1 1/2 in (831) can be counted.
-- Travel (TRA, user: "not too much, but not perfectly in the middle"): each skill lands at a seeded drift from the
-  last landing, mostly along the bed (sd ~0.3 m, max 0.85 m from the cross) and a little across (max 0.4 m), pulled back
-  towards the cross; Easy mode 0.8x. Own random stream (seed*53+11). The bed dip follows the athlete.
+- Travel (TRA, user: "not too much, but not perfectly in the middle"; Dec 2026: athletes can travel out of the box
+  sideways and to the ends, try to get back to the middle, and can stay or overshoot a little, but no yo-yo from end
+  to end): a drift that carries on for a few skills (v = 0.5 v + noise - 0.2 x), now and then a bigger push (15% of
+  skills, 0.3-0.7 m), clamped to the bed (1.55 m along, 0.75 m across). Simulated: about 10% of landings outside
+  the box, 2% near the bed's edge, end-to-end swings 0.02 per routine (was 0.24). Easy mode 0.8x. Own random
+  stream (seed*53+11). The bed dip follows the athlete.
 - Open WGYM questions: whether backward 41 and the barani are a repetition.
 
 ## Build order

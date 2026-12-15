@@ -271,16 +271,22 @@
   // "how far they open to twist" (some hit straight, some stay near the shape), fixed by the routine number.
   function allElements() {
     var r = D.rng(state.round.seed * 31 + 7), easy = $('optEasy').checked;
-    // Travel (trampoline): where each skill lands, as a drift from the last landing. Mostly along the bed,
-    // a little across it, pulled back towards the cross so the athlete stays near the centre zone.
+    // Travel (trampoline): where each skill lands. A drift carries on for a few skills (no yo-yo from end to end),
+    // the athlete is pulled back towards the cross (more the further out, so they can overshoot a little), and now
+    // and then one skill travels further, sometimes out of the box. Mostly along the bed, less across it; never off
+    // the bed. Tuned by simulation: about 1 landing in 10 outside the box, about 2 in 100 near the bed's edge.
     // Its own random stream, so the execution draws below stay the same for a routine number.
-    var tr = D.rng(state.round.seed * 53 + 11), px = 0, pz = 0, amt = easy ? 0.8 : 1;
+    var tr = D.rng(state.round.seed * 53 + 11), px = 0, pz = 0, vx = 0, vz = 0, amt = easy ? 0.8 : 1;
     function gauss() { return (tr() + tr() + tr() - 1.5) * 2; }   // about -1..1, bunched round 0
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
       var c = {}; for (var k in el) c[k] = el[k];
       if (state.round.disc === 'TRA') {
-        var nx = Math.max(-0.85, Math.min(0.85, 0.55 * px + 0.32 * amt * gauss())), nz = Math.max(-0.4, Math.min(0.4, 0.55 * pz + 0.14 * amt * gauss()));
-        c.travel = [nx - px, nz - pz]; px = nx; pz = nz;
+        var kick = tr() < 0.15 ? (tr() < 0.5 ? -1 : 1) * (0.3 + 0.4 * tr()) * amt : 0, side = tr() < 0.5 ? -1 : 1;
+        vx = 0.5 * vx + 0.2 * amt * gauss() - 0.2 * px + kick;
+        vz = 0.5 * vz + 0.09 * amt * gauss() - 0.2 * pz + 0.35 * kick * side;
+        var nx = Math.max(-1.55, Math.min(1.55, px + vx)), nz = Math.max(-0.75, Math.min(0.75, pz + vz));
+        vx = nx - px; vz = nz - pz;
+        c.travel = [vx, vz]; px = nx; pz = nz;
       }
       c.open = easy ? 1 : 0.35 + 0.65 * r();
       var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
