@@ -329,6 +329,18 @@
       speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; viewer.setSpeed(speed); showSpeed();
       var p = loadPrefs(); p.speed = speed; storePrefs(p);
     });
+    // Zoom: a close camera that follows the athlete (big routines look small in the still, whole-routine view)
+    function showZoom() {
+      var on = viewer.zoom;
+      $('vZoom').setAttribute('aria-pressed', on ? 'true' : 'false');
+      $('vZoom').title = on ? 'Zoom out: the whole routine in a still shot' : 'Zoom in: the camera follows the athlete';
+      $('vZoom').innerHTML = '<i class="fas fa-magnifying-glass-' + (on ? 'minus' : 'plus') + '"></i>';
+    }
+    viewer.setZoom(!!prefs.zoom); showZoom();
+    $('vZoom').addEventListener('click', function () {
+      viewer.setZoom(!viewer.zoom); showZoom();
+      var p = loadPrefs(); p.zoom = viewer.zoom; storePrefs(p);
+    });
     $('vBig').addEventListener('click', function () { if (viewer.time <= 0.05 || viewer.time >= viewer.total - 0.05) { restoreRoutine(); viewer.playAll(); } else viewer.toggle(); });
 
     viewer.on('time', function (t) { if (!scrubbing) $('vScrub').value = Math.round(1000 * t / (viewer.total || 1)); });

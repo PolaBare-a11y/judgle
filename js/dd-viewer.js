@@ -1176,7 +1176,12 @@
       fit.y = (lo + hi) / 2; fit.half = (hi - lo) / 2 + 0.15;
     }
     // never closer than the chosen view; far enough for the routine's height, and for 1.3 m either side on a narrow screen
-    function camDist() { var tn = Math.tan(camera.fov / 2 * DEG); return Math.max(view.dist, fit.half * 1.15 / tn, 1.3 / (tn * camera.aspect)); }
+    // Zoom (the zoom button): a close camera that follows the athlete up and down instead, for big routines.
+    var ZOOM_DIST = 5.5, ZOOM_FLOOR = { TRA: 0.75, DMT: 0.9, TUM: 1 };
+    function camDist() {
+      var tn = Math.tan(camera.fov / 2 * DEG), side = 1.3 / (tn * camera.aspect);
+      return view.zoom ? Math.max(ZOOM_DIST, side) : Math.max(view.dist, fit.half * 1.15 / tn, side);
+    }
     function placeCamera() {
       var a = view.az * DEG, e = view.el * DEG, d = camDist();
       camera.position.set(view.target.x + d * Math.cos(e) * Math.sin(a), view.target.y + d * Math.sin(e), view.target.z + d * Math.cos(e) * Math.cos(a));
@@ -1224,7 +1229,8 @@
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : 0;
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
-      if (view.follow) view.target.y = fit.y;                // fixed height for the routine (fitRoutine)
+      // zoom: follow the hips, but never below standing height (the camera would look up under the bed)
+      if (view.follow) view.target.y = view.zoom ? Math.max(f.y, ZOOM_FLOOR[mode.disc] || 1) : fit.y;
       var k = -1;
       timeline.skills.forEach(function (sk, j) { if (t >= sk.start && t < sk.end) k = j; });
       if (k !== state.skill) { state.skill = k; emit('skill', k); }
@@ -1299,6 +1305,8 @@
       },
       seek: function (t) { state.t = Math.max(0, Math.min(timeline ? timeline.total : 0, t)); state.stopAt = null; for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); render(); },
       setSpeed: function (s) { state.speed = s; },
+      setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
+      get zoom() { return !!view.zoom; },
       setView: function (name) { var v = VIEWS[name]; if (v) { view.az = v.az; view.el = v.el; view.dist = v.dist; } },
       _view: function (az, el) { view.az = az; view.el = el; },
       // for the tests: how much of the athlete is on screen (0..1 of the bounding box's corners) at the current time

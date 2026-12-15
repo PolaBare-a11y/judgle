@@ -40,6 +40,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 .dd-btn-ghost { background: var(--surface-3); border-color: var(--border-col); color: var(--text-main); }
 .dd-btn.dd-btn-icon { width: 38px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .dd-btn:hover { filter: brightness(1.1); }
+.dd-btn-ghost[aria-pressed="true"] { border-color: var(--wgym-blue); color: var(--wgym-blue); }
 
 .dd-quiz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dd-quiz-head h2 { margin: 0; font-size: 1rem; }
