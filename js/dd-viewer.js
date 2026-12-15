@@ -1149,11 +1149,26 @@
     var camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
     var view = { target: new THREE.Vector3(0, 1.8, 0), az: 0, el: 5, dist: 8.2, follow: true };
     var VIEWS = { judges: { az: 0, el: 5, dist: 8.2 }, end: { az: 90, el: 5, dist: 8.2 }, high: { az: 35, el: 26, dist: 9 }, close: { az: 0, el: 3, dist: 4.6 } };
-    // Room above the camera's aim point for the athlete's hips: 75% of half the view height, less 1.3 m for arms overhead.
-    function camRoom() { return 0.75 * view.dist * Math.tan(camera.fov / 2 * DEG) - 1.3; }
+    // The camera does not pan up and down: for each routine it aims at the middle of the athlete's whole height range
+    // (the athlete measured from the lowest bed contact to the top of the highest flight) and stands back far enough to keep all of
+    // it in frame, never closer than the chosen view.
+    var fit = { y: 1.8, half: 0 };
+    function fitRoutine() {
+      if (!timeline || !parts) return;
+      var lo = Infinity, hi = -Infinity, segs = timeline.segs, box = new THREE.Box3();
+      for (var i = 0; i < segs.length; i++) for (var k = 0; k <= 12; k++) {
+        var f = segs[i].at(k / 12);                       // pose the athlete there and measure it (arms, legs, bed dip)
+        parts.root.position.set(f.x || 0, f.y, f.z || 0); parts.root.quaternion.copy(f.q); applyPose(parts, f.pose);
+        parts.root.updateMatrixWorld(true); box.setFromObject(parts.root);
+        lo = Math.min(lo, box.min.y); hi = Math.max(hi, box.max.y);
+      }
+      fit.y = (lo + hi) / 2; fit.half = (hi - lo) / 2 + 0.15;
+    }
+    // never closer than the chosen view; far enough for the routine's height, and for 1.3 m either side on a narrow screen
+    function camDist() { var tn = Math.tan(camera.fov / 2 * DEG); return Math.max(view.dist, fit.half * 1.15 / tn, 1.3 / (tn * camera.aspect)); }
     function placeCamera() {
-      var a = view.az * DEG, e = view.el * DEG;
-      camera.position.set(view.target.x + view.dist * Math.cos(e) * Math.sin(a), view.target.y + view.dist * Math.sin(e), view.target.z + view.dist * Math.cos(e) * Math.cos(a));
+      var a = view.az * DEG, e = view.el * DEG, d = camDist();
+      camera.position.set(view.target.x + d * Math.cos(e) * Math.sin(a), view.target.y + d * Math.sin(e), view.target.z + d * Math.cos(e) * Math.cos(a));
       camera.lookAt(view.target);
     }
 
@@ -1167,7 +1182,7 @@
       if (parts) scene.remove(parts.root);
       parts = buildAthlete(look);
       scene.add(parts.root);
-      if (elements.length) timeline = makeTimeline();
+      if (elements.length) { timeline = makeTimeline(); fitRoutine(); }
       render();
     }
     function randomLook(seed, sex) {
@@ -1194,12 +1209,10 @@
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
         sun.position.x = (f.x || 0) + 3; sun.target.position.x = f.x || 0;
       }
-      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.max(-1.5, Math.min(3, f.x || 0)), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : 0;
+      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : 0;
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
-      // Vertical follow, like a camera operator at the judges' table: keep the bed in shot on low skills, and on big
-      // skills keep the whole athlete in frame (hips + 1 m of arms and legs, with a margin) even at the top of the flight.
-      if (view.follow) view.target.y = lerp(view.target.y, view.dist < 6 ? f.y : Math.max(Math.max(1.2, Math.min(2.4, 0.55 * f.y + 0.9)), f.y - camRoom()), 0.18);
+      if (view.follow) view.target.y = fit.y;                // fixed height for the routine (fitRoutine)
       var k = -1;
       timeline.skills.forEach(function (sk, j) { if (t >= sk.start && t < sk.end) k = j; });
       if (k !== state.skill) { state.skill = k; emit('skill', k); }
@@ -1234,7 +1247,7 @@
     window.addEventListener('resize', resize);
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(wrap);
 
-    // Drag to orbit, wheel or pinch to zoom.
+    // Drag to orbit. No wheel or pinch zoom: the view buttons set the distance, and the page never zooms by accident.
     var drag = null, pinch = null, cvs = renderer.domElement;
     cvs.style.touchAction = opts.fixedView ? 'pan-y' : 'none';     // fixed view: the page still scrolls over it
     if (opts.fixedView) cvs.style.cursor = 'default';
@@ -1246,11 +1259,8 @@
       emit('view', 'free');
     });
     cvs.addEventListener('pointerup', function () { drag = null; });
-    cvs.addEventListener('wheel', function (e) { e.preventDefault(); view.dist = Math.max(4, Math.min(22, view.dist * (1 + e.deltaY * 0.001))); }, { passive: false });
-    cvs.addEventListener('touchstart', function (e) { if (e.touches.length === 2) pinch = { d: tdist(e), dist: view.dist }; }, { passive: true });
-    cvs.addEventListener('touchmove', function (e) { if (pinch && e.touches.length === 2) view.dist = Math.max(4, Math.min(22, pinch.dist * pinch.d / tdist(e))); }, { passive: true });
-    cvs.addEventListener('touchend', function () { pinch = null; });
-    function tdist(e) { var a = e.touches[0], b = e.touches[1]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+    cvs.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { pinch = true; drag = null; } }, { passive: true });
+    cvs.addEventListener('touchend', function (e) { if (!e.touches.length) pinch = null; });
 
     var api = {
       load: function (els, lookOpts, m) {
@@ -1258,7 +1268,7 @@
         mode = { disc: m && (m.disc === 'DMT' || m.disc === 'TUM') ? m.disc : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null };
         setApparatus();
         if (lookOpts) setAthlete(lookOpts); else if (!parts) setAthlete({});
-        timeline = makeTimeline();
+        timeline = makeTimeline(); fitRoutine();
         state.t = 0; state.playing = false; state.stopAt = null; state.skill = -2;
         frameAt(0); emit('time', 0); emit('state', false); render();
       },
@@ -1291,6 +1301,7 @@
         return inside / 8;
       },
       _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.x || 0, z: f.z || 0, dip: f.dip || 0, kind: s.kind, pose: f.pose }; },
+      _cam: function () { return { y: view.target.y, d: camDist() }; },   // for the tests: camera aim height and distance
       setEasy: function (on) { setAthlete({ easy: !!on }); frameAt(state.t); },
       setAthlete: function (l) { setAthlete(l); frameAt(state.t); },
       randomLook: randomLook,

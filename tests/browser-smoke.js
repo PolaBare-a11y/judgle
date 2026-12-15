@@ -345,7 +345,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await run(false); await run(true); }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer
-  //     and a phone (the judges' view follows the athlete up, so big skills don't fly out of the top of the frame)
+  //     and a phone, in the judges' and close views, without the camera panning up and down; scroll and pinch don't zoom
   for (const [w, h, dev] of [[1100, 850, 'computer'], [390, 844, 'phone']]) {
     const m = await browser.newContext({ viewport: { width: w, height: h } });
     await m.addInitScript(() => {
@@ -359,11 +359,20 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       await p.goto(base + 'dd.html?d=' + d + '&seed=' + seed + '&real=1'); await p.waitForTimeout(1200);
       const r = await p.evaluate(() => {
         const v = window.__ddv[window.__ddv.length - 1]; if (!v || !v._inFrame) return null;
-        v.pause(); let worst = 1, at = 0;
-        for (let t = 0; t < v.total; t += 0.1) { const f = v._inFrameAt(t, 0.9); if (f < worst) { worst = f; at = t; } }
-        return { worst, at: +at.toFixed(1) };
+        v.pause(); let worst = 1, at = 0, yLo = 99, yHi = -99;
+        for (const name of ['judges', 'close']) {
+          v.setView(name);
+          for (let t = 0; t < v.total; t += 0.1) {
+            const f = v._inFrameAt(t, 0.9); if (f < worst) { worst = f; at = t; }
+            if (name === 'judges') { const c = v._cam(); yLo = Math.min(yLo, c.y); yHi = Math.max(yHi, c.y); }
+          }
+        }
+        v.setView('judges'); const d0 = v._cam().d, cv = document.querySelector('#viewerBox canvas');
+        cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -600, bubbles: true, cancelable: true }));
+        return { worst, at: +at.toFixed(1), pan: +(yHi - yLo).toFixed(3), zoomed: v._cam().d !== d0 };
       });
       check('dd camera (' + dev + ', ' + d + ' #' + seed + '): whole athlete in shot throughout, clear of the edges', r && r.worst === 1, JSON.stringify(r));
+      check('dd camera (' + dev + ', ' + d + ' #' + seed + '): no panning up and down, no scroll zoom', r && r.pan < 0.01 && !r.zoomed, JSON.stringify(r));
       await p.close();
     }
     await m.close();
