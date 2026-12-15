@@ -5,5 +5,7 @@ window.JUDGLE_META = {
   rules: 'World Gymnastics Trampoline Code of Points 2025-2028',
   newsletters: 'Newsletters 31, 32 and 33',
   checked: 'December 2026',
-  issues: 'https://github.com/PolaBare-a11y/judgle/issues/new'
+  issues: 'https://github.com/PolaBare-a11y/judgle/issues/new',
+  // The feedback form judges use (a Google Form). Empty: the footer falls back to the GitHub issues page.
+  feedback: ''
 };

@@ -40,3 +40,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Browser tests
         run: node tests/browser-smoke.js
+      - name: Install Safari's engine (WebKit)
+        run: npx playwright install --with-deps webkit
+      - name: Safari tests (iPhone size)
+        run: node tests/webkit-smoke.js

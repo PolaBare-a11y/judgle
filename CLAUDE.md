@@ -64,7 +64,8 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
    ```
    Changed `tools/results-books/convert.py`'s skill-count rules? Re-run it for the books it affects, or the golden check in
    `tests/results-books-run.py` fails.
-   `tests/browser-smoke.js` needs Playwright. Run it if it's installed; otherwise CI runs it on push.
+   `tests/browser-smoke.js` (Chrome) and `tests/webkit-smoke.js` (Safari, iPhone size) need Playwright. Run them if
+   installed; otherwise CI runs them on push.
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
 5. Checked the suite against a new Code of Points or newsletter? Update `data/meta.js`.
 

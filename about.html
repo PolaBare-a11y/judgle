@@ -69,8 +69,9 @@
     </section>
 
     <section>
-      <h2>Report a problem</h2>
-      <p>Found a rule that looks wrong, a bug, or have an idea? <a id="issue-link" href="https://github.com/PolaBare-a11y/judgle/issues/new" target="_blank" rel="noopener">Open an issue on GitHub</a>. Please say which tool and which rule or screen.</p>
+      <h2>Send feedback</h2>
+      <p>Found a rule that looks wrong, a bug, or have an idea? <a id="feedback-link" href="https://github.com/PolaBare-a11y/judgle/issues/new" target="_blank" rel="noopener">Send feedback</a>. Please say which tool and which rule or screen.</p>
+      <p class="muted" id="issue-line" hidden>Have a GitHub account? You can also <a id="issue-link" href="https://github.com/PolaBare-a11y/judgle/issues/new" target="_blank" rel="noopener">open an issue on GitHub</a>.</p>
       <p><a href="index.html">Back to the home page</a></p>
     </section>
   </main>
@@ -81,6 +82,8 @@
       document.getElementById('meta-news').textContent = M.newsletters;
       document.getElementById('meta-checked').textContent = M.checked;
       if (M.issues) document.getElementById('issue-link').href = M.issues;
+      if (M.feedback) { document.getElementById('feedback-link').href = M.feedback; document.getElementById('issue-line').hidden = false; }
+      else if (M.issues) document.getElementById('feedback-link').href = M.issues;
     })();
   </script>
   <script src="js/register-sw.js"></script>
