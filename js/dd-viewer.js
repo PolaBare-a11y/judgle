@@ -107,6 +107,11 @@
     // hips: a rounded pelvis in the shorts colour, or the leotard (cut high on the leg)
     var hips = blob(T * 0.8, T * (shortsOn ? 0.82 : 0.78), B.hipW + R * (shortsOn ? 1.2 : 1.3), shortsOn ? shortsM : suit);
     hips.position.y = shortsOn ? 0 : 0.03; pelvis.add(hips);
+    // glutes: shape at the back of the hips, so the side view isn't a tube
+    [-1, 1].forEach(function (sd) {
+      var gl = blob(T * 0.46, T * 0.56, T * 0.5, shortsOn ? shortsM : suit);
+      gl.position.set(-T * 0.42, shortsOn ? -0.03 : 0, sd * B.hipW * 0.85); pelvis.add(gl);
+    });
     // torso: narrower at the waist, wider at the chest, flatter front to back than side to side
     var chest = male ? 1.12 : 1.0, ys = [0, 0.18, 0.38, 0.6, 0.8, 0.92];
     var rs = [0.86, 0.8, 0.82 * chest, 0.98 * chest, 1.0 * chest, 0.86];
@@ -149,8 +154,14 @@
     var hair = new THREE.Mesh(new THREE.SphereGeometry(B.headR * 1.05, 24, 16, 0, Math.PI * 2, 0, Math.PI * (male ? 0.5 : 0.58)), hairM);
     hair.scale.set(1, 1.1, 0.98); hair.position.y = hy + 0.005; hair.rotation.z = 0.5; neck.add(hair);
     var back = blob(B.headR * 0.9, B.headR * (male ? 0.75 : 0.95), B.headR * 0.95, hairM); back.position.set(-B.headR * 0.28, hy - B.headR * 0.05, 0); neck.add(back);
-    if (!male) { var bun = blob(0.048, 0.048, 0.052, hairM); bun.position.set(-B.headR * 0.85, hy + B.headR * 0.62, 0); neck.add(bun); }
+    if (!male && look.hairStyle === 'pony') {
+      // ponytail: tied high at the back of the head, hanging down and a little back
+      var tie = blob(0.026, 0.024, 0.026, hairM); tie.position.set(-B.headR * 0.92, hy + B.headR * 0.38, 0); neck.add(tie);
+      var pony = lathe(0.15, [0.03, 0.036, 0.032, 0.022, 0.012], hairM, 12);
+      pony.position.copy(tie.position); pony.rotation.z = -0.38; pony.scale.set(1, 1, 0.8); neck.add(pony);
+    } else if (!male) { var bun = blob(0.048, 0.048, 0.052, hairM); bun.position.set(-B.headR * 0.85, hy + B.headR * 0.62, 0); neck.add(bun); }
     var dark = mat(0x2a1d17, 0.5);
+    var mouth = blob(0.006, 0.0045, B.headR * 0.22, mat(0x9a5a52, 0.6)); mouth.position.set(B.headR * 0.93, hy - B.headR * 0.42, 0); neck.add(mouth);
     [-1, 1].forEach(function (s2) {
       var ear = blob(0.014, B.headR * 0.28, B.headR * 0.17, skin); ear.position.set(-B.headR * 0.05, hy - 0.005, s2 * B.headR * 0.93); neck.add(ear);
       var eye = blob(0.006, 0.009, 0.013, dark); eye.position.set(B.headR * 0.9, hy + B.headR * 0.12, s2 * B.headR * 0.36); neck.add(eye);
@@ -1196,6 +1207,7 @@
       // shorts are never the colour of the singlet or leotard: white, navy or black (women: black or white)
       var sc = r(), c = new THREE.Color(l.leotard), dark = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.2;   // dark top: white shorts
       l.shortsColor = dark ? 0xf2f2f2 : l.sex === 'male' ? (sc < 0.4 ? 0xf2f2f2 : sc < 0.7 ? 0x1b1f2a : 0x111111) : (sc < 0.75 ? 0x111111 : 0xf2f2f2);
+      l.hairStyle = r() < 0.5 ? 'bun' : 'pony';                  // women: a bun or a ponytail
       return l;
     }
 
@@ -1301,6 +1313,7 @@
         return inside / 8;
       },
       _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.x || 0, z: f.z || 0, dip: f.dip || 0, kind: s.kind, pose: f.pose }; },
+      _frame: function (y) { fit.y = y; fit.half = 0; },          // for close-up pictures in tests: aim height, no fit
       _cam: function () { return { y: view.target.y, d: camDist() }; },   // for the tests: camera aim height and distance
       setEasy: function (on) { setAthlete({ easy: !!on }); frameAt(state.t); },
       setAthlete: function (l) { setAthlete(l); frameAt(state.t); },
