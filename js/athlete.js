@@ -414,13 +414,17 @@
     });
     return out;
   }
-  // Small trend line of the counted values (line through each competition's average).
+  // Small trend line under a tile: the same 12 months as the tile's best / average / latest (summary.from to .to),
+  // one point per competition (its average), placed by date so it has the main chart's shape.
   function sparkline(m) {
-    var pts = perEvent(m.points.filter(function (p) { return !p.old; })).map(function (p) { return { v: p.value }; });
+    var s = m.summary; if (!s) return '';
+    var pts = perEvent(m.points.filter(function (p) { return !p.old && (!s.from || p.date > s.from) && p.date <= s.to; }))
+      .map(function (p) { return { v: p.value, t: t(p.date) }; }).filter(function (p) { return isFinite(p.t); });
     if (pts.length < 2) return '';
     var W = 120, H = 28, lo = Math.min.apply(null, pts.map(function (p) { return p.v; })), hi = Math.max.apply(null, pts.map(function (p) { return p.v; }));
+    var t0 = pts[0].t, t1 = pts[pts.length - 1].t;
     if (hi === lo) { hi += 1; lo -= 1; }
-    var xy = pts.map(function (p, i) { return [(i / (pts.length - 1)) * (W - 6) + 3, H - 3 - (p.v - lo) / (hi - lo) * (H - 6)]; });
+    var xy = pts.map(function (p, i) { var f = t1 > t0 ? (p.t - t0) / (t1 - t0) : i / (pts.length - 1); return [f * (W - 6) + 3, H - 3 - (p.v - lo) / (hi - lo) * (H - 6)]; });
     var last = xy[xy.length - 1];
     return '<svg class="at-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' +
       xy.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ') + '"/><path class="at-spark-dot" d="M' + last[0].toFixed(1) + ' ' + last[1].toFixed(1) + 'l0 0"/></svg>';
