@@ -104,6 +104,8 @@ skill, and the page marks the answers.
 - Routine shape (Dec 2026, data/dd-real.json from Sporttech: 2,341 trampoline routines and 3,788 double mini passes, Level 5 to
   Senior): each skill's DD as a multiple of the routine's average skill, `POS_PROFILE` TRA 1.31 0.93 1.08 1.00 0.93 0.90 0.87
   0.81 0.79 1.39 (first and last biggest), DMT 0.76 / 1.24 (the dismount carries ~60%). The generator aims each skill there.
+- Figure touches (Dec 2026): women wear a bun or a ponytail (`hairStyle`, drawn after the other looks so old routine
+  numbers keep their colours); a hint of a mouth; glutes so the side view has shape; shoulders taper into the arm.
 - Movement from real clips (Dec 2026, Level 1-3 skill videos read by tools/dd-clips: back tuck, front tuck, back
   and front drops, straight bounces). Trampoline only: after a jump the arms come all the way down by touchdown
   (`landJump`); once a somersault opens the arms hang by the sides, then lift to about 110 deg for the landing
