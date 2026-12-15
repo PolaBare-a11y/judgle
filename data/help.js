@@ -417,7 +417,7 @@ window.JUDGLE_HELP = {
       'Search for an athlete (or pick a club), then tap them.',
       'Choose a discipline and Qualification, Finals or Both.',
       'The top row shows the highest level competed, the ALP level passed and how many routines were completed.',
-      'Each tile shows the best result, with the 12-month average and the latest result underneath. The arrow shows whether the latest is above or below the average.',
+      'Each tile shows the best result in the last 12 months, with the 12-month average and the latest result underneath. The arrow shows whether the latest is above or below the average. The small line at the bottom of a tile is the same 12 months, one point per competition.',
       'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
