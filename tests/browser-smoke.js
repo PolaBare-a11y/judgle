@@ -383,6 +383,34 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await m.close();
   }
 
+  // 3g. Difficulty Trainer travel (trampoline): landings stay on the bed, sometimes leave the box, and don't yo-yo
+  //     from one end to the other (Dec 2026)
+  { const m = await browser.newContext({ viewport: { width: 1100, height: 850 } });
+    await m.addInitScript(() => {
+      try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {}
+      window.__ddv = []; let real;
+      Object.defineProperty(window, 'DDViewer', { configurable: true, get() { return real; },
+        set(x) { const c = x.create; x.create = function () { const v = c.apply(this, arguments); window.__ddv.push(v); return v; }; real = x; } });
+    });
+    let n = 0, out = 0, off = 0, yoyo = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const p = await m.newPage(); watch(p);
+      await p.goto(base + 'dd.html?d=TRA&seed=' + seed + '&min=6&max=9'); await p.waitForTimeout(700);
+      const xs = await p.evaluate(() => { const v = window.__ddv[window.__ddv.length - 1]; v.pause(); return v.skills.map(sk => { const a = v._at(sk.start + 0.01); return [a.x, a.z]; }); });
+      let prev = null;
+      for (let i = 1; i < xs.length; i++) {
+        const [x, z] = xs[i], dx = x - xs[i - 1][0]; n++;
+        if (Math.abs(x) > 1.075 || Math.abs(z) > 0.54) out++;
+        if (Math.abs(x) > 1.6 || Math.abs(z) > 0.8) off++;
+        if (prev !== null && Math.abs(dx) > 0.6 && Math.abs(prev) > 0.6 && Math.sign(dx) !== Math.sign(prev)) yoyo++;
+        prev = dx;
+      }
+      await p.close();
+    }
+    check('dd travel: landings stay on the bed, some outside the box, no end-to-end yo-yo', off === 0 && out > 0 && out < n * 0.3 && yoyo === 0, JSON.stringify({ n, out, off, yoyo }));
+    await m.close();
+  }
+
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
   { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
