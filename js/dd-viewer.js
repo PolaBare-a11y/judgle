@@ -1177,7 +1177,7 @@
     }
     // never closer than the chosen view; far enough for the routine's height, and for 1.3 m either side on a narrow screen
     // Zoom (the zoom button): a close camera that follows the athlete up and down instead, for big routines.
-    var ZOOM_DIST = 5.5, ZOOM_FLOOR = { TRA: 1, DMT: 0.9, TUM: 1 };
+    var ZOOM_DIST = 5.5, ZOOM_FLOOR = { TRA: 0.75, DMT: 0.9, TUM: 1 };
     function camDist() {
       var tn = Math.tan(camera.fov / 2 * DEG), side = 1.3 / (tn * camera.aspect);
       return view.zoom ? Math.max(ZOOM_DIST, side) : Math.max(view.dist, fit.half * 1.15 / tn, side);
