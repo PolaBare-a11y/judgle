@@ -48,15 +48,17 @@ jobs:
             fi
           done
           ls /tmp/clips | grep -q . || exit 1
-      - name: Read body positions
-        run: node tools/dd-clips/extract.js /tmp/clips /tmp/poses ${{ github.event.inputs.fps }}
-      - name: Push the body positions to the dd-clips-data branch
+      - name: Read body positions (each clip is pushed to the dd-clips-data branch as soon as it is read)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -r tools/dd-clips /tmp/reader && cp -r vendor /tmp/vendor
           git fetch -q origin dd-clips-data && git checkout -q -B dd-clips-data origin/dd-clips-data || git checkout -q --orphan dd-clips-data
           git rm -rq --cached . >/dev/null 2>&1 || true
-          mkdir -p clips && cp /tmp/poses/*.json clips/
-          git add clips
-          git commit -qm "Skill clip body positions ($(date +%Y-%m-%d))" || { echo "No change."; exit 0; }
-          git push -q origin dd-clips-data
+          mkdir -p /tmp/site/tools && cp -r /tmp/reader /tmp/site/tools/dd-clips && cp -r /tmp/vendor /tmp/site/vendor
+          for f in /tmp/clips/*; do
+            mkdir -p /tmp/one && rm -f /tmp/one/* && cp "$f" /tmp/one/
+            NODE_PATH="$GITHUB_WORKSPACE/node_modules" node /tmp/site/tools/dd-clips/extract.js /tmp/one /tmp/poses ${{ github.event.inputs.fps }} || echo "::warning::$(basename "$f") failed"
+            mkdir -p clips && cp /tmp/poses/*.json clips/ 2>/dev/null || true
+            git add clips && git commit -qm "Skill clip body positions: $(basename "$f")" && git push -q origin HEAD:dd-clips-data || true
+          done

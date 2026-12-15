@@ -43,7 +43,13 @@
     twist:    { hip: 0,   knee: 0,   sh: 18,  el: 125, abd: 0,  ankle: -80, spine: 0, hipAbd: 0, asym: 1 },
     open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0, hipAbd: 0, head: -6 },
     landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 10 },
-    lieBack:  { hip: 40,  knee: 18,  sh: 30,  el: 10,  abd: 25, ankle: -40, spine: 0, hipAbd: 0 },
+    // From real Level 1-3 clips (tools/dd-clips): after a jump the arms come all the way down by touchdown; after a
+    // somersault they hang by the sides once open, then lift for the landing; a rebound bends the knees only a little
+    // while the arms swing back up (elbows bent).
+    landJump:  { hip: 14, knee: 14, sh: 25,  el: 35,  abd: 8,  ankle: -30, spine: 2, hipAbd: 0, head: 4 },
+    landSault: { hip: 18, knee: 12, sh: 112, el: 10,  abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 8 },
+    bounce:    { hip: 22, knee: 28, sh: 22,  el: 70,  abd: 8,  ankle: 0,   spine: 6, hipAbd: 0, head: 4 },
+    lieBack:  { hip: 65,  knee: 18,  sh: 80,  el: 10,  abd: 20, ankle: -40, spine: 0, hipAbd: 0 },   // legs up, arms forward (clips)
     lieFront: { hip: -8,  knee: 25,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -8, hipAbd: 0 },
     // the loosest a shape still gets called that shape: open tuck, open pike, low straddle
     tuckLoose: { hip: 92, knee: 92, sh: 55,  el: 55,  abd: 30, ankle: -60, spine: 12, hipAbd: 0, grab: 0.7, head: 15 },
@@ -338,7 +344,9 @@
       : el.shape === 'o' ? lerpPose(P.tuckLoose, P.tuck, tight) : el.shape === '<' ? lerpPose(P.pikeLoose, P.pike, tight) : P.straight;
     // Drops to the back or front and returns to the feet go in straight; el.bend (0..1) bends the legs (poor form).
     var drop = el.q > 0 && el.q < 3 && (el.from === 'back' || el.from === 'front' || el.to === 'back' || el.to === 'front');
-    if (drop) shapeP = lerpPose(P.straight, P.dropBent, el.bend || 0);
+    // a back drop from the feet (clips): the arms stay up and come down slowly while the hips fold towards the landing
+    var backDrop = drop && el.from === 'feet' && el.to === 'back';
+    if (drop) shapeP = lerpPose(backDrop ? lerpPose(P.straight, P.open, 0.8) : P.straight, P.dropBent, el.bend || 0);
     var twistySingle = el.q < 8 && halfs >= 2;
     if (twistySingle) shapeP = P.straight;
     var compact = twistySingle ? 0.25 : (COMPACT[el.shape] || 0.3) * (el.shape === '/' ? 1 : 0.55 + 0.45 * tight);
@@ -418,7 +426,7 @@
     // the kick to straight late in the out twist (823o, 825o in an open tuck)
     function kickAt(r) { return kickLate ? range(r * n - (n - 1), 0.5, 0.64) : 0; }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
-    var landP = el.to === 'feet' ? P.landFeet : LIE[el.to];
+    var landP = el.to === 'feet' ? (jump ? P.landJump : P.landSault) : LIE[el.to];
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     var h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
     var qEnd = orient(yaw, theta0 + sgn * total, 180 * halfs);
@@ -427,7 +435,7 @@
     var byClock = !straightish && !short && !jump && !drop && el.q >= 4;
     var CLOCK = { 11: 0.42, 12: 0.5, 1: 0.58, 2: 0.66, 3: 0.74 };
     var pOpen = X.kick === 'never' ? 0.62 : CLOCK[X.kick] || 0.5, openMax = X.kick === 'never' ? 0.55 : 1;
-    var openP = lerpPose(P.open, P.straight, 0.6);                // straight body, arms coming down
+    var openP = lerpPose(P.open, P.straight, 0.92);               // straight body, arms down by the sides
     var lastWin = wins.length ? wins[wins.length - 1] : null, rTwEnd = lastWin ? (lastWin.k + lastWin.b) / n : null;
     return {
       kind: 'flight', dur: T, el: el, endYaw: solveYaw(qEnd, el.to), endPose: landP, endH: h1,
@@ -449,8 +457,8 @@
           if (X.pikeDown) pose = pikeBy(pose, X.pikeDown * range(Lp, pOpen + 0.02, 0.76) * openK);
           pose = lerpPose(pose, landP, range(Lp, Math.max(0.8, pOpen + 0.05), 1));
         }
-        else if (u < relA) pose = mid;
-        else if (drop) pose = lerpPose(mid, landP, range(u, relA, 1));
+        else if (u < (backDrop ? 0.3 : relA)) pose = mid;
+        else if (drop) pose = lerpPose(mid, landP, range(u, backDrop ? 0.3 : relA, 1));
         else if (u < relB) pose = lerpPose(mid, P.open, range(u, relA, relB));
         else pose = lerpPose(P.open, landP, range(u, relB, 1));
         if (X.arms && halfs && rTwEnd != null) {                  // arms out to stop the twist (20.2.1.1)
@@ -495,7 +503,7 @@
         var pose;
         if (lying) pose = lerpPose(fromPose, LIE[pos], range(s, 0, 0.5));
         else if (settle) pose = s < 0.45 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.45)) : lerpPose(P.crouch, P.stand, range(s, 0.45, 1));
-        else pose = s < turn ? lerpPose(fromPose, P.crouch, range(s, 0, turn)) : lerpPose(P.crouch, P.takeoff, range(s, turn, 1));
+        else pose = s < turn ? lerpPose(fromPose, P.bounce, range(s, 0, turn)) : lerpPose(P.bounce, P.takeoff, range(s, turn, 1));
         var dip = bedDip(clamp01(s) * dur, dur, vIn, vOut, settle);
         var y = (lying ? 0.14 : standHeight(parts, pose)) - dip;
         return { y: y, q: q, pose: pose, shapeAmount: 0, dip: dip };
@@ -939,7 +947,7 @@
      slowly: every skill from feet to feet flies about as long as the routine's biggest skill, less a little
      each skill; drops and other low skills fly lower. */
   function buildTimeline(elements, parts) {
-    var segs = [], t = 0, yaw = 0, pose = P.landFeet, skills = [];
+    var segs = [], t = 0, yaw = 0, pose = P.landJump, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var base = 1.35;
     elements.forEach(function (el) { if (el.from === 'feet' && el.to === 'feet' && el.q >= 4) base = Math.max(base, flightTime(el)); });
@@ -953,7 +961,7 @@
     // coming down from the build-up bounce into skill 1
     var T0 = els.length ? flightTime(els[0]) : 1.2, Hd = G * T0 * T0 / 8, hStand = standHeight(parts, P.landFeet), q0 = orient(0, 0, 0);
     push({ kind: 'flight', dur: T0 / 2, at: function (u) {
-      return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(P.open, P.landFeet, range(u, 0.4, 1)), shapeAmount: 0 };
+      return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(P.open, P.landJump, range(u, 0.2, 1)), shapeAmount: 0 };
     } });
     var vIn = G * T0 / 2, px = 0, pz = 0;
     // Travel: contacts stay where the athlete landed; each flight drifts to the next landing spot.
@@ -1282,7 +1290,7 @@
         }
         return inside / 8;
       },
-      _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.x || 0, z: f.z || 0, dip: f.dip || 0, kind: s.kind }; },
+      _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.x || 0, z: f.z || 0, dip: f.dip || 0, kind: s.kind, pose: f.pose }; },
       setEasy: function (on) { setAthlete({ easy: !!on }); frameAt(state.t); },
       setAthlete: function (l) { setAthlete(l); frameAt(state.t); },
       randomLook: randomLook,

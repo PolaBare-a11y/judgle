@@ -104,6 +104,12 @@ skill, and the page marks the answers.
 - Routine shape (Dec 2026, data/dd-real.json from Sporttech: 2,341 trampoline routines and 3,788 double mini passes, Level 5 to
   Senior): each skill's DD as a multiple of the routine's average skill, `POS_PROFILE` TRA 1.31 0.93 1.08 1.00 0.93 0.90 0.87
   0.81 0.79 1.39 (first and last biggest), DMT 0.76 / 1.24 (the dismount carries ~60%). The generator aims each skill there.
+- Movement from real clips (Dec 2026, Level 1-3 skill videos read by tools/dd-clips: back tuck, front tuck, back
+  and front drops, straight bounces). Trampoline only: after a jump the arms come all the way down by touchdown
+  (`landJump`); once a somersault opens the arms hang by the sides, then lift to about 110 deg for the landing
+  (`landSault`); a rebound bends the knees only 10-30 deg while the arms swing back up, elbows bent (`bounce`;
+  `crouch` stays for stopping at the end); a back drop keeps the arms up and folds the hips gradually to ~65 deg
+  (`lieBack`). Front drops already matched. Double mini and tumbling are unchanged.
 - Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
   hips (seat, stretch up with a half turn, seat). Low skills from or to back/front carry the same note, e.g.
   10/ (feet) back drop to feet. Drops and returns go in straight (user). Assumed, to confirm: 11/ (feet), 20/ (front), 21/ (back) cradle.

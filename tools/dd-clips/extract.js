@@ -38,7 +38,17 @@ function serve(frameDir) {
     var probe = JSON.parse(cp.execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', src]));
     var st = probe.streams[0], frames = fs.readdirSync(frameDir).sort(), out = [];
     for (var i = 0; i < frames.length; i++) {
-      var p = await page.evaluate(function (u) { return window.readPose(u); }, base + '/frames/' + frames[i]);
+      // a frame that takes over 20 seconds is skipped (the reader can stall on a rare frame)
+      var p = await Promise.race([
+        page.evaluate(function (u) { return window.readPose(u); }, base + '/frames/' + frames[i]),
+        new Promise(function (r) { setTimeout(function () { r('slow'); }, 20000); })
+      ]);
+      if (p === 'slow') {
+        console.log(name + ': frame ' + i + ' timed out, reloading the reader'); p = null;
+        await page.goto(base + '/tools/dd-clips/pose.html');
+        await page.waitForFunction('window.poseReady === true', null, { timeout: 180000 });
+      }
+      if (i % 50 === 0) console.log(name + ': frame ' + i + ' of ' + frames.length);
       if (p) p.t = +(i / fps).toFixed(3);
       out.push(p);
     }
