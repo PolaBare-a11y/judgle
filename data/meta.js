@@ -7,5 +7,5 @@ window.JUDGLE_META = {
   checked: 'December 2026',
   issues: 'https://github.com/PolaBare-a11y/judgle/issues/new',
   // The feedback form judges use (a Google Form). Empty: the footer falls back to the GitHub issues page.
-  feedback: ''
+  feedback: 'https://forms.gle/nmape9xZmm6mjZKo9'
 };
