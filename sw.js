@@ -4,12 +4,12 @@
    - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
      the Position Analyser uses them.
    - Other websites (e.g. video links, the Sporttech proxy) are never touched. */
-var VERSION = 'judgle-2026-12-15-15';
+var VERSION = 'judgle-2026-12-15-16';
 var NETWORK_TIMEOUT_MS = 4000;
 
 var PRECACHE = [
-  './', 'index.html', 'jed.html', 'rtinput.html', 'judgle.html', 'landings.html', 'qira.html', 'position.html', 'about.html', 'integrity.html', 'qualify.html', 'athlete.html', 'dd.html', 'resources.html', 'assess.html', 'assess-admin.html', 'judge-allocation.html',
-  'site.webmanifest', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png',
+  './', 'index.html', 'jed.html', 'rtinput.html', 'judgle.html', 'landings.html', 'qira.html', 'position.html', 'about.html', 'integrity.html', 'qualify.html', 'athlete.html', 'dd.html', 'resources.html', 'assess.html', 'assess-admin.html', 'judge-allocation.html', '404.html',
+  'site.webmanifest', 'og-image.png', 'favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png',
   'android-chrome-192x192.png', 'android-chrome-512x512.png',
   'css/theme.css', 'css/components.css', 'css/index.css', 'css/jed.css', 'css/rtinput.css', 'css/judgle.css',
   'css/landings.css', 'css/qira.css', 'css/position.css', 'css/about.css', 'css/integrity.css', 'css/qualify.css', 'css/athlete.css', 'css/dd.css', 'css/resources.css', 'css/assess.css', 'css/alloc.css',

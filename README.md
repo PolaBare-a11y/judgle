@@ -176,6 +176,12 @@ search engines skip it.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, reloading offline, and Judge Allocation's "Changed on another device"
   (two devices, Keep mine / Use theirs, against the real worker with a pretend KV store). Needs `npm i --no-save playwright`.
+- `node tests/webkit-smoke.js` - Safari (WebKit) on an iPhone-sized screen: each home-page tool loads without errors,
+  help opens, no sideways scrolling, and the Difficulty Trainer shows its 3D view. Needs `npx playwright install webkit`.
+
+Going live (Dec 2026): `og-image.png` is the link preview picture (index.html `og:` tags); `404.html` is the
+Judgle-styled "page not found" (GitHub Pages serves it for any missing address); the footer's "Send feedback" link is
+`feedback` in `data/meta.js` (a Google Form; empty falls back to GitHub issues).
 
 ## Difficulty Trainer real routines (data/dd-real.json)
 

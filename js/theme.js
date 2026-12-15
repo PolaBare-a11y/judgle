@@ -70,7 +70,8 @@
       var links = document.createElement('div'); links.className = 'jg-footer-links';
       var lk = function (text, href) { var a = document.createElement('a'); a.textContent = text; a.href = href; return a; };
       links.appendChild(lk('About and credits', 'about.html'));
-      if (M && M.issues) { links.appendChild(document.createTextNode(' \u00B7 ')); var ra = lk('Report a problem', M.issues); ra.target = '_blank'; ra.rel = 'noopener'; links.appendChild(ra); }
+      var fb = M && (M.feedback || M.issues);
+      if (fb) { links.appendChild(document.createTextNode(' \u00B7 ')); var ra = lk(M.feedback ? 'Send feedback' : 'Report a problem', fb); ra.target = '_blank'; ra.rel = 'noopener'; links.appendChild(ra); }
       f.appendChild(links);
       (document.querySelector('[data-jg-footer-mount]') || body).appendChild(f);
     }

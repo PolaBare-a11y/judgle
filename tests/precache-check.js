@@ -10,7 +10,7 @@ const fail = m => { console.log('FAIL ' + m); bad++; };
 for (const page of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const refs = [...html.matchAll(/(?:src|href)="([^"#?]+)(?:[?#][^"]*)?"/g)].map(m => m[1])
-    .filter(r => !/^(https?:|\/\/|mailto:|data:|javascript:)/.test(r));
+    .filter(r => !/^(https?:|\/\/|mailto:|data:|javascript:)/.test(r) && r !== '/');   // '/' is 404.html's <base>
   if (!listed.has(page)) fail(page + ' is not in the sw.js precache list');
   for (const r of refs) {
     const rel = r.replace(/^\//, '');
