@@ -422,7 +422,7 @@ window.JUDGLE_HELP = {
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
       'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.',
-      'Selection, under the levels, shows each national squad and team the athlete is the right age for: the best band hit, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out.'
+      'Selection, under the levels, starts folded: tap it to open. Folded, it shows the best band for each squad and team. Open, it shows each national squad and team the athlete is the right age for: the best band hit with the scores that hit it, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out.'
     ],
     controls: [
       { heading: 'Buttons', items: [

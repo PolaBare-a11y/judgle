@@ -436,18 +436,24 @@
     var list = SR && p.alp ? SR.forPerson(p, S.disc, { asOf: new Date().toISOString().slice(0, 10) }) : [];
     card.classList.toggle('hidden', !list.length);
     if (!list.length) { $('selBody').innerHTML = ''; return; }
-    $('selSub').textContent = '2026 scores · last ' + SR.MONTHS + ' months';
+    $('selSub').textContent = '2026 scores · international divisions, last ' + SR.MONTHS + ' months';
+    // Collapsed line: each squad / team's best band.
+    $('selSum').innerHTML = list.map(function (x) {
+      return '<span class="at-sel-chip' + (x.best ? ' on' : '') + '">' + esc(SR.SET_SHORT[x.set.id]) + ': <b>' + (x.best ? esc(bandName(x.set, x.best.band)) : '-') + '</b></span>';
+    }).join('');
     $('selBody').innerHTML = list.map(function (x) {
       var b = x.best, nx = x.next;
       var head = '<div class="at-sel-head"><span class="at-sel-name">' + esc(x.set.name) + '</span>' +
         '<strong class="' + (b ? 'at-good' : 'ig-muted') + '">' + (b ? esc(bandName(x.set, b.band)) : 'None yet') + '</strong></div>';
       var lines = [];
-      if (b) lines.push('<p class="at-sel-from">' + [whereText(b.check), doublesText(b.doubles)].filter(Boolean).join(' · ') + '</p>');
+      if (b) lines.push('<div class="at-sel-next at-sel-hit">' + b.check.parts.map(function (pt) {
+        return '<span class="at-sel-part ok" title="' + esc(pt.label + ' needed ' + SR.fmt(pt.unit, pt.need)) + '">&#10003; ' + esc(pt.label) + ' <b>' + SR.fmt(pt.unit, pt.have) + '</b> <em>/ ' + SR.fmt(pt.unit, pt.need) + '</em></span>';
+      }).join('') + '</div><p class="at-sel-from">' + [whereText(b.check), doublesText(b.doubles)].filter(Boolean).join(' · ') + '</p>');
       if (nx) {
         var parts = nx.check ? nx.check.parts.map(function (pt) {
           var t = pt.label + ' ' + SR.fmt(pt.unit, pt.have) + ' / ' + SR.fmt(pt.unit, pt.need);
           return '<span class="at-sel-part ' + (pt.ok ? 'ok' : 'no') + '" title="' + esc(t) + '">' + (pt.ok ? '&#10003; ' : '&#10007; ') + esc(pt.label) +
-            (pt.ok ? '' : ' <em>' + esc(gapText(pt)) + '</em>') + '</span>';
+            (pt.missing ? '' : ' <b>' + SR.fmt(pt.unit, pt.have) + '</b>') + ' <em>' + (pt.ok ? '/ ' + SR.fmt(pt.unit, pt.need) : esc(gapText(pt))) + '</em></span>';
         }).join('') : '<span class="ig-muted">No international ' + (S.disc === 'TRP' ? 'routines' : 'rounds') + ' in this period</span>';
         lines.push('<div class="at-sel-next"><small>Next</small><strong>' + esc(bandName(x.set, nx.band)) + '</strong>' + parts + '</div>');
         if (nx.check) lines.push('<p class="at-sel-from">Closest: ' + [whereText(nx.check), doublesText(nx.doubles)].filter(Boolean).join(' · ') + '</p>');

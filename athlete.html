@@ -109,11 +109,12 @@
         <div class="ig-table-wrap"><table id="compareTable"></table></div>
       </section>
       <section id="levelRow" class="at-levels"></section>
-      <section id="selCard" class="ig-card at-sel hidden" aria-label="Squad and team selection">
-        <h2 class="at-h2-help">Selection <span class="ig-muted at-sel-sub" id="selSub"></span> <button type="button" class="jg-info" data-info="selNote" aria-label="How selection works"></button></h2>
-        <p id="selNote" class="ig-muted at-help-text jg-info-text hidden">Squad and team scores from the 2026 Gymnastics Australia selection policies, until the 2027 policies are out. A band is only hit when every part (TRP: total, objective score and DD; DMT and tumbling: total and DD) is met in the same routine or round. Only international divisions count (AGC and National Clubs international divisions, World Cups, World Championships, World Games, WAGC), from the last 12 months. Next shows the band above, with a tick or cross for each part from the routine that came closest. Hitting a score doesn't mean selection: the panel decides.</p>
+      <details id="selCard" class="ig-card at-sel hidden" aria-label="Squad and team selection">
+        <summary><span class="at-sel-title">Selection</span> <span class="at-sel-sum" id="selSum"></span> <button type="button" class="jg-info" data-info="selNote" aria-label="How selection works"></button></summary>
+        <p class="ig-muted at-sel-sub" id="selSub"></p>
+        <p id="selNote" class="ig-muted at-help-text jg-info-text hidden">Squad and team scores from the 2026 Gymnastics Australia selection policies, until the 2027 policies are out. A band is only hit when every part (TRP: total, objective score and DD; DMT and tumbling: total and DD) is met in the same routine or round. Only international divisions count (AGC and National Clubs international divisions, World Cups, World Championships, World Games, WAGC), from the last 12 months. Under each band hit are the scores that hit it. Next shows the band above, with each part's score from the routine that came closest and how far short it is. Hitting a score doesn't mean selection: the panel decides.</p>
         <div id="selBody"></div>
-      </section>
+      </details>
       <p id="kpisHead" class="at-kpis-head">Last 12 months (complete routines only):</p>
       <section id="kpis" class="at-kpis" aria-label="Key numbers, last 12 months"></section>
       <details class="ig-card at-more" id="moreCard">
