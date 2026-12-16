@@ -40,7 +40,7 @@ To hit a band, every number has to be met **in the same routine or round**:
 
 This matches the direction expected for the 2027 policies. The 2026 squad policy wording ("selectors will consider") was looser.
 
-The headline is the highest band hit. Tiers ordered by age (for example Developing 17/18) only apply if the athlete's age fits them. Ages are worked out for `POLICY_YEAR` (2027).
+An athlete with a Senior squad band isn't listed for the Junior squad (decided). The headline is the highest band hit. Tiers ordered by age (for example Developing 17/18) only apply if the athlete's age fits them. Ages are worked out for `POLICY_YEAR` (2027).
 
 **Component ticks (decided):** each band shows ✓ or ✗ for each component: TRP Total, Objective and DD; DMT/TUM Total and DD. Each ✗ also shows the gap, for example "Objective ✗ 0.4 short".
 - When a band is hit, the ticks come from the routine (or round) that hit it.

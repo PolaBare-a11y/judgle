@@ -30,7 +30,7 @@ const sam = { yob: 2007, gender: 'M', records: [
   rec('TRP', '2026-09-20', [rt(1, 56.2, 16.0, 16.4, 9.0)])                                    // obj 41.4: Developing Senior? 56.2>=55.5, 41.4>=41.0, 16.0>=15.6
 ] };
 const ss = S.forPerson(sam, 'TRP', opts);
-eq('TRP at 20: senior squad, junior squad (18/22), senior team, junior team (17-21)', ss.map(x => x.set.id), ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam']);
+eq('TRP at 20 with a senior squad band: senior squad, senior team, junior team (17-21)', ss.map(x => x.set.id), ['snrSquad', 'snrTeam', 'jnrTeam']);
 eq('at 23: senior sets only', S.forPerson(Object.assign({}, sam, { yob: 2004 }), 'TRP', opts).map(x => x.set.id), ['snrSquad', 'snrTeam']);
 const sq = ss[0];
 eq('senior squad: best band hit (all three parts in one routine)', sq.best.band.name, 'Developing Senior');
@@ -78,9 +78,9 @@ const dee = { yob: 2009, gender: 'F', records: [
   rec('DMT', '2026-05-16', [pass2(1, 24.5, 6.0), pass2(2, 24.0, 6.0, false)], { phase: 'F', stage: 'Final 1', source: { kind: 'intl', div: 'J17' } })
 ] };
 const ds = S.forPerson(dee, 'DMT', opts);
-eq('DMT 18 in 2027: senior squad, junior squad, senior team, junior team', ds.map(x => x.set.id), ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam']);
+eq('DMT 18 in 2027 with a senior squad band: senior squad, senior team, junior team (no junior squad)', ds.map(x => x.set.id), ['snrSquad', 'snrTeam', 'jnrTeam']);
 eq('DMT senior squad 17/18: total and DD from the same round', [ds[0].best.band.name, ds[0].best.check.cand.label], ['Senior 17/18', 'Passes 1 + 2']);
-eq('DMT junior squad 18/22 hit', ds[1].best.band.name, 'Junior 18/22');
+eq('DMT at 19, short of the senior 19/21 band: junior squad 18/22 hit', S.evaluate(S.setFor('jnrSquad', 'DMT'), Object.assign({}, dee, { yob: 2008 }), 'DMT', opts).best.band.name, 'Junior 18/22');
 eq('DMT round with an incomplete pass: not used', ds[0].next.check.cand.record.phase, 'Q');
 
 // Junior team TRP 13-14: two-routine total and objective, DD of the higher.
@@ -112,6 +112,11 @@ eq('list: close (one part short of the lowest band), women left out', lst.close.
 eq('list: women', S.listFor([sam, wen], 'snrSquad', 'TRP', 'F', opts).groups.map(g => g.band.name), ['Podium Ready']);
 eq('list: junior team groups carry their age group', S.listFor([kid], 'jnrTeam', 'TRP', 'F', opts).groups.map(g => g.band.name + ' ' + g.band.ages.join('-')), ['C 13-14']);
 eq('setFor: DMT senior squad', S.setFor('snrSquad', 'DMT').bands[0].M, [52.0, 15.2]);
+
+// In the Senior squad: not listed for the Junior squad (Sam, 20, hit Developing Senior).
+eq('senior squad hit: junior squad left out', S.forPerson(sam, 'TRP', opts).map(x => x.set.id), ['snrSquad', 'snrTeam', 'jnrTeam']);
+eq('no senior squad band: junior squad still shown', S.forPerson(near, 'TRP', opts).map(x => x.set.id), ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam']);
+eq('junior squad list leaves out senior squad athletes', S.listFor([sam], 'jnrSquad', 'TRP', 'M', opts).groups.length, 0);
 
 console.log(`selection: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

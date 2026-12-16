@@ -426,7 +426,7 @@ window.JUDGLE_HELP = {
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Selection', 'Lists who has hit each band of a national squad or team. Choose the squad or team, the discipline and Men or Women. Close lists athletes one part short of their lowest band. Tap a name to open them. Tap Selection again to go back'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
+        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Selection', 'Lists who has hit each band of a national squad or team. Choose the squad or team, the discipline and Men or Women. Close lists athletes one part short of their lowest band. Tap a band to open or close it. An athlete with a Senior squad band isn't listed for the Junior squad. Tap a name to open them. Tap Selection again to go back'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
         ['Combine (chart)', 'On to start with: one line per number through every routine. Untick for a line each for R1, R2 and F'],
