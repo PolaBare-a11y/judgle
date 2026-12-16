@@ -137,5 +137,12 @@ eq('short label: Obj', S.forPerson(twice, 'TRP', opts)[0].best.check.parts.map(p
 eq('notes: short', S.forPerson({ records: twice.records }, 'TRP', opts)[0].notes, ['Age unknown', 'Gender not recorded']);
 eq('standardText', S.standardText(S.SETS[0].bands[2], 'M'), '58.0 / 43.0 / 16.6');
 
+// Editors' counting events: a set with a list only counts those events.
+const two = { yob: 2007, gender: 'M', records: [rec('TRP', '2026-05-01', [rt(1, 56.0, 15.8, 16.5, 9.2)]), rec('TRP', '2026-08-01', [rt(1, 60.6, 17.4, 17.0, 9.6)])] };
+const ids2 = two.records.map(r => r.event.id);
+eq('counting events: every event without a list', S.forPerson(two, 'TRP', opts)[0].best.band.name, 'Podium');
+eq('counting events: only the chosen one', S.forPerson(two, 'TRP', Object.assign({ events: { snrSquad: [ids2[0]] } }, opts))[0].best.band.name, 'Developing Senior');
+eq('counting events: other sets unaffected', S.forPerson(two, 'TRP', Object.assign({ events: { snrSquad: [ids2[0]] } }, opts))[1].best.band.name, 'B');
+
 console.log(`selection: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -52,6 +52,16 @@
         <button class="ig-btn ig-ibtn" type="button" id="selCsv" title="Download this list (CSV)" aria-label="Download this list (CSV)" disabled><i class="fa-solid fa-download" aria-hidden="true"></i></button>
       </div>
       <p class="ig-muted qa-sel-status"><span id="selStatus"></span> <span id="selCutoff"></span></p>
+      <p class="qa-sel-counting"><span id="selCounting"></span> <button type="button" class="qa-link" id="selEvents">Events that count</button></p>
+      <div id="selPick" class="qa-sel-pickbox hidden">
+        <p class="ig-muted qa-sel-picknote" id="selPickNote"></p>
+        <ul class="ig-event-list qa-sel-picklist" id="selPickList"></ul>
+        <div class="qa-sel-pickbtns">
+          <button type="button" class="ig-btn ig-primary" id="selPickSave">Save for everyone</button>
+          <button type="button" class="ig-btn" id="selPickAll">Untick all</button>
+          <button type="button" class="ig-btn" id="selPickCancel">Cancel</button>
+        </div>
+      </div>
       <div id="selBody"></div>
     </section>
 

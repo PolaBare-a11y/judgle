@@ -656,6 +656,8 @@
     });
   }
   function signOut() { S.editor = null; SI.clear(LS.editor); renderMerges(); }
+  // Shared with Squads and teams (js/selection.js): the same editor sign-in and saving.
+  window.QualifyEditor = { signIn: signIn, post: post, name: function () { return S.editor && S.editor.name || ''; } };
   function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function renderMerges() {
     $('mergeCountTotal').textContent = S.merges.length + S.notSame.length;

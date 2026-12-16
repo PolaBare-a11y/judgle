@@ -55,7 +55,8 @@ An athlete with a Senior squad band isn't listed for the Junior squad (decided).
 - **TRP senior:** each routine is scored on its own (either voluntary, or a final). A 1st routine with no DD isn't used.
 - **Junior team TRP 11-12, 13-14 and 15-16:** these use a two-routine total (for example 94.9) and a two-routine objective score. 17-21 uses one routine (for example 56.0). Built as R1 + R2 from the same qualification round, both objective scores added, and the higher DD of the two. See the open questions.
 - **Tumbling double somersault:** some junior team tumbling scores need a double somersault in one pass (*) or in every pass (**). Sporttech results can't show this, so these get a "check" note.
-- **Window:** the last 12 months up to today (`MONTHS`).
+- **Window:** the last 12 months up to today (`MONTHS`). Only dashboard events in the window are loaded.
+- **Counting events (decided):** editors tick the events that count for each squad or team (the policy's nominated events), on Squads and teams > Events that count. None ticked: every international division in the window counts.
 
 ## Views
 

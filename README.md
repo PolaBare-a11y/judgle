@@ -85,6 +85,9 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
   included), loaded with the shared `js/athlete-data.js`. Teams are grouped by age group, each with its entry count:
   athletes with a band up to and including AGC (`AGC_DATE`, or found from an Australian Championships event in the policy
   year), capped by `ENTRY_CAP`. Rules in `js/selection-rules.js`.
+  Only dashboard events from the last 12 months are loaded. Editors choose the events that count for each squad or team
+  (**Events that count**, saved on the proxy as `selectionEvents` in the decisions, op `selectionEvents`); a squad or team
+  with none chosen counts every international division in the window.
 
 ## Athlete Dashboard (athlete.html)
 

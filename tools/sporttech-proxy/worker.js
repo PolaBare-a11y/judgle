@@ -5,7 +5,8 @@
       GET/HEAD requests for public results are forwarded with CORS headers added. Nothing on Sporttech can be changed.
 
    2. AGC Qualification shared storage (needs the QUALIFY KV binding and the EDITOR_PASSWORD secret):
-      GET  /qualify/decisions                 merges, "not the same" pairs, default events and change log (anyone can read)
+      GET  /qualify/decisions                 merges, "not the same" pairs, default events, squad / team counting events
+                                              (selectionEvents) and change log (anyone can read)
       POST /qualify/decisions                 one change (editor password in the X-Editor-Password header)
       POST /qualify/editor                    check an editor password
       GET  /qualify/event/<id>                an event cut down to what qualification and the athlete dashboard need. Kept once
@@ -244,6 +245,17 @@ function applyOp(d, body, now) {
     if (!evs.length) return 'Choose at least one event.';
     d.athleteDefaults = { events: evs, by: by, at: new Date(now).toISOString() };
     log('athlete-defaults', 'Athlete dashboard events (' + evs.length + '): ' + evs.map(function (e) { return e.name || e.id; }).join('; '));
+  } else if (op === 'selectionEvents') {
+    // Squads and teams (qualify.html): the events that count for one squad or team. No events: back to every
+    // international division in the last 12 months.
+    const SETS = ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam'];
+    if (SETS.indexOf(body.set) < 0) return 'Unknown squad or team.';
+    const ids = strs(body.events, 36, 150).map(function (x) { return x.toLowerCase(); }).filter(function (x) { return new RegExp('^' + UUID + '$').test(x); });
+    const names = strs(body.names, 200, 150);
+    d.selectionEvents = d.selectionEvents || {};
+    if (ids.length) d.selectionEvents[body.set] = { events: ids, by: by, at: new Date(now).toISOString() };
+    else delete d.selectionEvents[body.set];
+    log('selection-events', body.set + ': ' + (ids.length ? ids.length + ' counting event' + (ids.length === 1 ? '' : 's') + (names.length ? ' (' + names.join('; ') + ')' : '') : 'cleared (every international event in 12 months counts)'));
   } else if (op === 'import') {
     let nm = 0, np = 0;
     (Array.isArray(body.merges) ? body.merges.slice(0, 500) : []).forEach(function (x) { const m = cleanMerge(x); if (m && addMerge(m)) nm++; });

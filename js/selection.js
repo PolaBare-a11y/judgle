@@ -14,7 +14,7 @@
   var DATA = base ? window.AthleteData.create(base) : null;
 
   var S = { on: false, loading: null, result: null, events: [], cutoff: null,
-    set: 'snrSquad', gender: 'all', open: {}, csv: [] };
+    set: 'snrSquad', gender: 'all', open: {}, csv: [], chosen: {}, picking: false, draft: [] };
 
   function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
   function dateText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
@@ -45,8 +45,11 @@
       DATA.loadBooks()
     ]).then(function (res) {
       var d = res[0] || {};
-      S.events = (d.athleteDefaults && d.athleteDefaults.events || []).slice();
-      if (!S.events.length) { status('No events chosen yet: editors choose them on the Athlete Dashboard.'); return; }
+      // Only events that can count: those in the last MONTHS (results are counted from then on).
+      var from = SR.windowFrom(today());
+      S.events = (d.athleteDefaults && d.athleteDefaults.events || []).filter(function (e) { return !e.begin || e.begin >= from; });
+      S.chosen = d.selectionEvents || {};
+      if (!S.events.length) { status('No events in the last ' + SR.MONTHS + ' months yet: editors choose them on the Athlete Dashboard.'); return; }
       status('Loading 0 of ' + S.events.length + ' events...');
       return DATA.loadAll(S.events, function (n, of) { status('Loading ' + n + ' of ' + of + ' events...'); }).then(function (failed) {
         var ok = S.events.filter(function (e) { return DATA.models[e.id]; });
@@ -84,7 +87,8 @@
       csv.push([SR.SET_SHORT[S.set], disc, group, g === 'M' ? 'M' : 'F', p.name, p.club || '', p.yob || '', res.age != null ? res.age : '', parts.total || '', parts.obj || '', parts.dd || '',
         c && c.hits || '', extra || '', c ? c.cand.label : '', r ? r.event.title : '', r ? r.event.date : '', res.notes.join('; ')]);
     }
-    var opts = { asOf: today() }, gs = GENDERS[S.gender];
+    var opts = { asOf: today(), events: chosenIds() }, gs = GENDERS[S.gender];
+    renderCounting();
     function who(p, res, disc, g) {
       return '<span class="qa-sel-g">' + (g === 'M' ? 'M' : 'F') + '</span> <a class="qa-sel-name" href="athlete.html?athlete=' + encodeURIComponent(p.key) + '&disc=' + disc + '">' + esc(p.name) + '</a>' +
         '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : ''].filter(Boolean).join(' · ')) + '</span>' +
@@ -158,6 +162,35 @@
     $('selCutoff').textContent = S.set.indexOf('Team') > -1 ? (S.cutoff ? 'Entry counts stop at AGC (' + dateText(S.cutoff) + ').' : 'AGC ' + SR.POLICY_YEAR + ' isn\u2019t in the event list yet: entry counts are so far.') : '';
   }
 
+  /* ---------- counting events (editors) ----------
+     Each squad / team can have its own list of events that count (the policy's nominated events). No list: every
+     international division in the last 12 months counts. */
+  function chosenIds() { var m = {}; Object.keys(S.chosen || {}).forEach(function (k) { m[k] = S.chosen[k].events || []; }); return m; }
+  function evName(e) { var m = DATA.models[e.id], ev = m && m.Event || {}; return ev.Title || e.name || e.id; }
+  function evDate(e) { var m = DATA.models[e.id], ev = m && m.Event || {}; return String(ev.StartDate || e.begin || '').slice(0, 10); }
+  function renderCounting() {
+    var c = S.chosen[S.set], n = c ? c.events.length : 0;
+    $('selCounting').innerHTML = n ? 'Counting <b>' + n + ' event' + (n === 1 ? '' : 's') + '</b>' + (c.by ? ' chosen by ' + esc(c.by) : '') + (c.at ? ', ' + esc(dateText(c.at.slice(0, 10))) : '') :
+      'Counting <b>every international event</b> in the last ' + SR.MONTHS + ' months';
+    if (!S.picking) { $('selPick').classList.add('hidden'); return; }
+    $('selPick').classList.remove('hidden');
+    var list = S.events.slice().sort(function (a, b) { return evDate(b).localeCompare(evDate(a)); });
+    $('selPickList').innerHTML = list.map(function (e) {
+      var on = S.draft.indexOf(e.id) > -1;
+      return '<li><label class="qa-sel-pick' + (on ? ' on' : '') + '"><input type="checkbox" data-pick="' + esc(e.id) + '"' + (on ? ' checked' : '') + '> <span>' + esc(evName(e)) +
+        '</span> <span class="ig-muted">' + esc(dateText(evDate(e)) + (e.host === 'Other' ? ' · overseas' : '') + (DATA.isBook(e.id) ? ' · results book' : '')) + '</span></label></li>';
+    }).join('') || '<li class="ig-muted">No events in the last ' + SR.MONTHS + ' months.</li>';
+    $('selPickNote').textContent = S.draft.length ? S.draft.length + ' ticked: only these count for ' + SR.SET_SHORT[S.set].toLowerCase() + '.' : 'None ticked: every international event counts.';
+  }
+  function openPick() { S.picking = !S.picking; S.draft = ((S.chosen[S.set] || {}).events || []).slice(); renderCounting(); }
+  function savePick() {
+    var E = window.QualifyEditor; if (!E) return;
+    var ids = S.draft.slice(), names = S.events.filter(function (e) { return ids.indexOf(e.id) > -1; }).map(evName);
+    E.signIn().then(function () { return E.post('/qualify/decisions', { op: 'selectionEvents', by: E.name(), set: S.set, events: ids, names: names }); })
+      .then(function (d) { S.chosen = d.selectionEvents || {}; S.picking = false; render(); },
+        function (e) { if (!e || !e.cancelled) alert('Could not save: ' + (e && e.message || e)); });
+  }
+
   // Download the list as it's shown (CSV, opens in Excel or Sheets).
   function download() {
     if (!S.csv.length) return;
@@ -176,11 +209,20 @@
     $('qaView').addEventListener('click', function (e) { var b = e.target.closest('[data-qview]'); if (b) setView(b.getAttribute('data-qview') === 'sel'); });
     $('selView').addEventListener('click', function (e) {
       var b = e.target.closest('[data-sel-set],[data-sel-gender]'); if (!b) return;
-      if (b.hasAttribute('data-sel-set')) S.set = b.getAttribute('data-sel-set');
+      if (b.hasAttribute('data-sel-set')) { S.set = b.getAttribute('data-sel-set'); S.draft = ((S.chosen[S.set] || {}).events || []).slice(); }
       else S.gender = b.getAttribute('data-sel-gender');
       render();
     });
     $('selCsv').addEventListener('click', download);
+    $('selEvents').addEventListener('click', openPick);
+    $('selPickList').addEventListener('change', function (e) {
+      var id = e.target.getAttribute('data-pick'); if (!id) return;
+      S.draft = S.draft.filter(function (x) { return x !== id; }); if (e.target.checked) S.draft.push(id);
+      renderCounting();
+    });
+    $('selPickSave').addEventListener('click', savePick);
+    $('selPickAll').addEventListener('click', function () { S.draft = []; renderCounting(); });
+    $('selPickCancel').addEventListener('click', function () { S.picking = false; renderCounting(); });
     $('selView').addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.open[k] = e.target.open; }, true);
     var p = new URLSearchParams(location.search);
     // ?disc= (from an athlete's page): start with that discipline open.
