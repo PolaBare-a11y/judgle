@@ -108,7 +108,11 @@ async function qualify(request, env, url, cors, okOrigin, ctx) {
   if (!env.QUALIFY) return json({ error: 'Shared storage is not set up (no QUALIFY KV binding).' }, 501, cors);
   const path = url.pathname, method = request.method;
 
-  if (path === '/qualify/decisions' && method === 'GET') return json(await readDecisions(env), 200, cors);
+  if (path === '/qualify/decisions' && method === 'GET') {
+    const d = await readDecisions(env);
+    if (!d.eventLibrary) d.eventLibrary = libraryFrom(d);       // first time: the three older lists, joined
+    return json(d, 200, cors);
+  }
 
   // Everything below changes something: an editor sign-in (or the editor password), and only from the allowed pages.
   const writes = method === 'POST';
@@ -182,6 +186,34 @@ async function readDecisions(env) {
   return d && d.merges ? d : { version: 0, merges: [], notSame: [], log: [] };
 }
 
+// Events page (events.html): one list of events, each ticked for what it's used for.
+const LIB_SETS = ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam'];
+function cleanLibEvent(e) {
+  if (!e || typeof e !== 'object') return null;
+  const id = str(e.id, 36).toLowerCase();
+  if (!new RegExp('^' + UUID + '$').test(id)) return null;
+  const u = e.uses || {}, uses = { dash: !!u.dash, agc: u.agc === 'details' ? 'details' : u.agc ? 'scores' : '' };
+  LIB_SETS.forEach(function (k) { uses[k] = !!u[k]; });
+  return { id: id, name: str(e.name, 200), begin: str(e.begin, 10), host: str(e.host, 20), book: !!e.book, uses: uses };
+}
+// The list before the Events page existed: the dashboard's events, AGC's default events and the squad / team counting
+// events, joined into one (shown until an editor first saves the Events page).
+function libraryFrom(d) {
+  const by = {}, out = [];
+  function add(e) {
+    const id = String(e && e.id || '').toLowerCase(); if (!id) return null;
+    if (!by[id]) { by[id] = { id: id, name: '', begin: '', host: '', book: false, uses: { dash: false, agc: '', snrSquad: false, jnrSquad: false, snrTeam: false, jnrTeam: false } }; out.push(by[id]); }
+    const x = by[id];
+    if (e.name && !x.name) x.name = e.name; if (e.begin && !x.begin) x.begin = e.begin; if (e.host && !x.host) x.host = e.host;
+    return x;
+  }
+  ((d.athleteDefaults || {}).events || []).forEach(function (e) { const x = add(e); if (x) x.uses.dash = true; });
+  ((d.defaults || {}).events || []).forEach(function (e) { const x = add(e); if (x) x.uses.agc = e.details ? 'details' : 'scores'; });
+  LIB_SETS.forEach(function (k) { ((d.selectionEvents || {})[k] || { events: [] }).events.forEach(function (id) { const x = add({ id: id }); if (x) x.uses[k] = true; }); });
+  out.sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); });
+  return { events: out, agcYear: (d.defaults || {}).agcYear || null, by: null, at: null, joined: true };
+}
+
 function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
 function strs(v, max, n) { return Array.isArray(v) ? v.slice(0, n).map(function (x) { return str(x, max); }).filter(Boolean) : []; }
 function newId(now) { return now.toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -245,6 +277,29 @@ function applyOp(d, body, now) {
     if (!evs.length) return 'Choose at least one event.';
     d.athleteDefaults = { events: evs, by: by, at: new Date(now).toISOString() };
     log('athlete-defaults', 'Athlete dashboard events (' + evs.length + '): ' + evs.map(function (e) { return e.name || e.id; }).join('; '));
+  } else if (op === 'eventLibrary') {
+    // events.html: one list of events, each ticked for what it's used for. The older lists the pages read (defaults,
+    // athleteDefaults, selectionEvents) are written from it, so every page follows the one list.
+    const evs = (Array.isArray(body.events) ? body.events.slice(0, 300) : []).map(cleanLibEvent).filter(Boolean);
+    const year = Math.round(+body.agcYear);
+    const agc = evs.filter(function (e) { return e.uses.agc; });
+    if (agc.length && !(year >= 2020 && year <= 2100)) return 'AGC year looks wrong.';
+    if (agc.length > 60) return 'At most 60 AGC events.';
+    if (evs.filter(function (e) { return e.uses.dash; }).length > 150) return 'At most 150 dashboard events.';
+    d.eventLibrary = { events: evs, agcYear: year >= 2020 && year <= 2100 ? year : null, by: by, at: new Date(now).toISOString() };
+    const at = new Date(now).toISOString();
+    if (agc.length) d.defaults = { events: agc.map(function (e) { return { id: e.id, name: e.name, begin: e.begin, details: e.uses.agc === 'details' }; }), agcYear: year, by: by, at: at };
+    else delete d.defaults;
+    const dash = evs.filter(function (e) { return e.uses.dash; });
+    if (dash.length) d.athleteDefaults = { events: dash.map(function (e) { return { id: e.id, name: e.name, begin: e.begin, host: e.host }; }), by: by, at: at };
+    else delete d.athleteDefaults;
+    d.selectionEvents = {};
+    LIB_SETS.forEach(function (k) {
+      const ids = evs.filter(function (e) { return e.uses[k]; }).map(function (e) { return e.id; });
+      if (ids.length) d.selectionEvents[k] = { events: ids, by: by, at: at };
+    });
+    log('event-library', 'Events page: ' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' (dashboard ' + dash.length + ', AGC ' + agc.length +
+      LIB_SETS.map(function (k) { const n = (d.selectionEvents[k] || { events: [] }).events.length; return n ? ', ' + k + ' ' + n : ''; }).join('') + ')');
   } else if (op === 'selectionEvents') {
     // Squads and teams (qualify.html): the events that count for one squad or team. No events: back to every
     // international division in the last 12 months.

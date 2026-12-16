@@ -568,11 +568,10 @@
     var box = $('defaultBox'); if (!box) return;
     box.classList.toggle('hidden', !S.shared);
     if (!S.shared) return;
+    // The AGC events come from the Events page (events.html); this only says which they are.
     var d = S.defaults, isDefault = d && sameEvents(S.picked, d.events) && +$('agcYear').value === d.agcYear;
-    $('defaultText').textContent = d ? (isDefault ? 'These are the default events for everyone' : 'Default for everyone: ' + d.events.length + ' event' + (d.events.length === 1 ? '' : 's') + ', AGC ' + d.agcYear) +
-      ' (set' + (d.by ? ' by ' + d.by : '') + (d.at ? ', ' + when(d.at) : '') + ').' : 'No default events yet: people opening the page choose their own.';
-    $('btnUseDefault').classList.toggle('hidden', !d || isDefault);
-    $('btnSaveDefault').classList.toggle('hidden', !S.picked.length || !!isDefault);
+    $('defaultText').innerHTML = esc(d ? (isDefault ? 'These are the AGC events for everyone' : 'AGC events for everyone: ' + d.events.length + ', AGC ' + d.agcYear) +
+      ' (set' + (d.by ? ' by ' + d.by : '') + (d.at ? ', ' + when(d.at) : '') + ').' : 'No AGC events chosen yet.') + ' Editors change them on the <a href="events.html">Events page</a>.';
   }
   function useDefault() {
     var d = S.defaults; if (!d) return;
@@ -656,8 +655,6 @@
     });
   }
   function signOut() { S.editor = null; SI.clear(LS.editor); renderMerges(); }
-  // Shared with Squads and teams (js/selection.js): the same editor sign-in and saving.
-  window.QualifyEditor = { signIn: signIn, post: post, name: function () { return S.editor && S.editor.name || ''; } };
   function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function renderMerges() {
     $('mergeCountTotal').textContent = S.merges.length + S.notSame.length;
@@ -818,19 +815,17 @@
       lsSet(LS.proxy, v); location.reload();
     });
 
-    $('btnUseDefault').addEventListener('click', function () { useDefault(); run(); });
-    $('btnSaveDefault').addEventListener('click', function () {
-      if (!S.picked.length) return;
-      change({ op: 'defaults', agcYear: +$('agcYear').value || 2027, events: S.picked.map(function (e) { return { id: e.id, name: e.name, begin: e.begin, details: !!e.details }; }) }, function () {});
-    });
 
     renderPicked();
     if (!base) { $('proxySetup').classList.remove('hidden'); $('picker').classList.add('hidden'); $('btnEvents').classList.add('hidden'); return; }
     loadEvents();
-    // A link with events wins; otherwise the shared default events load and are checked straight away.
+    // A link with events wins (the event picker stays available for it); otherwise the AGC events chosen on the
+    // Events page load and are checked straight away. People don't choose their own.
+    if (!ids.length) { $('picker').classList.add('hidden'); $('btnEvents').classList.add('hidden'); }
     loadDecisions().then(function () {
       if (ids.length) return run();
       if (S.shared && S.defaults && S.defaults.events.length) { useDefault(); run(); }
+      else $('noEvents').classList.remove('hidden');
     });
   });
 })();

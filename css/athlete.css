@@ -117,11 +117,6 @@ main { max-width: 1100px; }
 .at-merge-btns { display: flex; gap: 6px; flex-shrink: 0; }
 #mergeFound, #mergeDone { margin-top: 6px; }
 .at-dupe { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%; font-size: .65rem; font-weight: 700; background: var(--wgym-orange); color: #111; vertical-align: 1px; }
-.at-ev-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 8px; }
-.at-ev-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.at-chip { font: inherit; font-size: .78rem; color: var(--text-sub); background: var(--surface-3); border: 1px solid var(--border-col); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
-.at-chip:hover { border-color: var(--border-hover); }
-.at-chip.on { color: var(--text-main); background: var(--wgym-blue-bg); border-color: var(--wgym-blue); }
 
 /* Selection card: one block per squad / team */
 .at-sel > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; cursor: pointer; }
