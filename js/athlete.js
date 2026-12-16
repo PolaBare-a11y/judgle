@@ -251,7 +251,8 @@
     // One club: the latest result's, not a state team (every club the athlete has competed for is on hover).
     // Gender tag first: M, F, or ? when results don't say (or show both men's and women's competitions).
     var gTag = p.gender === 'M' ? 'M' : p.gender === 'F' ? 'F' : '?';
-    var gTitle = p.gender ? (p.gender === 'M' ? 'Male' : 'Female') : p.genderConflict ? 'Gender unclear: results show both men\'s and women\'s competitions' : 'Gender not recorded';
+    var gTitle = p.gender ? (p.gender === 'M' ? 'Male' : 'Female') + ((p.genderOdd || []).length ? ' (most events; entered as ' + (p.gender === 'M' ? 'female' : 'male') + ' at ' + p.genderOdd.join(', ') + ')' : '') :
+      p.genderConflict ? 'Gender unclear: as many men\'s as women\'s competitions' : 'Gender not recorded';
     $('athMeta').innerHTML = '<span class="at-gender' + (p.gender ? '' : ' at-gender-unknown') + '" title="' + esc(gTitle) + '" aria-label="' + esc(gTitle) + '">' + gTag + '</span> ' +
       esc([p.club, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · '));
     $('athMeta').title = p.clubs.length > 1 ? 'Clubs: ' + p.clubs.join(' / ') : '';

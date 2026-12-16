@@ -367,7 +367,7 @@
       : 'At ' + esc(title) + ': no standard met') + '</div>';
   }
   // Notes that are information, not something to check (no warning mark, don't make an athlete "To check").
-  var INFO = { swapped: 1, 'gender-confirm': 1, details: 1 };
+  var INFO = { swapped: 1, 'gender-confirm': 1, details: 1, 'gender-majority': 1 };
   var GENDER_MARK = '<span class="qa-gmark" title="Gender not known: confirm it" aria-label="Confirm gender">&#9893;</span>';
   function confirmGender(rows) { return rows.some(function (r) { return r.discFlags.some(function (f) { return f.code === 'gender-confirm'; }); }); }
   // p: the athlete the flags belong to (adds "Not the same person" to same / similar name flags).
