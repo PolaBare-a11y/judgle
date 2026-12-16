@@ -870,7 +870,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     { const e = await ac.newPage(); watch(e);
       await e.goto(base + 'events.html'); await e.waitForFunction(() => document.querySelectorAll('#libList .ev-row').length > 0, null, { timeout: 6000 }).catch(() => {});
       const rows = await e.$$eval('#libList .ev-row', r => r.length);
-      check('events: the dashboard\'s events joined into one list (3), each with Dashboard on', rows === 3 && (await e.$$eval('#libList [data-use="dash"].on', b => b.length)) === 3, rows);
+      check('events: the pages\' lists joined into one (3 dashboard + 2 AGC events from the AGC test)', rows === 5 && (await e.$$eval('#libList [data-use="dash"].on', b => b.length)) === 3 &&
+        (await e.$$eval('#libList [data-use="agc"].on', b => b.length)) === 2, rows);
       check('events: signed in (shared with the other pages)', /Editing as/.test(await e.textContent('#sharedStatus')), await e.textContent('#sharedStatus'));
       await e.click('#addCard summary');
       await e.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
@@ -910,10 +911,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('events: AGC chip goes Scores then Details', /AGC: details/.test(await e.textContent(ncc + '[data-use="agc"]')), await e.textContent(ncc + '[data-use="agc"]'));
       await e.click('#btnSave'); await e.waitForTimeout(400);
       const dec = JSON.parse(qualifyKV.decisions);
-      check('events: saved for everyone; the pages\' lists follow', dec.eventLibrary.events.length === 3 && dec.athleteDefaults.events.length === 3 &&
-        dec.selectionEvents.jnrTeam.events[0] === 'a2a2a2a2-0000-4000-8000-000000002026' && dec.defaults.events.length === 1 && dec.defaults.events[0].details === true && await e.$eval('#btnSave', b => b.disabled),
+      check('events: saved for everyone; the pages\' lists follow', dec.eventLibrary.events.length === 5 && dec.athleteDefaults.events.length === 3 &&
+        dec.selectionEvents.jnrTeam.events[0] === 'a2a2a2a2-0000-4000-8000-000000002026' && dec.defaults.events.length === 3 && dec.defaults.events.filter(x => x.details).length === 1 && await e.$eval('#btnSave', b => b.disabled),
         JSON.stringify({ lib: dec.eventLibrary && dec.eventLibrary.events.length, sel: dec.selectionEvents }));
-      check('events: change log', /Events page: 3 events/.test(await e.textContent('#logList')), await e.textContent('#logList'));
+      check('events: change log', /Events page: 5 events/.test(await e.textContent('#logList')), await e.textContent('#logList'));
       await e.click('#evWhere [data-where="overseas"]');
       await e.reload(); await e.click('#addCard summary'); await e.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
       check('events finder: filter remembered', await e.$eval('#evWhere .on', b => b.getAttribute('data-where')) === 'overseas', 'not kept');

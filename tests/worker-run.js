@@ -105,6 +105,8 @@ function eq(name, got, want) {
   eq('library save: dashboard events follow', dl.athleteDefaults.events.map(e => e.name), ['NCC 2026', 'World Cup']);
   eq('library save: squad / team events follow', [dl.selectionEvents.snrSquad.events.length, dl.selectionEvents.snrTeam.events.length, dl.selectionEvents.jnrTeam], [1, 1, undefined]);
   eq('library save: stored, bad id dropped', [dl.eventLibrary.events.length, dl.eventLibrary.by], [3, 'Jed']);
+  W.applyOp(dl, { op: 'athleteDefaults', by: 'Jed', events: [{ id: 'd4d4d4d4-0000-4000-8000-000000002026', name: 'State 2026' }] }, t);
+  eq('a page list changed directly: the Events page list is joined again', [dl.eventLibrary, W.libraryFrom(dl).events.map(e => e.name + (e.uses.dash ? '+' : ''))], [undefined, ['NCC 2026', 'AGC 2026', 'State 2026+', '']]);
   eq('library save: AGC events need a year', W.applyOp(dl, { op: 'eventLibrary', events: [{ id: 'a1a1a1a1-0000-4000-8000-000000002026', uses: { agc: 'scores' } }] }, t), 'AGC year looks wrong.');
   eq('selection events', W.applyOp(d, { op: 'selectionEvents', by: 'Jed', set: 'jnrTeam', events: ['AAAAAAAA-0000-4000-8000-000000002026', 'bad'], names: ['AGC 2027'] }, t), '');
   eq('selection events: stored', [d.selectionEvents.jnrTeam.events, d.selectionEvents.jnrTeam.by], [['aaaaaaaa-0000-4000-8000-000000002026'], 'Jed']);

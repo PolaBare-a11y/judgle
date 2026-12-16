@@ -317,6 +317,8 @@ function applyOp(d, body, now) {
     (Array.isArray(body.notSame) ? body.notSame.slice(0, 500) : []).forEach(function (x) { const p = cleanPair(x); if (p && addPair(p)) np++; });
     if (nm || np) log('import', 'Added ' + nm + ' merge' + (nm === 1 ? '' : 's') + ' and ' + np + ' not-the-same pair' + (np === 1 ? '' : 's') + ' from a device');
   } else return 'Unknown change.';
+  // A page's own list changed directly (older pages, or a script): the Events page list is joined again from the lists.
+  if (op === 'defaults' || op === 'athleteDefaults' || op === 'selectionEvents') delete d.eventLibrary;
   d.version = (d.version || 0) + 1;
   return '';
 }
