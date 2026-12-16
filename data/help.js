@@ -422,7 +422,8 @@ window.JUDGLE_HELP = {
         ['+ Compare', 'Add up to five more athletes, side by side. Tap a name to highlight them'],
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
-        ['Editor sign-in', 'Under Events loaded: editors choose the events everyone sees']
+        ['Time period', 'Chart only: 12 months, 2 years, All, since their first event at their highest level, or custom dates. Tiles stay on 12 months'],
+        ['Events loaded', 'Finished events are kept on this device, so only new ones download. Editors sign in here to choose the events everyone sees']
       ] }
     ],
     tips: [
