@@ -383,11 +383,21 @@
     });
   }
 
+  // Gender from the results: each event counts once (its athlete record, else the competition name). When events
+  // disagree, most events win (one event entered in the wrong gender is a data-entry slip); a tie stays unknown.
+  // -> { gender, conflict: events disagree, tie, odd: titles of the events that disagree with the gender used }
   function personGender(p) {
-    var g = {};
-    p.records.forEach(function (r) { var x = r.athlete.gender || r.compGender; if (x) g[x] = 1; });
-    var ks = Object.keys(g);
-    return { gender: ks.length === 1 ? ks[0] : null, conflict: ks.length > 1 };
+    var byEvent = {};
+    p.records.forEach(function (r) {
+      var x = r.athlete.gender || r.compGender; if (!x) return;
+      var k = r.event.id || r.event.title || '';
+      (byEvent[k] = byEvent[k] || { g: {}, title: r.event.title || '' }).g[x] = 1;
+    });
+    var n = { M: 0, F: 0 }, evs = Object.keys(byEvent).map(function (k) { return byEvent[k]; });
+    evs.forEach(function (e) { Object.keys(e.g).forEach(function (x) { n[x]++; }); });
+    var conflict = n.M > 0 && n.F > 0, gender = n.M > n.F ? 'M' : n.F > n.M ? 'F' : null;
+    var odd = gender && conflict ? evs.filter(function (e) { return !e.g[gender]; }).map(function (e) { return e.title; }) : [];
+    return { gender: gender, conflict: conflict, tie: conflict && !gender, odd: odd };
   }
 
   // Age range in the AGC year: exact from the year of birth, otherwise from the international stream
@@ -544,7 +554,9 @@
       p.gender = p.genderFrom || g.gender; p.age = range; p.ageText = ageText(range);
       p.hosts = []; p.records.forEach(function (r) { if (r.event.host && p.hosts.indexOf(r.event.host) < 0) p.hosts.push(r.event.host); });
       p.hosts.sort();
-      if (g.conflict && !p.genderFrom) p.flags.push({ code: 'gender', text: 'Results show both men\'s and women\'s competitions.' });
+      if (g.tie && !p.genderFrom) p.flags.push({ code: 'gender', text: 'Results show as many men\'s as women\'s competitions.' });
+      else if (g.conflict && !p.genderFrom) p.flags.push({ code: 'gender-majority', text: (g.gender === 'M' ? 'Men\'s' : 'Women\'s') + ' used (most events). Entered as ' +
+        (g.gender === 'M' ? 'female' : 'male') + ' at ' + g.odd.join(', ') + '.' });
       if (!range) p.flags.push({ code: 'age', text: 'Age unknown: no year of birth and no international stream event.' });
       else if (range.how === 'conflict') p.flags.push({ code: 'age', text: 'Age unclear: the international stream divisions entered don\'t agree.' });
       else if (range.how === 'guess') p.flags.push({ code: 'age', text: 'No year of birth: age ' + ageText(range) + ' in ' + agcYear + ' estimated from the international stream division entered.' });
@@ -618,7 +630,7 @@
 
   var API = {
     sporttechUrl: sporttechUrl,
-    normClub: normClub, clubName: clubName, stateCode: stateCode, readAthlete: readAthlete, flagSameNames: flagSameNames, flagNearNames: flagNearNames, pairKey: pairKey, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
+    normClub: normClub, clubName: clubName, stateCode: stateCode, readAthlete: readAthlete, flagSameNames: flagSameNames, flagNearNames: flagNearNames, pairKey: pairKey, CLUB_NAMES: CLUB_NAMES, byName: byName, DISC_ORDER: DISC_ORDER, applyMerges: applyMerges, personGender: personGender, nameKey: nameKey, nearNames: nearNames, oneEdit: oneEdit,
     STANDARDS: STANDARDS, DIVISIONS: DIVISIONS, DIV: DIV, DISC_NAMES: DISC_NAMES,
     readYob: readYob, readGender: readGender, normName: normName, competitionSource: competitionSource, canQualify: canQualify,
     candidates: candidates, readEvent: readEvent, matchAthletes: matchAthletes, ageRange: ageRange, eligibility: eligibility,

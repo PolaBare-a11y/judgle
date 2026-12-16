@@ -566,10 +566,12 @@
       // ALP applies to athletes entered by an Australian club or state at an Australian event (not a visiting nation).
       p.alp = p.records.some(function (r) { return !r.event.overseas && !isOtherNation(r.athlete.club); });
       p.latest = p.records.length ? p.records[p.records.length - 1].event.date : '';
-      // Gender: from the athlete record or competition names, when they agree (or the merge kept one).
-      var gs = {}; p.records.forEach(function (r) { var g = r.athlete.gender || r.compGender; if (g) gs[g] = 1; });
-      p.gender = p.genderFrom || (Object.keys(gs).length === 1 ? Object.keys(gs)[0] : null);
-      p.genderConflict = !p.genderFrom && Object.keys(gs).length > 1;
+      // Gender: from the athlete record or competition names (or the one the merge kept).
+      // Most events win when they disagree (shared with AGC Qualification); a tie stays unknown.
+      var gq = Q.personGender(p);
+      p.gender = p.genderFrom || gq.gender;
+      p.genderConflict = !p.genderFrom && gq.tie;
+      p.genderOdd = p.genderFrom ? [] : gq.odd;
     });
     people.sort(Q.byName);
     events.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });

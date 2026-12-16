@@ -226,5 +226,16 @@ eq('merge: missing key is ignored', Q.analyse(models, { merges: [{ key: 'nobody|
 eq('hosts per athlete', mr.people.find(x => x.name === 'Ben Level').hosts, ['Australia', 'QLD']);
 eq('people sorted by name as shown', mr.people.slice(0, 4).map(x => x.name), ['Alice Ace', 'Ben Level', 'Cara Cross', 'Dan Senior']);
 
+// Gender: each event counts once; most events win, a tie stays unknown
+{
+  const rec = (id, title, g, cg) => ({ event: { id, title }, athlete: { gender: g || null }, compGender: cg || null });
+  const pg = recs => { const r = Q.personGender({ records: recs }); return [r.gender, r.conflict, r.tie, r.odd]; };
+  eq('gender: all men\'s', pg([rec('a', 'A', null, 'M'), rec('b', 'B', 'M')]), ['M', false, false, []]);
+  eq('gender: one women\'s event by mistake -> men\'s (most events)', pg([rec('a', 'A', null, 'M'), rec('a', 'A', null, 'M'), rec('b', 'B', null, 'M'), rec('c', 'Clubs', null, 'F')]), ['M', true, false, ['Clubs']]);
+  eq('gender: one each -> unknown', pg([rec('a', 'A', null, 'M'), rec('b', 'B', null, 'F')]), [null, true, true, []]);
+  eq('gender: athlete record beats the competition name', pg([rec('a', 'A', 'M', 'F')]), ['M', false, false, []]);
+  eq('gender: none', pg([rec('a', 'A')]), [null, false, false, []]);
+}
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
