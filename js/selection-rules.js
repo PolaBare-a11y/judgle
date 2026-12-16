@@ -21,7 +21,8 @@
      SCORES_FROM   which policies the numbers come from (shown on the page)
      POLICY_YEAR   the year ages are worked out for (age = POLICY_YEAR - year of birth)
      MONTHS        results counted: this many months back from today
-     SETS          each squad / team: disciplines, ages, and its bands (highest first)
+     SETS          each squad / team: disciplines, ages, and its bands (highest first). above: a set that, once a band of it
+                   is hit, takes the athlete out of this one (in the Senior squad = not listed for the Junior squad)
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -63,19 +64,19 @@
       B('Senior 19/21', [19, 21], [42.5, 8.9], [41.0, 7.5]),
       B('Senior 17/18', [17, 18], [41.0, 7.5], [40.5, 7.2])
     ] },
-    { id: 'jnrSquad', name: 'Junior National Squad', kind: 'squad', discs: ['TRP'], ages: [11, 22], bands: [
+    { id: 'jnrSquad', name: 'Junior National Squad', kind: 'squad', above: 'snrSquad', discs: ['TRP'], ages: [11, 22], bands: [
       B('Junior 18/22', [18, 22], [53.0, 37.0, 12.0], [50.0, 34.4, 10.4]),
       B('Junior 15/17', [15, 17], [51.0, 36.0, 11.0], [49.0, 33.2, 9.7]),
       B('Junior 13/14', [13, 14], [50.0, 35.0, 10.0], [48.0, 31.8, 8.8]),
       B('Team Future 12/15', [11, 15], [47.0, 32.0, 8.5], [46.0, 30.3, 7.8])
     ] },
-    { id: 'jnrSquad', name: 'Junior National Squad', kind: 'squad', discs: ['DMT'], ages: [11, 22], bands: [
+    { id: 'jnrSquad', name: 'Junior National Squad', kind: 'squad', above: 'snrSquad', discs: ['DMT'], ages: [11, 22], bands: [
       B('Junior 18/22', [18, 22], [48.5, 11.6], [46.5, 9.6]),
       B('Junior 15/17', [15, 17], [47.0, 10.4], [45.5, 8.4]),
       B('Junior 13/14', [13, 14], [46.0, 9.2], [45.0, 8.0]),
       B('Team Future 12/15', [11, 15], [45.0, 8.1], [44.0, 6.8])
     ] },
-    { id: 'jnrSquad', name: 'Junior National Squad', kind: 'squad', discs: ['TUM'], ages: [11, 22], bands: [
+    { id: 'jnrSquad', name: 'Junior National Squad', kind: 'squad', above: 'snrSquad', discs: ['TUM'], ages: [11, 22], bands: [
       B('Junior 18/22', [18, 22], [42.5, 8.9], [40.5, 7.2]),
       B('Junior 15/17', [15, 17], [41.0, 7.5], [40.5, 7.2]),
       B('Junior 13/14', [13, 14], [40.0, 7.1], [40.0, 6.9]),
@@ -184,6 +185,7 @@
     if (set.discs.indexOf(disc) < 0) return null;
     var year = opts.year || POLICY_YEAR, age = person.yob ? year - person.yob : null;
     if (age != null && !inAges(set.ages, age)) return null;
+    if (set.above) { var up = setFor(set.above, disc), upRes = up && evaluate(up, person, disc, opts); if (upRes && upRes.best) return null; }
     var from = opts.from || windowFrom(opts.asOf), to = opts.asOf || null;
     var recs = person.records.filter(function (r) { return r.disc === disc && r.event.date && r.event.date >= from && (!to || r.event.date <= to); });
     var gender = person.gender === 'M' ? 'M' : person.gender === 'F' ? 'F' : null;

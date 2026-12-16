@@ -29,7 +29,7 @@
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: [], books: [],            // editor: Sporttech event list, events being chosen
     favs: lsGet(LS.favs, []),                     // starred athletes' keys: shown first in the athlete list
-    selList: false, selSet: 'snrSquad', selDisc: 'TRP', selGender: 'M'   // Selection lists view (no athlete open)
+    selList: false, selSet: 'snrSquad', selDisc: 'TRP', selGender: 'M', selOpen: {}   // Selection lists view (no athlete open)
   };
 
   // Links to Sporttech (new tab), as on AGC Qualification.
@@ -301,22 +301,27 @@
         '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : 'age unknown'].filter(Boolean).join(' · ')) + '</span>';
     }
     function where(c) { var r = c.cand.record; return esc(c.cand.label) + ', ' + link(r.event.title, roundUrl(r)) + '<br><span class="ig-muted">' + esc(monthText(r.event.date)) + '</span>'; }
-    function vals(c) { return c.parts.map(function (pt) { return esc(pt.label) + ' ' + SR.fmt(pt.unit, pt.have); }).join(' · '); }
-    var html = '', n = 0;
+    function vals(c) { return c.parts.map(function (pt) { return '<span class="ig-muted">' + esc(pt.label) + '</span> ' + SR.fmt(pt.unit, pt.have); }).join('<br>'); }
+    // Each band is a fold (closed to start with); one shared column layout so the three columns line up across bands.
+    var pre = S.selSet + S.selDisc + S.selGender + ':';
+    function fold(key, title, count, body) {
+      return '<details class="at-sel-group" data-fold="' + esc(pre + key) + '"' + (S.selOpen[pre + key] ? ' open' : '') + '><summary>' + title + ' <span class="ig-muted">' + count + '</span></summary>' +
+        '<div class="ig-table-wrap"><table class="at-sel-table"><colgroup><col class="at-sel-c1"><col class="at-sel-c2"><col class="at-sel-c3"></colgroup>' + body + '</table></div></details>';
+    }
+    var html = '';
     (L ? L.groups : []).forEach(function (g) {
-      n += g.rows.length;
-      html += '<h3 class="qa-sub at-sel-band">' + esc(bandName(L.set, g.band)) + ' <span class="ig-muted">' + g.rows.length + '</span></h3><div class="ig-table-wrap"><table class="at-sel-table">' +
+      html += fold(bandName(L.set, g.band) + (g.band.ages ? g.band.ages.join('-') : ''), esc(bandName(L.set, g.band)), g.rows.length,
         g.rows.map(function (x) {
           var b = x.result.best;
           return '<tr><td>' + who(x.person, x.result) + '</td><td>' + vals(b.check) + (b.doubles ? '<br>' + doublesText(b.doubles) : '') + '</td><td>' + where(b.check) + '</td></tr>';
-        }).join('') + '</table></div>';
+        }).join(''));
     });
     if (L && L.close.length) {
-      html += '<h3 class="qa-sub at-sel-band">Close <span class="ig-muted">' + L.close.length + '</span></h3><div class="ig-table-wrap"><table class="at-sel-table">' +
+      html += fold('close', 'Close', L.close.length,
         L.close.map(function (x) {
           var c = x.result.next.check;
-          return '<tr><td>' + who(x.person, x.result) + '</td><td>' + esc(bandName(L.set, x.result.next.band)) + ': <span class="at-sel-part no">&#10007; ' + esc(x.part.label) + ' <em>' + esc(gapText(x.part)) + '</em></span></td><td>' + where(c) + '</td></tr>';
-        }).join('') + '</table></div>';
+          return '<tr><td>' + who(x.person, x.result) + '</td><td>' + esc(bandName(L.set, x.result.next.band)) + '<br><span class="at-sel-part no">&#10007; ' + esc(x.part.label) + ' <em>' + esc(gapText(x.part)) + '</em></span></td><td>' + where(c) + '</td></tr>';
+        }).join(''));
     }
     $('selListBody').innerHTML = html || '<p class="ig-muted">No one has hit a band for this ' + (L && L.set.kind === 'team' ? 'team' : 'squad') + ' yet.</p>';
   }
@@ -443,8 +448,8 @@
     }).join('');
     $('selBody').innerHTML = list.map(function (x) {
       var b = x.best, nx = x.next;
-      var head = '<div class="at-sel-head"><span class="at-sel-name">' + esc(x.set.name) + '</span>' +
-        '<strong class="' + (b ? 'at-good' : 'ig-muted') + '">' + (b ? esc(bandName(x.set, b.band)) : 'None yet') + '</strong></div>';
+      var head = '<summary class="at-sel-head"><span class="at-sel-name">' + esc(x.set.name) + '</span>' +
+        '<strong class="' + (b ? 'at-good' : 'ig-muted') + '">' + (b ? esc(bandName(x.set, b.band)) : 'None yet') + '</strong></summary>';
       var lines = [];
       if (b) lines.push('<div class="at-sel-next at-sel-hit">' + b.check.parts.map(function (pt) {
         return '<span class="at-sel-part ok" title="' + esc(pt.label + ' needed ' + SR.fmt(pt.unit, pt.need)) + '">&#10003; ' + esc(pt.label) + ' <b>' + SR.fmt(pt.unit, pt.have) + '</b> <em>/ ' + SR.fmt(pt.unit, pt.need) + '</em></span>';
@@ -460,7 +465,8 @@
       }
       if (b && !nx) lines.push('<p class="at-sel-from">Top band for this age</p>');
       if (x.flags.length) lines.push('<p class="at-sel-from at-warn-text">' + esc(x.flags.join(' · ')) + '</p>');
-      return '<div class="at-sel-set">' + head + lines.join('') + '</div>';
+      var key = 'card:' + x.set.id;
+      return '<details class="at-sel-set" data-fold="' + key + '"' + (S.selOpen[key] ? ' open' : '') + '>' + head + lines.join('') + '</details>';
     }).join('');
   }
 
@@ -1486,6 +1492,10 @@
     $('btnSelList').addEventListener('click', function () {
       S.selList = !S.selList;
       if (S.selList && S.person) closeAthlete(); else { S.listOpen = true; renderList(); }
+    });
+    // Folds keep their open / closed state when the lists or the card are redrawn.
+    ['selListCard', 'selCard'].forEach(function (id) {
+      $(id).addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.selOpen[k] = e.target.open; }, true);
     });
     $('selListCard').addEventListener('click', function (e) {
       var b = e.target.closest('[data-sel-set],[data-sel-disc],[data-sel-gender],[data-sel-open]'); if (!b) return;
