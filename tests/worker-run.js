@@ -88,6 +88,10 @@ function eq(name, got, want) {
   eq('athlete defaults: AGC defaults untouched', d.defaults.agcYear, 2027);
   eq('athlete defaults: logged', /^Athlete dashboard events \(1\)/.test(d.log[0].text), true);
   eq('athlete defaults: need an event', W.applyOp(d, { op: 'athleteDefaults', events: [] }, t), 'Choose at least one event.');
+  eq('selection events', W.applyOp(d, { op: 'selectionEvents', by: 'Jed', set: 'jnrTeam', events: ['AAAAAAAA-0000-4000-8000-000000002026', 'bad'], names: ['AGC 2027'] }, t), '');
+  eq('selection events: stored', [d.selectionEvents.jnrTeam.events, d.selectionEvents.jnrTeam.by], [['aaaaaaaa-0000-4000-8000-000000002026'], 'Jed']);
+  eq('selection events: unknown set', W.applyOp(d, { op: 'selectionEvents', set: 'nope', events: [] }, t), 'Unknown squad or team.');
+  eq('selection events: cleared', [W.applyOp(d, { op: 'selectionEvents', set: 'jnrTeam', events: [] }, t), d.selectionEvents.jnrTeam], ['', undefined]);
   eq('defaults: need an event', W.applyOp(d, { op: 'defaults', agcYear: 2027, events: [] }, t), 'Choose at least one event.');
   eq('defaults: need a sensible year', W.applyOp(d, { op: 'defaults', agcYear: 27, events: [{ id: 'aaaaaaaa-0000-4000-8000-000000002026' }] }, t), 'AGC year looks wrong.');
   eq('long names cut short', (W.applyOp(d, { op: 'merge', by: 'x'.repeat(99), item: { key: 'k'.repeat(500), others: ['o'] } }, t), [d.merges[d.merges.length - 1].by.length, d.merges[d.merges.length - 1].key.length]), [40, 120]);

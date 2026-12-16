@@ -193,7 +193,9 @@
     if (age != null && !inAges(set.ages, age)) return null;
     if (set.above) { var up = setFor(set.above, disc), upRes = up && evaluate(up, person, disc, opts); if (upRes && upRes.best) return null; }
     var from = opts.from || windowFrom(opts.asOf), to = opts.asOf || null;
-    var recs = person.records.filter(function (r) { return r.disc === disc && r.event.date && r.event.date >= from && (!to || r.event.date <= to); });
+    // opts.events: { setId: [event ids] } chosen by editors; a set with a list counts only those events.
+    var only = opts.events && opts.events[set.id] && opts.events[set.id].length ? opts.events[set.id] : null;
+    var recs = person.records.filter(function (r) { return r.disc === disc && r.event.date && r.event.date >= from && (!to || r.event.date <= to) && (!only || only.indexOf(r.event.id) > -1); });
     var gender = person.gender === 'M' ? 'M' : person.gender === 'F' ? 'F' : null;
     var bands = set.bands.filter(function (b) { return inAges(b.ages, age); });
     var flags = [], notes = [];   // notes: the same, short, for the lists
