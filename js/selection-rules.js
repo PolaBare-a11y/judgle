@@ -215,7 +215,35 @@
     return SETS.map(function (s) { return evaluate(s, person, disc, opts); }).filter(Boolean);
   }
 
-  var API = { SCORES_FROM: SCORES_FROM, POLICY_YEAR: POLICY_YEAR, MONTHS: MONTHS, SETS: SETS, PARTS: PARTS,
+  // Sets to choose from on the lists: one entry per squad / team (whatever the discipline).
+  var SET_IDS = ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam'];
+  var SET_SHORT = { snrSquad: 'Senior squad', jnrSquad: 'Junior squad', snrTeam: 'Senior team', jnrTeam: 'Junior team' };
+  function setFor(id, disc) { return SETS.filter(function (s) { return s.id === id && s.discs.indexOf(disc) > -1; })[0] || null; }
+
+  // A list for one squad / team, discipline and gender: everyone who has hit a band, grouped by band (highest first),
+  // and "close": athletes with no band who meet every part but one of the lowest band for their age.
+  // people: from athlete-rules analyse. gender 'M' or 'F' ('F' also lists athletes with no gender recorded, flagged).
+  // -> { set, groups: [{ band, rows: [{ person, result }] }], close: [{ person, result, part }] }
+  function listFor(people, id, disc, gender, opts) {
+    var set = setFor(id, disc); if (!set) return null;
+    var byBand = [], close = [];
+    set.bands.forEach(function (b) { byBand.push({ band: b, rows: [] }); });
+    people.forEach(function (p) {
+      if (!p.records.some(function (r) { return r.disc === disc; })) return;
+      var g = p.gender === 'M' || p.gender === 'F' ? p.gender : null;
+      if (gender === 'M' ? g !== 'M' : g === 'M') return;
+      var res = evaluate(set, p, disc, opts); if (!res) return;
+      if (res.best) { byBand[set.bands.indexOf(res.best.band)].rows.push({ person: p, result: res }); return; }
+      var c = res.next && res.next.check;
+      if (c && c.met === c.parts.length - 1) close.push({ person: p, result: res, part: c.parts.filter(function (x) { return !x.ok; })[0] });
+    });
+    function byTotal(a, b) { var x = (a.result.best || a.result.next).check.cand.v.total, y = (b.result.best || b.result.next).check.cand.v.total; return y - x; }
+    byBand.forEach(function (g) { g.rows.sort(byTotal); });
+    close.sort(function (a, b) { return a.part.gap / a.part.need - b.part.gap / b.part.need; });
+    return { set: set, groups: byBand.filter(function (g) { return g.rows.length; }), close: close };
+  }
+
+  var API = { SET_IDS: SET_IDS, SET_SHORT: SET_SHORT, setFor: setFor, listFor: listFor, SCORES_FROM: SCORES_FROM, POLICY_YEAR: POLICY_YEAR, MONTHS: MONTHS, SETS: SETS, PARTS: PARTS,
     counts: counts, objective: objective, candidates: candidates, check: check, evaluate: evaluate, forPerson: forPerson,
     windowFrom: windowFrom, fmt: fmt, raw: raw };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

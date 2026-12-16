@@ -28,7 +28,8 @@
     vs: [], cmpScore: 'r2', clubDisc: null, clubSort: { col: 'score', dir: -1 }, clubPick: [],            // compare: other athletes' keys (up to 2), score line shown
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: [], books: [],            // editor: Sporttech event list, events being chosen
-    favs: lsGet(LS.favs, [])                      // starred athletes' keys: shown first in the athlete list
+    favs: lsGet(LS.favs, []),                     // starred athletes' keys: shown first in the athlete list
+    selList: false, selSet: 'snrSquad', selDisc: 'TRP', selGender: 'M'   // Selection lists view (no athlete open)
   };
 
   // Links to Sporttech (new tab), as on AGC Qualification.
@@ -208,8 +209,8 @@
     var all = S.result.people.filter(matches);
     all = all.filter(isFav).concat(all.filter(function (p) { return !isFav(p); }));
     var shown = all.slice(0, LIST_MAX);
-    var open = (S.listOpen || !S.person) && !(S.club !== 'all' && !S.person && !S.search);
-    renderClub();
+    var open = (S.listOpen || !S.person) && !(S.club !== 'all' && !S.person && !S.search) && !(S.selList && !S.person && !S.search);
+    renderClub(); renderSelList();
     $('athleteList').classList.toggle('hidden', !open);
     $('listNote').classList.toggle('hidden', !open);
     if (!open) return;
@@ -237,7 +238,7 @@
     return S.result.people.filter(function (p) { return p.clubs.some(function (c) { return Q.normClub(c) === S.club; }); });
   }
   function renderClub() {
-    var show = !!S.result && S.club !== 'all' && !S.person && !S.search;
+    var show = !!S.result && S.club !== 'all' && !S.person && !S.search && !S.selList;
     $('clubCard').classList.toggle('hidden', !show);
     if (!show) return;
     var people = clubPeople(), discs = Q.DISC_ORDER.filter(function (d) { return people.some(function (p) { return p.discs.indexOf(d) > -1; }); });
@@ -279,6 +280,45 @@
     $('clubPicked').textContent = rows.length + ' athlete' + (rows.length === 1 ? '' : 's') + (S.clubPick.length ? ' · ' + S.clubPick.length + ' ticked' : '');
     $('btnClubCompare').disabled = S.clubPick.length < 2;
     $('btnClubCompare').textContent = S.clubPick.length > 1 ? 'Compare ' + S.clubPick.length : 'Compare';
+  }
+
+  /* ---------- selection lists (Selection button, no athlete open) ----------
+     Everyone who has hit each band of one squad / team, discipline and gender (js/selection-rules.js), and who is close. */
+  function renderSelList() {
+    var show = !!S.result && S.selList && !S.person && !S.search;
+    $('selListCard').classList.toggle('hidden', !show);
+    $('btnSelList').classList.toggle('ig-primary', S.selList); $('btnSelList').setAttribute('aria-pressed', S.selList);
+    if (!show) return;
+    $('selListSet').innerHTML = SR.SET_IDS.map(function (id) { return '<button type="button" data-sel-set="' + id + '"' + (id === S.selSet ? ' class="on"' : '') + '>' + esc(SR.SET_SHORT[id]) + '</button>'; }).join('');
+    $('selListDisc').innerHTML = Q.DISC_ORDER.map(function (d) { return '<button type="button" data-sel-disc="' + d + '"' + (d === S.selDisc ? ' class="on"' : '') + '>' + d + '</button>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sel-gender]'), function (b) { b.classList.toggle('on', b.getAttribute('data-sel-gender') === S.selGender); });
+    $('selListSub').textContent = '2026 scores · last ' + SR.MONTHS + ' months';
+    var people = S.result.people.filter(function (p) { return p.alp && (S.club === 'all' || p.clubs.some(function (c) { return Q.normClub(c) === S.club; })); });
+    var L = SR.listFor(people, S.selSet, S.selDisc, S.selGender, { asOf: new Date().toISOString().slice(0, 10) });
+    function who(p, res) {
+      var flag = res.flags.length ? ' <span class="at-warn-text" title="' + esc(res.flags.join(' · ')) + '">?</span>' : '';
+      return '<button type="button" class="qa-link at-club-name" data-sel-open="' + esc(p.key) + '">' + esc(p.name) + '</button>' + flag +
+        '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : 'age unknown'].filter(Boolean).join(' · ')) + '</span>';
+    }
+    function where(c) { var r = c.cand.record; return esc(c.cand.label) + ', ' + link(r.event.title, roundUrl(r)) + '<br><span class="ig-muted">' + esc(monthText(r.event.date)) + '</span>'; }
+    function vals(c) { return c.parts.map(function (pt) { return esc(pt.label) + ' ' + SR.fmt(pt.unit, pt.have); }).join(' · '); }
+    var html = '', n = 0;
+    (L ? L.groups : []).forEach(function (g) {
+      n += g.rows.length;
+      html += '<h3 class="qa-sub at-sel-band">' + esc(bandName(L.set, g.band)) + ' <span class="ig-muted">' + g.rows.length + '</span></h3><div class="ig-table-wrap"><table class="at-sel-table">' +
+        g.rows.map(function (x) {
+          var b = x.result.best;
+          return '<tr><td>' + who(x.person, x.result) + '</td><td>' + vals(b.check) + (b.doubles ? '<br>' + doublesText(b.doubles) : '') + '</td><td>' + where(b.check) + '</td></tr>';
+        }).join('') + '</table></div>';
+    });
+    if (L && L.close.length) {
+      html += '<h3 class="qa-sub at-sel-band">Close <span class="ig-muted">' + L.close.length + '</span></h3><div class="ig-table-wrap"><table class="at-sel-table">' +
+        L.close.map(function (x) {
+          var c = x.result.next.check;
+          return '<tr><td>' + who(x.person, x.result) + '</td><td>' + esc(bandName(L.set, x.result.next.band)) + ': <span class="at-sel-part no">&#10007; ' + esc(x.part.label) + ' <em>' + esc(gapText(x.part)) + '</em></span></td><td>' + where(c) + '</td></tr>';
+        }).join('') + '</table></div>';
+    }
+    $('selListBody').innerHTML = html || '<p class="ig-muted">No one has hit a band for this ' + (L && L.set.kind === 'team' ? 'team' : 'squad') + ' yet.</p>';
   }
 
   /* ---------- dashboard ---------- */
@@ -1437,6 +1477,18 @@
       if (p) choose(p);
     });
     $('btnCloseAthlete').addEventListener('click', closeAthlete);
+    $('btnSelList').addEventListener('click', function () {
+      S.selList = !S.selList;
+      if (S.selList && S.person) closeAthlete(); else { S.listOpen = true; renderList(); }
+    });
+    $('selListCard').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sel-set],[data-sel-disc],[data-sel-gender],[data-sel-open]'); if (!b) return;
+      if (b.hasAttribute('data-sel-set')) S.selSet = b.getAttribute('data-sel-set');
+      else if (b.hasAttribute('data-sel-disc')) S.selDisc = b.getAttribute('data-sel-disc');
+      else if (b.hasAttribute('data-sel-gender')) S.selGender = b.getAttribute('data-sel-gender');
+      else { var q = personByKey(b.getAttribute('data-sel-open')); if (q) { S.disc = S.selDisc; S.vs = []; choose(q); } return; }
+      renderSelList();
+    });
     $('clubCard').addEventListener('click', function (e) {
       var b = e.target.closest('[data-club-disc],[data-club-sort],[data-club-open],#btnClubCompare'); if (!b) return;
       if (b.hasAttribute('data-club-disc')) { S.clubDisc = b.getAttribute('data-club-disc'); renderClub(); }

@@ -102,7 +102,9 @@ deduction in the A column, and results books, are left out; Sporttech publishes 
   with a tick or cross per part from the one routine (TRP: total, objective = DD + ToF + HD, DD) or round (DMT / TUM: total and
   DD, both passes complete) that came closest. Parts are never mixed across routines. International divisions only, last 12
   months. Scores, bands, ages and the policy year are at the top of `js/selection-rules.js` (2026 policies as a placeholder);
-  spec in `docs/selection-spec.md`.
+  spec in `docs/selection-spec.md`. The **Selection** button (beside the athlete search) lists everyone who has hit each
+  band of one squad or team, by discipline and gender, plus who is close (one part short of their lowest band); the club
+  filter narrows it.
 - Rules, the ALP marks (`ALP`) and international stream → level (`INTL_LEVEL`: U13 5A, U15 6A, U17 7, U22 7A, Senior 8) are at
   the top of `js/athlete-rules.js`.
   Needs the proxy worker's v2 event copies (finals, HD, execution): redeploy `worker.js` after updating.
