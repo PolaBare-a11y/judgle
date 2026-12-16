@@ -79,7 +79,8 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
   the other spellings) are at the top of `js/qualify-rules.js`.
   Test events are built by `tests/fixtures/make-qualify-fixture.js`.
 - **Squads and teams** (the switch at the top, `qualify.html?view=selection`; page code `js/selection.js`): who has hit
-  each band of a GA national squad or team, by discipline, gender and club, with the scores that hit it, and who is close
+  each band of a GA national squad or team (discipline folds, then bands with their marks on the heading), with the
+  scores that hit it and how many routines did (×2 hits), a CSV download, and who is close
   (one part short of their lowest band). Uses the Athlete Dashboard's event list (overseas events and results books
   included), loaded with the shared `js/athlete-data.js`. Teams are grouped by age group, each with its entry count:
   athletes with a band up to and including AGC (`AGC_DATE`, or found from an Australian Championships event in the policy

@@ -14,7 +14,7 @@
   var DATA = base ? window.AthleteData.create(base) : null;
 
   var S = { on: false, loading: null, result: null, events: [], cutoff: null,
-    set: 'snrSquad', gender: 'all', club: 'all', open: {} };
+    set: 'snrSquad', gender: 'all', open: {}, csv: [] };
 
   function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
   function dateText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
@@ -58,17 +58,10 @@
         S.cutoff = SR.agcCutoff(named, SR.POLICY_YEAR);
         var first = S.result.events.length ? S.result.events[0].date : '', last = S.result.events.length ? S.result.events[S.result.events.length - 1].date : '';
         status(ok.length + ' events' + (first ? ', ' + monthText(first) + ' to ' + monthText(last) : '') + (failed.length ? ' · ' + failed.length + ' failed' : ''));
-        clubOptions(); render();
+        render();
       });
     }, function () { status('Shared storage is not set up on the proxy.'); });
     return S.loading;
-  }
-
-  function clubOptions() {
-    var clubs = {};
-    S.result.people.forEach(function (p) { if (p.alp) p.clubs.forEach(function (c) { var k = Q.normClub(c); if (!clubs[k]) clubs[k] = c; }); });
-    var ks = Object.keys(clubs).sort(function (a, b) { return clubs[a].localeCompare(clubs[b], 'en', { sensitivity: 'base' }); });
-    $('selClub').innerHTML = '<option value="all">All clubs</option>' + ks.map(function (k) { return '<option value="' + esc(k) + '"' + (k === S.club ? ' selected' : '') + '>' + esc(clubs[k]) + '</option>'; }).join('');
   }
 
   /* ---------- lists ----------
@@ -82,15 +75,28 @@
   function render() {
     filters();
     if (!S.result) return;
-    var people = S.result.people.filter(function (p) { return p.alp && (S.club === 'all' || p.clubs.some(function (c) { return Q.normClub(c) === S.club; })); });
+    var people = S.result.people.filter(function (p) { return p.alp; });
+    // The list as shown, for the download: one line per athlete per band (and Close).
+    var csv = S.csv = [];
+    function csvRow(disc, group, g, p, res, c, extra) {
+      var parts = {}; (c ? c.parts : []).forEach(function (pt) { parts[pt.id] = SR.fmt(pt.unit, pt.have); });
+      var r = c && c.cand.record;
+      csv.push([SR.SET_SHORT[S.set], disc, group, g === 'M' ? 'M' : 'F', p.name, p.club || '', p.yob || '', res.age != null ? res.age : '', parts.total || '', parts.obj || '', parts.dd || '',
+        c && c.hits || '', extra || '', c ? c.cand.label : '', r ? r.event.title : '', r ? r.event.date : '', res.notes.join('; ')]);
+    }
     var opts = { asOf: today() }, gs = GENDERS[S.gender];
     function who(p, res, disc, g) {
-      var flag = res.flags.length ? ' <span class="qa-sel-warn" title="' + esc(res.flags.join(' · ')) + '">?</span>' : '';
-      return '<span class="qa-sel-g">' + (g === 'M' ? 'M' : 'F') + '</span> <a class="qa-sel-name" href="athlete.html?athlete=' + encodeURIComponent(p.key) + '&disc=' + disc + '">' + esc(p.name) + '</a>' + flag +
-        '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : 'age unknown'].filter(Boolean).join(' · ')) + '</span>';
+      return '<span class="qa-sel-g">' + (g === 'M' ? 'M' : 'F') + '</span> <a class="qa-sel-name" href="athlete.html?athlete=' + encodeURIComponent(p.key) + '&disc=' + disc + '">' + esc(p.name) + '</a>' +
+        '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : ''].filter(Boolean).join(' · ')) + '</span>' +
+        (res.notes.length ? '<br><span class="qa-sel-warn" title="' + esc(res.flags.join(' · ')) + '">' + esc(res.notes.join(' · ')) + '</span>' : '');
     }
-    function where(c) { var r = c.cand.record; return esc(c.cand.label) + ', ' + link(r.event.title, DATA.roundUrl(r)) + '<br><span class="ig-muted">' + esc(monthText(r.event.date)) + '</span>'; }
-    function vals(c) { return c.parts.map(function (pt) { return '<span class="ig-muted">' + esc(pt.label) + '</span> ' + SR.fmt(pt.unit, pt.have); }).join('<br>'); }
+    function where(c) { var r = c.cand.record; return link(r.event.title, DATA.roundUrl(r)) + '<br><span class="ig-muted">' + esc(c.cand.label + ' · ' + monthText(r.event.date)) + '</span>'; }
+    function vals(c) {
+      return c.parts.map(function (pt) { return '<span class="ig-muted">' + esc(pt.short) + '</span> ' + SR.fmt(pt.unit, pt.have); }).join('<br>') +
+        (c.hits > 1 ? '<br><span class="qa-sel-hits">&times;' + c.hits + ' hits</span>' : '');
+    }
+    // A band's marks on its heading: one set (a gender chosen) or men's and women's.
+    function marks(band) { return '<span class="qa-sel-marks">' + gs.map(function (g) { return (gs.length > 1 ? g + ' ' : '') + SR.standardText(band, g); }).join(' · ') + '</span>'; }
     function table(rows) { return '<div class="ig-table-wrap"><table class="qa-sel-table"><colgroup><col class="qa-sel-c1"><col class="qa-sel-c2"><col class="qa-sel-c3"></colgroup>' + rows + '</table></div>'; }
     // Folds: open to start with; open / closed kept while filters change.
     function fold(key, title, body, cls) {
@@ -112,9 +118,11 @@
       }
       function bandFold(band) {
         var rows = rowsFor(band); if (!rows.length) return '';
-        return fold(disc + ':b:' + SR.bandName(band) + SR.agesLabel(band.ages), esc(band.name.length === 1 ? 'Band ' + band.name : SR.bandName(band)) + count(rows.length),
+        var name = band.name.length === 1 ? 'Band ' + band.name : SR.bandName(band);
+        return fold(disc + ':b:' + SR.bandName(band) + SR.agesLabel(band.ages), esc(name) + count(rows.length) + ' ' + marks(band),
           table(rows.map(function (x) {
             var b = x.r.result.best;
+            csvRow(disc, SR.bandName(band), x.g, x.r.person, x.r.result, b.check, b.doubles ? SR.doublesWords(b.doubles) : '');
             return '<tr><td>' + who(x.r.person, x.r.result, disc, x.g) + '</td><td>' + vals(b.check) + (b.doubles ? '<br><span class="qa-sel-warn">' + esc(SR.doublesWords(b.doubles)) + '</span>' : '') + '</td><td>' + where(b.check) + '</td></tr>';
           }).join('')));
       }
@@ -139,13 +147,28 @@
       lists.forEach(function (x) { x.L.close.forEach(function (c) { close.push({ g: x.g, c: c }); }); });
       if (close.length) inner += fold(disc + ':close', 'Close' + count(close.length), table(close.map(function (x) {
         var c = x.c;
-        return '<tr><td>' + who(c.person, c.result, disc, x.g) + '</td><td>' + esc(SR.bandName(c.result.next.band)) + '<br><span class="qa-sel-short">&#10007; ' + esc(c.part.label) + ' ' + esc(SR.gapText(c.part)) + '</span></td><td>' + where(c.result.next.check) + '</td></tr>';
+        csvRow(disc, 'Close: ' + SR.bandName(c.result.next.band), x.g, c.person, c.result, c.result.next.check, c.part.short + ' ' + SR.gapText(c.part));
+        return '<tr><td>' + who(c.person, c.result, disc, x.g) + '</td><td>' + esc(SR.bandName(c.result.next.band)) + '<br><span class="qa-sel-short">&#10007; ' + esc(c.part.short) + ' ' + esc(SR.gapText(c.part)) + '</span></td><td>' + where(c.result.next.check) + '</td></tr>';
       }).join('')));
       html += fold(disc, '<span class="qa-sel-disc">' + esc(Q.DISC_NAMES[disc]) + '</span> <span class="qa-sel-count' + (hit ? ' on' : '') + '">' + hit + ' with a band</span>',
         inner || '<p class="ig-muted">No one has hit a band yet.</p>', 'qa-sel-disc-group');
     });
     $('selBody').innerHTML = html || '<p class="ig-muted">No results yet.</p>';
+    $('selCsv').disabled = !S.csv.length;
     $('selCutoff').textContent = S.set.indexOf('Team') > -1 ? (S.cutoff ? 'Entry counts stop at AGC (' + dateText(S.cutoff) + ').' : 'AGC ' + SR.POLICY_YEAR + ' isn\u2019t in the event list yet: entry counts are so far.') : '';
+  }
+
+  // Download the list as it's shown (CSV, opens in Excel or Sheets).
+  function download() {
+    if (!S.csv.length) return;
+    var head = ['Squad or team', 'Discipline', 'Band', 'Gender', 'Name', 'Club', 'Year of birth', 'Age in ' + SR.POLICY_YEAR, 'Total', 'Objective', 'DD',
+      'Hits', 'Note', 'Routine', 'Event', 'Date', 'Check'];
+    var text = [head].concat(S.csv).map(function (l) { return l.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
+    a.download = SR.SET_SHORT[S.set].toLowerCase().replace(/ /g, '-') + '-' + today() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -157,7 +180,7 @@
       else S.gender = b.getAttribute('data-sel-gender');
       render();
     });
-    $('selClub').addEventListener('change', function () { S.club = this.value; render(); });
+    $('selCsv').addEventListener('click', download);
     $('selView').addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.open[k] = e.target.open; }, true);
     var p = new URLSearchParams(location.search);
     // ?disc= (from an athlete's page): start with that discipline open.

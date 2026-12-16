@@ -130,5 +130,12 @@ eq('agcCutoff: from the event list', S.agcCutoff([{ name: 'Australian Gymnastics
 eq('agcCutoff: not there yet', S.agcCutoff([{ name: 'AUS National Clubs 2026', begin: '2026-09-17' }], 2027), null);
 eq('bandName: junior team band carries its age group', S.bandName(S.setFor('jnrTeam', 'TRP').bands[3]), 'A (15-16)');
 
+// Repeat hits, short labels, notes, standards text.
+const twice = { yob: 2007, gender: 'M', records: [rec('TRP', '2026-05-01', [rt(1, 56.0, 15.8, 16.5, 9.2)]), rec('TRP', '2026-08-01', [rt(1, 55.6, 15.7, 16.4, 9.1)])] };
+eq('hits: two routines met the band', S.forPerson(twice, 'TRP', opts)[0].best.check.hits, 2);
+eq('short label: Obj', S.forPerson(twice, 'TRP', opts)[0].best.check.parts.map(p => p.short), ['Total', 'Obj', 'DD']);
+eq('notes: short', S.forPerson({ records: twice.records }, 'TRP', opts)[0].notes, ['Age unknown', 'Gender not recorded']);
+eq('standardText', S.standardText(S.SETS[0].bands[2], 'M'), '58.0 / 43.0 / 16.6');
+
 console.log(`selection: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

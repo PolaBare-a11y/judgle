@@ -39,8 +39,8 @@
 
   // Parts of a band. TRP: [total, objective, DD]; DMT / TUM: [total, DD].
   var PARTS = {
-    TRP: [{ id: 'total', label: 'Total', unit: 'score' }, { id: 'obj', label: 'Objective', unit: 'score' }, { id: 'dd', label: 'DD', unit: 'dd' }],
-    DMT: [{ id: 'total', label: 'Total', unit: 'score' }, { id: 'dd', label: 'DD', unit: 'dd' }]
+    TRP: [{ id: 'total', label: 'Total', short: 'Total', unit: 'score' }, { id: 'obj', label: 'Objective', short: 'Obj', unit: 'score' }, { id: 'dd', label: 'DD', short: 'DD', unit: 'dd' }],
+    DMT: [{ id: 'total', label: 'Total', short: 'Total', unit: 'score' }, { id: 'dd', label: 'DD', short: 'DD', unit: 'dd' }]
   };
   PARTS.TUM = PARTS.DMT;
 
@@ -166,7 +166,7 @@
     var parts = PARTS[disc].map(function (p, i) {
       var need = raw(p.unit, marks[i]), have = cand.v[p.id];
       var ok = have != null && have >= need;
-      return { id: p.id, label: p.label, unit: p.unit, need: need, have: have, ok: ok, gap: ok || have == null ? 0 : need - have, missing: have == null };
+      return { id: p.id, label: p.label, short: p.short, unit: p.unit, need: need, have: have, ok: ok, gap: ok || have == null ? 0 : need - have, missing: have == null };
     });
     var met = parts.filter(function (p) { return p.ok; }).length;
     // How short, all parts together, as a share of what's needed (to find the closest routine).
@@ -196,9 +196,9 @@
     var recs = person.records.filter(function (r) { return r.disc === disc && r.event.date && r.event.date >= from && (!to || r.event.date <= to); });
     var gender = person.gender === 'M' ? 'M' : person.gender === 'F' ? 'F' : null;
     var bands = set.bands.filter(function (b) { return inAges(b.ages, age); });
-    var flags = [];
-    if (age == null) flags.push('Age not known: every age group checked');
-    if (!gender) flags.push('Gender not recorded: women\'s scores used');
+    var flags = [], notes = [];   // notes: the same, short, for the lists
+    if (age == null) { flags.push('Age not known: every age group checked'); notes.push('Age unknown'); }
+    if (!gender) { flags.push('Gender not recorded: women\'s scores used'); notes.push('Gender not recorded'); }
     var cache = {};
     function cands(method) {
       return cache[method] || (cache[method] = [].concat.apply([], recs.map(function (r) { return candidates(r, disc, method); })));
@@ -207,7 +207,8 @@
       var list = cands(band.score || 'one').map(function (c) { return check(disc, band, gender, c); });
       // Hit: the highest total of the routines that hit. Not hit: most parts met, then the smallest gap, then the latest.
       var hits = list.filter(function (c) { return c.hit; });
-      if (hits.length) return hits.sort(function (a, b) { return b.cand.v.total - a.cand.v.total; })[0];
+      // hits: how many routines (rounds) met this band in the period.
+      if (hits.length) { var top = hits.sort(function (a, b) { return b.cand.v.total - a.cand.v.total; })[0]; top.hits = hits.length; return top; }
       return list.sort(function (a, b) { return b.met - a.met || a.short - b.short || (b.cand.record.event.date || '').localeCompare(a.cand.record.event.date || ''); })[0] || null;
     }
     var best = null, idx = -1, checks = bands.map(bestCheck);
@@ -215,7 +216,7 @@
     // Next band up: the band just above the best hit (or the lowest band when none is hit), for this age.
     var nextIdx = best ? idx - 1 : bands.length - 1, next = null;
     if (nextIdx >= 0) next = { band: bands[nextIdx], check: checks[nextIdx], doubles: doublesFor(bands[nextIdx], gender) };
-    return { set: set, age: age, from: from, results: recs.length, best: best, next: next, flags: flags };
+    return { set: set, age: age, from: from, results: recs.length, best: best, next: next, flags: flags, notes: notes };
   }
 
   // Every set that applies to this athlete in this discipline.
@@ -256,6 +257,8 @@
   function bandName(band) { return band.name + (band.name.length === 1 && band.ages ? ' (' + band.ages[0] + '-' + band.ages[1] + ')' : ''); }
   function agesLabel(ages) { return ages ? ages[0] + '-' + ages[1] : 'Senior'; }
   function gapText(p) { return p.missing ? 'not published' : (p.unit === 'dd' ? (p.gap / 10).toFixed(1) : String(+(p.gap / 1000).toFixed(3))) + ' short'; }
+  // A band's marks as written in the policy: "58.0 / 43.0 / 16.6" (gender 'M' or 'F').
+  function standardText(band, gender) { return band[gender === 'M' ? 'M' : 'W'].map(function (v) { return v.toFixed(1); }).join(' / '); }
   function doublesWords(d) { return d ? 'Check ' + (d === '**' ? 'a double in each pass' : 'a double in one pass') : ''; }
 
   // When team entry counts stop: AGC_DATE, or the first day of an Australian Championships / AGC event in the policy
@@ -290,7 +293,7 @@
   }
 
   var API = { AGC_DATE: AGC_DATE, ENTRY_CAP: ENTRY_CAP, bandName: bandName, agesLabel: agesLabel, gapText: gapText, doublesWords: doublesWords,
-    agcCutoff: agcCutoff, entriesFor: entriesFor, SET_IDS: SET_IDS, SET_SHORT: SET_SHORT, setFor: setFor, listFor: listFor, SCORES_FROM: SCORES_FROM, POLICY_YEAR: POLICY_YEAR, MONTHS: MONTHS, SETS: SETS, PARTS: PARTS,
+    agcCutoff: agcCutoff, standardText: standardText, entriesFor: entriesFor, SET_IDS: SET_IDS, SET_SHORT: SET_SHORT, setFor: setFor, listFor: listFor, SCORES_FROM: SCORES_FROM, POLICY_YEAR: POLICY_YEAR, MONTHS: MONTHS, SETS: SETS, PARTS: PARTS,
     counts: counts, objective: objective, candidates: candidates, check: check, evaluate: evaluate, forPerson: forPerson,
     windowFrom: windowFrom, fmt: fmt, raw: raw };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
