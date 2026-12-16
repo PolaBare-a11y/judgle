@@ -67,7 +67,7 @@
           <button type="button" class="jg-info" data-info="jedQueueInfo" aria-label="About the export queue"></button>
           <button type="button" class="btn-reset-patterns" data-on-click='["clearBatchQueue"]'>Clear Queue</button>
         </div>
-        <div class="section-desc jg-info-text hidden" id="jedQueueInfo">Edit individual output filenames below, continue judging additional routines, or bulk export all queued routines into separate standard MP4 video files.</div>
+        <div class="section-desc jg-info-text hidden" id="jedQueueInfo">Rename any output file, judge more routines, then export them all as separate MP4s.</div>
 
         <div id="batchQueueList" class="batch-queue-list"></div>
 
@@ -146,7 +146,7 @@
           <span class="jed-fold-head">3. Video options <span class="jed-fold-sub" id="videoOptionsSummary">Intro card off · End card on · WGYM colours</span></span>
           <button type="button" class="jg-info" data-info="jedBrandInfo" aria-label="About video options"></button>
         </summary>
-        <div class="section-desc jg-info-text hidden" id="jedBrandInfo">Add an opening title card, a full-screen closing summary title card with all routine deductions, DD, faults, and net E-Score (H-Score for HD), a faint bottom-left watermark, and the colours of the overlay and exported video (WGYM ribbon colours or Mono). The page theme is the sun / moon button at the top.</div>
+        <div class="section-desc jg-info-text hidden" id="jedBrandInfo">Opening title card, closing summary card (deductions, DD, faults and E-Score, or H-Score for HD), a small watermark, and WGYM or Mono overlay colours. The page theme is the sun / moon button at the top.</div>
 
         <div class="branding-fields-grid">
           <div class="branding-field-group">
@@ -297,9 +297,7 @@
           <span class="jed-fold-head">5. Batch export <span class="jed-fold-sub">Many routines from one CSV. Best on a computer.</span></span>
           <button type="button" class="jg-info" data-info="jedBatchInfo" aria-label="How batch CSV sync works"></button>
         </summary>
-        <div class="section-desc jg-info-text hidden" id="jedBatchInfo">
-          Load a Master CSV (1 row per routine) and multi-select matching videos. Press <strong>SPACEBAR</strong> on Skill 1 — Skill 1 snaps uniformly to its closest purple trough dot, S2–S10 snap to consecutive purple dots, Landing = +3.0s, then add to the Batch Export Queue or bulk render MP4s directly.
-        </div>
+        <div class="section-desc jg-info-text hidden" id="jedBatchInfo">Load a master CSV (one row per routine) and select the matching videos. Press Space on Skill 1: the other skills snap to the purple dots and the landing is 3.0 s later. Then add to the queue or export the MP4s.</div>
 
         <div class="jed-batch-tools"><button type="button" class="btn-header" data-on-click='["downloadBatchSampleCsv"]'>📄 Sample CSV</button></div>
 
