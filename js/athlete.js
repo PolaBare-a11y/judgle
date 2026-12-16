@@ -5,7 +5,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  var A = window.AthleteRules, Q = window.QualifyRules, IR = window.IntegrityRules;
+  var A = window.AthleteRules, Q = window.QualifyRules, IR = window.IntegrityRules, SR = window.SelectionRules;
 
   var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy, editor sign-in and the Sporttech event list are shared with AGC Qualification.
@@ -342,6 +342,7 @@
     var cmp = compareSet();
     renderCompareBar(cmp);
     ['levelRow', 'kpis', 'moreCard', 'mergeCard', 'resultsCard'].forEach(function (id) { $(id).classList.toggle('hidden', cmp.length > 1); });
+    if (cmp.length > 1) $('selCard').classList.add('hidden');
     $('compareCard').classList.toggle('hidden', cmp.length < 2);
     if (cmp.length > 1) {
       S.cmp = cmp;
@@ -349,7 +350,7 @@
       return;
     }
     S.cmp = null;
-    renderLevels(D); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderSkills(); renderResults(D); renderMerge();
+    renderLevels(D); renderSelection(); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderSkills(); renderResults(D); renderMerge();
   }
 
   var FORMAT = { prelim: 'preliminary', vol2: '2nd routine', best: 'best routine' };
@@ -379,6 +380,42 @@
     if (P.genderCheck) notes.push('<span class="at-warn-text">Gender not recorded: women\'s marks used</span>');
     $('levelRow').innerHTML = '<div class="at-levels-card' + (P.genderCheck ? ' at-check' : '') + '"><div class="at-lv-row">' + parts.join('') + '</div>' +
       '<p class="at-lv-notes">' + notes.join(' · ') + '</p></div>';
+  }
+
+  // Squad and team selection (js/selection-rules.js): per squad / team, the best band hit and the next band up,
+  // with a tick or cross for each part from the one routine that came closest. Australian athletes only.
+  function bandName(set, band) { return band.name + (band.name.length === 1 && band.ages ? ' (' + band.ages[0] + '-' + band.ages[1] + ')' : ''); }
+  function gapText(p) { return p.missing ? 'not published' : (p.unit === 'dd' ? (p.gap / 10).toFixed(1) : String(+(p.gap / 1000).toFixed(3))) + ' short'; }
+  function whereText(c) {
+    var r = c.cand.record;
+    return c.cand.label + ', ' + link(r.event.title, roundUrl(r)) + ' (' + esc(monthText(r.event.date)) + ')';
+  }
+  function doublesText(d) { return d ? '<span class="at-warn-text">Check ' + (d === '**' ? 'a double in each pass' : 'a double in one pass') + '</span>' : ''; }
+  function renderSelection() {
+    var p = S.person, card = $('selCard');
+    var list = SR && p.alp ? SR.forPerson(p, S.disc, { asOf: new Date().toISOString().slice(0, 10) }) : [];
+    card.classList.toggle('hidden', !list.length);
+    if (!list.length) { $('selBody').innerHTML = ''; return; }
+    $('selSub').textContent = '2026 scores · last ' + SR.MONTHS + ' months';
+    $('selBody').innerHTML = list.map(function (x) {
+      var b = x.best, nx = x.next;
+      var head = '<div class="at-sel-head"><span class="at-sel-name">' + esc(x.set.name) + '</span>' +
+        '<strong class="' + (b ? 'at-good' : 'ig-muted') + '">' + (b ? esc(bandName(x.set, b.band)) : 'None yet') + '</strong></div>';
+      var lines = [];
+      if (b) lines.push('<p class="at-sel-from">' + [whereText(b.check), doublesText(b.doubles)].filter(Boolean).join(' · ') + '</p>');
+      if (nx) {
+        var parts = nx.check ? nx.check.parts.map(function (pt) {
+          var t = pt.label + ' ' + SR.fmt(pt.unit, pt.have) + ' / ' + SR.fmt(pt.unit, pt.need);
+          return '<span class="at-sel-part ' + (pt.ok ? 'ok' : 'no') + '" title="' + esc(t) + '">' + (pt.ok ? '&#10003; ' : '&#10007; ') + esc(pt.label) +
+            (pt.ok ? '' : ' <em>' + esc(gapText(pt)) + '</em>') + '</span>';
+        }).join('') : '<span class="ig-muted">No international ' + (S.disc === 'TRP' ? 'routines' : 'rounds') + ' in this period</span>';
+        lines.push('<div class="at-sel-next"><small>Next</small><strong>' + esc(bandName(x.set, nx.band)) + '</strong>' + parts + '</div>');
+        if (nx.check) lines.push('<p class="at-sel-from">Closest: ' + [whereText(nx.check), doublesText(nx.doubles)].filter(Boolean).join(' · ') + '</p>');
+      }
+      if (b && !nx) lines.push('<p class="at-sel-from">Top band for this age</p>');
+      if (x.flags.length) lines.push('<p class="at-sel-from at-warn-text">' + esc(x.flags.join(' · ')) + '</p>');
+      return '<div class="at-sel-set">' + head + lines.join('') + '</div>';
+    }).join('');
   }
 
   var TREND_TEXT = { 1: 'above avg', '-1': 'below avg', 0: 'about avg' };
