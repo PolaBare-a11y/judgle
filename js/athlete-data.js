@@ -69,7 +69,13 @@
     };
 
     /* ---------- one event ---------- */
+    // A failed download is tried once more after a short wait (Sporttech or the proxy can be busy for a moment).
     D.loadModel = function (e) {
+      return loadOnce(e).catch(function () {
+        return new Promise(function (res) { setTimeout(res, 1500); }).then(function () { return loadOnce(e); });
+      });
+    };
+    function loadOnce(e) {
       if (D.models[e.id]) return Promise.resolve(D.models[e.id]);
       if (D.isBook(e.id)) return fetch('data/events/' + e.id + '.json').then(function (r) {
         if (!r.ok) throw new Error((e.name || e.id) + ': results book not found');
@@ -96,7 +102,7 @@
         if (hit && hit.v === CACHE_V && hit.model) { D.fromDevice[e.id] = 1; return hit.model; }
         return download();
       }).then(function (m) { D.models[e.id] = m; return m; });
-    };
+    }
 
     // Every event, several at a time. onProgress(done, total) after each; then resolves with the failure messages.
     D.loadAll = function (events, onProgress) {

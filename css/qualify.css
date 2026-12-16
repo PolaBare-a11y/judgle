@@ -134,6 +134,9 @@ body.qa-sel-mode #picker, body.qa-sel-mode #results, body.qa-sel-mode #btnEvents
 .qa-sel-group[open] > summary { margin-bottom: 6px; }
 .qa-sel-group .qa-sel-group { margin-left: 12px; }
 .qa-sel-age { display: inline-block; min-width: 3.6em; }
+.qa-sel-disc-group > summary { font-size: 1rem; }
+.qa-sel-disc { display: inline-block; min-width: 6.5em; }
+.qa-sel-g { display: inline-block; font-size: .66rem; font-weight: 700; color: var(--text-sub); border: 1px solid var(--border-col); border-radius: 4px; padding: 0 4px; }
 .qa-sel-count { font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); color: var(--text-sub); }
 .qa-sel-count.on { background: var(--wgym-green-bg); color: var(--wgym-green); }
 .qa-sel-table { width: 100%; table-layout: fixed; }

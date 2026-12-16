@@ -385,7 +385,7 @@ window.JUDGLE_HELP = {
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
       'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
       'Use the download icon to get the list as it is filtered (CSV).',
-      'Squads and teams (the switch at the top) lists who has hit each band of a national squad or team: choose the squad or team, the discipline, Men or Women, and a club if you like. Each band folds: tap it to open. Teams are grouped by age group, and each shows how many athletes have hit a band up to and including AGC, which is how many WGYM entries go in (most 4 for junior teams). Close lists athletes one part short of their lowest band. Tap a name to open their Athlete Dashboard.'
+      'Squads and teams (the switch at the top) lists who has hit each band of a national squad or team, and a club list narrows it. Choose the squad or team at the top: each discipline then folds, and inside it each band. Men come before women; All / Men / Women narrows it. Teams are grouped by age group, and each shows how many athletes have hit a band up to and including AGC, which is how many WGYM entries go in (most 4 for junior teams). Close lists athletes one part short of their lowest band. Tap a name to open their Athlete Dashboard.'
     ],
     controls: [
       { heading: 'Buttons', items: [

@@ -1197,13 +1197,15 @@
     idbCount().then(function (n) {
       $('deviceNote').innerHTML = n ? n + ' finished event' + (n === 1 ? ' is' : 's are') + ' kept on this device for quick loading. <button type="button" class="qa-link" id="btnClearDevice">Clear them</button>' : '';
     });
-    $('eventsNote').textContent = S.shared ? (S.defaults ? 'Chosen' + (S.defaults.by ? ' by ' + S.defaults.by : '') + (S.defaults.at ? ', ' + dateText(S.defaults.at.slice(0, 10)) : '') + '.' : 'No events chosen yet.')
-      : 'Shared storage is not set up on the proxy: open the page with ?events=<id>,<id> to choose events.';
+    var nFail = Object.keys(S.failed).length;
+    $('eventsNote').innerHTML = esc(S.shared ? (S.defaults ? 'Chosen' + (S.defaults.by ? ' by ' + S.defaults.by : '') + (S.defaults.at ? ', ' + dateText(S.defaults.at.slice(0, 10)) : '') + '.' : 'No events chosen yet.')
+      : 'Shared storage is not set up on the proxy: open the page with ?events=<id>,<id> to choose events.') +
+      (nFail ? ' <button type="button" class="qa-link" id="btnRetryFailed">Try the ' + nFail + ' failed event' + (nFail === 1 ? '' : 's') + ' again</button>' : '');
     var counts = {};
     if (S.result) S.result.records.forEach(function (r) { counts[r.event.id] = (counts[r.event.id] || 0) + 1; });
     $('eventsTable').innerHTML = S.events.length ? '<tr><th>Date</th><th>Event</th><th>Host</th><th>Results</th></tr>' + S.events.slice().sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); }).map(function (e) {
       return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + link(e.name || e.id, eventUrl(e.id)) + '</td><td>' + esc((e.host === 'Other' ? 'Overseas' : e.host || '') + (isBook(e.id) ? ' · results book' : '')) + '</td><td>' +
-        (S.failed[e.id] ? '<span class="qa-warn">Failed</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
+        (S.failed[e.id] ? '<span class="qa-warn">Failed</span><br><span class="ig-muted at-fail-why">' + esc(S.failed[e.id]) + '</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
     }).join('') : '';
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
       : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> to choose the events.';
@@ -1436,6 +1438,12 @@
     $('skillToggles').addEventListener('change', function (e) { var id = e.target.getAttribute('data-skill'); if (id) { S.show['sk:' + id] = e.target.checked; lsSet(LS.show, S.show); renderSkills(); } });
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.dash) redraw(); }, 150); });
 
+    // Failed events (e.g. Sporttech busy, or too slow to answer): load just those again.
+    $('eventsNote').addEventListener('click', function (e) {
+      if (e.target.id !== 'btnRetryFailed') return;
+      Object.keys(S.failed).forEach(function (k) { delete S.failed[k]; });
+      renderEvents(); loadAll();
+    });
     $('deviceNote').addEventListener('click', function (e) {
       if (e.target.id !== 'btnClearDevice') return;
       idbClear().then(renderEvents);
