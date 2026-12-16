@@ -21,6 +21,9 @@
      SCORES_FROM   which policies the numbers come from (shown on the page)
      POLICY_YEAR   the year ages are worked out for (age = POLICY_YEAR - year of birth)
      MONTHS        results counted: this many months back from today
+     AGC_DATE      team entry counts stop at this date (YYYY-MM-DD, AGC's first day). null: found from the event list
+                   (an Australian Championships / AGC event in POLICY_YEAR), and until then the count is "so far"
+     ENTRY_CAP     most entries per gender, discipline and age group (junior teams)
      SETS          each squad / team: disciplines, ages, and its bands (highest first). above: a set that, once a band of it
                    is hit, takes the athlete out of this one (in the Senior squad = not listed for the Junior squad)
    ========================================================================== */
@@ -30,6 +33,9 @@
   var SCORES_FROM = '2026 GA selection policies (placeholder until the 2027 policies are out)';
   var POLICY_YEAR = 2027;
   var MONTHS = 12;
+  var AGC_DATE = null;
+  var ENTRY_CAP = { jnrTeam: 4 };
+  var AGC_NAME = /australian (gymnastics |gymsports )?championships|\bAGC\b/i;
 
   // Parts of a band. TRP: [total, objective, DD]; DMT / TUM: [total, DD].
   var PARTS = {
@@ -245,7 +251,46 @@
     return { set: set, groups: byBand.filter(function (g) { return g.rows.length; }), close: close };
   }
 
-  var API = { SET_IDS: SET_IDS, SET_SHORT: SET_SHORT, setFor: setFor, listFor: listFor, SCORES_FROM: SCORES_FROM, POLICY_YEAR: POLICY_YEAR, MONTHS: MONTHS, SETS: SETS, PARTS: PARTS,
+  // Display helpers (pure text, shared by the athlete card and the lists).
+  // Band name, with its age group when bands share a name across age groups (junior team A / B / C).
+  function bandName(band) { return band.name + (band.name.length === 1 && band.ages ? ' (' + band.ages[0] + '-' + band.ages[1] + ')' : ''); }
+  function agesLabel(ages) { return ages ? ages[0] + '-' + ages[1] : 'Senior'; }
+  function gapText(p) { return p.missing ? 'not published' : (p.unit === 'dd' ? (p.gap / 10).toFixed(1) : String(+(p.gap / 1000).toFixed(3))) + ' short'; }
+  function doublesWords(d) { return d ? 'Check ' + (d === '**' ? 'a double in each pass' : 'a double in one pass') : ''; }
+
+  // When team entry counts stop: AGC_DATE, or the first day of an Australian Championships / AGC event in the policy
+  // year from the events loaded ([{ name, begin }]). null: AGC not in the list yet (counts are "so far").
+  function agcCutoff(events, year) {
+    if (AGC_DATE) return AGC_DATE;
+    var y = String(year || POLICY_YEAR);
+    var hit = (events || []).filter(function (e) { return AGC_NAME.test(e.name || '') && !/\bclubs?\b/i.test(e.name || '') && (e.begin || '').slice(0, 4) === y; })
+      .sort(function (a, b) { return a.begin.localeCompare(b.begin); })[0];
+    return hit ? hit.begin : null;
+  }
+
+  // Team entries: per age group, how many athletes have hit a band (the lowest band, C, is the objective score), counting
+  // only results up to and including the cutoff (AGC). -> [{ ages, count, entries, cap, names }] in band order.
+  function entriesFor(people, id, disc, gender, opts) {
+    var set = setFor(id, disc); if (!set) return [];
+    opts = opts || {};
+    var cut = opts.cutoff && (!opts.asOf || opts.cutoff < opts.asOf) ? opts.cutoff : opts.asOf;
+    var groups = [];
+    set.bands.forEach(function (b) {
+      var k = agesLabel(b.ages);
+      if (!groups.some(function (g) { return g.key === k; })) groups.push({ key: k, ages: b.ages, count: 0, names: [] });
+    });
+    var L = listFor(people, id, disc, gender, Object.assign({}, opts, { asOf: cut }));
+    (L ? L.groups : []).forEach(function (g) {
+      var grp = groups.filter(function (x) { return x.key === agesLabel(g.band.ages); })[0];
+      g.rows.forEach(function (r) { grp.count++; grp.names.push(r.person.name); });
+    });
+    var cap = ENTRY_CAP[id] || null;
+    groups.forEach(function (g) { g.cap = cap; g.entries = cap ? Math.min(cap, g.count) : g.count; });
+    return groups;
+  }
+
+  var API = { AGC_DATE: AGC_DATE, ENTRY_CAP: ENTRY_CAP, bandName: bandName, agesLabel: agesLabel, gapText: gapText, doublesWords: doublesWords,
+    agcCutoff: agcCutoff, entriesFor: entriesFor, SET_IDS: SET_IDS, SET_SHORT: SET_SHORT, setFor: setFor, listFor: listFor, SCORES_FROM: SCORES_FROM, POLICY_YEAR: POLICY_YEAR, MONTHS: MONTHS, SETS: SETS, PARTS: PARTS,
     counts: counts, objective: objective, candidates: candidates, check: check, evaluate: evaluate, forPerson: forPerson,
     windowFrom: windowFrom, fmt: fmt, raw: raw };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

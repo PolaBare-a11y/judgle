@@ -44,7 +44,6 @@
         <select id="clubFilter" class="ig-select" aria-label="Club"><option value="all">All clubs</option></select>
         <label class="ig-check at-overseas" for="showOverseas" title="Athletes who have only competed at overseas events"><input type="checkbox" id="showOverseas"> Overseas</label>
         <label class="ig-check at-overseas" for="showDupes" title="Athletes with the same or a similar name as another"><input type="checkbox" id="showDupes"> Possible duplicates</label>
-        <button type="button" class="ig-btn at-sel-btn" id="btnSelList" aria-pressed="false" title="Who has hit each squad and team band">Selection</button>
       </div>
       <ul id="athleteList" class="at-list" role="listbox" aria-label="Athletes"></ul>
       <p id="listNote" class="ig-muted at-list-note"></p>
@@ -59,23 +58,6 @@
       <p class="ig-muted at-club-note jg-info-text hidden" id="clubNote">Qualification results · best in 12 months (to each athlete's latest) · tap a heading to sort, a name to open, or tick up to 6 to compare.</p>
       <div class="ig-table-wrap"><table id="clubTable"></table></div>
       <div class="qa-run"><span class="ig-muted" id="clubPicked"></span><button type="button" class="ig-btn ig-primary" id="btnClubCompare" disabled>Compare</button></div>
-    </section>
-
-    <!-- Selection lists: who has hit each squad / team band -->
-    <section id="selListCard" class="ig-card at-club at-sel-list hidden" aria-label="Selection lists">
-      <div class="at-club-head">
-        <div class="at-h2-help"><h2>Selection</h2><span class="ig-muted at-sel-sub" id="selListSub"></span><button type="button" class="jg-info" data-info="selListNote" aria-label="How the selection lists work"></button></div>
-      </div>
-      <p class="ig-muted at-club-note jg-info-text hidden" id="selListNote">Everyone who has hit a band of the squad or team chosen, highest band first, from international divisions in the last 12 months. A band counts only when every part is met in the same routine (or round in double mini and tumbling). Close: athletes with no band yet who meet every part but one of the lowest band for their age. The club filter above narrows the list. Scores are from the 2026 Gymnastics Australia selection policies until the 2027 policies are out. Tap a name to open the athlete.</p>
-      <div class="at-sel-filters">
-        <div class="ig-seg" role="group" aria-label="Squad or team" id="selListSet"></div>
-        <div class="ig-seg" role="group" aria-label="Discipline" id="selListDisc"></div>
-        <div class="ig-seg" role="group" aria-label="Gender" id="selListGender">
-          <button type="button" data-sel-gender="M">Men</button>
-          <button type="button" data-sel-gender="F">Women</button>
-        </div>
-      </div>
-      <div id="selListBody"></div>
     </section>
 
     <!-- Dashboard -->
@@ -267,6 +249,7 @@
   <script src="js/judgle-help.js"></script>
   <script src="js/integrity-rules.js"></script>
   <script src="js/qualify-rules.js"></script>
+  <script src="js/athlete-data.js"></script>
   <script src="js/athlete-rules.js"></script>
   <script src="js/selection-rules.js"></script>
   <script src="js/athlete.js"></script>

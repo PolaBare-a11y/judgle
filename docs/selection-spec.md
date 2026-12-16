@@ -6,8 +6,8 @@ out. When the 2027 scores and events arrive, swap the numbers at the top of `js/
 
 Phases:
 1. Engine and athlete page (done).
-2. Lists for each rule set (done: Selection button on the Athlete Dashboard).
-3. Age group entry counts (waits for the 2027 team events and dates).
+2. Lists for each rule set (done: Squads and teams on AGC Qualification, qualify.html?view=selection).
+3. Age group entry counts (done: on the team lists, per age group; AGC date found from the event list or set in `AGC_DATE`).
 
 ## Idea
 
@@ -61,7 +61,7 @@ An athlete with a Senior squad band isn't listed for the Junior squad (decided).
 
 1. **Athlete page (built):** one row per rule set, showing the best band hit, the event and round it came from, and the next band up with its component ticks and gaps.
 2. **List per rule set (built):** everyone who has hit each band, filtered by discipline and gender, grouped by band (age bands are their own groups), plus a "Close" group: no band yet, every part but one of the lowest band met. The club filter narrows it.
-3. **Age group overview (team entries):** for each team event, discipline, gender and age group, the number of athletes who have hit the objective requirement, **up to and including AGC**. This is the entry count for WGYM entries, which are due before final selection. It is capped at the team maximum (4 per gender per discipline per age group). For example, "13-14 Women TRP: 2 hit → 2 entries". This isn't a per-athlete counter.
+3. **Age group overview (team entries, built into the team lists):** for each team event, discipline, gender and age group, the number of athletes who have hit the objective requirement, **up to and including AGC**. This is the entry count for WGYM entries, which are due before final selection. It is capped at the team maximum (4 per gender per discipline per age group). For example, "13-14 Women TRP: 2 hit → 2 entries". This isn't a per-athlete counter.
 
 ## 2026 placeholder numbers
 

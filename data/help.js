@@ -384,7 +384,8 @@ window.JUDGLE_HELP = {
       'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division groups athletes under each division reached (one line per discipline), then To check and Not qualified.',
       'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
       'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
-      'Use the download icon to get the list as it is filtered (CSV).'
+      'Use the download icon to get the list as it is filtered (CSV).',
+      'Squads and teams (the switch at the top) lists who has hit each band of a national squad or team, and a club list narrows it. Choose the squad or team at the top: each discipline then folds, and inside it each band. Men come before women; All / Men / Women narrows it. Teams are grouped by age group, and each shows how many athletes have hit a band up to and including AGC, which is how many WGYM entries go in (most 4 for junior teams). Close lists athletes one part short of their lowest band. Tap a name to open their Athlete Dashboard.'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -399,6 +400,7 @@ window.JUDGLE_HELP = {
         ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password. Tick Keep me signed in to stay signed in on this device for 30 days'],
         ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo with the curved arrow under Merges and not-the-same'],
         ['Double arrow', 'Expand all (or collapse all)'], ['Download icon', 'Download what is listed (CSV)'],
+        ['AGC qualification / Squads and teams', 'Switch between the AGC list and the squad and team selection lists. Squads and teams uses the Athlete Dashboard\'s events, so overseas results count'],
         ['Circling arrows (on a saved event)', 'Refresh copy: fetch the results again, e.g. after a late correction'], ['Curved arrow', 'Undo a merge or a not-the-same']
       ] }
     ],
@@ -422,11 +424,11 @@ window.JUDGLE_HELP = {
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
       'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.',
-      'Selection, under the levels, starts folded: tap it to open. Folded, it shows the best band for each squad and team. Open, it shows each national squad and team the athlete is the right age for: the best band hit with the scores that hit it, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out.'
+      'Selection, under the levels, starts folded: tap it to open. Folded, it shows the best band for each squad and team. Open, it shows each national squad and team the athlete is the right age for: the best band hit with the scores that hit it, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out. For lists of who has hit each band, open Squads and teams on AGC Qualification.'
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Selection', 'Lists who has hit each band of a national squad or team. Choose the squad or team, the discipline and Men or Women. Close lists athletes one part short of their lowest band. Tap a band to open or close it. An athlete with a Senior squad band isn\'t listed for the Junior squad. Tap a name to open them. Tap Selection again to go back'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
+        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
         ['Combine (chart)', 'On to start with: one line per number through every routine. Untick for a line each for R1, R2 and F'],

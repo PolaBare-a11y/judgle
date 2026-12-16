@@ -77,7 +77,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
   Don't ask the owner to paste code into the Cloudflare dashboard.
 - Keep both KV bindings in `wrangler.toml`, or a deploy drops them. Passwords (`EDITOR_PASSWORD`, `ASSESS_ADMIN_PASSWORD`, `ALLOC_PASSWORD`)
   are Cloudflare secrets. Never put them in the repo.
-- Changed the slimmed event copies? Bump `SLIM_VERSION` in the worker and `CACHE_V` in `js/athlete.js` together.
+- Changed the slimmed event copies? Bump `SLIM_VERSION` in the worker and `CACHE_V` in `js/athlete-data.js` together.
 - `assess.html` / `assess-admin.html` have a strict Content-Security-Policy: no inline scripts or `onclick=`, and requests
   only to the worker. If the worker address changes, update `connect-src` in both pages too.
 - The panel's assessment answers must never be sent to judges' browsers (except practice sections).

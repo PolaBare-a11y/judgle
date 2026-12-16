@@ -118,3 +118,33 @@ body.qa-merging main { padding-bottom: 120px; }
   .qa-name { width: 100%; }
   #btnMerge { margin-left: 0; }
 }
+
+/* View switch and Squads and teams (js/selection.js) */
+.qa-view { margin: 0 0 12px; }
+.qa-sel { display: none; }
+body.qa-sel-mode .qa-sel { display: block; }
+body.qa-sel-mode #picker, body.qa-sel-mode #results, body.qa-sel-mode #btnEvents { display: none !important; }
+.qa-sel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.qa-sel-head h2 { margin: 0; }
+.qa-sel-sub { font-size: .74rem; }
+.qa-sel-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.qa-sel-status { font-size: .78rem; margin: 6px 0; }
+.qa-sel-group { border-top: 1px solid var(--border-col); padding: 8px 0; }
+.qa-sel-group > summary { cursor: pointer; font-weight: 600; }
+.qa-sel-group[open] > summary { margin-bottom: 6px; }
+.qa-sel-group .qa-sel-group { margin-left: 12px; }
+.qa-sel-age { display: inline-block; min-width: 3.6em; }
+.qa-sel-disc-group > summary { font-size: 1rem; }
+.qa-sel-disc { display: inline-block; min-width: 6.5em; }
+.qa-sel-g { display: inline-block; font-size: .66rem; font-weight: 700; color: var(--text-sub); border: 1px solid var(--border-col); border-radius: 4px; padding: 0 4px; }
+.qa-sel-count { font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); color: var(--text-sub); }
+.qa-sel-count.on { background: var(--wgym-green-bg); color: var(--wgym-green); }
+.qa-sel-table { width: 100%; table-layout: fixed; }
+.qa-sel-c1 { width: 38%; } .qa-sel-c2 { width: 30%; } .qa-sel-c3 { width: 32%; }
+.qa-sel-table td { vertical-align: top; font-size: .8rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.qa-sel-name { font-weight: 600; }
+.qa-sel-warn { color: var(--wgym-orange); }
+.qa-sel-short { color: var(--wgym-red); }
+@media (max-width: 600px) {
+  .qa-sel-filters .ig-seg { width: 100%; overflow-x: auto; scrollbar-width: none; }
+}
