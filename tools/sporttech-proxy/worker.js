@@ -42,7 +42,7 @@ const Q_EVENT = new RegExp('^/qualify/event/(' + UUID + ')(/refresh)?$');
 const FULL_QUERY = ['event', 'event_competitions', 'competition_stages', 'stage_groups', 'group_performances', 'performance_frames', 'performance_athletes']
   .map(function (x) { return 'fetch_' + x + '=true'; }).join('&');
 const SLIM_VERSION = 'v5';                 // change when slimEvent keeps different fields (old copies are then ignored);
-                                           // also bump CACHE_V in js/athlete.js (copies kept in the browser)
+                                           // also bump CACHE_V in js/athlete-data.js (copies kept in the browser)
                                            // v5: skill-by-skill execution deductions (Deducts_G, as a list of 12) and the CJP penalty (PenaltyT)
                                            // v4: year of birth only (no full dates of birth kept)
                                            // v3: team rounds kept too (team finals on the athlete dashboard)

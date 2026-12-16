@@ -118,5 +118,17 @@ eq('senior squad hit: junior squad left out', S.forPerson(sam, 'TRP', opts).map(
 eq('no senior squad band: junior squad still shown', S.forPerson(near, 'TRP', opts).map(x => x.set.id), ['snrSquad', 'jnrSquad', 'snrTeam', 'jnrTeam']);
 eq('junior squad list leaves out senior squad athletes', S.listFor([sam], 'jnrSquad', 'TRP', 'M', opts).groups.length, 0);
 
+// Team entries: per age group, athletes with a band by AGC (cutoff), capped at 4 for junior teams.
+const kids = [1, 2, 3, 4, 5].map(i => ({ name: 'Kid' + i, yob: 2013, gender: 'F', records: [
+  rec('TRP', '2026-05-15', [rt(1, 44.0, 4.5, 15.0, 9.2), rt(2, 45.0, 8.2, 15.2, 9.3)], { source: { kind: 'intl', div: 'Y15' } })] }));
+const late = { name: 'Late', yob: 2013, gender: 'F', records: [rec('TRP', '2026-11-20', [rt(1, 44.0, 4.5, 15.0, 9.2), rt(2, 45.0, 8.2, 15.2, 9.3)], { source: { kind: 'intl', div: 'Y15' } })] };
+const ent = S.entriesFor(kids.concat([late]), 'jnrTeam', 'TRP', 'F', Object.assign({ cutoff: '2026-10-01' }, opts));
+eq('entries: age groups in order', ent.map(g => g.key), ['17-21', '15-16', '13-14', '11-12']);
+eq('entries 13-14: 5 hit by the cutoff (the November result is after it), capped at 4', [ent[2].count, ent[2].entries, ent[2].cap], [5, 4, 4]);
+eq('entries: no cutoff counts everything so far', S.entriesFor(kids.concat([late]), 'jnrTeam', 'TRP', 'F', opts)[2].count, 6);
+eq('agcCutoff: from the event list', S.agcCutoff([{ name: 'Australian Gymnastics Championships 2027', begin: '2027-05-10' }, { name: 'AUS National Clubs 2026', begin: '2026-09-17' }], 2027), '2027-05-10');
+eq('agcCutoff: not there yet', S.agcCutoff([{ name: 'AUS National Clubs 2026', begin: '2026-09-17' }], 2027), null);
+eq('bandName: junior team band carries its age group', S.bandName(S.setFor('jnrTeam', 'TRP').bands[3]), 'A (15-16)');
+
 console.log(`selection: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

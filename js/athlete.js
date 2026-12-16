@@ -29,18 +29,15 @@
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
     list: null, picked: [], books: [],            // editor: Sporttech event list, events being chosen
     favs: lsGet(LS.favs, []),                     // starred athletes' keys: shown first in the athlete list
-    selList: false, selSet: 'snrSquad', selDisc: 'TRP', selGender: 'M', selOpen: {}   // Selection lists view (no athlete open)
+    selOpen: {}   // Selection card folds left open
   };
 
   // Links to Sporttech (new tab), as on AGC Qualification.
   function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
-  // Results-book events (converted from WGYM results-book PDFs, data/events/) aren't on Sporttech: they link to the
-  // event's page on gymnastics.sport (results book under its documents).
-  function book(id) { return S.books.filter(function (b) { return b.id === id; })[0] || null; }
-  function isBook(id) { return !!book(id); }
-  function figUrl(b) { return b && b.fig ? 'https://www.gymnastics.sport/site/events/detail.php?id=' + encodeURIComponent(b.fig) + '&type=sport#loaded' : null; }
-  function eventUrl(id, disc) { return isBook(id) ? figUrl(book(id)) : Q.sporttechUrl(id, null, disc); }
-  function roundUrl(r) { return isBook(r.event.id) ? eventUrl(r.event.id) : r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : eventUrl(r.event.id, r.disc); }
+  // Loading, results books and event links: shared with the Squads and teams view (js/athlete-data.js).
+  var DATA = window.AthleteData.create(base);
+  S.models = DATA.models; S.failed = DATA.failed; S.fromDevice = DATA.fromDevice;
+  var isBook = DATA.isBook, eventUrl = DATA.eventUrl, roundUrl = DATA.roundUrl;
 
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {
@@ -51,12 +48,7 @@
   function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 
   /* ---------- loading ---------- */
-  // Results books: World Championships / World Age Group results converted from the WGYM PDFs (tools/results-books).
-  function loadBooks() {
-    return fetch('data/events/index.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
-      S.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true, fig: e.fig || null }; });
-    }, function () { S.books = []; });
-  }
+  function loadBooks() { return DATA.loadBooks().then(function () { S.books = DATA.books; }); }
   function loadDecisions() {
     return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('no shared storage');
@@ -65,73 +57,7 @@
       S.shared = true; S.merges = d.merges || []; S.notSame = d.notSame || []; S.defaults = d.athleteDefaults || null;
     }, function () { S.shared = false; S.merges = []; S.notSame = []; S.defaults = null; });
   }
-  /* Finished events are kept on this device (IndexedDB), so return visits only download new or live events.
-     CACHE_V follows the proxy's event copy version (worker.js SLIM_VERSION): bump both together. */
-  var CACHE_V = 'v5', idb = null;
-  function idbOpen() {
-    if (idb) return idb;
-    idb = new Promise(function (resolve) {
-      try {
-        var rq = indexedDB.open('judgle-athlete', 1);
-        rq.onupgradeneeded = function () { rq.result.createObjectStore('events'); };
-        rq.onsuccess = function () { pruneOld(rq.result); resolve(rq.result); };
-        rq.onerror = rq.onblocked = function () { resolve(null); };
-      } catch (e) { resolve(null); }
-    });
-    return idb;
-  }
-  // Copies from an older CACHE_V are never read again: delete them (v3 and before held full dates of birth).
-  function pruneOld(db) {
-    try {
-      var cur = db.transaction('events', 'readwrite').objectStore('events').openCursor();
-      cur.onsuccess = function () { var c = cur.result; if (!c) return; if (!c.value || c.value.v !== CACHE_V) c.delete(); c.continue(); };
-    } catch (e) {}
-  }
-  function idbDo(mode, fn) {
-    return idbOpen().then(function (db) {
-      if (!db) return null;
-      return new Promise(function (resolve) {
-        try {
-          var tx = db.transaction('events', mode), rq = fn(tx.objectStore('events'));
-          tx.oncomplete = function () { resolve(rq && rq.result); };
-          tx.onerror = tx.onabort = function () { resolve(null); };
-        } catch (e) { resolve(null); }
-      });
-    });
-  }
-  function idbGet(id) { return idbDo('readonly', function (st) { return st.get(id); }); }
-  function idbPut(id, model) { return idbDo('readwrite', function (st) { return st.put({ v: CACHE_V, at: Date.now(), model: model }, id); }); }
-  function idbCount() { return idbDo('readonly', function (st) { return st.count(); }); }
-  function idbClear() { return idbDo('readwrite', function (st) { return st.clear(); }); }
-
-  function loadModel(e) {
-    if (S.models[e.id]) return Promise.resolve(S.models[e.id]);
-    if (isBook(e.id)) return fetch('data/events/' + e.id + '.json').then(function (r) {
-      if (!r.ok) throw new Error((e.name || e.id) + ': results book not found');
-      return r.json();
-    }).then(function (m) { S.models[e.id] = m; return m; });
-    function whole() {
-      return fetch(base + '/events/' + e.id + '/ovs/api/event?' + Q.QUERY).then(function (r) {
-        if (!r.ok) throw new Error((e.name || e.id) + ': Sporttech replied ' + r.status);
-        return r.json();
-      });
-    }
-    function download() {
-      return fetch(base + '/qualify/event/' + e.id).then(function (r) {
-        if (!r.ok) return whole();
-        var src = r.headers.get('X-Qualify-Source') || '';
-        return r.json().then(function (m) {
-          // Only finished events (the proxy's saved copies) are kept; a live event is downloaded again next time.
-          if (src === 'saved' || src === 'saved-now') return idbPut(e.id, m).then(function () { return m; });
-          return m;
-        });
-      }, whole);
-    }
-    return idbGet(e.id).then(function (hit) {
-      if (hit && hit.v === CACHE_V && hit.model) { S.fromDevice[e.id] = 1; return hit.model; }
-      return download();
-    }).then(function (m) { S.models[e.id] = m; return m; });
-  }
+  var loadModel = DATA.loadModel, idbCount = DATA.idbCount, idbClear = DATA.idbClear;
   // Events load several at a time; the list fills in as they arrive.
   function loadAll() {
     var list = S.events.slice(), done = 0, i = 0, failed = [];
@@ -209,8 +135,8 @@
     var all = S.result.people.filter(matches);
     all = all.filter(isFav).concat(all.filter(function (p) { return !isFav(p); }));
     var shown = all.slice(0, LIST_MAX);
-    var open = (S.listOpen || !S.person) && !(S.club !== 'all' && !S.person && !S.search) && !(S.selList && !S.person && !S.search);
-    renderClub(); renderSelList();
+    var open = (S.listOpen || !S.person) && !(S.club !== 'all' && !S.person && !S.search);
+    renderClub();
     $('athleteList').classList.toggle('hidden', !open);
     $('listNote').classList.toggle('hidden', !open);
     if (!open) return;
@@ -238,7 +164,7 @@
     return S.result.people.filter(function (p) { return p.clubs.some(function (c) { return Q.normClub(c) === S.club; }); });
   }
   function renderClub() {
-    var show = !!S.result && S.club !== 'all' && !S.person && !S.search && !S.selList;
+    var show = !!S.result && S.club !== 'all' && !S.person && !S.search;
     $('clubCard').classList.toggle('hidden', !show);
     if (!show) return;
     var people = clubPeople(), discs = Q.DISC_ORDER.filter(function (d) { return people.some(function (p) { return p.discs.indexOf(d) > -1; }); });
@@ -280,50 +206,6 @@
     $('clubPicked').textContent = rows.length + ' athlete' + (rows.length === 1 ? '' : 's') + (S.clubPick.length ? ' · ' + S.clubPick.length + ' ticked' : '');
     $('btnClubCompare').disabled = S.clubPick.length < 2;
     $('btnClubCompare').textContent = S.clubPick.length > 1 ? 'Compare ' + S.clubPick.length : 'Compare';
-  }
-
-  /* ---------- selection lists (Selection button, no athlete open) ----------
-     Everyone who has hit each band of one squad / team, discipline and gender (js/selection-rules.js), and who is close. */
-  function renderSelList() {
-    var show = !!S.result && S.selList && !S.person && !S.search;
-    $('selListCard').classList.toggle('hidden', !show);
-    $('btnSelList').classList.toggle('ig-primary', S.selList); $('btnSelList').setAttribute('aria-pressed', S.selList);
-    if (!show) return;
-    $('selListSet').innerHTML = SR.SET_IDS.map(function (id) { return '<button type="button" data-sel-set="' + id + '"' + (id === S.selSet ? ' class="on"' : '') + '>' + esc(SR.SET_SHORT[id]) + '</button>'; }).join('');
-    $('selListDisc').innerHTML = Q.DISC_ORDER.map(function (d) { return '<button type="button" data-sel-disc="' + d + '"' + (d === S.selDisc ? ' class="on"' : '') + '>' + d + '</button>'; }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-sel-gender]'), function (b) { b.classList.toggle('on', b.getAttribute('data-sel-gender') === S.selGender); });
-    $('selListSub').textContent = '2026 scores · last ' + SR.MONTHS + ' months';
-    var people = S.result.people.filter(function (p) { return p.alp && (S.club === 'all' || p.clubs.some(function (c) { return Q.normClub(c) === S.club; })); });
-    var L = SR.listFor(people, S.selSet, S.selDisc, S.selGender, { asOf: new Date().toISOString().slice(0, 10) });
-    function who(p, res) {
-      var flag = res.flags.length ? ' <span class="at-warn-text" title="' + esc(res.flags.join(' · ')) + '">?</span>' : '';
-      return '<button type="button" class="qa-link at-club-name" data-sel-open="' + esc(p.key) + '">' + esc(p.name) + '</button>' + flag +
-        '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : 'age unknown'].filter(Boolean).join(' · ')) + '</span>';
-    }
-    function where(c) { var r = c.cand.record; return esc(c.cand.label) + ', ' + link(r.event.title, roundUrl(r)) + '<br><span class="ig-muted">' + esc(monthText(r.event.date)) + '</span>'; }
-    function vals(c) { return c.parts.map(function (pt) { return '<span class="ig-muted">' + esc(pt.label) + '</span> ' + SR.fmt(pt.unit, pt.have); }).join('<br>'); }
-    // Each band is a fold (closed to start with); one shared column layout so the three columns line up across bands.
-    var pre = S.selSet + S.selDisc + S.selGender + ':';
-    function fold(key, title, count, body) {
-      return '<details class="at-sel-group" data-fold="' + esc(pre + key) + '"' + (S.selOpen[pre + key] ? ' open' : '') + '><summary>' + title + ' <span class="ig-muted">' + count + '</span></summary>' +
-        '<div class="ig-table-wrap"><table class="at-sel-table"><colgroup><col class="at-sel-c1"><col class="at-sel-c2"><col class="at-sel-c3"></colgroup>' + body + '</table></div></details>';
-    }
-    var html = '';
-    (L ? L.groups : []).forEach(function (g) {
-      html += fold(bandName(L.set, g.band) + (g.band.ages ? g.band.ages.join('-') : ''), esc(bandName(L.set, g.band)), g.rows.length,
-        g.rows.map(function (x) {
-          var b = x.result.best;
-          return '<tr><td>' + who(x.person, x.result) + '</td><td>' + vals(b.check) + (b.doubles ? '<br>' + doublesText(b.doubles) : '') + '</td><td>' + where(b.check) + '</td></tr>';
-        }).join(''));
-    });
-    if (L && L.close.length) {
-      html += fold('close', 'Close', L.close.length,
-        L.close.map(function (x) {
-          var c = x.result.next.check;
-          return '<tr><td>' + who(x.person, x.result) + '</td><td>' + esc(bandName(L.set, x.result.next.band)) + '<br><span class="at-sel-part no">&#10007; ' + esc(x.part.label) + ' <em>' + esc(gapText(x.part)) + '</em></span></td><td>' + where(c) + '</td></tr>';
-        }).join(''));
-    }
-    $('selListBody').innerHTML = html || '<p class="ig-muted">No one has hit a band for this ' + (L && L.set.kind === 'team' ? 'team' : 'squad') + ' yet.</p>';
   }
 
   /* ---------- dashboard ---------- */
@@ -429,13 +311,13 @@
 
   // Squad and team selection (js/selection-rules.js): per squad / team, the best band hit and the next band up,
   // with a tick or cross for each part from the one routine that came closest. Australian athletes only.
-  function bandName(set, band) { return band.name + (band.name.length === 1 && band.ages ? ' (' + band.ages[0] + '-' + band.ages[1] + ')' : ''); }
-  function gapText(p) { return p.missing ? 'not published' : (p.unit === 'dd' ? (p.gap / 10).toFixed(1) : String(+(p.gap / 1000).toFixed(3))) + ' short'; }
+  function bandName(set, band) { return SR.bandName(band); }
+  var gapText = SR.gapText;
   function whereText(c) {
     var r = c.cand.record;
     return c.cand.label + ', ' + link(r.event.title, roundUrl(r)) + ' (' + esc(monthText(r.event.date)) + ')';
   }
-  function doublesText(d) { return d ? '<span class="at-warn-text">Check ' + (d === '**' ? 'a double in each pass' : 'a double in one pass') + '</span>' : ''; }
+  function doublesText(d) { return d ? '<span class="at-warn-text">' + esc(SR.doublesWords(d)) + '</span>' : ''; }
   function renderSelection() {
     var p = S.person, card = $('selCard');
     var list = SR && p.alp ? SR.forPerson(p, S.disc, { asOf: new Date().toISOString().slice(0, 10) }) : [];
@@ -467,7 +349,7 @@
       if (x.flags.length) lines.push('<p class="at-sel-from at-warn-text">' + esc(x.flags.join(' · ')) + '</p>');
       var key = 'card:' + x.set.id;
       return '<details class="at-sel-set" data-fold="' + key + '"' + (S.selOpen[key] ? ' open' : '') + '>' + head + lines.join('') + '</details>';
-    }).join('');
+    }).join('') + '<p class="at-sel-from"><a href="qualify.html?view=selection&amp;disc=' + S.disc + '">Squad and team lists</a></p>';
   }
 
   var TREND_TEXT = { 1: 'above avg', '-1': 'below avg', 0: 'about avg' };
@@ -1489,21 +1371,9 @@
       if (p) choose(p);
     });
     $('btnCloseAthlete').addEventListener('click', closeAthlete);
-    $('btnSelList').addEventListener('click', function () {
-      S.selList = !S.selList;
-      if (S.selList && S.person) closeAthlete(); else { S.listOpen = true; renderList(); }
-    });
     // Folds keep their open / closed state when the lists or the card are redrawn.
-    ['selListCard', 'selCard'].forEach(function (id) {
+    ['selCard'].forEach(function (id) {
       $(id).addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.selOpen[k] = e.target.open; }, true);
-    });
-    $('selListCard').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-sel-set],[data-sel-disc],[data-sel-gender],[data-sel-open]'); if (!b) return;
-      if (b.hasAttribute('data-sel-set')) S.selSet = b.getAttribute('data-sel-set');
-      else if (b.hasAttribute('data-sel-disc')) S.selDisc = b.getAttribute('data-sel-disc');
-      else if (b.hasAttribute('data-sel-gender')) S.selGender = b.getAttribute('data-sel-gender');
-      else { var q = personByKey(b.getAttribute('data-sel-open')); if (q) { S.disc = S.selDisc; S.vs = []; choose(q); } return; }
-      renderSelList();
     });
     $('clubCard').addEventListener('click', function (e) {
       var b = e.target.closest('[data-club-disc],[data-club-sort],[data-club-open],#btnClubCompare'); if (!b) return;
@@ -1568,7 +1438,7 @@
 
     $('deviceNote').addEventListener('click', function (e) {
       if (e.target.id !== 'btnClearDevice') return;
-      idbClear().then(function () { S.fromDevice = {}; renderEvents(); });
+      idbClear().then(renderEvents);
     });
     $('editorBox').addEventListener('click', function (e) {
       if (e.target.id === 'btnSignIn') signIn().then(openPicker, function () {});
