@@ -1,0 +1,31 @@
+/* Events page (events.html). Builds on integrity.css and qualify.css; tokens from theme.css. */
+.ev-head { display: flex; align-items: baseline; gap: 8px; }
+.ev-head h2 { margin: 0; }
+.ev-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.ev-year { width: 84px; padding: 5px 8px; }
+.ev-search { flex: 1 1 160px; min-width: 140px; padding: 6px 10px; }
+.ev-list { list-style: none; margin: 0; padding: 0; }
+.ev-row { border-top: 1px solid var(--border-col); padding: 9px 0; }
+.ev-row:first-child { border-top: 0; }
+.ev-row.ev-unused .ev-name > span:first-child { opacity: .6; }
+.ev-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: .88rem; }
+.ev-name > span:first-child { font-weight: 600; }
+.ev-name .ig-muted { font-size: .76rem; }
+.ev-x { margin-left: auto; background: none; border: 0; color: var(--text-sub); cursor: pointer; padding: 2px 6px; border-radius: 50%; }
+.ev-x:hover, .ev-x:focus-visible { color: var(--wgym-red); }
+.ev-uses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ev-use, .ev-chip { font: inherit; font-size: .76rem; color: var(--text-sub); background: var(--surface-3); border: 1px solid var(--border-col); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.ev-use:hover, .ev-chip:hover { border-color: var(--border-hover); }
+.ev-use.on { color: var(--text-main); background: var(--wgym-green-bg); border-color: var(--wgym-green); font-weight: 600; }
+.ev-use.on.ev-details { background: var(--wgym-blue-bg); border-color: var(--wgym-blue); border-style: dashed; }
+.ev-chip.on { color: var(--text-main); background: var(--wgym-blue-bg); border-color: var(--wgym-blue); }
+.ev-save { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 12px; position: sticky; bottom: 0; background: var(--surface-2); padding: 8px 0; }
+.ev-who { font-size: .78rem; margin: 6px 0 0; }
+.ev-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.ev-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ev-note { margin: 8px 0 0; }
+.ev-log { list-style: none; margin: 0; padding: 0; font-size: .8rem; }
+.ev-log li { padding: 6px 0; border-top: 1px solid var(--border-col); }
+@media (max-width: 600px) {
+  .ev-tools .ig-seg { width: 100%; overflow-x: auto; scrollbar-width: none; }
+}

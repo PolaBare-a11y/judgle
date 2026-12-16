@@ -2,7 +2,8 @@
    SQUADS AND TEAMS (the second view on AGC Qualification, qualify.html)
    Who has hit each band of a Gymnastics Australia national squad or team, by discipline and gender, and who is close.
    Teams also show their entry count per age group: athletes with a band by AGC (WGYM entries go in before selection).
-   Uses the Athlete Dashboard's event list (overseas World Cups, Worlds and results books included), loaded with
+   Uses the Events page's list (events.html: on the dashboard or ticked for a squad / team; overseas World Cups, Worlds
+   and results books included), loaded with
    js/athlete-data.js, and the athlete matching and merges shared with AGC Qualification. Rules: js/selection-rules.js.
    ========================================================================== */
 (function () {
@@ -14,7 +15,7 @@
   var DATA = base ? window.AthleteData.create(base) : null;
 
   var S = { on: false, loading: null, result: null, events: [], cutoff: null,
-    set: 'snrSquad', gender: 'all', open: {}, csv: [], chosen: {}, picking: false, draft: [] };
+    set: 'snrSquad', gender: 'all', open: {}, csv: [], chosen: {} };
 
   function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
   function dateText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
@@ -35,7 +36,7 @@
     if (sel) load();
   }
 
-  /* ---------- loading: the Athlete Dashboard's events ---------- */
+  /* ---------- loading: the Events page's events ---------- */
   function load() {
     if (S.loading) return S.loading;
     if (!DATA) { status('No connection to the proxy.'); return Promise.resolve(); }
@@ -46,10 +47,13 @@
     ]).then(function (res) {
       var d = res[0] || {};
       // Only events that can count: those in the last MONTHS (results are counted from then on).
-      var from = SR.windowFrom(today());
-      S.events = (d.athleteDefaults && d.athleteDefaults.events || []).filter(function (e) { return !e.begin || e.begin >= from; });
+      // The Events page's list: events on the dashboard or ticked for a squad or team (older storage: the dashboard's).
+      var from = SR.windowFrom(today()), lib = d.eventLibrary && d.eventLibrary.events;
+      var all = lib ? lib.filter(function (e) { var u = e.uses || {}; return u.dash || SR.SET_IDS.some(function (k) { return u[k]; }); })
+        : (d.athleteDefaults && d.athleteDefaults.events || []);
+      S.events = all.filter(function (e) { return !e.begin || e.begin >= from; });
       S.chosen = d.selectionEvents || {};
-      if (!S.events.length) { status('No events in the last ' + SR.MONTHS + ' months yet: editors choose them on the Athlete Dashboard.'); return; }
+      if (!S.events.length) { status('No events in the last ' + SR.MONTHS + ' months yet: editors choose them on the Events page.'); return; }
       status('Loading 0 of ' + S.events.length + ' events...');
       return DATA.loadAll(S.events, function (n, of) { status('Loading ' + n + ' of ' + of + ' events...'); }).then(function (failed) {
         var ok = S.events.filter(function (e) { return DATA.models[e.id]; });
@@ -162,33 +166,14 @@
     $('selCutoff').textContent = S.set.indexOf('Team') > -1 ? (S.cutoff ? 'Entry counts stop at AGC (' + dateText(S.cutoff) + ').' : 'AGC ' + SR.POLICY_YEAR + ' isn\u2019t in the event list yet: entry counts are so far.') : '';
   }
 
-  /* ---------- counting events (editors) ----------
-     Each squad / team can have its own list of events that count (the policy's nominated events). No list: every
-     international division in the last 12 months counts. */
+  /* ---------- counting events ----------
+     Each squad / team can have its own list of events that count (the policy's nominated events), chosen on the Events
+     page. No list: every international division in the last 12 months counts. */
   function chosenIds() { var m = {}; Object.keys(S.chosen || {}).forEach(function (k) { m[k] = S.chosen[k].events || []; }); return m; }
-  function evName(e) { var m = DATA.models[e.id], ev = m && m.Event || {}; return ev.Title || e.name || e.id; }
-  function evDate(e) { var m = DATA.models[e.id], ev = m && m.Event || {}; return String(ev.StartDate || e.begin || '').slice(0, 10); }
   function renderCounting() {
     var c = S.chosen[S.set], n = c ? c.events.length : 0;
-    $('selCounting').innerHTML = n ? 'Counting <b>' + n + ' event' + (n === 1 ? '' : 's') + '</b>' + (c.by ? ' chosen by ' + esc(c.by) : '') + (c.at ? ', ' + esc(dateText(c.at.slice(0, 10))) : '') :
-      'Counting <b>every international event</b> in the last ' + SR.MONTHS + ' months';
-    if (!S.picking) { $('selPick').classList.add('hidden'); return; }
-    $('selPick').classList.remove('hidden');
-    var list = S.events.slice().sort(function (a, b) { return evDate(b).localeCompare(evDate(a)); });
-    $('selPickList').innerHTML = list.map(function (e) {
-      var on = S.draft.indexOf(e.id) > -1;
-      return '<li><label class="qa-sel-pick' + (on ? ' on' : '') + '"><input type="checkbox" data-pick="' + esc(e.id) + '"' + (on ? ' checked' : '') + '> <span>' + esc(evName(e)) +
-        '</span> <span class="ig-muted">' + esc(dateText(evDate(e)) + (e.host === 'Other' ? ' · overseas' : '') + (DATA.isBook(e.id) ? ' · results book' : '')) + '</span></label></li>';
-    }).join('') || '<li class="ig-muted">No events in the last ' + SR.MONTHS + ' months.</li>';
-    $('selPickNote').textContent = S.draft.length ? S.draft.length + ' ticked: only these count for ' + SR.SET_SHORT[S.set].toLowerCase() + '.' : 'None ticked: every international event counts.';
-  }
-  function openPick() { S.picking = !S.picking; S.draft = ((S.chosen[S.set] || {}).events || []).slice(); renderCounting(); }
-  function savePick() {
-    var E = window.QualifyEditor; if (!E) return;
-    var ids = S.draft.slice(), names = S.events.filter(function (e) { return ids.indexOf(e.id) > -1; }).map(evName);
-    E.signIn().then(function () { return E.post('/qualify/decisions', { op: 'selectionEvents', by: E.name(), set: S.set, events: ids, names: names }); })
-      .then(function (d) { S.chosen = d.selectionEvents || {}; S.picking = false; render(); },
-        function (e) { if (!e || !e.cancelled) alert('Could not save: ' + (e && e.message || e)); });
+    $('selCounting').innerHTML = n ? 'Counting <b>' + n + ' event' + (n === 1 ? '' : 's') + '</b>' + (c.by ? ' chosen by ' + esc(c.by) : '') + (c.at ? ', ' + esc(dateText(c.at.slice(0, 10))) : '') + '.' :
+      'Counting <b>every international event</b> in the last ' + SR.MONTHS + ' months.';
   }
 
   // Download the list as it's shown (CSV, opens in Excel or Sheets).
@@ -209,20 +194,11 @@
     $('qaView').addEventListener('click', function (e) { var b = e.target.closest('[data-qview]'); if (b) setView(b.getAttribute('data-qview') === 'sel'); });
     $('selView').addEventListener('click', function (e) {
       var b = e.target.closest('[data-sel-set],[data-sel-gender]'); if (!b) return;
-      if (b.hasAttribute('data-sel-set')) { S.set = b.getAttribute('data-sel-set'); S.draft = ((S.chosen[S.set] || {}).events || []).slice(); }
+      if (b.hasAttribute('data-sel-set')) S.set = b.getAttribute('data-sel-set');
       else S.gender = b.getAttribute('data-sel-gender');
       render();
     });
     $('selCsv').addEventListener('click', download);
-    $('selEvents').addEventListener('click', openPick);
-    $('selPickList').addEventListener('change', function (e) {
-      var id = e.target.getAttribute('data-pick'); if (!id) return;
-      S.draft = S.draft.filter(function (x) { return x !== id; }); if (e.target.checked) S.draft.push(id);
-      renderCounting();
-    });
-    $('selPickSave').addEventListener('click', savePick);
-    $('selPickAll').addEventListener('click', function () { S.draft = []; renderCounting(); });
-    $('selPickCancel').addEventListener('click', function () { S.picking = false; renderCounting(); });
     $('selView').addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.open[k] = e.target.open; }, true);
     var p = new URLSearchParams(location.search);
     // ?disc= (from an athlete's page): start with that discipline open.

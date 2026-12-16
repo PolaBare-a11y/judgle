@@ -2,6 +2,7 @@
 
 index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, position.html   (pages)
 integrity.html   Results Integrity dashboard for live Sporttech events (not linked from index yet)
+events.html      Events: one list of events for the dashboard, AGC and squads / teams, chosen by editors (not linked from index yet)
 qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (not linked from index yet)
 athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (not linked from index yet)
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
@@ -81,13 +82,24 @@ them and lists who has met the Australian Gymnastics Championships qualifying st
 - **Squads and teams** (the switch at the top, `qualify.html?view=selection`; page code `js/selection.js`): who has hit
   each band of a GA national squad or team (discipline folds, then bands with their marks on the heading), with the
   scores that hit it and how many routines did (×2 hits), a CSV download, and who is close
-  (one part short of their lowest band). Uses the Athlete Dashboard's event list (overseas events and results books
-  included), loaded with the shared `js/athlete-data.js`. Teams are grouped by age group, each with its entry count:
+  (one part short of their lowest band). Uses the Events page's events (on the dashboard or ticked for a squad or team;
+  overseas events and results books included), loaded with the shared `js/athlete-data.js`. Teams are grouped by age group, each with its entry count:
   athletes with a band up to and including AGC (`AGC_DATE`, or found from an Australian Championships event in the policy
   year), capped by `ENTRY_CAP`. Rules in `js/selection-rules.js`.
-  Only dashboard events from the last 12 months are loaded. Editors choose the events that count for each squad or team
-  (**Events that count**, saved on the proxy as `selectionEvents` in the decisions, op `selectionEvents`); a squad or team
-  with none chosen counts every international division in the window.
+  Only events from the last 12 months are loaded. The events that count for each squad or team are ticked on the Events
+  page (`selectionEvents` in the decisions); a squad or team with none ticked counts every international division in the window.
+- The AGC events and AGC year come from the Events page (`defaults` in the decisions). People don't pick their own: the
+  event picker only shows for a link with `?events=` (testing, or a what-if).
+
+## Events (events.html)
+
+One list of events for the suite, kept on the proxy (`eventLibrary` in the decisions; page code `js/events.js`). Each event
+is ticked for what it's used for: Dashboard (Athlete Dashboard), AGC (Scores, or Details only), and Snr squad / Jnr squad /
+Snr team / Jnr team (the events that count on Squads and teams). Anyone can see it; saving needs the editor sign-in and goes
+in the change log. Saving (worker op `eventLibrary`) also writes the lists the pages read: `athleteDefaults` (dashboard),
+`defaults` (AGC events and year) and `selectionEvents` (squads and teams). Until the first save, the page shows those three
+lists joined (`libraryFrom` in the worker). Add events with the finder (Sporttech list and results books). Not linked from
+index yet.
 
 ## Athlete Dashboard (athlete.html)
 
@@ -126,7 +138,7 @@ results-book PDFs (events on Sporttech don't need one):
     python3 tools/results-books/convert.py book.pdf --id <new uuid> --title "<event title>" --start YYYY-MM-DD --end YYYY-MM-DD
 
 It writes `data/events/<id>.json` (Sporttech-shaped) and adds it to `data/events/index.json`; editors then tick it under
-the Results books chip in the event picker. Needs pdfplumber. Reads Swiss Timing books (World Championships, WAGC 2022-23),
+the Results books chip on the Events page. Needs pdfplumber. Reads Swiss Timing books (World Championships, WAGC 2022-23),
 the WAGC / Alkmaar layout, Arosa, GymResult (Riccione), Palm Beach 2023 and World Games 2025 books; the script's header lists
 them and the `--only` / `--division` options for a book holding two events. Skills done aren't in most books, so complete
 routines are estimated (see the script's header).

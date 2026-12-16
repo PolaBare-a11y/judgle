@@ -87,10 +87,11 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 ## Product decisions to respect
 
 - **Don't link new tools from the home page** (`js/index.js`) until the owner says so. integrity, qualify, athlete,
-  assess and judge-allocation are deliberately unlinked.
+  events, assess and judge-allocation are deliberately unlinked.
 - Video Quiz stays hidden from the home page until it has resources.
 - Google Analytics is switched off (commented out in `index.html`). Leave it off.
-- In the Athlete Dashboard and AGC tool, **editors** choose the event list, not users. Keep the layout clean and minimal.
+- **Editors** choose the events on the Events page (`events.html`), for the Athlete Dashboard, AGC tool and Squads and
+  teams alike; users don't pick their own. Keep the layout clean and minimal.
 - HD: the harsher deductions apply from AUS National Clubs 2026 (`HD_RULE_FROM` = 17 Sept 2026), earlier than the
   rules' 1 Nov 2026 date.
 

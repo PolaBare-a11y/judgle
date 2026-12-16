@@ -368,8 +368,7 @@ window.JUDGLE_HELP = {
     title: 'AGC Qualification',
     purpose: 'Reads chosen Sporttech events and lists which athletes have met the AGC qualifying standards (GA TRP Technical Regulations 2026, Appendix 1), and the division each would enter.',
     quick: [
-      'Tap events to add them. The list shows GA and state events from National Clubs (the year before the AGC) to today; search or tick Show all events for others.',
-      'Check the AGC year, then tap Check qualification.',
+      'The page checks the AGC events editors chose on the Events page, for the AGC year set there. It loads them straight away: there is nothing to pick.',
       'Each athlete is one line with a badge per discipline (⚠ something to check, ⚥ gender not recorded). Tap it for the division, standards met and routines.',
       'Chips: green is met and age eligible, dashed orange depends on an unknown age, struck through is met at the wrong age.',
       'Same athlete twice (a typo or club change)? Tap Merge, tick both, choose the record with the right details and tap Merge.',
@@ -377,18 +376,16 @@ window.JUDGLE_HELP = {
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Calendar icon (top)', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
+        ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
         ['By athlete / By club / By state / By division', 'How the list is grouped; tap a heading to open a group. By state uses the state from Australian Championships when known, otherwise the host of most of their events'], ['Club list', 'Athletes who have represented that club'],
         ['Event list', 'Athletes who competed at that event, with what they met there (★)'],
         ['Include those who can\'t qualify', 'Show athletes whose competitions can\'t give an AGC division at their age (e.g. Level 4)'], ['Host list', 'Athletes who competed at events run by that body'],
         ['Merge', 'Join records that belong to the same athlete'],
-        ['Scores / Details only', 'Details only uses an event just for year of birth and gender (e.g. last year\'s AGC). Earlier events start as Details only'],
-        ['Make these the default for everyone', 'Editors: the chosen events load for anyone opening the page without a link'],
         ['Editor sign-in', 'Merges are shared with everyone, so changing them needs the editor password'],
         ['Not the same person', 'Hide a same-name warning for that pair'],
         ['Double arrow', 'Expand all (or collapse all)'], ['Download icon', 'Download what is listed (CSV)'],
-        ['AGC qualification / Squads and teams', 'Switch between the AGC list and squad and team selection (which uses the Athlete Dashboard\'s events, overseas included)'],
+        ['AGC qualification / Squads and teams', 'Switch between the AGC list and squad and team selection (which uses the Events page\'s list, overseas included)'],
         ['Circling arrows (on a saved event)', 'Refresh copy: fetch the results again, e.g. after a late correction'], ['Curved arrow (under Merges and not-the-same)', 'Undo a merge or a not-the-same']
       ] }
     ],
@@ -396,8 +393,28 @@ window.JUDGLE_HELP = {
       'This is a guide, not an entry ruling. Check flagged athletes against the official results and entries.',
       'Trampoline finals count as well as qualification. Double mini and tumbling use qualification only.',
       'Athletes are matched across events by name and year of birth (or club). People who share a name are kept apart and flagged.',
-      'The link in your address bar includes the chosen events and AGC year, so you can bookmark it or send it on.',
+      'Editors choose the events, and which are Details only (e.g. last year\'s AGC, for year of birth and gender), on the Events page.',
       'Open "How qualification is worked out" for the rules and the full table of standards.'
+    ]
+  },
+
+  events: {
+    title: 'Events',
+    purpose: 'One list of events for the Athlete Dashboard, AGC Qualification and Squads and teams. Editors tick what each event is used for, and every page follows the list.',
+    quick: [
+      'Each event shows chips: tap one to turn it on or off for that event.',
+      'Dashboard: the event loads on the Athlete Dashboard (and Squads and teams can use it).',
+      'AGC: tap once for Scores (the event counts for AGC qualification), again for Details (only year of birth and gender, e.g. last year\'s AGC), and again to turn it off. Set the AGC year at the top.',
+      'Snr squad, Jnr squad, Snr team, Jnr team: the events that count for that squad or team (the policy\'s nominated events). With none ticked for a squad or team, every international event in the last 12 months counts.',
+      'Add events (below the list): search Sporttech or the results books and tap an event to put it on the list (Dashboard ticked). Tap it again to take it off.',
+      'Tap Save for everyone when you are done. It needs the editor password (the same one as AGC Qualification), and goes in the change log.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['All / Dashboard / AGC / Squads / teams', 'Which events the list shows'], ['Find in the list', 'Narrow the list by name'],
+        ['AGC year', 'The year AGC Qualification checks for'], ['X on an event', 'Take it off the list'],
+        ['Save for everyone', 'Every page uses the new list straight away'], ['Editor sign-in', 'Needed to save. Tick Keep me signed in to stay signed in on this device for 30 days']
+      ] }
     ]
   },
 
@@ -423,7 +440,7 @@ window.JUDGLE_HELP = {
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
         ['Time period', 'Chart only: 12 months, 2 years, All, since their first event at their highest level, or custom dates. Tiles stay on 12 months'],
-        ['Events loaded', 'Finished events are kept on this device, so only new ones download. Editors sign in here to choose the events everyone sees']
+        ['Events loaded', 'Finished events are kept on this device, so only new ones download. Editors choose the events on the Events page']
       ] }
     ],
     tips: [

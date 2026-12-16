@@ -7,10 +7,9 @@
   'use strict';
   var A = window.AthleteRules, Q = window.QualifyRules, IR = window.IntegrityRules, SR = window.SelectionRules;
 
-  var EVENTS_CACHE_MS = 12 * 60 * 60 * 1000;
   // Proxy, editor sign-in and the Sporttech event list are shared with AGC Qualification.
   var LS = { proxy: 'judgle_integrity_proxy', events: 'judgle_qualify_events_v1', editor: 'judgle_qualify_editor', show: 'judgle_athlete_chart', last: 'judgle_athlete_last', evFilter: 'judgle_athlete_event_filter', range: 'judgle_athlete_range', favs: 'judgle_athlete_favourites' };
-  var LIST_MAX = 80, EV_MAX = 150;
+  var LIST_MAX = 80;
 
   var $ = function (id) { return document.getElementById(id); };
   var lsGet = JudgleStorage.getJSON, lsSet = JudgleStorage.setJSON;   // shared helpers (js/judgle-storage.js)
@@ -26,8 +25,7 @@
     show: lsGet(LS.show, {}),          // metric id -> true / false (chart panels)
     range: Object.assign({ mode: '12m', from: '', to: '' }, lsGet(LS.range, {})),   // chart time period
     vs: [], cmpScore: 'r2', clubDisc: null, clubSort: { col: 'score', dir: -1 }, clubPick: [],            // compare: other athletes' keys (up to 2), score line shown
-    evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})),   // editor event picker filters
-    list: null, picked: [], books: [],            // editor: Sporttech event list, events being chosen
+    books: [],                                    // WGYM results books (data/events/)
     favs: lsGet(LS.favs, []),                     // starred athletes' keys: shown first in the athlete list
     selOpen: {}   // Selection card folds left open
   };
@@ -1213,8 +1211,8 @@
         (S.failed[e.id] ? '<span class="qa-warn">Failed</span><br><span class="ig-muted at-fail-why">' + esc(S.failed[e.id]) + '</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
     }).join('') : '';
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
-      : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> to choose the events.';
-    $('editorPicker').classList.toggle('hidden', !(S.shared && S.editor));
+      : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> (for merging athletes).';
+    $('sharedStatus').innerHTML += ' Events are chosen on the <a href="events.html">Events page</a>.';
   }
   // password: only when signing in; every other change carries the editor's sign-in (js/judgle-signin.js, shared with
   // AGC Qualification: signing in on either page signs in on both).
@@ -1249,107 +1247,6 @@
       dlg.showModal(); $('editorPassword').focus();
     });
   }
-  function openPicker() {
-    S.picked = S.events.map(function (e) { return Object.assign({}, e); });
-    renderEvents(); renderPicked();
-    if (S.list) return renderEventList();
-    var cached = lsGet(LS.events, null);
-    if (cached && Date.now() - cached.at < EVENTS_CACHE_MS) { S.list = cached.list; return renderEventList(); }
-    $('eventList').innerHTML = '<li class="ig-muted">Loading events from Sporttech...</li>';
-    fetch(base + '/api/events/?fetch_organizations=true').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { S.list = IR.readEventList(j); lsSet(LS.events, { at: Date.now(), list: S.list }); renderEventList(); },
-        function (e) { $('eventList').innerHTML = '<li class="qa-warn">Could not load the event list: ' + esc(e.message) + '</li>'; });
-  }
-  // Host of a Sporttech event: 'Australia' (GA), a state, 'Other' (overseas), or '' for an Australian-named event whose
-  // host isn't known (an old cached list).
-  function hostOf(e) {
-    var h = IR.australianHost(e); if (h) return h;
-    return e.hosts && e.hosts.length ? 'Other' : IR.isAustralianEvent(e.name) ? '' : 'Other';
-  }
-  // Event types, read from the event name (an event can be more than one). Ticking none shows every event.
-  var EV_TYPES = [
-    ['nationals', 'Nationals', /\bnationals?\b(?!\s+clubs?)|australian championships|\bnational championships/i],
-    ['state', 'State', /\bstate\b|\b(QLD|NSW|VIC|SA|WA|TAS|ACT|NT)\b.*\b(championships|champs)\b/i],
-    ['clubs', 'Clubs', /\bclubs?\b|invitational|carnival|^(?!.*world).*\bcup\b/i],
-    ['worldcup', 'World Cup', /world\s*cup/i],
-    ['worlds', 'World Champs', /world\s*(championships|champs)|\bworlds\b/i],
-    ['agegroup', 'Age Group', /age[\s-]*group|\bwagc\b/i],
-    ['book', 'Results books', null]
-  ];
-  function evTypes(e) { return EV_TYPES.filter(function (t) { return t[2] ? t[2].test(e.name || '') : !!e.book; }).map(function (t) { return t[0]; }); }
-  function evFinished(e, today) { return (e.end || e.begin || '') < today; }
-  function evFilterOk(e, today) {
-    var h = hostOf(e), f = S.evFilter;
-    if (f.finished && !evFinished(e, today)) return false;
-    if (f.year !== 'all' && (e.begin || '').slice(0, 4) < f.year) return false;
-    if (f.types.length) { var ts = evTypes(e); if (!f.types.some(function (t) { return ts.indexOf(t) > -1; })) return false; }
-    if (f.where === 'aus' && h === 'Other') return false;
-    if (f.where === 'overseas' && h !== 'Other') return false;
-    if (f.where === 'aus' && f.host !== 'all' && h !== f.host) return false;
-    return true;
-  }
-  function renderEvFilters() {
-    Array.prototype.forEach.call(document.querySelectorAll('#evWhere [data-where]'), function (b) { b.classList.toggle('on', b.getAttribute('data-where') === S.evFilter.where); });
-    $('evHost').value = S.evFilter.host;
-    $('evHost').classList.toggle('hidden', S.evFilter.where !== 'aus');   // host only narrows Australian events
-    $('evFinished').checked = S.evFilter.finished;
-    if (S.list) {
-      var years = {}; allEvents().forEach(function (e) { if (e.begin) years[e.begin.slice(0, 4)] = 1; });
-      $('evYear').innerHTML = '<option value="all">Any year</option>' + Object.keys(years).sort().reverse().map(function (y) { return '<option value="' + y + '">' + y + ' onwards</option>'; }).join('');
-    }
-    $('evYear').value = S.evFilter.year; if ($('evYear').value !== S.evFilter.year) { S.evFilter.year = 'all'; $('evYear').value = 'all'; }
-    $('evTypes').innerHTML = EV_TYPES.map(function (t) {
-      var on = S.evFilter.types.indexOf(t[0]) > -1;
-      return '<button type="button" class="at-chip' + (on ? ' on' : '') + '" data-type="' + t[0] + '" aria-pressed="' + on + '">' + t[1] + '</button>';
-    }).join('');
-  }
-  function setEvFilter(k, v) { S.evFilter[k] = v; lsSet(LS.evFilter, S.evFilter); renderEvFilters(); renderEventList(); }
-  function allEvents() { return (S.list || []).concat(S.books.filter(function (b) { return !(S.list || []).some(function (e) { return e.id === b.id; }); })); }
-  function isPicked(id) { return S.picked.some(function (e) { return e.id === id; }); }
-  function renderEventList() {
-    if (!S.list) return;
-    if ($('evYear').options.length < 2) renderEvFilters();   // years appear once the list has loaded
-    var q = $('eventSearch').value.trim(), pasted = Q.parseEventId(q), today = new Date().toISOString().slice(0, 10), items;
-    if (pasted) items = [allEvents().filter(function (e) { return e.id === pasted; })[0] || { id: pasted, name: 'Event ' + pasted, begin: '', hosts: [] }];
-    else {
-      var words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      var all = allEvents().filter(function (e) { return evFilterOk(e, today) && words.every(function (w) { return e.name.toLowerCase().indexOf(w) > -1; }); })
-        .sort(function (a, b) { return b.begin.localeCompare(a.begin); });
-      items = all.slice(0, EV_MAX);
-    }
-    $('eventListNote').textContent = pasted ? '' : all.length > items.length ? 'Showing the latest ' + items.length + ' of ' + all.length + ': search to narrow.' : all.length + ' event' + (all.length === 1 ? '' : 's');
-    $('eventList').innerHTML = items.map(function (e) {
-      var h = hostOf(e);
-      return '<li><button type="button" class="ig-event' + (isPicked(e.id) ? ' qa-on' : '') + '" data-pick="' + esc(e.id) + '"><span class="ig-event-name"><span class="qa-tick">' + (isPicked(e.id) ? '&#10003;' : '') + '</span>' +
-        esc(e.name) + '</span><span class="ig-event-meta">' + esc([dateText(e.begin), e.book ? 'Results book' : '', h === 'Other' ? 'Overseas' : h === 'Australia' ? 'Gymnastics Australia' : h].filter(Boolean).join(' · ')) + '</span></button></li>';
-    }).join('') || '<li class="ig-muted">No events match.</li>';
-  }
-  function renderPicked() {
-    $('selected').innerHTML = S.picked.slice().sort(function (a, b) { return (a.begin || '').localeCompare(b.begin || ''); }).map(function (e) {
-      return '<span class="qa-chip">' + esc(e.name || e.id) + ' <small>' + esc(e.begin ? e.begin.slice(0, 4) : '') + '</small><button type="button" data-unpick="' + esc(e.id) + '" title="Remove" aria-label="Remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>';
-    }).join('');
-    $('pickedCount').textContent = S.picked.length + ' event' + (S.picked.length === 1 ? '' : 's');
-    var same = S.picked.map(function (e) { return e.id; }).sort().join() === S.events.map(function (e) { return e.id; }).sort().join();
-    $('btnSaveEvents').disabled = !S.picked.length || same;
-  }
-  function pick(id) {
-    if (isPicked(id)) S.picked = S.picked.filter(function (e) { return e.id !== id; });
-    else {
-      var known = allEvents().filter(function (x) { return x.id === id; })[0], e = known || { id: id, name: 'Event ' + id, begin: '', hosts: [] };
-      S.picked.push({ id: e.id, name: e.name, begin: e.begin, host: known ? hostOf(e) : '' });
-    }
-    renderPicked(); renderEventList();
-  }
-  function saveEvents() {
-    signIn().then(function () {
-      return post('/qualify/decisions', { op: 'athleteDefaults', by: S.editor.name || '', events: S.picked });
-    }).then(function (d) {
-      S.defaults = d.athleteDefaults; S.merges = d.merges || S.merges;
-      S.events = S.defaults.events.slice();
-      renderPicked(); renderEvents(); loadAll();
-    }, function (e) { if (!e || !e.cancelled) alert('Could not save: ' + (e && e.message || e)); });
-  }
-
   /* ---------- wiring ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     var params = new URLSearchParams(location.search);
@@ -1454,24 +1351,9 @@
       idbClear().then(renderEvents);
     });
     $('editorBox').addEventListener('click', function (e) {
-      if (e.target.id === 'btnSignIn') signIn().then(openPicker, function () {});
+      if (e.target.id === 'btnSignIn') signIn().then(renderEvents, function () {});
       if (e.target.id === 'btnSignOut') { S.editor = null; window.JudgleSignIn.clear(LS.editor); renderEvents(); }
     });
-    $('eventSearch').addEventListener('input', renderEventList);
-    $('evWhere').addEventListener('click', function (e) { var b = e.target.closest('[data-where]'); if (b) setEvFilter('where', b.getAttribute('data-where')); });
-    $('evHost').addEventListener('change', function () { setEvFilter('host', this.value); });
-    $('evYear').addEventListener('change', function () { setEvFilter('year', this.value); });
-    $('evFinished').addEventListener('change', function () { setEvFilter('finished', this.checked); });
-    $('evTypes').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-type]'); if (!b) return;
-      var t = b.getAttribute('data-type'), ts = S.evFilter.types.slice(), i = ts.indexOf(t);
-      if (i > -1) ts.splice(i, 1); else ts.push(t);
-      setEvFilter('types', ts);
-    });
-    renderEvFilters();
-    $('eventList').addEventListener('click', function (e) { var b = e.target.closest('[data-pick]'); if (b) pick(b.getAttribute('data-pick')); });
-    $('selected').addEventListener('click', function (e) { var b = e.target.closest('[data-unpick]'); if (b) pick(b.getAttribute('data-unpick')); });
-    $('btnSaveEvents').addEventListener('click', saveEvents);
 
     if (!base) { $('proxySetup').classList.remove('hidden'); status('No connection', 'err'); return; }
     if (!params.get('athlete') && lsGet(LS.last, '')) {
@@ -1482,11 +1364,10 @@
     Promise.all([loadDecisions(), loadBooks()]).then(function () {
       S.events = ids.length ? ids.map(function (id) { return { id: id, name: 'Event ' + id, begin: '', host: params.get('host') || null }; }) : (S.defaults ? S.defaults.events.slice() : []);
       renderEvents();
-      if (S.editor && S.shared) openPicker();
       if (!S.events.length) {
         status('No events chosen', 'err');
         $('headSub').textContent = 'No events chosen yet';
-        $('listNote').textContent = S.shared ? 'Editors: open Events loaded below and sign in to choose the events.' : 'Open the page with ?events=<id>,<id> to choose events.';
+        $('listNote').innerHTML = S.shared ? 'Editors choose the events on the <a href="events.html">Events page</a>.' : 'Open the page with ?events=&lt;id&gt;,&lt;id&gt; to choose events.';
         return;
       }
       return loadAll().then(function () {

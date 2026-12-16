@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Events - Judgle</title>
+  <meta name="jg-footer" content="One list of events for the Athlete Dashboard, AGC Qualification and Squads and teams. Editors choose them.">
+  <meta name="jg-help" content="events">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/qualify.css">
+  <link rel="stylesheet" href="css/events.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-blue)">
+    <div class="jg-header-title">
+      <h1>Events</h1>
+      <p class="jg-header-sub" id="headSub">Loading...</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot wait" title="Connection"></span><span id="statusText" class="ig-status">Starting</span></span>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="proxySetup" class="ig-card hidden">
+      <h2>Connection needed</h2>
+      <p>This page reads Sporttech and the shared storage through the Judgle proxy. See <code>tools/sporttech-proxy/README.md</code>.</p>
+    </section>
+
+    <!-- The library: every event, ticked for what it's used for -->
+    <section class="ig-card" id="libCard">
+      <div class="ev-head">
+        <h2>Events in use <span class="ig-muted" id="libCount"></span></h2>
+        <button type="button" class="jg-info" data-info="libNote" aria-label="How the events list works"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="libNote">One list for the whole suite. Tap a chip to turn it on or off for that event: Dashboard (the Athlete Dashboard, and Squads and teams can use it), AGC (AGC Qualification: Scores, or Details only for year of birth and gender), and Snr squad, Jnr squad, Snr team, Jnr team (the events that count for each squad or team: with none ticked, every international event in the last 12 months counts). Tap Save for everyone when you're done: every page follows straight away.</p>
+      <div class="ev-tools">
+        <label class="ig-check" for="agcYear">AGC year
+          <input id="agcYear" class="ig-input ev-year" type="number" min="2026" max="2040" step="1" value="2027">
+        </label>
+        <input id="libSearch" class="ig-input ev-search" type="search" autocomplete="off" placeholder="Find in the list" aria-label="Find in the list">
+        <div class="ig-seg" role="group" aria-label="Show" id="libShow">
+          <button type="button" data-show="all" class="on">All</button>
+          <button type="button" data-show="dash">Dashboard</button>
+          <button type="button" data-show="agc">AGC</button>
+          <button type="button" data-show="sel">Squads / teams</button>
+        </div>
+      </div>
+      <ul id="libList" class="ev-list"></ul>
+      <div class="ev-save">
+        <span class="ig-muted" id="saveNote"></span>
+        <button class="ig-btn ig-primary" type="button" id="btnSave" disabled>Save for everyone</button>
+      </div>
+      <p class="ig-muted ev-who" id="sharedStatus"></p>
+    </section>
+
+    <!-- Add events -->
+    <details class="ig-card" id="addCard">
+      <summary>Add events</summary>
+      <div class="ev-filters">
+        <div class="ig-seg" role="group" aria-label="Where" id="evWhere">
+          <button type="button" data-where="aus" class="on">Australian</button>
+          <button type="button" data-where="overseas">Overseas</button>
+          <button type="button" data-where="all">All</button>
+        </div>
+        <select id="evHost" class="ig-select" aria-label="Host">
+          <option value="all">All Australian hosts</option>
+          <option value="Australia">Gymnastics Australia</option>
+          <option>ACT</option><option>NSW</option><option>QLD</option><option>SA</option><option>TAS</option><option>VIC</option><option>WA</option>
+        </select>
+        <select id="evYear" class="ig-select" aria-label="From year"><option value="all">Any year</option></select>
+        <label class="ig-check" for="evFinished"><input type="checkbox" id="evFinished" checked> Finished only</label>
+      </div>
+      <div class="ev-types" id="evTypes" role="group" aria-label="Event type"></div>
+      <label class="ig-label" for="eventSearch">Search trampoline events, or paste a Sporttech link or event ID</label>
+      <input id="eventSearch" class="ig-input" type="search" autocomplete="off" placeholder="e.g. National Clubs, World Cup">
+      <ul id="eventList" class="ig-event-list qa-event-list"></ul>
+      <p id="eventListNote" class="ig-muted ev-note"></p>
+    </details>
+
+    <details class="ig-card">
+      <summary>Change log</summary>
+      <ul id="logList" class="ev-log"></ul>
+    </details>
+  </main>
+
+  <dialog id="editorDialog" class="qa-dialog">
+    <form id="editorForm" method="dialog">
+      <h2>Editor sign-in</h2>
+      <p class="ig-muted">The events are shared with everyone. Changing them needs the editor password (the same one as AGC Qualification).</p>
+      <label class="ig-label" for="editorPassword">Editor password</label>
+      <input id="editorPassword" class="ig-input" type="password" autocomplete="current-password" required>
+      <label class="ig-label" for="editorName">Your name (shown in the change log)</label>
+      <input id="editorName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+      <label class="ig-check jg-remember" for="rememberMe"><input type="checkbox" id="rememberMe"> Keep me signed in on this device for 30 days</label>
+      <p class="ig-muted jg-remember-note">Leave it unticked on a shared or public device: you're signed out when you close the tab.</p>
+      <p id="editorError" class="qa-flag-text" role="alert"></p>
+      <div class="qa-run">
+        <button class="ig-btn" type="button" id="btnEditorCancel">Cancel</button>
+        <button class="ig-btn ig-primary" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
+  <script src="js/athlete-data.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

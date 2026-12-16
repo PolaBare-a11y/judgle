@@ -88,6 +88,26 @@ function eq(name, got, want) {
   eq('athlete defaults: AGC defaults untouched', d.defaults.agcYear, 2027);
   eq('athlete defaults: logged', /^Athlete dashboard events \(1\)/.test(d.log[0].text), true);
   eq('athlete defaults: need an event', W.applyOp(d, { op: 'athleteDefaults', events: [] }, t), 'Choose at least one event.');
+  // Events page: one list, ticked by use; the older lists follow it.
+  const olderLists = { athleteDefaults: { events: [{ id: 'A1A1A1A1-0000-4000-8000-000000002026', name: 'NCC 2026', begin: '2026-09-17', host: 'Australia' }] },
+    defaults: { agcYear: 2027, events: [{ id: 'a1a1a1a1-0000-4000-8000-000000002026', name: 'NCC 2026', begin: '2026-09-17' }, { id: 'b2b2b2b2-0000-4000-8000-000000002026', name: 'AGC 2026', begin: '2026-05-10', details: true }] },
+    selectionEvents: { jnrTeam: { events: ['a1a1a1a1-0000-4000-8000-000000002026'] } } };
+  const lib = W.libraryFrom(olderLists);
+  eq('library from the older lists: joined by event', lib.events.map(e => [e.name, e.uses.dash, e.uses.agc, e.uses.jnrTeam]), [['NCC 2026', true, 'scores', true], ['AGC 2026', false, 'details', false]]);
+  eq('library from the older lists: AGC year', [lib.agcYear, lib.joined], [2027, true]);
+  const dl = { version: 0, merges: [], notSame: [], log: [] };
+  eq('library save', W.applyOp(dl, { op: 'eventLibrary', by: 'Jed', agcYear: 2027, events: [
+    { id: 'a1a1a1a1-0000-4000-8000-000000002026', name: 'NCC 2026', begin: '2026-09-17', host: 'Australia', uses: { dash: true, agc: 'scores', snrSquad: true } },
+    { id: 'b2b2b2b2-0000-4000-8000-000000002026', name: 'AGC 2026', begin: '2026-05-10', host: 'Australia', uses: { dash: false, agc: 'details' } },
+    { id: 'c3c3c3c3-0000-4000-8000-000000002026', name: 'World Cup', begin: '2026-11-01', host: 'Other', uses: { dash: true, snrTeam: true } },
+    { id: 'bad', uses: { dash: true } }] }, t), '');
+  eq('library save: AGC defaults follow', [dl.defaults.agcYear, dl.defaults.events.map(e => e.name + (e.details ? '*' : ''))], [2027, ['NCC 2026', 'AGC 2026*']]);
+  eq('library save: dashboard events follow', dl.athleteDefaults.events.map(e => e.name), ['NCC 2026', 'World Cup']);
+  eq('library save: squad / team events follow', [dl.selectionEvents.snrSquad.events.length, dl.selectionEvents.snrTeam.events.length, dl.selectionEvents.jnrTeam], [1, 1, undefined]);
+  eq('library save: stored, bad id dropped', [dl.eventLibrary.events.length, dl.eventLibrary.by], [3, 'Jed']);
+  W.applyOp(dl, { op: 'athleteDefaults', by: 'Jed', events: [{ id: 'd4d4d4d4-0000-4000-8000-000000002026', name: 'State 2026' }] }, t);
+  eq('a page list changed directly: the Events page list is joined again', [dl.eventLibrary, W.libraryFrom(dl).events.map(e => e.name + (e.uses.dash ? '+' : ''))], [undefined, ['NCC 2026', 'AGC 2026', 'State 2026+', '']]);
+  eq('library save: AGC events need a year', W.applyOp(dl, { op: 'eventLibrary', events: [{ id: 'a1a1a1a1-0000-4000-8000-000000002026', uses: { agc: 'scores' } }] }, t), 'AGC year looks wrong.');
   eq('selection events', W.applyOp(d, { op: 'selectionEvents', by: 'Jed', set: 'jnrTeam', events: ['AAAAAAAA-0000-4000-8000-000000002026', 'bad'], names: ['AGC 2027'] }, t), '');
   eq('selection events: stored', [d.selectionEvents.jnrTeam.events, d.selectionEvents.jnrTeam.by], [['aaaaaaaa-0000-4000-8000-000000002026'], 'Jed']);
   eq('selection events: unknown set', W.applyOp(d, { op: 'selectionEvents', set: 'nope', events: [] }, t), 'Unknown squad or team.');
@@ -101,7 +121,7 @@ function eq(name, got, want) {
   const env = { EDITOR_PASSWORD: 'jump', QUALIFY: { get: async k => store[k] || null, put: async (k, v) => { store[k] = v; }, delete: async k => { delete store[k]; } } };
   const call = (p, o) => W.worker.fetch(new Request('https://proxy.test' + p, Object.assign({ headers: { Origin: 'https://www.judgle.com' } }, o || {})), env, {});
   const post = (p, body, pw) => call(p, { method: 'POST', body: JSON.stringify(body || {}), headers: { Origin: 'https://www.judgle.com', 'Content-Type': 'application/json', 'X-Editor-Password': pw || '' } });
-  eq('read decisions: empty to start', await (await call('/qualify/decisions')).json(), { version: 0, merges: [], notSame: [], log: [] });
+  eq('read decisions: empty to start', await (await call('/qualify/decisions')).json(), { version: 0, merges: [], notSame: [], log: [], eventLibrary: { events: [], agcYear: null, by: null, at: null, joined: true } });
   eq('wrong password refused', (await post('/qualify/decisions', { op: 'merge', item: { key: 'a', others: ['b'] } }, 'nope')).status, 401);
   eq('editor check', (await post('/qualify/editor', {}, 'jump')).status, 200);
   const saved = await (await post('/qualify/decisions', { op: 'merge', by: 'Jed', item: { key: 'a', others: ['b'] } }, 'jump')).json();

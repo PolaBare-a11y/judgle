@@ -106,8 +106,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'dd', '404'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', dd: 'Difficulty Trainer' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'dd', '404'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -234,7 +234,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3. Phone width: no sideways scrolling on any page
   { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, resources: 1, assess: 1, assessAdmin: 1 })); } catch (e) {} });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, events: 1, resources: 1, assess: 1, assessAdmin: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(pg + ': fits a 390px phone without sideways scroll', over <= 1, over + 'px over'); await p.close(); }
@@ -573,14 +573,21 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qualify: change log', /Tester[\s\S]*Not the same person[\s\S]*Tester[\s\S]*Added 1 merge/.test(await p.textContent('#logList')), await p.textContent('#logList'));
     check('qualify: stored on the proxy', JSON.parse(qualifyKV.decisions).notSame.length === 1 && JSON.parse(qualifyKV.decisions).merges.length === 1, qualifyKV.decisions);
     await p.click('#mergesCard summary'); await p.click('[data-samenot]'); await p.waitForTimeout(300); await p.click('#mergesCard summary');
-    // Default events for everyone: save the two fixture events, then a page opened without a link checks them
-    await p.click('#btnMerge'); await p.click('#btnEvents');
-    await p.click('#btnSaveDefault'); await p.waitForTimeout(300);
-    check('qualify: default events saved for everyone', /These are the default events/.test(await p.textContent('#defaultText')) && JSON.parse(qualifyKV.decisions).defaults.events.length === 2, await p.textContent('#defaultText'));
-    { const d = await qc.newPage(); await d.goto(base + 'qualify.html'); await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
-      check('qualify: opening the page without a link checks the default events', (await d.$$eval('.qa-chip', e => e.length)) === 2 && (await d.$$eval('.qa-person', e => e.length)) > 0, await d.$$eval('.qa-chip', e => e.length));
+    // AGC events come from the Events page: an editor saves the two fixture events there (as the page sends them),
+    // then a page opened without a link checks them, with no event picker to change them.
+    { const d = await qc.newPage(); await d.goto(base + 'qualify.html'); await d.waitForTimeout(400);
+      check('qualify: no AGC events chosen yet says where to choose them', await d.$eval('#noEvents', e => !e.classList.contains('hidden') && /Events page/.test(e.textContent)) &&
+        await d.$eval('#picker', e => e.classList.contains('hidden')) && await d.$eval('#btnEvents', e => e.classList.contains('hidden')), 'picker or calendar still shown');
       await d.close(); }
-    await p.click('#btnEvents'); await p.click('#btnMerge');
+    const libSaved = await p.evaluate(async () => {
+      return (await fetch('/sporttech/qualify/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' }, body: JSON.stringify({ op: 'eventLibrary', agcYear: 2027, events: [
+        { id: 'aaaaaaaa-0000-4000-8000-000000002026', name: 'AUS National Clubs 2026', begin: '2026-09-17', host: 'Australia', uses: { dash: false, agc: 'scores' } },
+        { id: 'bbbbbbbb-0000-4000-8000-000000002027', name: 'QLD State Championships 2027', begin: '2027-03-01', host: 'QLD', uses: { dash: false, agc: 'scores' } }] }) })).status; });
+    check('qualify: Events page list saved (AGC events follow it)', libSaved === 200 && JSON.parse(qualifyKV.decisions).defaults.events.length === 2, libSaved);
+    { const d = await qc.newPage(); await d.goto(base + 'qualify.html'); await d.waitForSelector('.qa-person', { timeout: 5000 }).catch(() => {});
+      check('qualify: opening the page without a link checks the AGC events', (await d.$$eval('.qa-chip', e => e.length)) === 2 && (await d.$$eval('.qa-person', e => e.length)) > 0, await d.$$eval('.qa-chip', e => e.length));
+      check('qualify: no event picker without a link', await d.$eval('#btnEvents', e => e.classList.contains('hidden')), 'calendar shown');
+      await d.close(); }
     check('qualify: undo brings the warning back', /Sophie Brown/.test(await names()), await names());
     await p.check('#mergeAll');
     check('qualify: merge can show everyone', (await p.$$eval('.qa-person', e => e.length)) === 19, await p.$$eval('.qa-person', e => e.length));
@@ -660,7 +667,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3d. Athlete Dashboard: events chosen by an editor (shared), one athlete across three events
   { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 } });
-    await ac.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1 })); } catch (e) {} });
+    await ac.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1, events: 1 })); } catch (e) {} });
     const p = await ac.newPage(); watch(p);
     await p.goto(base + 'athlete.html'); await p.waitForTimeout(600);
     check('athlete: no events chosen yet says so', /No events chosen/.test(await p.textContent('#statusText')), await p.textContent('#statusText'));
@@ -859,36 +866,63 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: an editor password kept by an older version is forgotten', await p.evaluate(() => localStorage.getItem('judgle_qualify_editor')) === null);
     await p.evaluate(() => fetch('/sporttech/qualify/editor', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' }, body: JSON.stringify({ name: 'Tester', remember: true }) })
       .then(r => r.json()).then(d => window.JudgleSignIn.save('judgle_qualify_editor', { token: d.token, name: d.name, expires: d.expires }, true)));
-    await p.reload(); await p.click('#eventsCard summary');
-    await p.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
-    const evNames = async () => p.$$eval('#eventList .ig-event-name', e => e.map(x => x.textContent));
-    const ausList = await evNames();
-    check('athlete picker: Australian events by default', ausList.includes('✓AUS National Clubs 2026') && ausList.includes('✓QLD State Championships 2025') && !ausList.some(n => /World Cup Overseas/.test(n)), ausList.join('|'));
-    await p.selectOption('#evHost', 'QLD');
-    const qldMeta = await p.$$eval('#eventList .ig-event-meta', e => e.map(x => x.textContent));
-    check('athlete picker: host filter', qldMeta.length > 0 && qldMeta.every(m => / · QLD$/.test(m)) && (await evNames()).includes('✓QLD State Championships 2025'), qldMeta.join('|'));
-    await p.click('#evWhere [data-where="overseas"]');
-    const ov = await evNames();
-    check('athlete picker: Overseas only (host list hidden)', ov.includes('✓World Cup Overseas 2026') && !ov.some(n => /AUS National Clubs|QLD State/.test(n)) && await p.$eval('#evHost', e => e.classList.contains('hidden')), ov.join('|'));
-    await p.click('#evWhere [data-where="all"]');
-    await p.click('#evTypes [data-type="worldcup"]');
-    const wc = await evNames();
-    check('athlete picker: event type chips (World Cup)', wc.includes('✓World Cup Overseas 2026') && wc.every(n => /World Cup/.test(n)), wc.join('|'));
-    await p.click('#evTypes [data-type="worldcup"]'); await p.click('#evTypes [data-type="state"]');
-    const st = await evNames();
-    check('athlete picker: State chip', st.includes('✓QLD State Championships 2025') && !st.some(n => /World Cup|National Clubs/.test(n)), st.join('|'));
-    await p.click('#evTypes [data-type="state"]');
-    await p.click('#evTypes [data-type="book"]');
-    const bk = await evNames(), bkMeta = await p.$$eval('#eventList .ig-event-meta', e => e.map(x => x.textContent));
-    check('athlete picker: Results books chip lists the converted World Champs / Junior Worlds / WAGC books', bk.length === require('../data/events/index.json').length && bk.some(n => /Junior World Championships/.test(n)) && bk.some(n => /38th .*World Championships 2025/.test(n)) && bk.some(n => /Riccione/.test(n)) && bk.some(n => /World Age Group/.test(n)) && bkMeta.every(m => /Results book/.test(m)), bk.join('|') + ' / ' + bkMeta.join('|'));
-    await p.click('#evTypes [data-type="book"]');
-    const yrs = await p.$$eval('#evYear option', o => o.map(x => x.value));
-    check('athlete picker: years from the list', yrs[0] === 'all' && yrs.includes('2025'), yrs.join(','));
-    await p.selectOption('#evYear', '2026');
-    check('athlete picker: year onwards', !(await evNames()).some(n => /2025|2019/.test(n)) && (await evNames()).includes('✓AUS National Clubs 2026'), (await evNames()).join('|'));
-    const upcoming = async () => (await evNames()).some(n => /QLD State Championships 2027/.test(n));
-    const before = await upcoming(); await p.uncheck('#evFinished'); const after = await upcoming();
-    check('athlete picker: Finished only hides upcoming events', !before && after, before + '/' + after);
+    await p.reload(); await p.waitForFunction(() => /events loaded/.test(document.getElementById('statusText').textContent), null, { timeout: 6000 }).catch(() => {});
+    // Events page: the dashboard's events, joined into one list; the event finder; ticking uses and saving for everyone.
+    { const e = await ac.newPage(); watch(e);
+      await e.goto(base + 'events.html'); await e.waitForFunction(() => document.querySelectorAll('#libList .ev-row').length > 0, null, { timeout: 6000 }).catch(() => {});
+      const rows = await e.$$eval('#libList .ev-row', r => r.length);
+      check('events: the pages\' lists joined into one (3 dashboard + 2 AGC events from the AGC test)', rows === 5 && (await e.$$eval('#libList [data-use="dash"].on', b => b.length)) === 3 &&
+        (await e.$$eval('#libList [data-use="agc"].on', b => b.length)) === 2, rows);
+      check('events: signed in (shared with the other pages)', /Editing as/.test(await e.textContent('#sharedStatus')), await e.textContent('#sharedStatus'));
+      await e.click('#addCard summary');
+      await e.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
+      const evNames = async () => e.$$eval('#eventList .ig-event-name', x => x.map(y => y.textContent));
+      const ausList = await evNames();
+      check('events finder: Australian events by default, ticked when on the list', ausList.includes('✓AUS National Clubs 2026') && ausList.includes('✓QLD State Championships 2025') && !ausList.some(n => /World Cup Overseas/.test(n)), ausList.join('|'));
+      await e.selectOption('#evHost', 'QLD');
+      const qldMeta = await e.$$eval('#eventList .ig-event-meta', x => x.map(y => y.textContent));
+      check('events finder: host filter', qldMeta.length > 0 && qldMeta.every(m => / · QLD$/.test(m)) && (await evNames()).includes('✓QLD State Championships 2025'), qldMeta.join('|'));
+      await e.click('#evWhere [data-where="overseas"]');
+      const ov = await evNames();
+      check('events finder: Overseas only (host list hidden)', ov.includes('✓World Cup Overseas 2026') && !ov.some(n => /AUS National Clubs|QLD State/.test(n)) && await e.$eval('#evHost', x => x.classList.contains('hidden')), ov.join('|'));
+      await e.click('#evWhere [data-where="all"]');
+      await e.click('#evTypes [data-type="worldcup"]');
+      const wc = await evNames();
+      check('events finder: event type chips (World Cup)', wc.includes('✓World Cup Overseas 2026') && wc.every(n => /World Cup/.test(n)), wc.join('|'));
+      await e.click('#evTypes [data-type="worldcup"]'); await e.click('#evTypes [data-type="state"]');
+      const st = await evNames();
+      check('events finder: State chip', st.includes('✓QLD State Championships 2025') && !st.some(n => /World Cup|National Clubs/.test(n)), st.join('|'));
+      await e.click('#evTypes [data-type="state"]');
+      await e.click('#evTypes [data-type="book"]');
+      const bk = await evNames(), bkMeta = await e.$$eval('#eventList .ig-event-meta', x => x.map(y => y.textContent));
+      check('events finder: Results books chip lists the converted World Champs / Junior Worlds / WAGC books', bk.length === require('../data/events/index.json').length && bk.some(n => /Junior World Championships/.test(n)) && bk.some(n => /38th .*World Championships 2025/.test(n)) && bk.some(n => /Riccione/.test(n)) && bk.some(n => /World Age Group/.test(n)) && bkMeta.every(m => /Results book/.test(m)), bk.join('|') + ' / ' + bkMeta.join('|'));
+      await e.click('#evTypes [data-type="book"]');
+      const yrs = await e.$$eval('#evYear option', o => o.map(x => x.value));
+      check('events finder: years from the list', yrs[0] === 'all' && yrs.includes('2025'), yrs.join(','));
+      await e.selectOption('#evYear', '2026');
+      check('events finder: year onwards', !(await evNames()).some(n => /2025|2019/.test(n)) && (await evNames()).includes('✓AUS National Clubs 2026'), (await evNames()).join('|'));
+      const upcoming = async () => (await evNames()).some(n => /QLD State Championships 2027/.test(n));
+      const before = await upcoming(); await e.uncheck('#evFinished'); const after = await upcoming();
+      check('events finder: Finished only hides upcoming events', !before && after, before + '/' + after);
+      await e.check('#evFinished'); await e.selectOption('#evYear', 'all');
+      // Tick uses on National Clubs: AGC (scores, then details) and Jnr team; save for everyone.
+      const ncc = '#libList [data-ev="a2a2a2a2-0000-4000-8000-000000002026"]';
+      check('events: nothing to save yet', await e.$eval('#btnSave', b => b.disabled));
+      await e.click(ncc + '[data-use="agc"]'); await e.click(ncc + '[data-use="agc"]'); await e.click(ncc + '[data-use="jnrTeam"]');
+      check('events: AGC chip goes Scores then Details', /AGC: details/.test(await e.textContent(ncc + '[data-use="agc"]')), await e.textContent(ncc + '[data-use="agc"]'));
+      await e.click('#btnSave'); await e.waitForTimeout(400);
+      const dec = JSON.parse(qualifyKV.decisions);
+      check('events: saved for everyone; the pages\' lists follow', dec.eventLibrary.events.length === 5 && dec.athleteDefaults.events.length === 3 &&
+        dec.selectionEvents.jnrTeam.events[0] === 'a2a2a2a2-0000-4000-8000-000000002026' && dec.defaults.events.length === 3 && dec.defaults.events.filter(x => x.details).length === 1 && await e.$eval('#btnSave', b => b.disabled),
+        JSON.stringify({ lib: dec.eventLibrary && dec.eventLibrary.events.length, sel: dec.selectionEvents }));
+      check('events: change log', /Events page: 5 events/.test(await e.textContent('#logList')), await e.textContent('#logList'));
+      await e.click('#evWhere [data-where="overseas"]');
+      await e.reload(); await e.click('#addCard summary'); await e.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
+      check('events finder: filter remembered', await e.$eval('#evWhere .on', b => b.getAttribute('data-where')) === 'overseas', 'not kept');
+      await e.click('#evWhere [data-where="aus"]');
+      await e.close(); }
+    // The dashboard has no event picker now: it points to the Events page.
+    check('athlete: events chosen on the Events page (no picker here)', !(await p.$('#evWhere')) && /Events page/.test(await p.textContent('#sharedStatus')), await p.textContent('#sharedStatus'));
     // Same athlete? merge from the dashboard (shared with AGC Qualification), then undo
     p.on('dialog', d => d.accept());
     await p.fill('#athleteSearch', 'sam'); await p.click('.at-item:has-text("Sam Senior")'); await p.waitForTimeout(200);
@@ -901,9 +935,6 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete merge: saved to the shared decisions', sh.includes('sam senior|2000<olga over|2012'), sh.join(' '));
     await p.click('#mergeDone [data-unmerge]'); await p.waitForTimeout(500);
     check('athlete merge: undo', (await p.textContent('#mergeDone')) === '', await p.textContent('#mergeDone'));
-    await p.click('#evWhere [data-where="overseas"]');
-    await p.reload(); await p.click('#eventsCard summary'); await p.waitForSelector('#eventList [data-pick]', { timeout: 6000 }).catch(() => {});
-    check('athlete picker: filter remembered', await p.$eval('#evWhere .on', b => b.getAttribute('data-where')) === 'overseas', 'not kept');
     await p.close();
     const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1 })); } catch (e) {} });
