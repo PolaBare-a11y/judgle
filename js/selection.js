@@ -86,16 +86,16 @@
     var opts = { asOf: today() }, gs = GENDERS[S.gender];
     function who(p, res, disc, g) {
       var flag = res.flags.length ? ' <span class="qa-sel-warn" title="' + esc(res.flags.join(' · ')) + '">?</span>' : '';
-      return '<span class="qa-sel-g">' + (g === 'M' ? 'M' : 'W') + '</span> <a class="qa-sel-name" href="athlete.html?athlete=' + encodeURIComponent(p.key) + '&disc=' + disc + '">' + esc(p.name) + '</a>' + flag +
+      return '<span class="qa-sel-g">' + (g === 'M' ? 'M' : 'F') + '</span> <a class="qa-sel-name" href="athlete.html?athlete=' + encodeURIComponent(p.key) + '&disc=' + disc + '">' + esc(p.name) + '</a>' + flag +
         '<br><span class="ig-muted">' + esc([p.club, res.age != null ? 'age ' + res.age + ' in ' + SR.POLICY_YEAR : 'age unknown'].filter(Boolean).join(' · ')) + '</span>';
     }
     function where(c) { var r = c.cand.record; return esc(c.cand.label) + ', ' + link(r.event.title, DATA.roundUrl(r)) + '<br><span class="ig-muted">' + esc(monthText(r.event.date)) + '</span>'; }
     function vals(c) { return c.parts.map(function (pt) { return '<span class="ig-muted">' + esc(pt.label) + '</span> ' + SR.fmt(pt.unit, pt.have); }).join('<br>'); }
     function table(rows) { return '<div class="ig-table-wrap"><table class="qa-sel-table"><colgroup><col class="qa-sel-c1"><col class="qa-sel-c2"><col class="qa-sel-c3"></colgroup>' + rows + '</table></div>'; }
-    // Folds: closed to start with; open / closed kept while filters change.
+    // Folds: open to start with; open / closed kept while filters change.
     function fold(key, title, body, cls) {
       key = S.set + ':' + key;
-      return '<details class="qa-sel-group' + (cls ? ' ' + cls : '') + '" data-fold="' + esc(key) + '"' + (S.open[key] ? ' open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
+      return '<details class="qa-sel-group' + (cls ? ' ' + cls : '') + '" data-fold="' + esc(key) + '"' + (S.open[key] !== false ? ' open' : '') + '><summary>' + title + '</summary>' + body + '</details>';
     }
     function count(n) { return ' <span class="ig-muted">' + n + '</span>'; }
     var html = '';
