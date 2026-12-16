@@ -866,6 +866,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: an editor password kept by an older version is forgotten', await p.evaluate(() => localStorage.getItem('judgle_qualify_editor')) === null);
     await p.evaluate(() => fetch('/sporttech/qualify/editor', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' }, body: JSON.stringify({ name: 'Tester', remember: true }) })
       .then(r => r.json()).then(d => window.JudgleSignIn.save('judgle_qualify_editor', { token: d.token, name: d.name, expires: d.expires }, true)));
+    await p.reload(); await p.waitForFunction(() => /events loaded/.test(document.getElementById('statusText').textContent), null, { timeout: 6000 }).catch(() => {});
     // Events page: the dashboard's events, joined into one list; the event finder; ticking uses and saving for everyone.
     { const e = await ac.newPage(); watch(e);
       await e.goto(base + 'events.html'); await e.waitForFunction(() => document.querySelectorAll('#libList .ev-row').length > 0, null, { timeout: 6000 }).catch(() => {});
