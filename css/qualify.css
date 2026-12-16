@@ -145,6 +145,18 @@ body.qa-sel-mode #picker, body.qa-sel-mode #results, body.qa-sel-mode #btnEvents
 .qa-sel-name { font-weight: 600; }
 .qa-sel-warn { color: var(--wgym-orange); }
 .qa-sel-short { color: var(--wgym-red); }
+.qa-sel-marks { font-size: .72rem; font-weight: 400; color: var(--text-sub); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.qa-sel-hits { font-size: .72rem; font-weight: 600; color: var(--wgym-green); }
+.qa-sel-warn { font-size: .74rem; }
 @media (max-width: 600px) {
-  .qa-sel-filters .ig-seg { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .qa-sel-filters .ig-seg { overflow-x: auto; scrollbar-width: none; }
+  .qa-sel-filters > .ig-seg:first-child { width: 100%; }
+  /* Phones: two columns. The athlete on the left; scores, then the event and date under them, on the right. */
+  .qa-sel-table, .qa-sel-table tbody { display: block; }
+  .qa-sel-table colgroup { display: none; }
+  .qa-sel-table tr { display: grid; grid-template-columns: 52% 48%; border-top: 1px solid var(--border-col); }
+  .qa-sel-table tr:first-child { border-top: 0; }
+  .qa-sel-table td { border: 0; }
+  .qa-sel-table td:first-child { grid-row: span 2; }
+  .qa-sel-table td:nth-child(3) { grid-column: 2; padding-top: 0; }
 }

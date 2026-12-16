@@ -25,6 +25,12 @@ for (const f of listed) {
     if (f !== './' && !fs.existsSync(path.join(root, f)) && !LAZY.test(f)) fail('sw.js lists missing file ' + f);
   }
 }
+// Every site script parses (a stray apostrophe in help text once broke data/help.js, and with it every page's help).
+const vm = require('vm');
+for (const f of listed) {
+  if (!/^(js|data)\/.*\.js$/.test(f) || !fs.existsSync(path.join(root, f))) continue;
+  try { new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }); } catch (e) { fail(f + ' does not parse: ' + e.message); }
+}
 for (const f of ['pose_landmark_heavy.tflite', 'pose_solution_simd_wasm_bin.wasm', 'pose_solution_packed_assets.data']) {
   if (!fs.existsSync(path.join(root, 'vendor/mediapipe/pose', f))) fail('missing vendor/mediapipe/pose/' + f);
 }
