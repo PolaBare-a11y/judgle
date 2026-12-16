@@ -44,6 +44,7 @@
         <select id="clubFilter" class="ig-select" aria-label="Club"><option value="all">All clubs</option></select>
         <label class="ig-check at-overseas" for="showOverseas" title="Athletes who have only competed at overseas events"><input type="checkbox" id="showOverseas"> Overseas</label>
         <label class="ig-check at-overseas" for="showDupes" title="Athletes with the same or a similar name as another"><input type="checkbox" id="showDupes"> Possible duplicates</label>
+        <button type="button" class="ig-btn at-sel-btn" id="btnSelList" aria-pressed="false" title="Who has hit each squad and team band">Selection</button>
       </div>
       <ul id="athleteList" class="at-list" role="listbox" aria-label="Athletes"></ul>
       <p id="listNote" class="ig-muted at-list-note"></p>
@@ -58,6 +59,23 @@
       <p class="ig-muted at-club-note jg-info-text hidden" id="clubNote">Qualification results · best in 12 months (to each athlete's latest) · tap a heading to sort, a name to open, or tick up to 6 to compare.</p>
       <div class="ig-table-wrap"><table id="clubTable"></table></div>
       <div class="qa-run"><span class="ig-muted" id="clubPicked"></span><button type="button" class="ig-btn ig-primary" id="btnClubCompare" disabled>Compare</button></div>
+    </section>
+
+    <!-- Selection lists: who has hit each squad / team band -->
+    <section id="selListCard" class="ig-card at-club at-sel-list hidden" aria-label="Selection lists">
+      <div class="at-club-head">
+        <div class="at-h2-help"><h2>Selection</h2><span class="ig-muted at-sel-sub" id="selListSub"></span><button type="button" class="jg-info" data-info="selListNote" aria-label="How the selection lists work"></button></div>
+      </div>
+      <p class="ig-muted at-club-note jg-info-text hidden" id="selListNote">Everyone who has hit a band of the squad or team chosen, highest band first, from international divisions in the last 12 months. A band counts only when every part is met in the same routine (or round in double mini and tumbling). Close: athletes with no band yet who meet every part but one of the lowest band for their age. The club filter above narrows the list. Scores are from the 2026 Gymnastics Australia selection policies until the 2027 policies are out. Tap a name to open the athlete.</p>
+      <div class="at-sel-filters">
+        <div class="ig-seg" role="group" aria-label="Squad or team" id="selListSet"></div>
+        <div class="ig-seg" role="group" aria-label="Discipline" id="selListDisc"></div>
+        <div class="ig-seg" role="group" aria-label="Gender" id="selListGender">
+          <button type="button" data-sel-gender="M">Men</button>
+          <button type="button" data-sel-gender="F">Women</button>
+        </div>
+      </div>
+      <div id="selListBody"></div>
     </section>
 
     <!-- Dashboard -->
@@ -91,11 +109,12 @@
         <div class="ig-table-wrap"><table id="compareTable"></table></div>
       </section>
       <section id="levelRow" class="at-levels"></section>
-      <section id="selCard" class="ig-card at-sel hidden" aria-label="Squad and team selection">
-        <h2 class="at-h2-help">Selection <span class="ig-muted at-sel-sub" id="selSub"></span> <button type="button" class="jg-info" data-info="selNote" aria-label="How selection works"></button></h2>
-        <p id="selNote" class="ig-muted at-help-text jg-info-text hidden">Squad and team scores from the 2026 Gymnastics Australia selection policies, until the 2027 policies are out. A band is only hit when every part (TRP: total, objective score and DD; DMT and tumbling: total and DD) is met in the same routine or round. Only international divisions count (AGC and National Clubs international divisions, World Cups, World Championships, World Games, WAGC), from the last 12 months. Next shows the band above, with a tick or cross for each part from the routine that came closest. Hitting a score doesn't mean selection: the panel decides.</p>
+      <details id="selCard" class="ig-card at-sel hidden" aria-label="Squad and team selection">
+        <summary><span class="at-sel-title">Selection</span> <span class="at-sel-sum" id="selSum"></span> <button type="button" class="jg-info" data-info="selNote" aria-label="How selection works"></button></summary>
+        <p class="ig-muted at-sel-sub" id="selSub"></p>
+        <p id="selNote" class="ig-muted at-help-text jg-info-text hidden">Squad and team scores from the 2026 Gymnastics Australia selection policies, until the 2027 policies are out. A band is only hit when every part (TRP: total, objective score and DD; DMT and tumbling: total and DD) is met in the same routine or round. Only international divisions count (AGC and National Clubs international divisions, World Cups, World Championships, World Games, WAGC), from the last 12 months. Under each band hit are the scores that hit it. Next shows the band above, with each part's score from the routine that came closest and how far short it is. Hitting a score doesn't mean selection: the panel decides.</p>
         <div id="selBody"></div>
-      </section>
+      </details>
       <p id="kpisHead" class="at-kpis-head">Last 12 months (complete routines only):</p>
       <section id="kpis" class="at-kpis" aria-label="Key numbers, last 12 months"></section>
       <details class="ig-card at-more" id="moreCard">

@@ -422,11 +422,11 @@ window.JUDGLE_HELP = {
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
       'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.',
-      'Selection, under the levels, shows each national squad and team the athlete is the right age for: the best band hit, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out.'
+      'Selection, under the levels, starts folded: tap it to open. Folded, it shows the best band for each squad and team. Open, it shows each national squad and team the athlete is the right age for: the best band hit with the scores that hit it, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out.'
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
+        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Selection', 'Lists who has hit each band of a national squad or team. Choose the squad or team, the discipline and Men or Women. Close lists athletes one part short of their lowest band. Tap a name to open them. Tap Selection again to go back'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
         ['Combine (chart)', 'On to start with: one line per number through every routine. Untick for a line each for R1, R2 and F'],

@@ -102,5 +102,16 @@ eq('tumbling junior team 15-16 (born 2012): A hit, doubles in each pass to check
 // Age not known: every band checked, flagged.
 eq('age unknown: flagged', S.forPerson({ gender: 'M', records: sam.records }, 'TRP', opts)[0].flags, ['Age not known: every age group checked']);
 
+// Lists: everyone who hit a band, grouped highest first; close = every part but one of the lowest band.
+const near = { name: 'Near', yob: 2006, gender: 'M', records: [rec('TRP', '2026-06-01', [rt(1, 53.0, 15.2, 16.0, 9.9)])] };   // 53.0 / 41.1 / 15.2 at 21: 19/22 needs 54.5 total
+const nobody = { name: 'Far', yob: 2006, gender: 'M', records: [rec('TRP', '2026-06-01', [rt(1, 40.0, 10.0, 12.0, 8.0)])] };
+mix.name = 'Mix';
+const lst = S.listFor([sam, near, nobody, wen, mix], 'snrSquad', 'TRP', 'M', opts);
+eq('list: bands with athletes, highest first', lst.groups.map(g => g.band.name + ':' + g.rows.length), ['Developing Senior:1']);
+eq('list: close (one part short of the lowest band), women left out', lst.close.map(c => c.person.name + ' ' + c.part.label), ['Near Total', 'Mix Total']);
+eq('list: women', S.listFor([sam, wen], 'snrSquad', 'TRP', 'F', opts).groups.map(g => g.band.name), ['Podium Ready']);
+eq('list: junior team groups carry their age group', S.listFor([kid], 'jnrTeam', 'TRP', 'F', opts).groups.map(g => g.band.name + ' ' + g.band.ages.join('-')), ['C 13-14']);
+eq('setFor: DMT senior squad', S.setFor('snrSquad', 'DMT').bands[0].M, [52.0, 15.2]);
+
 console.log(`selection: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
