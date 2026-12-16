@@ -421,7 +421,8 @@ window.JUDGLE_HELP = {
       'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
       'Every result, at the bottom, lists each round with all its routines.',
       'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
-      'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.'
+      'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.',
+      'Selection, under the levels, shows each national squad and team the athlete is the right age for: the best band hit, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out.'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -441,6 +442,7 @@ window.JUDGLE_HELP = {
       'Time of flight, HD and execution only use complete routines, so an interrupted routine does not pull them down.',
       'Skill by skill only uses competitions judged skill by skill on Sporttech. Ones that put the whole deduction in the A column, and results books, are left out. Time of flight and HD are only published as routine totals, so they cannot be shown per skill.',
       'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
+      'Selection: a band only counts when every part is met in the same routine (or the same round in double mini and tumbling), never by mixing results. Only international divisions in the last 12 months count. The objective score is DD + time of flight + HD. Tumbling scores that also need a double somersault say "Check": results can\'t show it. Hitting a score doesn\'t mean selection: the panel decides.',
       'The link in your address bar opens this athlete, so you can bookmark it or send it on.'
     ]
   },

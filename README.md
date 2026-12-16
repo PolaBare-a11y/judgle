@@ -98,6 +98,11 @@ deduction in the A column, and results books, are left out; Sporttech publishes 
 - ALP level passed: the highest badged level whose marks (GA TRP Australian Levels Program 2025 and Beyond, V1) are met in any
   Levels or international stream qualification round; a higher A level is shown as a note. Men's / women's marks from the
   competition name or athlete record, else women's marks with a "check" note. Routine content requirements aren't checked.
+- Selection (squads and teams): for each GA national squad or team the athlete's age fits, the best band hit and the next band up,
+  with a tick or cross per part from the one routine (TRP: total, objective = DD + ToF + HD, DD) or round (DMT / TUM: total and
+  DD, both passes complete) that came closest. Parts are never mixed across routines. International divisions only, last 12
+  months. Scores, bands, ages and the policy year are at the top of `js/selection-rules.js` (2026 policies as a placeholder);
+  spec in `docs/selection-spec.md`.
 - Rules, the ALP marks (`ALP`) and international stream → level (`INTL_LEVEL`: U13 5A, U15 6A, U17 7, U22 7A, Senior 8) are at
   the top of `js/athlete-rules.js`.
   Needs the proxy worker's v2 event copies (finals, HD, execution): redeploy `worker.js` after updating.
@@ -162,6 +167,7 @@ search engines skip it.
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
+- `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
   judge allocation storage and its password.
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
