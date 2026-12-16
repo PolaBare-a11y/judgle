@@ -75,20 +75,20 @@ window.JUDGLE_HELP = {
     purpose: 'Record deductions against a routine video, then burn them into an overlay video or a two-pass training video.',
     quick: [
       '1. Load your routine video, or load a saved routine .json or .csv file.',
-      '2. Choose the discipline (TRP, HD, DMT or TUM). Video options (title cards, watermark, WGYM or Mono colours) are folded under section 3.',
+      '2. Choose the discipline: TRP, HD, DMT or TUM.',
       '3. Under Start judging with, tap Directional Swipe, Number Recogniser or Keyboard / Numpad. The video starts: one deduction per skill, then the landing (HD has no landing).',
-      '4. On Review, add the DD, tick fault tags (not used for HD) and adjust any value.',
-      '5. Apply Overlay & Play to preview, or Export MP4 / Create Training Video. Use Add to Queue to export several routines in one go.'
+      '4. On Review, add the DD, tick fault tags (not for HD) and adjust any value.',
+      '5. Apply Overlay & Play to preview, or Export MP4 / Create Training Video. Add to Queue exports several routines in one go.'
     ],
     controls: [
       { heading: 'Live judging', items: [
         ['Swipe', 'Tap 0.0, up 0.1, right 0.2, down 0.3, left 0.4, circle 0.5 (landing: left 0.5, circle 1.0)'],
         ['Number Recogniser', 'Write 0 to 5, or 10 for landing 1.0. Train my handwriting (under the start buttons) teaches it how you write.'],
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
-        ['HD (horizontal displacement)', 'Ten skills, no landing, no fault tags. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. Other values are ignored.'],
-        ['HD zone map', 'On Review, tap the cell where each skill landed. It sets the deduction too (centre 0.0, either side 0.1, ends and edges 0.3, corners 0.5). Tap the cell again to clear it. In the overlay, a bed map bottom right lights the zone green, yellow, orange or red.'],
+        ['HD', 'Ten skills, no landing. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5, or write or type 0, 1, 3 or 5'],
+        ['HD zone map', 'On Review, tap where each skill landed. It sets the deduction too (centre 0.0, sides 0.1, ends and edges 0.3, corners 0.5). Tap again to clear. The overlay shows the zone on a small bed map'],
         ['Pause / Restart', 'Buttons at the bottom of the video'],
-        ['Finish Early', 'Stops after the skills so far. New Video is hidden while judging: use Finish Early, then Start Screen.']
+        ['Finish Early', 'Stop after the skills so far, then Start Screen for a new video']
       ] },
       { heading: 'Batch export (section 5, best on a computer)', items: [
         ['Spacebar on Skill 1', 'Marks Skill 1; later skills snap to the purple dots, landing is 3.0 s after'],
@@ -96,11 +96,10 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
-      'Title cards, the closing breakdown card, the watermark and the overlay colours (WGYM or Mono) are in Video options (section 3) and appear in exports. The page theme is the sun / moon button at the top.',
-      'Training video: a clean pass to judge first, a short fade to black, then the pass again with overlays.',
+      'Title cards, watermark and overlay colours are in Video options (section 3).',
+      'Training video: a clean pass to judge first, then the same pass with overlays.',
       'MP4 export needs a recent Chrome, Edge or Safari (16.4 or later). Keep the tab open while it renders.',
-      'Each export also downloads a .json and .csv copy of the routine so you can reload it later.',
-      'HD zones are saved with each skill (for example "Top Right Corner"), so they reload from the .json and .csv files. A skill with no zone lights every cell of its deduction instead.'
+      'Each export also downloads a .json and .csv copy of the routine (HD zones included) so you can reload it later.'
     ]
   },
 
@@ -117,36 +116,34 @@ window.JUDGLE_HELP = {
       { heading: 'Typing codes', items: [
         ['Enter', 'Next box; on the last box, check answers'],
         ['Spaces, dashes', 'Ignored: 8-1o, 8 01 o and 801o all mean the same'],
-        ['Shape', 'o tuck, < pike, / straight. Leave it off only where shape cannot change the element (e.g. 42)']
+        ['Shape', 'o tuck, < pike, / straight. Leave it off only where shape cannot change the element (e.g. 42)'],
+        ['Seat and low skills', 'Start with 0: seat drop 00, half twist 01. Add (seat) or (feet) for where it lands, e.g. 10/ (feet); swivel hips is 01 (swivel)'],
+        ['Shape jumps', 'o tuck jump, < pike jump, ^ straddle jump (0.1 each)'],
+        ['Straight twisting doubles', 'Use the official spread: 811/ is 802/, 803/ and 812/ are 821/, 834/ is 825/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right'],
+        ['Tumbling', '( round-off, F flic-flac, H front handspring, ^ whip. - is a somersault with no twist, a digit is half twists, . in front means forward (.1 barani). E.g. --/ double back straight, 22/ full-in full-out straight']
       ] },
       { heading: '3D view', items: [
         ['Play all / play button', 'Play the whole routine, or one skill'],
         ['Space', 'Pause or resume'], ['R', 'Replay the current skill'],
-        ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view. It stays still and stands back far enough to keep the athlete in shot for the whole routine'],
-        ['Magnifying glass', 'Zoom in: a closer camera that follows the athlete up and down. Tap again for the still view. The page remembers your choice']
+        ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view, standing still'],
+        ['Magnifying glass', 'A closer camera that follows the athlete. Tap again for the still view']
       ] },
       { heading: 'Options (under the video)', items: [
-        ['Easy mode', 'Chest light, back dark, clean skills, to help count twists. Turn it off to see real execution: kick-outs at 12 to 3 o\'clock or never fully open, bent knees, pike down, arms out to stop a twist, feet apart, toes not pointed, loose shapes'],
+        ['Easy mode', 'Chest light, back dark and clean skills, to help count twists. Turn it off to see real execution faults'],
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it'],
-        ['Level', 'Custom DD range, or an ALP level. Double mini levels are two passes with the level\'s combined DD (Levels 1-2: spotter passes only). Trampoline: Levels 1-2 give the compulsory routine, Level 3 the set 1st routine. Levels 4-7 build a 1st routine to the level\'s requirements; 2nd routines use the level\'s DD band'],
+        ['Level', 'Custom DD range or an ALP level. TRP Levels 1-2: compulsory routine; Level 3: set 1st routine; Levels 4-7: a 1st routine to the level\'s requirements, 2nd routines in its DD band. DMT: two passes at the level\'s combined DD (Levels 1-2: spotter passes)'],
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat'],
-        ['Competition pair', 'DMT: two passes; repeats are checked across both (§13.1). The video pauses after pass 1: tap Pass 2 when ready'],
-        ['Routine #', 'Every routine has a number. Load it, or tap the link icon to copy a link, to share the same routine']
+        ['Competition pair', 'DMT: two passes, repeats checked across both (§13.1). Tap Pass 2 when ready'],
+        ['Routine #', 'Load a routine by its number, or tap the link icon to share it']
       ] }
     ],
     tips: [
-      'The DD code does not say forward or backward, but the DD can: backward doubles and triples get a bonus on trampoline (§17.1.6.1).',
-      'Twisting doubles get extra beyond 720° of twist; twisting triples beyond 360° (§17.1.6.2-3).',
+      'The code doesn\'t say forward or backward, but the DD can: backward doubles and triples get a bonus on trampoline (§17.1.6.1). Twisting doubles get extra beyond 720°, triples beyond 360° (§17.1.6.2-3).',
       'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
-      'Full in (820) and full out (802) are different elements, so neither is a repeat of the other.',
-      'Straight twisting doubles have one official code: 811/ is written 802/, 803/ and 812/ are 821/, 834/ is 825/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
-      'Seat skills start with 0: a seat drop is 00, a half twist is 01. Add (seat) or (feet) to say where it lands, and 01 (swivel) for swivel hips (seat, stretch up with a half turn, seat). Low skills that land on or leave the back or front get the same note, e.g. 10/ (feet).',
-      'Double mini: the athlete faces the double mini to mount. Mounts are forward, usually twisting. Spotter passes do a straight jump (no turn: a half turn is a skill on double mini) into the spotter zone, then a backward spotter element done on the spot. Forward twisting is odd halves and backward even, and nobody does a backward skill that travels forward: a twisting mount leads to a backward dismount, a front somersault mount or a spotter element to a forward dismount.',
-      'Tumbling codes: ( round-off, F flic-flac, H front handspring, ^ whip; each - is a somersault with no twist, a digit the half twists in that somersault, . in front means forward (.1 barani). Back full: 2. --/ double back straight, 22/ full-in full-out straight.',
-      'Tumbling DD: specials 0.1, whip 0.2; each somersault 0.5 plus twist and shape bonus, and doubles and triples multiply the whole element. Women get +1.0 for each 2nd and later element of 2.0 or more, men for 4.4 or more. Real competition passes come from the WGYM judge course videos.',
-      'Shape jumps are written o (tuck jump), < (pike jump) and ^ (straddle jump), 0.1 each.',
-      'About half the trampoline routines in a DD range are real routines that athletes have competed (the line under the title says "a real routine"). The rest are made up, using mostly the skills athletes really do.',
-      'Made-up trampoline routines start with a forward somersault and then alternate forward and backward. Real routines are shown as the athlete did them. Jumps can go anywhere.',
+      'Full in (820) and full out (802) are different elements, so neither repeats the other. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
+      'Double mini: mounts are forward, usually twisting. Forward twisting is odd halves, backward even. Spotter passes are a straight jump (a half turn is a skill) then a backward spotter element on the spot.',
+      'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men).',
+      'About half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones open with a forward somersault, then alternate forward and backward.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
     ]
   },
@@ -184,7 +181,7 @@ window.JUDGLE_HELP = {
 
   position: {
     title: 'Position Analyser',
-    purpose: 'Check whether a body shape is Straight, Pike or Tuck using the hip and knee angle limits in the Code of Points (TRA 13.2). Measure a photo or video frame, play with the sample figure, or take the quiz.',
+    purpose: 'Check whether a shape is Straight, Pike or Tuck from the hip and knee angles (TRA 13.2): measure a photo or video frame, or take the quiz.',
     quick: [
       'Tap Select Photo / Video, or Try Sample Silhouette to start without a file.',
       'For a video, step to the frame you want with the arrow keys or -1f / +1f, then tap Analyze This Frame.',
@@ -216,7 +213,7 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'Overlays', items: [
         ['Silhouette', 'Draws a figure that bends with the markers'],
-        ['135 Guides', 'Pins the hip and knee and draws the 135 degree limit as dashed lines. Straight and pike must be greater than 135, so a limb exactly on the line is not yet straight or pike'],
+        ['135 Guides', 'Draws the 135 degree limit at the hip and knee. A limb exactly on the line is not yet straight or pike'],
         ['Clock Lines', 'Shows the 12 and 1 o\'clock evaluation lines at the hip; the swap button flips the rotation direction']
       ] },
       { heading: 'Quiz', items: [
@@ -232,7 +229,7 @@ window.JUDGLE_HELP = {
       'Use a side-on photo or frame. A figure that is turned toward the camera gives misleading angles.',
       'Bent knees do not change a straight or pike shape. They are an execution deduction instead (TRA 20.2.1.2).',
       'Difficulty judges use the least difficult shape in the middle phase of the element: tuck is the least difficult, straight the most (TRA 13.2.4).',
-      'Photos and videos are processed on your device and are not uploaded. Automatic joint detection downloads its model the first time you use it (about 30 MB), then works with no signal. If it cannot load, place the markers by hand.'
+      'Photos and videos stay on your device. Joint detection downloads about 30 MB the first time, then works offline. If it can\'t load, place the markers by hand.'
     ]
   },
 
@@ -309,15 +306,14 @@ window.JUDGLE_HELP = {
 
   integrity: {
     title: 'Results Integrity',
-    purpose: 'Watches a live Sporttech competition (trampoline, double mini and tumbling) and flags results that look wrong, such as a missing DD penalty, a skill over the age-group maximum, a missing 8 skill bonus, a missing or mistyped ToF/HD, or an impossible CJP penalty. It checks that every routine score and round total adds up, that a routine 1 DNS is followed by a routine 2 DNS, and that the event is set up in Sporttech like AUS National Clubs 2026. It also highlights unbreakable ties for medals or at the finals cut-off, and checks the finals start list against who qualified (including guests).',
+    purpose: 'Watches a live Sporttech competition (TRP, DMT, TUM) and flags results that look wrong, so they can be checked before they stand.',
     quick: [
-      'Pick the event from the list, search for it, or paste its Sporttech link. The list shows events hosted by Gymnastics Australia or a state body; tick Show events from other countries for anything else.',
-      'With Auto refresh on, the page checks Sporttech every 20 seconds and downloads the results only when something has changed. It starts off for events that have finished.',
-      'Red flags need checking. Orange ones are worth a look. Info is hidden unless you tick Show info.',
-      'Tap a flag\'s competition and round to open that round in Sporttech and cross-check it.',
-      'Each flag shows the athlete\'s place. Where a fix changes the score, it shows the new score and place; flags tagged Affects the final or Affects medals would move someone across the cut-off or a medal place and are listed first.',
-      'Tap Reviewed once you have dealt with a flag. It stays reviewed on this device.',
-      'Open "Competitions and rules" to see how each competition name was read. If a level or gender was missed, its DD check is skipped.'
+      'Pick the event from the list, search, or paste its Sporttech link. Tick Show events from other countries for events outside Australia.',
+      'With Auto refresh on, the page checks Sporttech every 20 seconds (off to start with for finished events).',
+      'Red flags need checking, orange ones are worth a look. Tick Show info for the rest.',
+      'Flags tagged Affects the final or Affects medals come first. Where a fix changes the score, the flag shows the new score and place.',
+      'Tap a flag\'s competition and round to cross-check it in Sporttech.',
+      'Tap Reviewed once you have dealt with a flag (saved on this device).'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -327,34 +323,31 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
-      'A flag is a prompt to check, not a ruling. The panel may have a reason the page cannot see.',
-      'A flag marked New appeared in the last 5 minutes. "Resolved since opening" lists flags that cleared, for example after a correction.',
-      'If a corrected score is still wrong, it comes back as a new flag even if you had marked the old one reviewed.',
-      'The link in your address bar includes the event, so you can bookmark it or send it to another official.',
-      'Rules follow the Gymnastics Australia Competition Sheets 2025-2028. "Checks this page runs" lists every rule and limit.'
+      'It checks DD penalties and age-group limits, the 8 skill bonus, ToF and HD entries, CJP penalties, that scores and totals add up, DNS, the event setup, unbreakable ties for medals or the finals cut-off, and the finals start list. "Checks this page runs" lists every rule (GA Competition Sheets 2025-2028).',
+      'A flag is a prompt to check, not a ruling. The panel may have a reason the page can\'t see.',
+      'New means the flag appeared in the last 5 minutes. A corrected score that is still wrong comes back as a new flag.',
+      'If a level or gender was missed in "Competitions and rules", its DD check is skipped.',
+      'The address bar link opens this event, so you can send it to another official.'
     ]
     },
 
   alloc: {
     title: 'Judge Allocation',
-    purpose: 'Plan which Australian WGYM judges go to the 2027 events, and see straight away where each choice leaves them: their category for the next cycle, their event count, judges with no event in 2025–26, clashes and nominations.',
+    purpose: 'Plan which Australian WGYM judges go to the 2027 events, and see how each choice affects their category, event count, clashes and nominations.',
     quick: [
-      'Sign in with the allocation password. Tick Keep me signed in only on your own device.',
-      'The first time, paste the text from "Copy for Judgle" on the private Claude page. It brings in the judges, their 2025–26 events and any allocations so far.',
-      'To put a judge on an event: tap + Choose on the slot, then tap a judge in the list. Best fits are at the top, pick list first. On a computer you can also drag a judge from the list onto a slot.',
-      'Drag a name between slots to move it, or drop it on another name to swap them. Hold Ctrl while dragging to copy.',
-      'Tap a judge to see their details. The events light up: outlined slots suit them, striped ones would clash, faded ones are disciplines they have no brevet for.',
-      'Suggest fills the empty slots from the pick lists and the judges who most need an event. Undo takes all of them back.',
-      'When the nominations spreadsheet arrives, open the gear, then Nominations, and choose the file. Judges allocated without a nomination get a dashed orange outline.',
-      'To add a note to an appointment (e.g. "Reserve for Worlds"), tap the note icon beside the name. Notes show under the name and go in the email summary.',
-      'Email copies a summary you can paste into an email, with a table of allocations and the checks.'
+      'Sign in with the allocation password (tick Keep me signed in only on your own device). The first time, paste the text from "Copy for Judgle".',
+      'Tap + Choose on a slot, then tap a judge. Best fits are at the top, pick list first. On a computer you can drag judges onto slots.',
+      'Drag a name to another slot to move it, or onto another name to swap (hold Ctrl to copy).',
+      'Tap a judge to light up the events: outlined suit them, striped would clash, faded need a brevet they don\'t have.',
+      'Suggest fills empty slots from the pick lists and the judges who most need an event. Undo takes them all back.',
+      'Nominations: gear, then Nominations, then choose the spreadsheet. Judges allocated without a nomination get a dashed orange outline.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Suggest', 'Fill empty slots'], ['Curved arrows', 'Undo and redo (Ctrl+Z, Ctrl+Shift+Z)'],
-        ['People icon (phone)', 'Show the judges list'], ['Email', 'Summary to paste into an email, or download'],
+        ['People icon (phone)', 'Show the judges list'], ['Email', 'A summary of allocations, notes and checks to paste into an email, or download'],
         ['Gear', 'Nominations, pick lists, how each event counts, updating the register, backup and signing out'],
-        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Add or change a note on that appointment (orange when it has one)'], ['×', 'Remove a judge from a slot']
+        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Add a note to that appointment, e.g. "Reserve for Worlds" (orange when it has one)'], ['×', 'Remove a judge from a slot']
       ] },
       { heading: 'Judges list', items: [
         ['2 ✓ (plain)', 'Keeps that category from their 2025–26 events'], ['2 ✓ (filled)', 'Keeps it with this allocation'],
@@ -366,47 +359,43 @@ window.JUDGLE_HELP = {
       'Requirements to keep a category: Cat 3 two events in the cycle; Cat 2 three, two of them from Groups 1–3; Cat 1 four, one from Groups 1–2 and another from Groups 1–3. WGYM hasn\'t set the 2025–28 numbers yet, so this uses the current table.',
       'The USA Tour and Trans-Tasman don\'t count towards requirements. Change how any event counts under the gear, Pick lists.',
       'Junior Worlds and WAGC run together, so the same judge on both in one discipline is not a clash.',
-      'Every change saves a moment later and shows on your other devices when you switch to them. If two devices change the same thing, you choose which to keep.',
-      'Judge details, nominations and allocations are kept behind the password, never in the website\'s public files. Sign out from the gear to clear them from a device.'
+      'Changes save by themselves and show on your other devices. If two devices change the same thing, you choose which to keep.',
+      'Judge details stay behind the password, never in the website\'s public files. Sign out from the gear to clear them from a device.'
     ]
   },
 
   qualify: {
     title: 'AGC Qualification',
-    purpose: 'Reads several Sporttech events and lists which athletes have met the Australian Gymnastics Championships qualifying standards (GA TRP Technical Regulations 2026, Appendix 1) in trampoline, double mini and tumbling, and the division each one would enter.',
+    purpose: 'Reads chosen Sporttech events and lists which athletes have met the AGC qualifying standards (GA TRP Technical Regulations 2026, Appendix 1), and the division each would enter.',
     quick: [
-      'The list shows events hosted by Gymnastics Australia or a state body (ACT, NSW, QLD, SA, TAS, VIC, WA) from National Clubs (the year before the AGC) to today. Tap each one to add it, or search to narrow the list. Tick Show all events for anything else.',
+      'Tap events to add them. The list shows GA and state events from National Clubs (the year before the AGC) to today; search or tick Show all events for others.',
       'Check the AGC year, then tap Check qualification.',
-      'Each athlete shows the division they would enter, every standard they have met, and any flags. Tap an athlete to see every routine used.',
-      'Trampoline finals count as well as qualification: a final routine that meets a standard qualifies the athlete. Double mini and tumbling use qualification only.',
-      'Green chips are standards met and age eligible, dashed orange ones depend on an unknown age, struck-through ones are met but the wrong age.',
-      'Each athlete is one line with a badge per discipline (⚠ means something to check; ⚥ means qualified either way but the gender is not recorded, so confirm it). Tap the line for details, then tap a discipline for its routines and scores. The double arrow (Expand all) opens every card.',
-      'By athlete lists everyone alphabetically, with a line per discipline. By club groups athletes under their latest club. By division groups athletes under each division reached (one line per discipline), then To check and Not qualified.',
-      'Use the host list to see athletes who competed at events run by one state (or Gymnastics Australia).',
-      'If one athlete shows up twice (a typo, or a club change), tap Merge (it lists records that share a name; search or tick Show all athletes for others), tick both, choose the record with the right details and tap Merge.',
-      'Use the download icon to get the list as it is filtered (CSV).',
-      'Squads and teams (the switch at the top) lists who has hit each band of a national squad or team. Each band\'s heading shows its marks, and ×2 hits beside an athlete\'s scores means two routines met the band. The download icon saves the list as shown (CSV). Choose the squad or team at the top: each discipline then folds, and inside it each band. Men come before women; All / Men / Women narrows it. Teams are grouped by age group, and each shows how many athletes have hit a band up to and including AGC, which is how many WGYM entries go in (most 4 for junior teams). Close lists athletes one part short of their lowest band. Tap a name to open their Athlete Dashboard.'
+      'Each athlete is one line with a badge per discipline (⚠ something to check, ⚥ gender not recorded). Tap it for the division, standards met and routines.',
+      'Chips: green is met and age eligible, dashed orange depends on an unknown age, struck through is met at the wrong age.',
+      'Same athlete twice (a typo or club change)? Tap Merge, tick both, choose the record with the right details and tap Merge.',
+      'Switch to Squads and teams at the top to see who has hit each national squad or team band. Its ? explains the bands.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Calendar icon (top)', 'Show or hide the event list'], ['All / TRP / DMT / TUM', 'Which discipline to list'],
         ['Qualified + check / To check / Everyone', 'Which athletes to list'], ['Division list', 'Only athletes entering one division'],
-        ['By athlete / By club / By state / By division', 'How the list is grouped. Club, state and division groups start closed: tap a heading to open it. By state: the state from Australian Championships (as a details-only event) when known, otherwise the host of most of an athlete\'s events (not counting Gymnastics Australia\'s); best division first'], ['Club list', 'Athletes who have represented that club'],
+        ['By athlete / By club / By state / By division', 'How the list is grouped; tap a heading to open a group. By state uses the state from Australian Championships when known, otherwise the host of most of their events'], ['Club list', 'Athletes who have represented that club'],
         ['Event list', 'Athletes who competed at that event, with what they met there (★)'],
-        ['Include those who can\'t qualify', 'Athletes whose competitions can\'t give any AGC division at their age (e.g. Level 4) are hidden; tick to show them'], ['Host list', 'Athletes who competed at events run by that body'],
-        ['Merge', 'Join records that belong to the same athlete. Undo with the curved arrow under Merges and not-the-same'],
-        ['Scores / Details only', 'On a chosen event: Details only uses it just for year of birth and gender (e.g. last year\'s AGC). Searching finds earlier events; they start as Details only'],
-        ['Make these the default for everyone', 'Editors: the chosen events load and are checked for anyone opening the page without a link'],
-        ['Editor sign-in', 'Merges and not-the-same are shared with everyone; changing them asks for the editor password. Tick Keep me signed in to stay signed in on this device for 30 days'],
-        ['Not the same person', 'On a same or similar name warning: hide it for that pair. Undo with the curved arrow under Merges and not-the-same'],
+        ['Include those who can\'t qualify', 'Show athletes whose competitions can\'t give an AGC division at their age (e.g. Level 4)'], ['Host list', 'Athletes who competed at events run by that body'],
+        ['Merge', 'Join records that belong to the same athlete'],
+        ['Scores / Details only', 'Details only uses an event just for year of birth and gender (e.g. last year\'s AGC). Earlier events start as Details only'],
+        ['Make these the default for everyone', 'Editors: the chosen events load for anyone opening the page without a link'],
+        ['Editor sign-in', 'Merges are shared with everyone, so changing them needs the editor password'],
+        ['Not the same person', 'Hide a same-name warning for that pair'],
         ['Double arrow', 'Expand all (or collapse all)'], ['Download icon', 'Download what is listed (CSV)'],
-        ['AGC qualification / Squads and teams', 'Switch between the AGC list and the squad and team selection lists. Squads and teams uses the Athlete Dashboard\'s events, so overseas results count'],
-        ['Circling arrows (on a saved event)', 'Refresh copy: fetch the results again, e.g. after a late correction'], ['Curved arrow', 'Undo a merge or a not-the-same']
+        ['AGC qualification / Squads and teams', 'Switch between the AGC list and squad and team selection (which uses the Athlete Dashboard\'s events, overseas included)'],
+        ['Circling arrows (on a saved event)', 'Refresh copy: fetch the results again, e.g. after a late correction'], ['Curved arrow (under Merges and not-the-same)', 'Undo a merge or a not-the-same']
       ] }
     ],
     tips: [
       'This is a guide, not an entry ruling. Check flagged athletes against the official results and entries.',
-      'Athletes are matched across events by name and year of birth, or name and club when there is no year of birth. People who share a name are kept apart and flagged.',
+      'Trampoline finals count as well as qualification. Double mini and tumbling use qualification only.',
+      'Athletes are matched across events by name and year of birth (or club). People who share a name are kept apart and flagged.',
       'The link in your address bar includes the chosen events and AGC year, so you can bookmark it or send it on.',
       'Open "How qualification is worked out" for the rules and the full table of standards.'
     ]
@@ -414,39 +403,36 @@ window.JUDGLE_HELP = {
 
   athlete: {
     title: 'Athlete Dashboard',
-    purpose: 'One athlete at a glance: levels, best, average and latest scores, DD, time of flight, HD and execution per discipline, and how they have moved over time. Reads the Sporttech events editors have chosen, including overseas events.',
+    purpose: 'One athlete at a glance: levels, scores, DD, time of flight, HD and execution per discipline, and how they have moved over time.',
     quick: [
       'Search for an athlete (or pick a club), then tap them.',
       'Choose a discipline and Qualification, Finals or Both.',
-      'The top row shows the highest level competed, the ALP level passed and how many routines were completed.',
-      'Each tile shows the best result in the last 12 months, with the 12-month average and the latest result underneath. The arrow shows whether the latest is above or below the average. The small line at the bottom of a tile is the same 12 months, one point per competition.',
-      'Tap a tile (or tick the boxes above the chart) to show or hide it on the chart. Touch or hover the chart to see every number from that event.',
-      'Every result, at the bottom, lists each round with all its routines.',
-      'Double mini and tumbling: the third tile shows the CJP landing penalty (landing accuracy; lower is better) beside the best single pass.',
-      'Skill by skill, under the chart, shows the average E judge deduction (one judge) on each skill and the landing, for R1, R2 and finals. Tumbling shows 5 skill and 8 skill passes separately.',
-      'Selection, under the levels, starts folded: tap it to open. Folded, it shows the best band for each squad and team. Open, it shows each national squad and team the athlete is the right age for: the best band hit with the scores that hit it, and the next band up with a tick or cross for each part (TRP: total, objective score and DD; DMT and tumbling: total and DD). It uses the 2026 Gymnastics Australia selection scores until the 2027 policies are out. For lists of who has hit each band, open Squads and teams on AGC Qualification.'
+      'Each tile shows the best result in the last 12 months, with the average and latest underneath (the arrow compares them). DMT and TUM also show the CJP landing penalty.',
+      'Tap a tile to show or hide it on the chart. Touch the chart to see every number from that event.',
+      'Skill by skill, under the chart, shows the average E judge deduction on each skill and the landing.',
+      'Selection, under the levels, shows the best squad and team band hit. Tap it to see the scores and what is still missing for the next band.'
     ],
     controls: [
       { heading: 'Buttons', items: [
-        ['Club list', 'The club view: its athletes in a sortable table (levels, best scores, trends); tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
+        ['Club list', 'A sortable table of the club\'s athletes; tick up to 6 to compare'], ['Overseas', 'Also list athletes who have only competed at overseas events'], ['☆ Star', 'Favourite an athlete: starred athletes come first in the list (kept on this device)'],
         ['TRP / DMT / TUM', 'Which discipline'], ['Qualification / Finals / Both', 'Which rounds the numbers come from'],
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
-        ['Combine (chart)', 'On to start with: one line per number through every routine. Untick for a line each for R1, R2 and F'],
-        ['Skill by skill ticks', 'R1 / R2 / F (Pass 1 / Pass 2 / F): which routines get a line. Combine: one line for the ticked routines together. CJP penalty: the landing penalty point (double mini, tumbling). 5 skill / 8 skill: tumbling pass length'],
-        ['+ Compare', 'Add up to five more athletes: a head-to-head table and a line per athlete on the chart. Tap a name to highlight that athlete'],
+        ['Combine (chart)', 'One line per number through every routine. Untick for a line each for R1, R2 and F'],
+        ['Skill by skill ticks', 'Which routines get a line (R1 / R2 / F). Combine joins them. 5 skill / 8 skill: tumbling pass length'],
+        ['+ Compare', 'Add up to five more athletes, side by side. Tap a name to highlight them'],
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
-        ['Editor sign-in', 'Under Events loaded: editors choose the events everyone sees (the same password as AGC Qualification)']
+        ['Editor sign-in', 'Under Events loaded: editors choose the events everyone sees']
       ] }
     ],
     tips: [
       'HD deductions are harsher from AUS National Clubs 2026 (September 2026), so HD only counts from then; earlier HD is faded on the chart.',
       'Time of flight, HD and execution only use complete routines, so an interrupted routine does not pull them down.',
-      'Skill by skill only uses competitions judged skill by skill on Sporttech. Ones that put the whole deduction in the A column, and results books, are left out. Time of flight and HD are only published as routine totals, so they cannot be shown per skill.',
+      'Skill by skill only uses competitions judged skill by skill on Sporttech (not results books). ToF and HD are only published as totals.',
       'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
-      'Selection: a band only counts when every part is met in the same routine (or the same round in double mini and tumbling), never by mixing results. Only international divisions in the last 12 months count. The objective score is DD + time of flight + HD. Tumbling scores that also need a double somersault say "Check": results can\'t show it. Hitting a score doesn\'t mean selection: the panel decides.',
-      'The small M or F before the club is the gender from the results: the athlete\'s Sporttech record first, then the competition name (e.g. "Level 5 TRP Female"). If events disagree (say one event entered by mistake), most events win. ? means the results don\'t say, or have as many men\'s as women\'s events: the women\'s ALP marks are then used for the next level.',
-      'The link in your address bar opens this athlete, so you can bookmark it or send it on.'
+      'Selection: every part of a band must be met in the same routine (DMT, TUM: same round), in an international division in the last 12 months. Objective score = DD + ToF + HD. Tumbling bands that need a double somersault say Check. It uses the 2026 GA selection scores until the 2027 policies are out. Hitting a band doesn\'t mean selection: the panel decides.',
+      'The M or F before the club is the gender from the results (if events disagree, most events win). ? means it isn\'t known, and the women\'s ALP marks are used for the next level.',
+      'The address bar link opens this athlete, so you can bookmark it or send it on.'
     ]
   },
 
@@ -454,11 +440,10 @@ window.JUDGLE_HELP = {
     title: 'Judge Assessment',
     purpose: 'A Gymnastics Australia Education assessment: watch each routine and type your execution deductions, or the DD codes and DD, then submit. Your answers are marked against the judging panel on the server.',
     quick: [
-      'Type the course code your course leader gave you, your name and your judge number or email (if you have one), then tap Start. Some courses are only open to judges on the course\'s list: use the number or email your course organiser has for you.',
+      'Type the course code your course leader gave you, your name and your judge number or email (if you have one), then tap Start. For a course with a judge list, use the number or email your organiser has for you.',
       'Sections are lettered (Section A, B...) and say the discipline and whether it is execution or DD. Tap a routine, watch the video (as many times as you like), and type your answers in the rows under it.',
       'Execution: one row per skill, deduction in tenths (2 is 0.2, up to 5), then the landing (0, 1, 2, 3, 5 or 10). The next box opens as you type. Your E-Score shows when every box is filled.',
       'DD: for each skill type the DD code (e.g. 42/ or 801<) and its DD (e.g. 0.6), then the routine\'s total DD.',
-      'The arrows move between routines (on the last routine, Finish); the list icon at the top goes back to the list, which shows what you have filled in.',
       'When you are done, tap Submit my answers. After that you can\'t change them.',
       'Results appear once your course leader releases them (often after the course closes). Sign in again with the same name and judge number (or email) to see them.'
     ],
@@ -478,46 +463,40 @@ window.JUDGLE_HELP = {
 
   assessAdmin: {
     title: 'Assessment Admin',
-    purpose: 'For Gymnastics Australia Education: build exam packs (sections, routines, videos and the panel\'s answers), make a course with its own code, and see the results with CSV downloads.',
+    purpose: 'For Gymnastics Australia Education: build exam packs, run courses with their own codes, and see the results.',
     quick: [
-      'Sign in with the admin password. Your name goes in the change log. Tick Keep me signed in to stay signed in on this device for 30 days; otherwise you\'re signed out when you close the tab. Start with Exam packs, then make the courses that use them.',
+      'Sign in with the admin password (your name goes in the change log). Make an exam pack first, then the courses that use it.',
       'Exam packs: tap New exam pack, name it, and add execution or DD sections (TRP, DMT or TUM). A pack can mix them.',
-      'Each routine: a name for your own records (judges only see Section A, Routine 1 of 3...), the Google Drive share link of its video (or copy the video from another routine), the skills performed (fewer for an interrupted routine: no landing), then the panel\'s answers.',
-      'Execution answers are in tenths with a tolerance either side (blank = the section default). Fast entry fills the boxes as you type the line, e.g. 2 1 3 2 2 1 1 2 3 2 / 1 (- for a blank); changing a box changes the line too.',
-      'Routines fold to one line (name, skills, video, answers still blank): tap the line to open or close it. A saved exam pack opens folded.',
-      'DD answers: type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly.',
-      'Preview as judge shows the routine as a judge sees it, with Check to test your answers. Then Save exam pack.',
-      'Courses: New course, name it (e.g. NSW Advanced Silver May 2026), choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with the code in it.',
-      'Who can sign in: anyone with the code, or only judges on the course\'s list. Paste the list one judge per line (from a spreadsheet is fine): a name, then a judge number, an email, or both. Judges sign in with either; their name comes from the list.',
-      'Running the same exam in another state or month: tap the copy icon on a course, rename it and set its dates. The copy has its own code, no judges, an empty judge list and unreleased results.',
-      'Judges see their results only once you tap Release results (or, if ticked, when the course closes), so nobody who finishes early can pass on answers.',
-      'Results: open the Results tab and choose the course; results load straight away (circling arrows to refresh). Download Summary gives a CSV with one line per judge; Answers, one line per answer.'
+      'Each routine needs a name (judges only see Section A, Routine 1...), its Google Drive video link, the skills performed (fewer if interrupted) and the panel\'s answers. Preview as judge to test it, then Save exam pack.',
+      'Courses: tap New course, choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with it.',
+      'Who can sign in: anyone with the code, or only judges on the course\'s list. Paste the list one judge per line: name, then judge number, email or both.',
+      'Results: open the Results tab and choose the course. Judges see their results only after you tap Release results (or when the course closes, if ticked).'
     ],
     controls: [
-      { heading: 'Results', items: [
-        ['Score', 'Answers within the panel\'s tolerance (execution) or exactly right (DD), out of everything marked. Practice sections don\'t count'],
-        ['Too much / little', 'Average difference from the panel on execution boxes, in tenths. + means the judge deducts more than the panel'],
-        ['Average off', 'Average distance from the panel, in tenths'], ['Spread', 'How much the difference varies: lower is more consistent'],
-        ['Place', 'Among judges who have submitted: highest score first, then the smallest Average off'],
-        ['Item analysis', 'How many judges agreed with the panel on each answer. Highlighted rows are worth a second look'],
-        ['Not started', 'On the course\'s list of judges but hasn\'t signed in yet'], ['Not on the list', 'Started, then taken off the list: their answers are kept but they can\'t sign in again'],
-        ['? beside Results or Item analysis', 'Shows or hides what the columns mean'],
-        ['Let them change their answers', 'Re-opens a judge\'s submission']
+      { heading: 'Exam pack editor', items: [
+        ['Fast entry', 'Type a line like 2 1 3 2 2 1 1 2 3 2 / 1 (- for a blank) to fill the execution boxes'],
+        ['Tolerance', 'How far either side of the panel counts as right (blank = the section default)'],
+        ['DD answers', 'Type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly'],
+        ['Routine line', 'Tap to open or close a routine'], ['Up arrow', 'Move a section or routine up'], ['Play', 'Check the video plays']
       ] },
-      { heading: 'Course and exam pack icons', items: [
-        ['Pencil', 'Edit'], ['Up arrow (exam pack editor)', 'Move the section or routine up'], ['Play (exam pack editor)', 'Check the video plays'], ['Copy icon', 'Copy as a new course (or exam pack)'], ['Link', 'Copy the judges\' link, with the course code in it'],
-        ['Chart', 'The course\'s results'], ['Circling arrows', 'New code: the old code stops working at once (answers are kept)'],
-        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it. In the exam pack editor: delete that section or routine. On an open judge\'s results: delete that judge\'s answers'],
-        ['Download Summary / Answers', 'Results as a CSV: one line per judge, or one line per answer'],
-        ['Release results / Withdraw results', 'Lets judges who have submitted see their results (as the course\'s feedback setting says), or hides them again'],
-        ['Copy a course', 'A fresh course with the same exam pack and settings: new name, dates and code, no judges']
+      { heading: 'Courses and results', items: [
+        ['Pencil', 'Edit'], ['Copy icon', 'Copy as a new course (or exam pack): same pack and settings, new code, no judges'], ['Link', 'Copy the judges\' link, with the course code in it'],
+        ['Chart', 'The course\'s results'], ['Circling arrows', 'New code: the old one stops working at once (answers are kept)'],
+        ['X (top right)', 'Delete. Deleting a course deletes every judge\'s answers in it'],
+        ['Release / Withdraw results', 'Let judges who have submitted see their results, or hide them again'],
+        ['Download Summary / Answers', 'CSV: one line per judge, or one line per answer'],
+        ['Score and Place', 'Answers within tolerance (DD: exactly right), out of everything marked. Place: highest score, then smallest Average off'],
+        ['? beside Results or Item analysis', 'What the other columns mean'],
+        ['Not started / Not on the list', 'On the list but not signed in yet / taken off the list after starting (answers kept)'],
+        ['Let them change their answers', 'Re-opens a judge\'s submission']
       ] }
     ],
     tips: [
       'The panel\'s answers stay on the server. Judges only get the videos and empty boxes (practice sections excepted).',
-      'Results are always marked against the panel\'s answers as they are now: correcting an answer re-marks everyone.',
-      'Share each Drive video as "Anyone with the link". A judge who copies the link can open it outside the page; that is fine while viewings are unlimited.',
-      'Deleting a course deletes every judge\'s answers in it. Download the CSV first.'
+      'Correcting a panel answer re-marks everyone.',
+      'Share each Drive video as "Anyone with the link".',
+      'Running the same exam elsewhere? Copy the course and set its name and dates.',
+      'Download the CSV before deleting a course.'
     ]
   }
 };
