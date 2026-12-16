@@ -569,6 +569,7 @@
       // Gender: from the athlete record or competition names, when they agree (or the merge kept one).
       var gs = {}; p.records.forEach(function (r) { var g = r.athlete.gender || r.compGender; if (g) gs[g] = 1; });
       p.gender = p.genderFrom || (Object.keys(gs).length === 1 ? Object.keys(gs)[0] : null);
+      p.genderConflict = !p.genderFrom && Object.keys(gs).length > 1;
     });
     people.sort(Q.byName);
     events.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });

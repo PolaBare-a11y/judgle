@@ -249,7 +249,11 @@
     var p = S.person; if (!p) return;
     $('athName').textContent = p.name;
     // One club: the latest result's, not a state team (every club the athlete has competed for is on hover).
-    $('athMeta').textContent = [p.club, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · ');
+    // Gender tag first: M, F, or ? when results don't say (or show both men's and women's competitions).
+    var gTag = p.gender === 'M' ? 'M' : p.gender === 'F' ? 'F' : '?';
+    var gTitle = p.gender ? (p.gender === 'M' ? 'Male' : 'Female') : p.genderConflict ? 'Gender unclear: results show both men\'s and women\'s competitions' : 'Gender not recorded';
+    $('athMeta').innerHTML = '<span class="at-gender' + (p.gender ? '' : ' at-gender-unknown') + '" title="' + esc(gTitle) + '" aria-label="' + esc(gTitle) + '">' + gTag + '</span> ' +
+      esc([p.club, p.nations.join(' / '), p.yob ? 'Born ' + p.yob : '', p.records.length ? 'Latest ' + dateText(p.latest) : ''].filter(Boolean).join(' · '));
     $('athMeta').title = p.clubs.length > 1 ? 'Clubs: ' + p.clubs.join(' / ') : '';
     var discs = p.discs.slice();
     S.vs.forEach(function (k) { var q = personByKey(k); if (q) q.discs.forEach(function (d) { if (discs.indexOf(d) < 0) discs.push(d); }); });

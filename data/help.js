@@ -445,6 +445,7 @@ window.JUDGLE_HELP = {
       'Skill by skill only uses competitions judged skill by skill on Sporttech. Ones that put the whole deduction in the A column, and results books, are left out. Time of flight and HD are only published as routine totals, so they cannot be shown per skill.',
       'Athletes are matched across events as on AGC Qualification, and merges made there apply here too.',
       'Selection: a band only counts when every part is met in the same routine (or the same round in double mini and tumbling), never by mixing results. Only international divisions in the last 12 months count. The objective score is DD + time of flight + HD. Tumbling scores that also need a double somersault say "Check": results can\'t show it. Hitting a score doesn\'t mean selection: the panel decides.',
+      'The small M or F before the club is the gender from the results: the athlete\'s Sporttech record first, then the competition name (e.g. "Level 5 TRP Female"). ? means the results don\'t say, or show both men\'s and women\'s competitions: the women\'s ALP marks are then used for the next level.',
       'The link in your address bar opens this athlete, so you can bookmark it or send it on.'
     ]
   },
