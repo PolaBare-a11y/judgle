@@ -165,5 +165,7 @@ const rw = R.readSheet([['Judge', 'State', 'Event', 'Date', 'Apparatus', 'Role',
   ['Di Test', 'QLD', 'Test Cup', '2026-03-21', 'TRP', 'Chair (CJP)', 'CJP', 'CHAIR']], { level: 'state' });
 eq('role as written used where Role says Other; admin and Video rows left out', [rw.events[0].rows.map(r => [r[0], r[3]]), rw.ignored], [[['Ann Test', 'E'], ['Bo Quill', 'Other'], ['Di Test', 'CJP']], 3]);
 
+eq('reserves never shown or counted', [R.spotOk({ e: { lv: 'clubs' }, r: ['Zed', '', '', 'Res', 'Reserve', '', '2026'] }, null), R.spotOk({ e: { lv: 'clubs' }, r: ['Zed', '', 'TRP', 'E', 'E1', '', '2026'] }, null)], [false, true]);
+
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -348,7 +348,10 @@
 
   /* ---------- filters and counts ---------- */
   // f: { levels: [], apps: [], roles: [], states: [], from: 'YYYY', to: 'YYYY' }; an empty list means any.
+  // Roles kept but never shown or counted (the owner's choice): reserves.
+  var HIDDEN_ROLES = ['Res'];
   function spotOk(s, f) {
+    if (HIDDEN_ROLES.indexOf(s.r[3]) > -1) return false;
     if (!f) return true;
     var e = s.e, r = s.r, d = r[6] || e.d || '';
     if (f.levels && f.levels.length && f.levels.indexOf(e.lv) < 0) return false;
@@ -425,9 +428,10 @@
   function suggestions(idx, notSame) {
     var no = {}; (notSame || []).forEach(function (k) { no[k] = 1; });
     var out = [], seen = {};
+    function shown(j) { return j.spots.some(function (x) { return spotOk(x, null); }); }
     function dismissed(a, b) { return a.keys.some(function (x) { return b.keys.some(function (y) { return no[pairKey(x, y)]; }); }); }
     function push(a, b, why) {
-      var k = pairKey(a.id, b.id); if (seen[k] || a === b || dismissed(a, b)) return;
+      var k = pairKey(a.id, b.id); if (seen[k] || a === b || dismissed(a, b) || !shown(a) || !shown(b)) return;
       seen[k] = 1; out.push({ a: a, b: b, why: why });
     }
     var full = idx.judges.filter(function (j) { return j.keys.some(function (k) { return k.indexOf('|') < 0; }); });

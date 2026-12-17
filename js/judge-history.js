@@ -17,7 +17,7 @@
   var ROWS_MAX = 400, SUGG_MAX = 300;
   var LEVEL_NAME = {}; R.LEVELS.forEach(function (l) { LEVEL_NAME[l[0]] = l[1]; });
   var ROLE_NAME = {}; R.ROLES.forEach(function (r) { ROLE_NAME[r[0]] = r[1]; });
-  var ROLE_CHIPS = [['CJP', 'Chair'], ['DD', 'DD'], ['E', 'E'], ['HD', 'HD'], ['ToF', 'ToF'], ['Res', 'Reserve'], ['Other', 'Other']];
+  var ROLE_CHIPS = [['CJP', 'Chair'], ['DD', 'DD'], ['E', 'E'], ['HD', 'HD'], ['ToF', 'ToF'], ['Other', 'Other']];
 
   var S = {
     editor: SI.load(KEY), data: null, idx: null, open: null, ticked: {}, sort: { col: 'events', dir: -1 }, q: '',
@@ -26,6 +26,7 @@
   };
   // A saved filter for a discipline no longer shown (SYN, now part of TRP) would hide everyone: drop it.
   S.f.apps = (S.f.apps || []).filter(function (a) { return R.APPS.indexOf(a) > -1; });
+  S.f.roles = (S.f.roles || []).filter(function (r) { return r !== 'Res'; });
 
   function status(t, cls) { $('statusText').textContent = t; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {

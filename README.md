@@ -195,7 +195,7 @@ and marked so search engines skip it.
   `judges:data` in the `QUALIFY` store) and only sent to someone signed in with the editor password (the same sign-in as
   AGC Qualification and Events). The page keeps no copy on the device, only the filters.
 - Search a judge, or filter by level, apparatus, role, state and years. The list has a column per discipline (TRP, DMT,
-  TUM; synchro counts as TRP): panel spots, the roles (C Chair, D DD, E, H HD or ToF) and how long since they last judged it, coloured green
+  TUM; synchro counts as TRP; reserves are kept but never shown or counted): panel spots, the roles (C Chair, D DD, E, H HD or ToF) and how long since they last judged it, coloured green
   (under a year), orange (1 to 2 years) or red (2 years or more). Tap a discipline to sort by most spots, then most recent,
   then longest since. A judge's card shows events, panel spots, first and last dates, states, a roles-by-apparatus table
   with the last date and time since for each apparatus, and every event.
