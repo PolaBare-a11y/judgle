@@ -64,20 +64,31 @@
           <h2>Judges <span class="ig-muted" id="count"></span></h2>
           <button type="button" class="jg-info" data-info="listNote" aria-label="About this list"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="listNote">Counts are panel spots under the filters above (one spot per session). Events counts each event once. HD includes ToF. Tap a heading to sort, tap a name to see the judge. Tick names, then Merge, to join names that are the same person.</p>
+        <p class="ig-muted jg-info-text hidden" id="listNote">Each discipline shows panel spots under the filters above (one spot per session), then the roles: C Chair, D DD, E Execution, H HD or ToF. Below that is how long since they last judged it: green under a year, orange one to two years, red two years or more. Events counts each event once. Tap a discipline to sort by most spots, tap again for most recent, again for longest since. Tap a name to see the judge. Tick names, then Merge, to join names that are the same person.</p>
         <div class="ig-table-wrap">
           <table class="jh-table">
             <thead><tr>
               <th class="jh-tick"><span class="sr-only">Tick</span></th>
               <th data-sort="name">Judge</th><th data-sort="events" class="jh-n">Events</th>
-              <th data-sort="CJP" class="jh-n">CJP</th><th data-sort="DD" class="jh-n">DD</th><th data-sort="E" class="jh-n">E</th><th data-sort="HD" class="jh-n">HD</th>
-              <th data-sort="last" class="jh-n">Last</th>
+              <th data-sort="TRP" class="jh-app">TRP<span class="jh-mode"></span></th><th data-sort="DMT" class="jh-app">DMT<span class="jh-mode"></span></th>
+              <th data-sort="TUM" class="jh-app">TUM<span class="jh-mode"></span></th><th data-sort="SYN" class="jh-app">SYN<span class="jh-mode"></span></th>
             </tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
         <p class="ig-muted" id="more"></p>
       </section>
+
+      <!-- Suggested merges -->
+      <details class="ig-card" id="sugCard">
+        <summary>Suggested merges <span class="ig-muted" id="sugCount"></span></summary>
+        <div class="jh-head">
+          <span class="ig-muted">Names that may be the same judge</span>
+          <button type="button" class="jg-info" data-info="sugNote" aria-label="About suggested merges"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="sugNote">Two kinds: a first name on its own and a full name with that first name who judged in the same state, and full names one letter apart or with a short form of the first name (Sam and Samantha). Tap Merge to join them, or Not the same to stop suggesting the pair. Tap a name to check their events first.</p>
+        <ul id="sugList" class="jh-sug"></ul>
+      </details>
 
       <!-- Import -->
       <details class="ig-card" id="importCard">
@@ -110,6 +121,22 @@
           <button type="button" class="ig-btn" id="btnPaste">Read</button>
         </details>
         <div id="impPreview"></div>
+      </details>
+
+      <!-- Claude's import key -->
+      <details class="ig-card" id="keyCard">
+        <summary>Import key for Claude</summary>
+        <div class="jh-head">
+          <span id="keyState"></span>
+          <button type="button" class="jg-info" data-info="keyNote" aria-label="About the import key"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="keyNote">Lets Claude import panel lists for you: send Claude the email, sheet or PDF and it adds the panels here. Tap Make a key, tap Copy, then paste the key into the form Claude shows you. Never paste it into a chat. The key is shown only once. Claude can read and change the panels, but can't make or turn off keys. Its changes show in the change log as Claude import. Turn it off at any time: Claude can't import again until you make a new key.</p>
+        <div class="hidden" id="keyShow">
+          <p class="qa-flag-text">Copy it now: it is shown only once.</p>
+          <div class="jh-key-row"><input id="keyValue" class="ig-input" type="text" readonly aria-label="Import key"><button type="button" class="ig-btn ig-primary" id="btnKeyCopy">Copy</button></div>
+          <button type="button" class="qa-link" id="btnKeyHide">Hide</button>
+        </div>
+        <div class="jh-actions"><button type="button" class="ig-btn" id="btnKeyNew">Make a key</button><button type="button" class="ig-btn hidden" id="btnKeyOff">Turn off</button></div>
       </details>
 
       <!-- Events kept -->
@@ -172,6 +199,8 @@
   <script src="js/judgle-sporttech.js"></script>
   <script src="data/help.js"></script>
   <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
   <script src="js/xlsx-lite.js"></script>
   <script src="js/judge-history-rules.js"></script>
   <script src="js/judge-history.js"></script>

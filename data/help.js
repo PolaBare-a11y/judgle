@@ -403,10 +403,14 @@ window.JUDGLE_HELP = {
     purpose: 'Who has judged which state sanction, national and national clubs panels: roles, apparatus, states, events and dates for each judge. Private: editors only.',
     quick: [
       'Sign in with the editor password (the same one as AGC Qualification and Events).',
-      'Search a judge, or use the filters (level, apparatus, role, state, years) to narrow the list. Tap a heading to sort, e.g. by CJP to see who has chaired most.',
+      'Search a judge, or use the filters (level, apparatus, role, state, years) to narrow the list.',
+      'The list has a column for each discipline: panel spots, then the roles (C Chair, D DD, E Execution, H HD or ToF), then how long since they last judged it. Green is under a year, orange one to two years, red two years or more.',
+      'Tap a discipline heading to sort by most spots. Tap again for most recent, and again for longest since.',
       'Tap a name to see that judge: events, panel spots, first and last dates, states, and a table of roles by apparatus, with every event below. The filters apply here too.',
       'To join names that are the same person (e.g. Sam in VIC is Sam Taylor), tick them in the list and tap Merge, then type the full name. A judge shown under one name can be given a full name from their card.',
+      'Easiest import: send Claude the panel list in any format (email, sheet, PDF). It checks the names with you, then adds the panels. It needs the Import key for Claude, made at the bottom of this page.',
       'Future imports use the merged names by themselves. Split back on a judge\'s card undoes a merge.',
+      'Suggested merges lists names that may be the same judge. Tap Merge to join them, or Not the same to stop suggesting that pair.',
       'Import panels: choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
     ],
     controls: [
@@ -414,11 +418,12 @@ window.JUDGLE_HELP = {
         ['Filter chips', 'Tap to turn on or off. None ticked in a row means any'], ['Years', 'Only panels from and to these years'],
         ['Tick box and Merge', 'Join the ticked names into one judge'], ['Could be the same as', 'Full names with the same first name in that state: tap to merge'],
         ['Give full name / Rename', 'Change the name shown for a judge'], ['Split back', 'Undo a merge'],
+        ['Merge / Not the same', 'In Suggested merges: join the pair, or stop suggesting it'], ['Import key for Claude', 'Lets Claude import panel lists you send it. Make a key, Copy, paste it into Claude\'s form. Turn off stops it'],
         ['Tab (import)', 'Which tab of a workbook to read'], ['Bin (events imported)', 'Delete an event\'s panels']
       ] }
     ],
     tips: [
-      'Counts are panel spots: one per session. Events counts each event once. HD in the list includes ToF.',
+      'Counts are panel spots: one per session. Events counts each event once. H in the list includes ToF.',
       'A first name on its own (e.g. Sam) only matches within its state. Full names match across states.',
       'Sheets read: one row per judge per panel, with Judge (or Given name and Surname), State, Event, Date or Year, Apparatus (or Panel, e.g. 13 TRP1), Role or Position, and Session.',
       'For a national clubs workbook, pick its Sporttech Upload tab and type the event name and date, as it has no column for them.',

@@ -436,7 +436,7 @@ function eq(name, got, want) {
     eq('judges: GET refused (nothing is public)', (await W.worker.fetch(new Request('https://proxy.test/judges/get', { headers: { Origin: 'https://www.judgle.com' } }), jenv, {})).status, 404);
     const si = await (await go('/qualify/editor', { name: 'Ed' }, { 'X-Editor-Password': 'jump' })).json();
     const S = { 'X-Editor-Session': si.token };
-    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], log: [] });
+    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], notSame: [], log: [], importKey: { on: false } });
     const ev = (k, n, rows) => ({ k: k, lv: 'state', st: 'VIC', n: n, d: '2022-11-13', rows: rows });
     const r1 = await (await go('/judges/change', { op: 'import', file: 'a.xlsx', events: [ev('a', 'Test Q1', [['Zed', 'VIC', 'TRP', 'CJP', 'CJP', 'S1', '2022-11-13'], ['', 'VIC', 'TRP', 'E', '', '', '']]), ev('b', 'Test Q2', [['Ann', 'VIC', 'DMT', 'E', 'E1', 'S1', 'nope']])] }, S)).json();
     eq('judges: import', [r1.rev, r1.by, r1.events.length, r1.events[0].rows.length, r1.events[1].rows[0][6]], [1, 'Ed', 2, 1, '']);
@@ -454,10 +454,30 @@ function eq(name, got, want) {
     eq('judges: merge needs a name', (await go('/judges/change', { op: 'merge', name: ' ', keys: ['a'] }, S)).status, 400);
     eq('judges: split', (await (await go('/judges/change', { op: 'split', id: id2 }, S)).json()).people, []);
     eq('judges: split twice refused', (await go('/judges/change', { op: 'split', id: id2 }, S)).status, 400);
+    const ns = await (await go('/judges/change', { op: 'notSame', a: 'zed quill', b: 'zed|QLD', text: 'Zed Quill, Zed (QLD)' }, S)).json();
+    eq('judges: not the same, kept sorted, once', [ns.notSame, (await (await go('/judges/change', { op: 'notSame', a: 'zed|QLD', b: 'zed quill' }, S)).json()).notSame, ns.log[0].text],
+      [['zed quill||zed|QLD'], ['zed quill||zed|QLD'], 'Not the same judge: Zed Quill, Zed (QLD)']);
+    eq('judges: not the same needs two names', (await go('/judges/change', { op: 'notSame', a: 'x', b: 'x' }, S)).status, 400);
     const d1 = await (await go('/judges/change', { op: 'dropEvent', k: 'b' }, S)).json();
     eq('judges: delete an event', [d1.events.map(e => e.k), d1.log[0].text], [['a'], 'Deleted Test Q2 (2022-11-13)']);
     eq('judges: unknown change refused', (await go('/judges/change', { op: 'nope' }, S)).status, 400);
-    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 7]);
+    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 9]);
+    // Claude's import key: made by an editor, only its hash kept, works without a page, turned off by an editor.
+    const K = k => ({ Authorization: 'Bearer ' + k, Origin: '' });
+    eq('key: none yet refused', (await go('/judges/get', {}, K('jhk_' + 'a'.repeat(64)))).status, 401);
+    const nk = await (await go('/judges/importkey', { op: 'new' }, S)).json();
+    eq('key: made by an editor, shown once, logged', [/^jhk_[0-9a-f]{64}$/.test(nk.newKey), nk.importKey.on, nk.importKey.by, nk.log[0].text], [true, true, 'Ed', 'Made a new import key for Claude (any older key stops working)']);
+    eq('key: only its hash is kept', JSON.stringify(kv).indexOf(nk.newKey.slice(4)) < 0, true);
+    eq('key: opens the history without a page', [(await go('/judges/get', {}, K(nk.newKey))).status, (await (await go('/judges/get', {}, { Authorization: 'Bearer ' + nk.newKey })).json()).importKey.on], [200, true]);
+    const ki = await (await go('/judges/change', { op: 'import', file: 'email', events: [ev('k', 'Key Cup', [['Ann Test', 'VIC', 'TUM', 'E', 'E1', '', '2026-01-01']])] }, K(nk.newKey))).json();
+    eq('key: imports, logged as Claude import', [ki.events.length, ki.by, ki.log[0].by], [2, 'Claude import', 'Claude import']);
+    eq('key: a wrong key refused', (await go('/judges/get', {}, K('jhk_' + 'b'.repeat(64)))).status, 401);
+    eq('key: cannot make or turn off keys', (await go('/judges/importkey', { op: 'off' }, K(nk.newKey))).status, 403);
+    const nk2 = await (await go('/judges/importkey', { op: 'new' }, S)).json();
+    eq('key: a new key replaces the old one', [(await go('/judges/get', {}, K(nk.newKey))).status, (await go('/judges/get', {}, K(nk2.newKey))).status], [401, 200]);
+    const off = await (await go('/judges/importkey', { op: 'off' }, S)).json();
+    eq('key: turned off by an editor', [off.importKey.on, (await go('/judges/get', {}, K(nk2.newKey))).status, off.log[0].text], [false, 401, 'Turned off the import key for Claude']);
+    eq('key: needs the editor sign-in to make one', (await go('/judges/importkey', { op: 'new' })).status, 401);
     eq('judges: too big refused', (await go('/judges/change', { op: 'import', events: [ev('c', 'C', [['x'.repeat(4100000)]])] }, S)).status, 413);
     jenv.EDITOR_PASSWORD = 'changed';
     eq('judges: changing the password signs everyone out', (await go('/judges/get', {}, S)).status, 401);

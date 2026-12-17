@@ -1324,6 +1324,11 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#btnImport'); await p.waitForFunction(() => /Imported/.test(document.getElementById('impPreview').textContent), null, { timeout: 5000 }).catch(() => {});
     const names = await p.$$eval('#rows .jh-name', b => b.map(x => x.textContent));
     check('judge history: judges listed', JSON.stringify(names.slice().sort()) === '["Ann Test","Zed (VIC)","Zed Quill"]', JSON.stringify(names));
+    const zedRow = (await p.textContent('#rows tr:has(.jh-name:text-is("Zed (VIC)"))')).replace(/\s+/g, ' ');
+    check('judge history: discipline column shows spots, role and time since', /1C1\d+ (mo|yr)/.test(zedRow), zedRow);
+    await p.click('th[data-sort="TRP"]'); await p.click('th[data-sort="TRP"]');
+    check('judge history: tapping a discipline twice sorts by most recent', /recent/.test(await p.textContent('th[data-sort="TRP"]')), await p.textContent('th[data-sort="TRP"]'));
+    check('judge history: suggested merges', /No suggestions/.test(await p.textContent('#sugList')), await p.textContent('#sugList'));
     await p.check('#rows input[aria-label="Tick Zed (VIC) to merge"]'); await p.check('#rows input[aria-label="Tick Zed Quill to merge"]');
     check('judge history: merge bar shows', await p.isVisible('#mergeBar') && /2 names ticked/.test(await p.textContent('#mergeText')), await p.textContent('#mergeText'));
     await p.click('#btnMerge');
@@ -1336,6 +1341,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#filters [data-f="roles"][data-v="CJP"]'); await p.waitForTimeout(100);
     check('judge history: role filter narrows the list and the card', (await p.$$('#rows .jh-name')).length === 1 && /1 of 2 events/.test(await p.textContent('#judgeCard')), await p.textContent('#count'));
     check('judge history: no sideways scrolling on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'scrolls sideways');
+    p.on('dialog', d => d.accept());
+    await p.click('#keyCard summary');
+    await p.click('#btnKeyNew'); await p.waitForSelector('#keyShow:not(.hidden)', { timeout: 5000 }).catch(() => {});
+    const key = await p.inputValue('#keyValue');
+    check('judge history: import key made and shown once', /^jhk_[0-9a-f]{64}$/.test(key) && /On/.test(await p.textContent('#keyState')), key.slice(0, 8));
+    check('judge history: import key not kept on the device', await p.evaluate(k => { const all = []; for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) all.push(st.getItem(st.key(i)) || ''); return !all.some(v => v.includes(k.slice(4))); }, key), 'key in storage');
+    await p.click('#btnKeyOff');
+    await p.waitForFunction(() => /Off/.test(document.getElementById('keyState').textContent), null, { timeout: 5000 }).catch(() => {});
+    check('judge history: import key turned off', /Off/.test(await p.textContent('#keyState')) && await p.isHidden('#keyShow'), await p.textContent('#keyState'));
     check('judge history: no judge names kept on the device', await p.evaluate(() => {
       const all = []; for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) all.push(st.getItem(st.key(i)) || '');
       return !all.some(v => /Quill/.test(v)); }), 'judge names in storage');

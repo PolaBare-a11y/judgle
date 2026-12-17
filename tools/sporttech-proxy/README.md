@@ -57,7 +57,10 @@ To change the password, edit the secret: that signs every device out. Deleting t
 ## Judge History (judge-history.html) - nothing to set up
 
 Keeps the private judge panel history in the `QUALIFY` store under one key, `judges:data`: every imported event with its
-panel rows (judge name as written, state, apparatus, role, position, session, date), the merged judges, and a change log.
+panel rows (judge name as written, state, apparatus, role, position, session, date), the merged judges, the pairs of
+names an editor marked "not the same" (so they are no longer suggested as merges), and a change log. A second key,
+`judges:importKey`, holds the SHA-256 of Claude's import key (made and turned off by an editor on the page, sent by
+Claude's import script as `Authorization: Bearer jhk_...`). Delete it to turn the import key off.
 It uses the editor password (`EDITOR_PASSWORD`), so anyone who can edit AGC Qualification can open it. Nothing is public:
 every request needs the editor sign-in. Deleting the `judges:data` key deletes the history. About 5,500 panel spots take
 about 0.5 MB, well inside the KV limit (25 MB).

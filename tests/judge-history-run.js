@@ -106,5 +106,42 @@ eq('table: HD includes ToF', R.table(idx, null, 'zed qld')[0].HD, 1);
 eq('present: states and years', R.present(data), { states: ['NSW', 'QLD', 'VIC'], years: ['2022', '2023', '2024', '2026'] });
 eq('import summary: re-import replaces', R.importSummary(p, data), { events: 3, added: 0, replaced: 3, spots: 6, skipped: 2 });
 
+// National panel PDFs (AGC, National Clubs): text pieces as PDF.js gives them, made-up judges.
+eq('pdf title: NCC', R.pdfTitle('NCC 2030 - (Updated 17/09/30 11:14)'), { name: 'National Clubs 2030', level: 'clubs', year: '2030' });
+eq('pdf title: AGC', R.pdfTitle('AGC 2031 (Updated 01/05/31)'), { name: 'AGC 2031', level: 'national', year: '2031' });
+eq('pdf title: not a panel sheet', R.pdfTitle('Some other page'), null);
+eq('pdf: day of the week from the first day', [R.dayDate('2030-04-29', 'Thursday Afternoon - Session 1'), R.dayDate('2030-04-29', 'Session 2')], ['2030-05-02', '2030-04-29']);
+const page = [
+  { x: 40, y: 800, s: 'AGC 2030 - (Updated 01/05/30 10:00)' },
+  { x: 40, y: 760, s: 'Thursday Afternoon - Session 1' },
+  { x: 50, y: 740, s: 'TRP1' }, { x: 300, y: 740, s: 'DMT' }, { x: 500, y: 740, s: 'Reserve' }, { x: 500, y: 730, s: 'Di Test' },
+  { x: 50, y: 725, s: 'Events' }, { x: 100, y: 725, s: 'Senior Women' }, { x: 100, y: 718, s: 'Open Men' },
+  { x: 300, y: 725, s: 'Events' }, { x: 350, y: 725, s: 'Junior Boys' },
+  { x: 50, y: 705, s: 'Time on Panel' }, { x: 120, y: 705, s: '13:00' }, { x: 300, y: 705, s: 'Time on Panel' }, { x: 370, y: 705, s: '13:00' },
+  { x: 50, y: 690, s: 'CJP' }, { x: 80, y: 690, s: 'ZED QUILL' }, { x: 300, y: 690, s: 'CJP' }, { x: 330, y: 690, s: 'Cy Test' },
+  { x: 50, y: 680, s: 'E1' }, { x: 80, y: 680, s: 'Ann Test, Bo Tester' }, { x: 300, y: 680, s: 'DD1' }, { x: 330, y: 680, s: 'Ann' }, { x: 350, y: 680, s: 'Test' }
+];
+let pdf = R.readPanelPdf([page], { date: '2030-04-29', file: 'test.pdf' });
+eq('pdf: one event, nothing unread', [pdf.events.length, pdf.events[0].n, pdf.events[0].lv, pdf.events[0].d, pdf.unread], [1, 'AGC 2030', 'national', '2030-05-02', []]);
+eq('pdf: panel spots (two names in a slot, a name in two pieces, a reserve)', pdf.events[0].rows.map(r => [r[0], r[2], r[3], r[4]]),
+  [['Zed Quill', 'TRP', 'CJP', 'CJP'], ['Cy Test', 'DMT', 'CJP', 'CJP'], ['Ann Test', 'TRP', 'E', 'E1'], ['Bo Tester', 'TRP', 'E', 'E1'], ['Ann Test', 'DMT', 'DD', 'DD1'], ['Di Test', '', 'Res', 'Reserve']]);
+eq('pdf: session and events (wrapped) kept', pdf.events[0].rows[0][5], 'Thursday Afternoon - Session 1 · TRP1 · Senior Women Open Men');
+eq('pdf: no first day: the year', R.readPanelPdf([page], {}).events[0].rows[0][6], '2030');
+eq('pdf: not a panel sheet', R.readPanelPdf([[{ x: 1, y: 1, s: 'Hello' }]], {}).missing.length, 1);
+
+// Time since
+const now = Date.parse('2030-06-15T00:00:00Z');
+eq('months since', [R.monthsSince('2030-06-01', now), R.monthsSince('2029-06-01', now), R.monthsSince('2027', now), R.monthsSince('', now)], [0, 12, 35, null]);
+eq('since text', [R.sinceText(0), R.sinceText(5), R.sinceText(23), R.sinceText(35), R.sinceText(null)], ['this month', '5 mo', '23 mo', '2 yr', '']);
+
+// By discipline, and suggested merges
+const d2 = { events: [pdf.events[0], { k: 'x', lv: 'state', st: 'VIC', n: 'Test Cup', d: '2029-02-01', rows: [['Zed', '', 'TRP', 'E', 'E2', '', '2029-02-01'], ['Zed Quil', 'VIC', 'TUM', 'CJP', 'CJP', '', '2029-02-01']] }], people: [] };
+const ix = R.build(d2);
+const zqRow = R.table(ix, null, '').filter(x => x.j.name === 'Zed Quill')[0];
+eq('table: by discipline with roles and last date', [zqRow.byApp.TRP, zqRow.byApp.DMT.n], [{ n: 1, CJP: 1, DD: 0, E: 0, HD: 0, last: '2030-05-02' }, 0]);
+const sg = R.suggestions(ix, []).map(x => [x.a.name, x.b.name, x.why]);
+eq('suggestions: first name in the same state, similar names', sg.sort(), [['Zed (VIC)', 'Zed Quil', 'Same first name, both judged in VIC'], ['Zed Quill', 'Zed Quil', 'Similar names']].sort());
+eq('suggestions: "not the same" hides a pair', R.suggestions(ix, [R.pairKey('zed quill', 'zed quil')]).length, 1);
+
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
