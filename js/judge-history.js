@@ -326,6 +326,7 @@
       '<p>' + plural(sum.spots, 'panel spot') + ' in ' + plural(sum.events, 'event') + ' (' + sum.added + ' new, ' + sum.replaced + ' replace ones already here). ' +
       counts(lv, LEVEL_NAME) + '.</p>' +
       (sum.skipped ? '<p class="ig-muted">' + plural(sum.skipped, 'row') + ' without a name or event skipped.</p>' : '') +
+      (p.ignored ? '<p class="ig-muted">' + plural(p.ignored, 'row') + ' left out: admin duties (VSA recording) or Video in a judge\u2019s slot.</p>' : '') +
       (noApp ? '<p class="qa-flag-text">' + plural(noApp, 'spot') + ' with no apparatus.</p>' : '') +
       (other ? '<p class="ig-muted">' + plural(other, 'spot') + ' with a role read as Other.</p>' : '') +
       (p.missing.length ? '<p class="qa-flag-text">Not found: ' + p.missing.map(esc).join(', ') + '.</p>' : '') +

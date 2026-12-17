@@ -153,5 +153,16 @@ const mg = R.mergeGroups([{ a: ja, b: jb }, { a: jd, b: je }, { a: jc, b: jb }])
 eq('merge groups: shared judges join, keys gathered', mg.map(g => [g.name, g.keys.sort()]), [['Alexander Test', ['a', 'b', 'c', 'c2']], ['Bob Quill', ['d', 'e']]]);
 eq('merge groups: two groups joined by a later pair', R.mergeGroups([{ a: ja, b: jb }, { a: jd, b: je }, { a: jb, b: jd }]).map(g => g.keys.sort()), [['a', 'b', 'd', 'e']]);
 
+// Role as written, admin rows and "Video" in a judge slot
+eq('roles: Exc, Judge 4, HD1', ['Exc 1', 'EXC 3', 'JUDGE 4', 'Judge No.', 'HD1', 'hd 2'].map(r => R.normRole(r, '')), ['E', 'E', 'E', 'E', 'HD', 'HD']);
+const rw = R.readSheet([['Judge', 'State', 'Event', 'Date', 'Apparatus', 'Role', 'Position', 'Role as written'],
+  ['Ann Test', 'QLD', 'Test Cup', '2026-03-21', 'TRP', 'Other', '', 'Exc 2'],
+  ['Bo Quill', 'QLD', 'Test Cup', '2026-03-21', 'TRP', 'Other', '', 'listed judge (no role)'],
+  ['Cy Test', 'QLD', 'Test Cup', '2026-03-21', 'TRP', 'Other', '', 'VSA recording'],
+  ['Video Replay', 'SA', 'Test Cup', '2026-03-21', 'TRP', 'Video Replay', 'D2', 'DD2'],
+  ['Video', 'SA', 'Test Cup', '2026-03-21', 'DMT', 'Video', 'D2', ''],
+  ['Di Test', 'QLD', 'Test Cup', '2026-03-21', 'TRP', 'Chair (CJP)', 'CJP', 'CHAIR']], { level: 'state' });
+eq('role as written used where Role says Other; admin and Video rows left out', [rw.events[0].rows.map(r => [r[0], r[3]]), rw.ignored], [[['Ann Test', 'E'], ['Bo Quill', 'Other'], ['Di Test', 'CJP']], 3]);
+
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

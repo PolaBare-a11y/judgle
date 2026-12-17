@@ -212,6 +212,8 @@ and marked so search engines skip it.
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
   unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
   workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
+  Where Role says Other, a "Role as written" column is read instead ("Exc 1" is E, "Judge 4" is E, "HD1" is HD). Rows for
+  admin duties (VSA recording) and "Video" / "Video Replay" written in a judge's slot are left out.
 - **Importing through Claude** (the usual way): panel lists come in many layouts (emails, sheets, PDFs), so the owner
   sends them to Claude, which follows `.claude/skills/import-judge-panels/SKILL.md`. Claude writes the rows, checks them
   with `tools/judge-history/import.js` (new names, likely same judges), and imports once the owner says yes. It uses an

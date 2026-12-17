@@ -81,6 +81,7 @@ async function read(a) {
     } else {
       p = R.readSheet(R.parseCSV(fs.readFileSync(f, 'utf8')), { level: a.level || 'state', state: a.state || '', event: a.event || '', date: a.date || '', file: path.basename(f) });
       if (p.skipped) notes.push(path.basename(f) + ': ' + p.skipped + ' rows without a name or event skipped');
+      if (p.ignored) notes.push(path.basename(f) + ': ' + p.ignored + ' rows left out (VSA recording, or Video in a judge slot)');
     }
     if (p.missing.length) notes.push(path.basename(f) + ': not found: ' + p.missing.join(', '));
     p.events.forEach(e => { if (!byK[e.k]) order.push(e.k); byK[e.k] = e; });
