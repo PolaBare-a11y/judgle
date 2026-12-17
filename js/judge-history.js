@@ -397,14 +397,14 @@
         '<div class="jh-agc-ev"><span class="jh-ev-name">' + esc(ev.name) + '</span><span class="ig-muted">' + esc([dateText(ev.begin), ev.host].filter(Boolean).join(' · ')) + '</span>';
       if (p) {
         return '<li>' + head + '<span class="jh-agc-panel">Panels: ' + esc(p.n) + ' <span class="ig-muted">(' + plural(p.rows.length, 'spot') + ')</span>' +
-          (x.linked ? ' <button type="button" class="jh-x" data-agcunlink="' + esc(ev.id) + '" aria-label="Undo the link for ' + esc(ev.name) + '">×</button>' : '') + '</span>' + emailLine(ev) + '</div></li>';
+          (x.linked ? ' <button type="button" class="jh-x" data-agcunlink="' + esc(ev.id) + '" aria-label="Undo the link for ' + esc(ev.name) + '">×</button>' : '') + '</span></div></li>';
       }
       var c = R.agcCandidates(ev, S.data.events).slice(0, 15);
       return '<li>' + head + (c.length ? '<select class="ig-select jh-agc-link" data-agclink="' + esc(ev.id) + '" aria-label="Link panels for ' + esc(ev.name) + '"><option value="">Link panels...</option>' +
         c.map(function (pe) { return '<option value="' + esc(pe.k) + '">' + esc(dateText(pe.d) + ' · ' + pe.n) + '</option>'; }).join('') + '</select>' : '<span class="ig-muted">No panels from ' + esc(ev.host || 'there') + ' yet</span>') + emailLine(ev) + '</div></li>';
     }).join('') || '<li class="ig-muted">No events are ticked for AGC scores on the Events page.</li>';
   }
-  // The envelope under each event: a ready-to-send email to that state's judging coordinator asking for the panels.
+  // The envelope under each event still without panels: a ready-to-send email to that state's judging coordinator asking for the panels.
   function emailLine(ev) {
     var st = R.agcRegion(ev), who = st && (S.data.contacts || {})[st];
     if (!st) return '';
