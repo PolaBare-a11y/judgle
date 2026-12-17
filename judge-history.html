@@ -64,20 +64,31 @@
           <h2>Judges <span class="ig-muted" id="count"></span></h2>
           <button type="button" class="jg-info" data-info="listNote" aria-label="About this list"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="listNote">Counts are panel spots under the filters above (one spot per session). Events counts each event once. HD includes ToF. Tap a heading to sort, tap a name to see the judge. Tick names, then Merge, to join names that are the same person.</p>
+        <p class="ig-muted jg-info-text hidden" id="listNote">Each discipline shows panel spots under the filters above (one spot per session), then the roles: C Chair, D DD, E Execution, H HD or ToF. Below that is how long since they last judged it: green under a year, orange one to two years, red two years or more. Events counts each event once. Tap a discipline to sort by most spots, tap again for most recent, again for longest since. Tap a name to see the judge. Tick names, then Merge, to join names that are the same person.</p>
         <div class="ig-table-wrap">
           <table class="jh-table">
             <thead><tr>
               <th class="jh-tick"><span class="sr-only">Tick</span></th>
               <th data-sort="name">Judge</th><th data-sort="events" class="jh-n">Events</th>
-              <th data-sort="CJP" class="jh-n">CJP</th><th data-sort="DD" class="jh-n">DD</th><th data-sort="E" class="jh-n">E</th><th data-sort="HD" class="jh-n">HD</th>
-              <th data-sort="last" class="jh-n">Last</th>
+              <th data-sort="TRP" class="jh-app">TRP<span class="jh-mode"></span></th><th data-sort="DMT" class="jh-app">DMT<span class="jh-mode"></span></th>
+              <th data-sort="TUM" class="jh-app">TUM<span class="jh-mode"></span></th><th data-sort="SYN" class="jh-app">SYN<span class="jh-mode"></span></th>
             </tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
         <p class="ig-muted" id="more"></p>
       </section>
+
+      <!-- Suggested merges -->
+      <details class="ig-card" id="sugCard">
+        <summary>Suggested merges <span class="ig-muted" id="sugCount"></span></summary>
+        <div class="jh-head">
+          <span class="ig-muted">Names that may be the same judge</span>
+          <button type="button" class="jg-info" data-info="sugNote" aria-label="About suggested merges"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="sugNote">Two kinds: a first name on its own and a full name with that first name who judged in the same state, and full names one letter apart or with a short form of the first name (Sam and Samantha). Tap Merge to join them, or Not the same to stop suggesting the pair. Tap a name to check their events first.</p>
+        <ul id="sugList" class="jh-sug"></ul>
+      </details>
 
       <!-- Import -->
       <details class="ig-card" id="importCard">
@@ -86,7 +97,7 @@
           <span class="ig-muted">A sheet with one row per judge per panel</span>
           <button type="button" class="jg-info" data-info="importNote" aria-label="About importing"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="importNote">Columns read: Judge (or Name, or Given name and Surname), State, Event, Date (or Year), Apparatus (or Panel, e.g. 13 TRP1), Role, Position, Session. Other columns are ignored. An .xlsx reads its first tab that has these columns: pick another under Tab. For a sheet with no Event or Date column (e.g. the Sporttech Upload tab of a national clubs panel workbook), type the event name and date first. A first name on its own only matches within its state; full names match across states. Importing an event that is already here replaces it, so you can import the same sheet again after fixing it. Names you have merged match by themselves.</p>
+        <p class="ig-muted jg-info-text hidden" id="importNote">Columns read: Judge (or Name, or Given name and Surname), State, Event, Date (or Year), Apparatus (or Panel, e.g. 13 TRP1), Role, Position, Session. Other columns are ignored. An .xlsx reads its first tab that has these columns: pick another under Tab. For a sheet with no Event or Date column (e.g. the Sporttech Upload tab of a national clubs panel workbook), type the event name and date first. A first name on its own only matches within its state; full names match across states. Importing an event that is already here replaces it, so you can import the same sheet again after fixing it. Names you have merged match by themselves. AGC and National Clubs panel PDFs (the "(Updated ...)" sheets) read by themselves: choose one or more at once. Set the first day of each so sessions get their own dates; without it they get the year only.</p>
         <div class="jh-imp-row">
           <label class="ig-check" for="impLevel">Panels
             <select id="impLevel" class="ig-select"></select>
@@ -100,7 +111,7 @@
           <input id="impEvent" class="ig-input jh-imp-event" type="text" maxlength="160" placeholder="Event name, e.g. National Clubs 2026" aria-label="Event name">
           <input id="impDate" class="ig-input jh-imp-date" type="date" aria-label="Event date">
         </div>
-        <input id="impFile" type="file" accept=".xlsx,.csv,.tsv,.txt" class="jh-file" aria-label="Choose a file">
+        <input id="impFile" type="file" accept=".xlsx,.csv,.tsv,.txt,.pdf" multiple class="jh-file" aria-label="Choose a file">
         <label class="ig-check hidden" for="impSheet" id="impSheetWrap">Tab
           <select id="impSheet" class="ig-select"></select>
         </label>
@@ -172,6 +183,8 @@
   <script src="js/judgle-sporttech.js"></script>
   <script src="data/help.js"></script>
   <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
   <script src="js/xlsx-lite.js"></script>
   <script src="js/judge-history-rules.js"></script>
   <script src="js/judge-history.js"></script>

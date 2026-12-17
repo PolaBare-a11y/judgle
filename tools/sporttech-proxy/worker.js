@@ -572,18 +572,20 @@ async function alloc(request, env, url, cors, okOrigin) {
      { rev, at, by,
        events: [{ k, lv, st, n, d, file, rows: [[name, state, apparatus, role, position, session, date], ...] }],
        people: [{ id, name, keys: [name key, ...] }],      merged judges (a name key is worked out by js/judge-history-rules.js)
+       notSame: ['keyA||keyB', ...],                       suggested merges an editor said are different judges
        log: [{ at, by, text }] }
    Editor sign-in (X-Editor-Session) or the editor password (X-Editor-Password), POST only, only from the allowed pages:
      POST /judges/get                     the whole history
-     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, split, rename
+     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, split, rename, notSame
    The page signs in through POST /qualify/editor, so one editor sign-in works for both. */
 const JH_LEVELS = ['state', 'national', 'clubs'];
 const JH_MAX_BYTES = 4000000;
 const JH_LOG_MAX = 200;
+const JH_NOT_SAME_MAX = 3000;
 async function readJudges(kv) {
   const raw = await kv.get('judges:data');
   const d = raw ? JSON.parse(raw) : null;
-  return d && Array.isArray(d.events) ? Object.assign({ people: [], log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], log: [] };
+  return d && Array.isArray(d.events) ? Object.assign({ people: [], notSame: [], log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], notSame: [], log: [] };
 }
 function cleanJhEvent(e) {
   if (!e || typeof e !== 'object') return null;
@@ -641,6 +643,15 @@ function jhOp(d, body, now, by) {
     if (op === 'split') { d.people = d.people.filter(function (x) { return x !== p; }); log('Split ' + p.name + ' back into ' + p.keys.join(', ')); return null; }
     const name = str(body.name, 60).trim(); if (!name) return 'Type the judge\'s name.';
     log('Renamed ' + p.name + ' to ' + name); p.name = name;
+    return null;
+  }
+  if (op === 'notSame') {
+    const a = str(body.a, 80), b = str(body.b, 80);
+    if (!a || !b || a === b) return 'Pick two names.';
+    const k = a < b ? a + '||' + b : b + '||' + a;
+    if (d.notSame.indexOf(k) < 0) d.notSame.push(k);
+    d.notSame = d.notSame.slice(-JH_NOT_SAME_MAX);
+    log('Not the same judge: ' + str(body.text, 120));
     return null;
   }
   return 'Unknown change.';

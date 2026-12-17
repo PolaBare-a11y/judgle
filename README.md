@@ -193,16 +193,26 @@ and marked so search engines skip it.
 - **Nothing confidential is in this repo.** The panels are kept by the Cloudflare Worker (`/judges/...`, one KV entry
   `judges:data` in the `QUALIFY` store) and only sent to someone signed in with the editor password (the same sign-in as
   AGC Qualification and Events). The page keeps no copy on the device, only the filters.
-- Search a judge, or filter by level, apparatus, role, state and years; sort the list by events, CJP, DD, E, HD or last date.
-  A judge's card shows events, panel spots, first and last dates, states, a roles-by-apparatus table and every event.
+- Search a judge, or filter by level, apparatus, role, state and years. The list has a column per discipline (TRP, DMT,
+  TUM, SYN): panel spots, the roles (C Chair, D DD, E, H HD or ToF) and how long since they last judged it, coloured green
+  (under a year), orange (1 to 2 years) or red (2 years or more). Tap a discipline to sort by most spots, then most recent,
+  then longest since. A judge's card shows events, panel spots, first and last dates, states, a roles-by-apparatus table
+  with the last date and time since for each apparatus, and every event.
 - **Names:** a full name matches across states; a first name on its own only within its state (`sam|VIC`). Editors tick
   names and Merge them into one judge (`people` in the stored data: a name and its name keys), so later imports match by
   themselves. A first-name-only judge's card offers full names with the same first name in that state. Split back undoes it.
+  **Suggested merges** lists likely pairs: a first name and a full name with that first name in the same state, and full
+  names one letter apart or with a short first name (the AGC Qualification name matching). Merge, or Not the same to stop
+  suggesting the pair (`notSame` in the stored data).
 - **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
   judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Apparatus (or a Panel name like
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
   unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
   workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
+- **Panel PDFs:** the AGC and National Clubs panel sheets ("AGC 2026 - (Updated ...)", sessions with TRP1, DMT, TUM ...
+  panels, an Events line, a Time on Panel line, then CJP, E1 ... DD1 ... and names, reserves on the right) read by
+  themselves. Choose several at once. Each file can have its first day set, so each session gets the date of its day.
+  PDF.js (`vendor/pdfjs`) loads only when a PDF is chosen. The reading rules are `readPanelPdf` in `js/judge-history-rules.js`.
 - Rules (roles, apparatus words, headings, matching and counting) are at the top of `js/judge-history-rules.js`.
 
 ## Tests (run automatically on every push)
@@ -217,8 +227,8 @@ and marked so search engines skip it.
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
 - `node tests/alloc-run.js` - Judge allocation: category requirements, clashes, Suggest, nominations import, email summary
   (made-up judges only).
-- `node tests/judge-history-run.js` - Judge History: reading state and national clubs panel sheets, roles, apparatus,
-  dates, name matching, merges, filters and counts (made-up judges only).
+- `node tests/judge-history-run.js` - Judge History: reading state and national clubs panel sheets and panel PDFs, roles,
+  apparatus, dates, name matching, merges, suggested merges, time since, filters and counts (made-up judges only).
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure: hands and feet stay put, nothing jumps between frames.
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events

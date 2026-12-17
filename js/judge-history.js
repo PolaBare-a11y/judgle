@@ -93,7 +93,7 @@
     S.ticked = {};
     $('signinCard').classList.add('hidden'); $('app').classList.remove('hidden');
     status('Ready', 'ok');
-    renderFilters(); renderAll(); renderEvents(); renderLog();
+    renderFilters(); renderAll(); renderSuggest(); renderEvents(); renderLog();
     $('who').innerHTML = 'Signed in' + (S.editor && S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') +
       ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>' +
       (d.at ? '<br>Last change ' + esc(when(d.at)) + (d.by ? ' by ' + esc(d.by) : '') : '');
@@ -128,36 +128,70 @@
 
   /* ---------- the list ---------- */
   function renderAll() { renderList(); renderJudge(); renderMergeBar(); }
+  // A discipline column sorts three ways, in turn: most spots, most recent, longest since. Judges with none go last.
+  var APP_MODES = ['n', 'recent', 'long'], APP_MODE_NAME = { n: 'most', recent: 'recent', long: 'longest since' };
   function sortRows(rows) {
-    var c = S.sort.col, d = S.sort.dir;
+    var c = S.sort.col, d = S.sort.dir, m = S.sort.mode;
     return rows.sort(function (a, b) {
       var x, y;
       if (c === 'name') { x = a.j.name.toLowerCase(); y = b.j.name.toLowerCase(); return x < y ? -d : x > y ? d : 0; }
-      if (c === 'last') { x = a.s.last; y = b.s.last; } else if (c === 'events') { x = a.s.events; y = b.s.events; } else { x = a[c]; y = b[c]; }
-      if (x !== y) return x < y ? -d : d;
+      if (a.byApp[c]) {
+        var p = a.byApp[c], q = b.byApp[c];
+        if (!p.n !== !q.n) return p.n ? -1 : 1;
+        if (m === 'n') { x = q.n; y = p.n; } else if (m === 'recent') { x = q.last; y = p.last; } else { x = p.last; y = q.last; }
+        if (x !== y) return x < y ? -1 : 1;
+      } else {
+        x = a.s.events; y = b.s.events;
+        if (x !== y) return x < y ? -d : d;
+      }
       return a.j.name.localeCompare(b.j.name);
     });
+  }
+  function ageClass(m) { return m == null ? '' : m < 12 ? 'jh-age-1' : m < 24 ? 'jh-age-2' : 'jh-age-3'; }
+  // One discipline cell: spots, then roles (C chair, D DD, E, H HD/ToF), then how long since.
+  function appCell(b) {
+    if (!b.n) return '<td class="jh-app jh-zero">-</td>';
+    var roles = [['C', b.CJP], ['D', b.DD], ['E', b.E], ['H', b.HD]].filter(function (r) { return r[1]; }).map(function (r) { return r[0] + r[1]; }).join(' ');
+    var m = R.monthsSince(b.last);
+    return '<td class="jh-app"><strong>' + b.n + '</strong>' + (roles ? '<span class="jh-roles">' + esc(roles) + '</span>' : '') +
+      (m != null ? '<span class="jh-age ' + ageClass(m) + '" title="Last ' + esc(dateText(b.last)) + '">' + esc(R.sinceText(m)) + '</span>' : '') + '</td>';
   }
   function renderList() {
     if (!S.idx) return;
     var rows = sortRows(R.table(S.idx, S.f, S.q));
+    // Only the disciplines some panel has (e.g. no SYN column until a synchro panel is imported).
+    var have = {}; (S.data.events || []).forEach(function (e) { e.rows.forEach(function (r) { R.normApp(r[2]).split('/').forEach(function (a) { have[a] = 1; }); }); });
+    var apps = R.APPS.filter(function (a) { return have[a]; });
     var nEv = (S.data.events || []).length;
     $('headSub').textContent = plural(S.idx.judges.length, 'judge') + ' · ' + plural(nEv, 'event');
     $('count').textContent = rows.length;
     Array.prototype.forEach.call(document.querySelectorAll('.jh-table th[data-sort]'), function (th) {
-      var on = th.getAttribute('data-sort') === S.sort.col;
+      var c = th.getAttribute('data-sort'), on = c === S.sort.col, app = R.APPS.indexOf(c) > -1;
       th.classList.toggle('on', on);
-      th.setAttribute('aria-sort', on ? (S.sort.dir > 0 ? 'ascending' : 'descending') : 'none');
+      th.setAttribute('aria-sort', on && !app ? (S.sort.dir > 0 ? 'ascending' : 'descending') : 'none');
+      if (app) th.classList.toggle('hidden', !have[c]);
+      var sub = th.querySelector('.jh-mode'); if (sub) sub.textContent = on && app ? APP_MODE_NAME[S.sort.mode] : '';
     });
     $('rows').innerHTML = rows.slice(0, ROWS_MAX).map(function (x) {
       var j = x.j, t = !!S.ticked[j.id];
-      var n = function (v) { return '<td class="jh-n' + (v ? '' : ' jh-zero') + '">' + v + '</td>'; };
       return '<tr' + (S.open === j.id ? ' class="jh-open"' : '') + '>' +
         '<td class="jh-tick"><input type="checkbox" data-tick="' + esc(j.id) + '"' + (t ? ' checked' : '') + ' aria-label="Tick ' + esc(j.name) + ' to merge"></td>' +
         '<td><button type="button" class="jh-name" data-open="' + esc(j.id) + '">' + esc(j.name) + '</button>' + (j.merged ? ' <i class="fa-solid fa-link jh-linked" title="Merged" aria-label="Merged"></i>' : '') + '</td>' +
-        n(x.s.events) + n(x.CJP) + n(x.DD) + n(x.E) + n(x.HD) + '<td class="jh-n jh-date">' + esc(x.s.last.slice(0, 7)) + '</td></tr>';
-    }).join('') || '<tr><td colspan="8" class="ig-muted">' + (S.data.events.length ? 'No judges match.' : 'Nothing imported yet: open Import panels below.') + '</td></tr>';
+        '<td class="jh-n">' + x.s.events + '</td>' + apps.map(function (a) { return appCell(x.byApp[a]); }).join('') + '</tr>';
+    }).join('') || '<tr><td colspan="' + (3 + apps.length) + '" class="ig-muted">' + (S.data.events.length ? 'No judges match.' : 'Nothing imported yet: open Import panels below.') + '</td></tr>';
     $('more').textContent = rows.length > ROWS_MAX ? 'Showing the first ' + ROWS_MAX + '. Search or filter to see the rest.' : '';
+  }
+
+  /* ---------- suggested merges ---------- */
+  function renderSuggest() {
+    var list = R.suggestions(S.idx, S.data.notSame);
+    S.sugg = list;
+    $('sugCount').textContent = list.length || '';
+    $('sugList').innerHTML = list.slice(0, 60).map(function (x, i) {
+      var who = function (j) { return '<button type="button" class="jh-name" data-open="' + esc(j.id) + '">' + esc(j.name) + '</button> <span class="ig-muted">' + plural(j.spots.length, 'spot') + '</span>'; };
+      return '<li><div>' + who(x.a) + ' <span class="ig-muted">and</span> ' + who(x.b) + '<br><span class="ig-muted">' + esc(x.why) + '</span></div>' +
+        '<div class="jh-sug-btns"><button type="button" class="ig-btn" data-notsame="' + i + '">Not the same</button><button type="button" class="ig-btn ig-primary" data-merge="' + i + '">Merge</button></div></li>';
+    }).join('') || '<li class="ig-muted">No suggestions.</li>';
   }
 
   /* ---------- one judge ---------- */
@@ -180,7 +214,11 @@
     var grid = roles.length ? '<div class="ig-table-wrap"><table class="jh-grid"><thead><tr><th>Role</th>' + apps.map(function (a) { return '<th class="jh-n">' + esc(a) + '</th>'; }).join('') + '<th class="jh-n">All</th></tr></thead><tbody>' +
       roles.map(function (r) {
         return '<tr><th>' + esc(ROLE_NAME[r] || r) + '</th>' + apps.map(function (a) { var v = s.grid[r][a] || 0; return '<td class="jh-n' + (v ? '' : ' jh-zero') + '">' + v + '</td>'; }).join('') + '<td class="jh-n"><strong>' + (s.roles[r] || 0) + '</strong></td></tr>';
-      }).join('') + '</tbody></table></div>' : '';
+      }).join('') +
+      '<tr class="jh-grid-last"><th>Last</th>' + apps.map(function (a) { return '<td class="jh-n jh-date">' + esc(dateText(s.lastApp[a] || '') || '-') + '</td>'; }).join('') + '<td class="jh-n jh-date">' + esc(dateText(s.last) || '-') + '</td></tr>' +
+      '<tr><th>Since</th>' + apps.map(function (a) { var m = R.monthsSince(s.lastApp[a]); return '<td class="jh-n"><span class="jh-age ' + ageClass(m) + '">' + esc(R.sinceText(m) || '-') + '</span></td>'; }).join('') +
+      '<td class="jh-n"><span class="jh-age ' + ageClass(R.monthsSince(s.last)) + '">' + esc(R.sinceText(R.monthsSince(s.last)) || '-') + '</span></td></tr>' +
+      '</tbody></table></div>' : '';
     var written = Object.keys(j.written).filter(function (w) { return w !== j.name; });
     var maybe = R.maybeSame(S.idx, j);
     var evs = s.list.map(function (x) {
@@ -255,6 +293,7 @@
     var el = $('impPreview');
     if (!S.imp) { el.innerHTML = ''; return; }
     var p = S.imp.parsed;
+    if (S.imp.pdfs) { renderPdfImport(el); return; }
     if (!p.events.length) {
       el.innerHTML = '<p class="qa-flag-text">Nothing to import from ' + esc(S.imp.file) + '. It needs ' + p.missing.map(esc).join(', ') + '.</p>';
       return;
@@ -296,10 +335,77 @@
       })();
     });
   }
+  /* PDF panel sheets (AGC, National Clubs): read with PDF.js, loaded only when a PDF is chosen. */
+  var pdfjsReady = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsReady) return pdfjsReady;
+    pdfjsReady = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script'); sc.src = 'vendor/pdfjs/pdf.min.js';
+      sc.onload = function () { if (!window.pdfjsLib) { reject(new Error('The PDF reader did not load.')); return; } window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; resolve(window.pdfjsLib); };
+      sc.onerror = function () { pdfjsReady = null; reject(new Error('The PDF reader could not load. Check the connection and try again.')); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsReady;
+  }
+  // A PDF -> [[{ x, y, s }]], one list of text pieces per page.
+  function pdfPages(lib, buf) {
+    return lib.getDocument({ data: new Uint8Array(buf) }).promise.then(function (doc) {
+      var out = [], n = 0;
+      return (function next() {
+        if (++n > doc.numPages) return out;
+        return doc.getPage(n).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+          out.push(tc.items.filter(function (i) { return i.str && i.str.trim(); }).map(function (i) { return { x: i.transform[4], y: i.transform[5], s: i.str }; }));
+          return next();
+        });
+      })();
+    });
+  }
+  // Read every PDF again with its first-day date; the same event in two files: the later file wins.
+  function readPdfs() {
+    var byK = {}, order = [];
+    S.imp.pdfs.forEach(function (f) {
+      f.parsed = R.readPanelPdf(f.pages, { level: $('impLevel').value, date: f.date, file: f.name });
+      f.parsed.events.forEach(function (e) { if (!byK[e.k]) order.push(e.k); byK[e.k] = e; });
+    });
+    var events = order.map(function (k) { return byK[k]; });
+    S.imp.parsed = { events: events, spots: events.reduce(function (n, e) { return n + e.rows.length; }, 0), skipped: 0, missing: [] };
+    renderImport();
+  }
+  function renderPdfImport(el) {
+    var p = S.imp.parsed, sum = R.importSummary(p, S.data);
+    var files = S.imp.pdfs.map(function (f, i) {
+      var ev = f.parsed.events, unread = f.parsed.unread || [];
+      return '<li><strong>' + esc(f.name) + '</strong><br>' +
+        (ev.length ? esc(ev.map(function (e) { return e.n; }).join(', ')) + ' · ' + plural(f.parsed.spots, 'panel spot') : '<span class="qa-flag-text">No panels found in this file.</span>') +
+        '<label class="ig-check jh-pdf-date">First day <input type="date" class="ig-input jh-imp-date" data-pdfdate="' + i + '" value="' + esc(f.date || '') + '"></label>' +
+        (unread.length ? '<br><span class="qa-flag-text">Not read: ' + esc(unread.slice(0, 8).join(', ')) + (unread.length > 8 ? ' and ' + (unread.length - 8) + ' more' : '') + '</span>' : '') + '</li>';
+    }).join('');
+    el.innerHTML = '<div class="jh-imp-sum"><ul class="jh-pdfs">' + files + '</ul>' +
+      (p.events.length ? '<p>' + plural(sum.spots, 'panel spot') + ' in ' + plural(sum.events, 'event') + ' (' + sum.added + ' new, ' + sum.replaced + ' replace ones already here).</p>' +
+        '<div class="qa-run"><button type="button" class="ig-btn" id="btnImpCancel">Cancel</button><button type="button" class="ig-btn ig-primary" id="btnImport">Import</button></div>'
+        : '<p class="qa-flag-text">Nothing to import: these don\u2019t look like AGC or National Clubs panel sheets.</p>') + '</div>';
+  }
+  function onPdfs(files) {
+    $('impSheetWrap').classList.add('hidden'); S.buf = null;
+    return loadPdfJs().then(function (lib) {
+      var out = [];
+      return files.reduce(function (pr, f) {
+        return pr.then(function () { return f.arrayBuffer(); }).then(function (buf) { return pdfPages(lib, buf); })
+          .then(function (pages) { out.push({ name: f.name, pages: pages, date: '' }); });
+      }, Promise.resolve()).then(function () {
+        S.imp = { file: files.length === 1 ? files[0].name : plural(files.length, 'PDF'), pdfs: out, rows: null };
+        readPdfs();
+      });
+    });
+  }
   function onFile() {
-    var f = $('impFile').files[0]; if (!f) return;
+    var all = Array.prototype.slice.call($('impFile').files); if (!all.length) return;
     S.imp = null; $('impPreview').innerHTML = '<p class="ig-muted">Reading...</p>';
     var fail = function (e) { $('impPreview').innerHTML = '<p class="qa-flag-text">' + esc((e && e.message) || "That file couldn't be read.") + '</p>'; };
+    var pdfs = all.filter(function (x) { return /\.pdf$/i.test(x.name); });
+    if (pdfs.length) { onPdfs(pdfs).catch(fail); return; }
+    var f = all[0];
     if (/\.(csv|tsv|txt)$/i.test(f.name)) { $('impSheetWrap').classList.add('hidden'); f.text().then(function (t) { readRows(R.parseCSV(t), f.name); }, fail); return; }
     S.tab = '';
     f.arrayBuffer().then(function (buf) { S.buf = buf; return readWorkbook(buf, f.name); }).catch(fail);
@@ -342,7 +448,8 @@
     document.querySelector('.jh-table thead').addEventListener('click', function (e) {
       var th = e.target.closest('[data-sort]'); if (!th) return;
       var c = th.getAttribute('data-sort');
-      S.sort = { col: c, dir: S.sort.col === c ? -S.sort.dir : (c === 'name' ? 1 : -1) };
+      if (R.APPS.indexOf(c) > -1) S.sort = { col: c, dir: -1, mode: S.sort.col === c ? APP_MODES[(APP_MODES.indexOf(S.sort.mode) + 1) % APP_MODES.length] : 'n' };
+      else S.sort = { col: c, dir: S.sort.col === c ? -S.sort.dir : (c === 'name' ? 1 : -1) };
       renderList();
     });
     $('rows').addEventListener('click', function (e) {
@@ -366,6 +473,7 @@
     ['impLevel', 'impState', 'impEvent', 'impDate'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         if (!S.imp) return;
+        if (S.imp.pdfs) { if (id === 'impLevel') readPdfs(); return; }
         if (S.buf && !S.tab && S.imp.parsed.missing.length) readWorkbook(S.buf, S.imp.file).catch(function () {});
         else readRows(S.imp.rows, S.imp.file);
       });
@@ -373,7 +481,18 @@
     $('btnPaste').addEventListener('click', function () { $('impSheetWrap').classList.add('hidden'); S.buf = null; readRows(R.parseCSV($('impPaste').value), 'Pasted rows'); });
     $('impPreview').addEventListener('click', function (e) {
       if (e.target.id === 'btnImport') doImport();
-      if (e.target.id === 'btnImpCancel') { S.imp = null; renderImport(); }
+      if (e.target.id === 'btnImpCancel') { S.imp = null; $('impFile').value = ''; renderImport(); }
+    });
+    $('impPreview').addEventListener('change', function (e) {
+      var i = e.target.getAttribute('data-pdfdate'); if (i == null || !S.imp || !S.imp.pdfs) return;
+      S.imp.pdfs[+i].date = e.target.value; readPdfs();
+    });
+    $('sugList').addEventListener('click', function (e) {
+      var o = e.target.closest('[data-open]'); if (o) { openJudge(o.getAttribute('data-open')); return; }
+      var m = e.target.closest('[data-merge]'), n = e.target.closest('[data-notsame]'), x = S.sugg && S.sugg[+((m || n) && (m || n).getAttribute(m ? 'data-merge' : 'data-notsame'))];
+      if (!x) return;
+      if (m) mergeDialog([x.a, x.b]);
+      else change({ op: 'notSame', a: x.a.keys[0], b: x.b.keys[0], text: x.a.name + ' and ' + x.b.name }, 'Saved');
     });
     $('evFind').addEventListener('input', renderEvents);
     $('evList').addEventListener('click', function (e) {

@@ -10,6 +10,7 @@
      ROLES     panel roles, in the order shown, and the words that mean each one
      APPS      apparatus, and the words that mean each one
      HEADERS   the column headings the importer looks for (lower case; the first that matches wins)
+     PDF_LABEL, PDF_HEAD   the role labels and panel headings read from AGC / National Clubs panel PDFs
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -46,6 +47,9 @@
     level: ['level', 'panel level', 'kind']
   };
   var STATES = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'];
+
+  // Near names (one letter out, Matt / Matthew, swapped): the same check as AGC Qualification's athletes.
+  var Q = root.QualifyRules || (typeof require === 'function' ? require('./qualify-rules.js') : null);
 
   function text(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
   function plain(s) { return text(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -89,7 +93,7 @@
       out.push([m.index, a[0]]);
       t = t.slice(0, m.index) + ' '.repeat(m[0].length) + t.slice(m.index + m[0].length);
     });
-    return out.sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).join('/');
+    return out.map(function (x) { return x[1]; }).sort(function (a, b) { return APP_ORDER.indexOf(a) - APP_ORDER.indexOf(b); }).join('/');
   }
   function appList(s) { return s ? s.split('/') : []; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -202,6 +206,107 @@
     return { events: parsed.events.length, added: added, replaced: replaced, spots: parsed.spots, skipped: parsed.skipped };
   }
 
+  /* ---------- reading a national panel PDF (AGC, National Clubs) ----------
+     The layout used for AGC and National Clubs panels since 2019: each page has a title ("NCC 2026 - (Updated ...)"),
+     then sessions ("Thursday Afternoon - Session 1"), each with panels side by side (TRP1, TRP2, DMT, TUM ...). A panel
+     has an Events line, a Time on Panel line, then a role (CJP, E1-E6, DD1, DD2 ...) and a name on each row. Reserves
+     are listed under "Reserve" to the right. pages: [[{ x, y, s }]] (text and where it starts, y going up), as the page
+     reads them with PDF.js. */
+  var PDF_LABEL = /^(CJP|CJ|SJ|E\d{1,2}|DD\d?|D\d|HD\d?|H\d|TOF\d?|T\d)$/i;
+  var PDF_HEAD = /^(TRP|TRA|DMT|TUM|SYN|SYNC)\s*\d?(\s*[\/&]\s*(TRP|TRA|DMT|TUM|SYN|SYNC)\s*\d?)*$/i;
+  var PDF_TIME = /^(time on panel|session start|start time|time)$/i;
+  var PDF_SKIP = /^(events|time on panel|session start|start time|time|\d+|\d{1,2}[:.]\d{2}(\s*[ap]\.?m\.?)?)$/i;
+  var DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+  // "NCC 2026 - (Updated 17/09/26 11:14)" -> { name: 'National Clubs 2026', level: 'clubs', year: '2026' }
+  function pdfTitle(t, fallbackLevel) {
+    var m = /^(.*?)\s*-?\s*\(\s*updated\b(.*)$/i.exec(text(t)); if (!m) return null;
+    var raw = m[1].replace(/[-\s]+$/, ''), y = /\b(19|20)\d\d\b/.exec(raw), u = /\d{1,2}\/\d{1,2}\/(\d{2,4})/.exec(m[2]);
+    var year = y ? y[0] : u ? String(u[1].length === 2 ? 2000 + +u[1] : u[1]) : '';
+    var level = /\bncc\b|club/i.test(raw) ? 'clubs' : /\bagc\b|champ|national/i.test(raw) ? 'national' : (fallbackLevel || 'national');
+    var name = /^ncc\b|^national clubs/i.test(raw) ? 'National Clubs ' + year : /^agc\b/i.test(raw) ? 'AGC ' + year : cleanName(raw);
+    return { name: name, level: level, year: year };
+  }
+  // The date of a session's day ("Thursday") in the week starting on start (YYYY-MM-DD); start itself if no day.
+  function dayDate(start, label) {
+    var d = new Date(start + 'T00:00:00Z'); if (isNaN(d)) return '';
+    var w = plain(label).split(/[^a-z]+/).map(function (x) { return DAYS.indexOf(x); }).filter(function (i) { return i > -1; })[0];
+    for (var k = 0; w != null && k < 7 && d.getUTCDay() !== w; k++) d = new Date(+d + 864e5);
+    return d.toISOString().slice(0, 10);
+  }
+  // opts: { level (if the title doesn't say), date (the first day, YYYY-MM-DD: sessions get their day's date), file }.
+  // Returns what readSheet returns, plus unread: text that wasn't a title, heading, role, name or event line.
+  function readPanelPdf(pages, opts) {
+    opts = opts || {};
+    var byKey = {}, list = [], unread = [], start = normDate(opts.date);
+    (pages || []).forEach(function (raw) {
+      var items = (raw || []).map(function (i) { return { x: +i.x || 0, y: +i.y || 0, s: text(i.s) }; }).filter(function (i) { return i.s; });
+      var title = items.filter(function (i) { return /\(\s*updated/i.test(i.s); })[0], t = title && pdfTitle(title.s, opts.level);
+      if (!t) { if (items.length) unread.push('A page with no "(Updated ...)" title'); return; }
+      var used = [title];
+      var heads = items.filter(function (i) { return i !== title && /session\s*\d+/i.test(i.s); }).sort(function (a, b) { return b.y - a.y; });
+      used = used.concat(heads);
+      heads.forEach(function (h, hi) {
+        var below = hi + 1 < heads.length ? heads[hi + 1].y : -Infinity;
+        var its = items.filter(function (i) { return i.y < h.y - 1 && i.y > below + 1 && used.indexOf(i) < 0; });
+        var lefts = its.filter(function (i) { return /^events$/i.test(i.s); }).map(function (i) { return i.x; });
+        if (!lefts.length) lefts = its.filter(function (i) { return /^cjp$/i.test(i.s); }).map(function (i) { return i.x - 25; });
+        lefts = lefts.sort(function (a, b) { return a - b; }).filter(function (x, k, a) { return !k || x - a[k - 1] > 5; });
+        var col = function (x) { var c = 0; lefts.forEach(function (l, k) { if (x >= l - 3) c = k; }); return c; };
+        var same = function (a, b) { return Math.abs(a.y - b.y) < 2.5; };
+        var reserve = its.filter(function (i) { return /^reserves?$/i.test(i.s); })[0];
+        // The reserve list: "Reserve" and the names below it, right of the last panel (never a judge's name).
+        var inReserve = function (i) { return !!reserve && i.x >= reserve.x - 3 && i.y < reserve.y + 1.5; };
+        var headOf = {}, headY = {}, evOf = {};
+        its.forEach(function (i) { if (PDF_HEAD.test(i.s)) { headOf[col(i.x)] = i.s; headY[col(i.x)] = i.y; used.push(i); } });
+        // A panel's events: the text right of "Events", between the panel heading and the time line (it can wrap).
+        its.forEach(function (i) {
+          if (!/^events$/i.test(i.s)) return;
+          used.push(i);
+          var c = col(i.x), top = headY[c] != null ? headY[c] : h.y;
+          var low = its.filter(function (o) { return col(o.x) === c && (PDF_TIME.test(o.s) || /^cjp$/i.test(o.s)); }).map(function (o) { return o.y; }).sort(function (a, b) { return b - a; })[0];
+          if (low == null) low = i.y - 2.5;
+          var v = its.filter(function (o) { return o !== i && col(o.x) === c && o.x > i.x + 5 && o.y < top - 1 && o.y > low + 1 && !PDF_SKIP.test(o.s) && !PDF_LABEL.test(o.s) && !/^events$/i.test(o.s) && !inReserve(o) && used.indexOf(o) < 0; });
+          v.forEach(function (o) { used.push(o); });
+          evOf[c] = v.sort(function (a, b) { return b.y - a.y || a.x - b.x; }).map(function (o) { return o.s; }).join(' ');
+        });
+        var day = h.s.replace(/\s*-\s*/, ' - ');
+        var date = start ? dayDate(start, h.s) : t.year;
+        var k = eventKey(t.level, '', t.name, t.year), e = byKey[k];
+        if (!e) { e = byKey[k] = { k: k, lv: t.level, st: '', n: t.name, d: date || t.year, file: text(opts.file).slice(0, 120), rows: [] }; list.push(e); }
+        if (date && (!/-/.test(e.d) || date < e.d)) e.d = date;
+        // A slot can hold two judges ("Ann Test, Zed Quill" or "Ann Test / Zed Quill"): one spot each.
+        function add(names, label, c, role) {
+          String(names).split(/\s*[,\/;&]\s*/).forEach(function (n) { addOne(n, label, c, role); });
+        }
+        function addOne(name, label, c, role) {
+          name = cleanName(name); if (!name) return;
+          var ev = evOf[c] || '', app = c == null ? '' : (normApp(ev) || normApp(headOf[c] || ''));
+          var sess = [day, c == null ? 'Reserve' : headOf[c], ev].filter(Boolean).join(' · ').slice(0, 120);
+          e.rows.push([name, '', app, role || normRole('', label), label, sess, date || t.year]);
+        }
+        its.forEach(function (i) {
+          if (!PDF_LABEL.test(i.s) || inReserve(i)) return;
+          used.push(i);
+          var c = col(i.x), next = its.filter(function (o) { return same(o, i) && PDF_LABEL.test(o.s) && o.x > i.x; }).map(function (o) { return o.x; }).sort(function (a, b) { return a - b; })[0];
+          var nm = its.filter(function (o) { return same(o, i) && o.x > i.x && (next == null || o.x < next) && col(o.x) === c && !PDF_LABEL.test(o.s) && !PDF_SKIP.test(o.s) && !inReserve(o) && used.indexOf(o) < 0; });
+          nm.forEach(function (o) { used.push(o); });
+          add(nm.sort(function (a, b) { return a.x - b.x; }).map(function (o) { return o.s; }).join(' '), i.s.toUpperCase(), c);
+        });
+        if (reserve) {
+          used.push(reserve);
+          its.filter(function (i) { return inReserve(i) && i.y < reserve.y - 1 && !PDF_SKIP.test(i.s) && used.indexOf(i) < 0; }).forEach(function (i) { used.push(i); add(i.s, 'Reserve', null, 'Res'); });
+        }
+        its.forEach(function (i) { if (used.indexOf(i) < 0 && !PDF_SKIP.test(i.s)) { used.push(i); unread.push(i.s); } });
+      });
+      items.forEach(function (i) { if (used.indexOf(i) < 0 && !PDF_SKIP.test(i.s) && i.y > (heads[0] ? heads[0].y : -Infinity)) {
+        if (i.y < title.y - 1 || i.y > title.y + 1) unread.push(i.s); } });
+    });
+    list = list.filter(function (e) { return e.rows.length; });
+    var spots = list.reduce(function (n, e) { return n + e.rows.length; }, 0);
+    return { events: list, spots: spots, skipped: 0, unread: unread, missing: list.length ? [] : ['an AGC or National Clubs panel layout'], cols: {} };
+  }
+
   /* ---------- who is who ---------- */
   // data -> { judges: [{ id, name, keys, merged, written: { name as written: n }, spots: [{ e, r }] }], byKey: { key: judge } }
   function build(data) {
@@ -246,7 +351,7 @@
   // One judge's numbers under the filters.
   function stats(j, f) {
     var spots = j.spots.filter(function (s) { return spotOk(s, f); });
-    var out = { spots: spots.length, events: 0, roles: {}, apps: {}, grid: {}, states: {}, levels: {}, first: '', last: '', list: [] };
+    var out = { spots: spots.length, events: 0, roles: {}, apps: {}, grid: {}, lastApp: {}, states: {}, levels: {}, first: '', last: '', list: [] };
     var evs = {};
     spots.forEach(function (s) {
       var e = s.e, r = s.r, d = r[6] || e.d || '', st = r[1] || e.st, apps = appList(r[2]);
@@ -256,6 +361,7 @@
       (apps.length ? apps : ['?']).forEach(function (a) {
         out.apps[a] = (out.apps[a] || 0) + 1;
         var g = out.grid[r[3]] = out.grid[r[3]] || {}; g[a] = (g[a] || 0) + 1;
+        if (d && d > (out.lastApp[a] || '')) out.lastApp[a] = d;
       });
       var label = (r[2] || '?') + ' ' + r[3];
       evs[e.k].roles[label] = (evs[e.k].roles[label] || 0) + 1;
@@ -274,8 +380,12 @@
       var hay = plain(j.name + ' ' + Object.keys(j.written).join(' ') + ' ' + j.keys.join(' '));
       return words.every(function (w) { return hay.indexOf(w) > -1; });
     }).map(function (j) {
-      var s = stats(j, f);
-      return { j: j, s: s, CJP: s.roles.CJP || 0, DD: s.roles.DD || 0, E: s.roles.E || 0, HD: (s.roles.HD || 0) + (s.roles.ToF || 0) };
+      var s = stats(j, f), byApp = {};
+      APP_ORDER.forEach(function (a) {
+        var g = function (r) { return (s.grid[r] || {})[a] || 0; };
+        byApp[a] = { n: s.apps[a] || 0, CJP: g('CJP'), DD: g('DD'), E: g('E'), HD: g('HD') + g('ToF'), last: s.lastApp[a] || '' };
+      });
+      return { j: j, s: s, byApp: byApp, CJP: s.roles.CJP || 0, DD: s.roles.DD || 0, E: s.roles.E || 0, HD: (s.roles.HD || 0) + (s.roles.ToF || 0) };
     }).filter(function (x) { return x.s.spots > 0; });
   }
   // Full-name judges who could be this first-name-only judge: same first name, judged in that state.
@@ -289,6 +399,39 @@
       return !st || o.spots.some(function (s) { return (s.r[1] || s.e.st) === st; });
     });
   }
+  // Whole months from a date (YYYY-MM-DD, or a year alone: counted from 1 July) to now. null when there's no date.
+  function monthsSince(d, now) {
+    if (!d) return null;
+    var t = Date.parse((/^\d{4}$/.test(d) ? d + '-07-01' : d) + 'T00:00:00Z'); if (isNaN(t)) return null;
+    return Math.max(0, Math.floor(((now || Date.now()) - t) / (30.44 * 864e5)));
+  }
+  // "this month", "5 mo", "3 yr"
+  function sinceText(m) { return m == null ? '' : m < 1 ? 'this month' : m < 24 ? m + ' mo' : Math.floor(m / 12) + ' yr'; }
+
+  // Names that are probably the same judge, for an editor to merge or mark "not the same".
+  // notSame: ['keyA||keyB', ...] (name keys, sorted). Returns [{ a, b, why }], a first-name-only judge first.
+  function pairKey(a, b) { return a < b ? a + '||' + b : b + '||' + a; }
+  function suggestions(idx, notSame) {
+    var no = {}; (notSame || []).forEach(function (k) { no[k] = 1; });
+    var out = [], seen = {};
+    function dismissed(a, b) { return a.keys.some(function (x) { return b.keys.some(function (y) { return no[pairKey(x, y)]; }); }); }
+    function push(a, b, why) {
+      var k = pairKey(a.id, b.id); if (seen[k] || a === b || dismissed(a, b)) return;
+      seen[k] = 1; out.push({ a: a, b: b, why: why });
+    }
+    var full = idx.judges.filter(function (j) { return j.keys.some(function (k) { return k.indexOf('|') < 0; }); });
+    idx.judges.forEach(function (j) {
+      maybeSame(idx, j).forEach(function (o) { push(j, o, 'Same first name, both judged in ' + j.keys[0].split('|')[1]); });
+    });
+    var split = function (j) { var w = plain(j.name).split(/\s+/); return { given: w[0], surname: w.slice(1).join(' ') }; };
+    for (var i = 0; i < full.length; i++) for (var k = i + 1; k < full.length; k++) {
+      var a = full[i], b = full[k];
+      if (Q && Q.nearNames(split(a), split(b))) push(a, b, 'Similar names');
+    }
+    var size = function (x) { return x.a.spots.length + x.b.spots.length; };
+    return out.sort(function (x, y) { return size(y) - size(x); });
+  }
+
   // Values present in the data, for the filter menus.
   function present(data) {
     var st = {}, years = {};
@@ -304,7 +447,9 @@
     LEVELS: LEVELS, ROLES: ROLES.map(function (r) { return [r[0], r[1]]; }), MAIN_ROLES: MAIN_ROLES, APPS: APP_ORDER, STATES: STATES,
     cleanName: cleanName, cleanState: cleanState, nameKey: nameKey, keyLabel: keyLabel, normRole: normRole, normApp: normApp, normDate: normDate,
     normLevel: normLevel, parseCSV: parseCSV, mapHeaders: mapHeaders, eventKey: eventKey, readSheet: readSheet, quality: quality, importSummary: importSummary,
-    build: build, spotOk: spotOk, stats: stats, table: table, maybeSame: maybeSame, present: present
+    build: build, spotOk: spotOk, stats: stats, table: table, maybeSame: maybeSame, present: present,
+    pdfTitle: pdfTitle, dayDate: dayDate, readPanelPdf: readPanelPdf, monthsSince: monthsSince, sinceText: sinceText,
+    pairKey: pairKey, suggestions: suggestions
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.JudgeHistoryRules = API;

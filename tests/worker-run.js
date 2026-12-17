@@ -436,7 +436,7 @@ function eq(name, got, want) {
     eq('judges: GET refused (nothing is public)', (await W.worker.fetch(new Request('https://proxy.test/judges/get', { headers: { Origin: 'https://www.judgle.com' } }), jenv, {})).status, 404);
     const si = await (await go('/qualify/editor', { name: 'Ed' }, { 'X-Editor-Password': 'jump' })).json();
     const S = { 'X-Editor-Session': si.token };
-    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], log: [] });
+    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], notSame: [], log: [] });
     const ev = (k, n, rows) => ({ k: k, lv: 'state', st: 'VIC', n: n, d: '2022-11-13', rows: rows });
     const r1 = await (await go('/judges/change', { op: 'import', file: 'a.xlsx', events: [ev('a', 'Test Q1', [['Zed', 'VIC', 'TRP', 'CJP', 'CJP', 'S1', '2022-11-13'], ['', 'VIC', 'TRP', 'E', '', '', '']]), ev('b', 'Test Q2', [['Ann', 'VIC', 'DMT', 'E', 'E1', 'S1', 'nope']])] }, S)).json();
     eq('judges: import', [r1.rev, r1.by, r1.events.length, r1.events[0].rows.length, r1.events[1].rows[0][6]], [1, 'Ed', 2, 1, '']);
@@ -454,10 +454,14 @@ function eq(name, got, want) {
     eq('judges: merge needs a name', (await go('/judges/change', { op: 'merge', name: ' ', keys: ['a'] }, S)).status, 400);
     eq('judges: split', (await (await go('/judges/change', { op: 'split', id: id2 }, S)).json()).people, []);
     eq('judges: split twice refused', (await go('/judges/change', { op: 'split', id: id2 }, S)).status, 400);
+    const ns = await (await go('/judges/change', { op: 'notSame', a: 'zed quill', b: 'zed|QLD', text: 'Zed Quill, Zed (QLD)' }, S)).json();
+    eq('judges: not the same, kept sorted, once', [ns.notSame, (await (await go('/judges/change', { op: 'notSame', a: 'zed|QLD', b: 'zed quill' }, S)).json()).notSame, ns.log[0].text],
+      [['zed quill||zed|QLD'], ['zed quill||zed|QLD'], 'Not the same judge: Zed Quill, Zed (QLD)']);
+    eq('judges: not the same needs two names', (await go('/judges/change', { op: 'notSame', a: 'x', b: 'x' }, S)).status, 400);
     const d1 = await (await go('/judges/change', { op: 'dropEvent', k: 'b' }, S)).json();
     eq('judges: delete an event', [d1.events.map(e => e.k), d1.log[0].text], [['a'], 'Deleted Test Q2 (2022-11-13)']);
     eq('judges: unknown change refused', (await go('/judges/change', { op: 'nope' }, S)).status, 400);
-    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 7]);
+    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 9]);
     eq('judges: too big refused', (await go('/judges/change', { op: 'import', events: [ev('c', 'C', [['x'.repeat(4100000)]])] }, S)).status, 413);
     jenv.EDITOR_PASSWORD = 'changed';
     eq('judges: changing the password signs everyone out', (await go('/judges/get', {}, S)).status, 401);
