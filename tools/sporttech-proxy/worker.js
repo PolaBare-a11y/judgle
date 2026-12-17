@@ -574,15 +574,17 @@ async function alloc(request, env, url, cors, okOrigin) {
        people: [{ id, name, keys: [name key, ...] }],      merged judges (a name key is worked out by js/judge-history-rules.js)
        notSame: ['keyA||keyB', ...],                       suggested merges an editor said are different judges
        agcLinks: { Events page event id: event key },      AGC qualifying events linked by hand to their panels
+       contacts: { VIC: { name, email }, ..., AUS },       judging coordinators, for emails asking for panels
        log: [{ at, by, text }] }
    Editor sign-in (X-Editor-Session) or the editor password (X-Editor-Password), POST only, only from the allowed pages:
      POST /judges/get                     the whole history
-     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, mergeMany, split, rename, notSame, agcLink
+     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, mergeMany, split, rename, notSame, agcLink, contact
      POST /judges/importkey { op: new | off }   editor only: make Claude's import key (shown once) or turn it off
    The page signs in through POST /qualify/editor, so one editor sign-in works for both.
    Claude's import key ("Authorization: Bearer jhk_...", from tools/judge-history/import.js, no page) opens get and change.
    'judges:importKey' keeps only its SHA-256. */
 const JH_LEVELS = ['state', 'national', 'clubs'];
+const JH_REGIONS = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA', 'AUS'];
 const JH_MAX_BYTES = 4000000;
 const JH_LOG_MAX = 200;
 const JH_NOT_SAME_MAX = 3000;
@@ -599,7 +601,7 @@ async function jhKeyStatus(kv) { const r = await jhKeyRecord(kv); return r ? { o
 async function readJudges(kv) {
   const raw = await kv.get('judges:data');
   const d = raw ? JSON.parse(raw) : null;
-  return d && Array.isArray(d.events) ? Object.assign({ people: [], notSame: [], agcLinks: {}, log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], notSame: [], agcLinks: {}, log: [] };
+  return d && Array.isArray(d.events) ? Object.assign({ people: [], notSame: [], agcLinks: {}, contacts: {}, log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], notSame: [], agcLinks: {}, contacts: {}, log: [] };
 }
 function cleanJhEvent(e) {
   if (!e || typeof e !== 'object') return null;
@@ -674,6 +676,18 @@ function jhOp(d, body, now, by) {
       delete d.agcLinks[id];
       log('Unlinked AGC event ' + name);
     }
+    return null;
+  }
+  // A state's judging coordinator (or 'AUS' for national events), for the "ask for the panels" emails; no email removes it.
+  if (op === 'contact') {
+    const st = str(body.st, 4).toUpperCase(), name = str(body.name, 60).trim(), email = str(body.email, 120).trim();
+    if (JH_REGIONS.indexOf(st) < 0) return 'Which state?';
+    d.contacts = d.contacts || {};
+    if (!email) { if (d.contacts[st]) { delete d.contacts[st]; log('Removed the ' + st + ' judging coordinator'); } return null; }
+    if (!/^[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[^\s@<>"(),;:]+$/.test(email)) return 'That email address doesn\'t look right.';
+    if (!name) return 'Type their name.';
+    d.contacts[st] = { name: name, email: email };
+    log('Set the ' + st + ' judging coordinator: ' + name);
     return null;
   }
   if (op === 'split' || op === 'rename') {

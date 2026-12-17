@@ -397,12 +397,38 @@
         '<div class="jh-agc-ev"><span class="jh-ev-name">' + esc(ev.name) + '</span><span class="ig-muted">' + esc([dateText(ev.begin), ev.host].filter(Boolean).join(' · ')) + '</span>';
       if (p) {
         return '<li>' + head + '<span class="jh-agc-panel">Panels: ' + esc(p.n) + ' <span class="ig-muted">(' + plural(p.rows.length, 'spot') + ')</span>' +
-          (x.linked ? ' <button type="button" class="jh-x" data-agcunlink="' + esc(ev.id) + '" aria-label="Undo the link for ' + esc(ev.name) + '">×</button>' : '') + '</span></div></li>';
+          (x.linked ? ' <button type="button" class="jh-x" data-agcunlink="' + esc(ev.id) + '" aria-label="Undo the link for ' + esc(ev.name) + '">×</button>' : '') + '</span>' + emailLine(ev) + '</div></li>';
       }
       var c = R.agcCandidates(ev, S.data.events).slice(0, 15);
       return '<li>' + head + (c.length ? '<select class="ig-select jh-agc-link" data-agclink="' + esc(ev.id) + '" aria-label="Link panels for ' + esc(ev.name) + '"><option value="">Link panels...</option>' +
-        c.map(function (pe) { return '<option value="' + esc(pe.k) + '">' + esc(dateText(pe.d) + ' · ' + pe.n) + '</option>'; }).join('') + '</select>' : '<span class="ig-muted">No panels from ' + esc(ev.host || 'there') + ' yet</span>') + '</div></li>';
+        c.map(function (pe) { return '<option value="' + esc(pe.k) + '">' + esc(dateText(pe.d) + ' · ' + pe.n) + '</option>'; }).join('') + '</select>' : '<span class="ig-muted">No panels from ' + esc(ev.host || 'there') + ' yet</span>') + emailLine(ev) + '</div></li>';
     }).join('') || '<li class="ig-muted">No events are ticked for AGC scores on the Events page.</li>';
+  }
+  // The envelope under each event: a ready-to-send email to that state's judging coordinator asking for the panels.
+  function emailLine(ev) {
+    var st = R.agcRegion(ev), who = st && (S.data.contacts || {})[st];
+    if (!st) return '';
+    if (!who) return '<span class="jh-agc-mail"><button type="button" class="jh-link" data-mailset="' + esc(ev.id) + '"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Ask the ' + esc(st) + ' coordinator for panels</button></span>';
+    return '<span class="jh-agc-mail"><a href="' + esc(R.panelEmail(ev, who, S.editor && S.editor.name).href) + '"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email ' + esc(who.name) + '</a>' +
+      ' <button type="button" class="jh-link ig-muted" data-mailset="' + esc(ev.id) + '" aria-label="Change the ' + esc(st) + ' coordinator">change</button></span>';
+  }
+  // Ask for (or change) a state's coordinator. Saved in the private Judge History data, then the draft opens.
+  function contactDialog(ev) {
+    var st = R.agcRegion(ev), dlg = $('contactDialog'), form = $('contactForm'), old = (S.data.contacts || {})[st] || {};
+    $('contactTitle').textContent = st === 'AUS' ? 'National judging coordinator' : st + ' judging coordinator';
+    $('contactName').value = old.name || ''; $('contactEmail').value = old.email || ''; $('contactError').textContent = '';
+    function done() { form.removeEventListener('submit', submit); $('btnContactCancel').removeEventListener('click', done); dlg.close(); }
+    function submit(e) {
+      e.preventDefault();
+      var name = $('contactName').value.trim(), email = $('contactEmail').value.trim();
+      if (email && !name) { $('contactError').textContent = 'Type their name.'; return; }
+      change({ op: 'contact', st: st, name: name, email: email }, email ? 'Saved' : 'Removed').then(function (d) {
+        done(); var who = (d.contacts || {})[st];
+        if (who) location.href = R.panelEmail(ev, who, S.editor && S.editor.name).href;
+      }, function (err) { $('contactError').textContent = err.message || 'Not saved'; });
+    }
+    form.addEventListener('submit', submit); $('btnContactCancel').addEventListener('click', done);
+    dlg.showModal(); $('contactName').focus();
   }
   function agcEvent(id) { return (S.agc || []).filter(function (e) { return e.id === id; })[0] || { id: id, name: id }; }
 
@@ -494,6 +520,7 @@
       change({ op: 'agcLink', id: id, k: e.target.value, name: agcEvent(id).name }, 'Linked');
     });
     $('agcList').addEventListener('click', function (e) {
+      var m = e.target.closest('[data-mailset]'); if (m) { contactDialog(agcEvent(m.getAttribute('data-mailset'))); return; }
       var b = e.target.closest('[data-agcunlink]'); if (!b) return;
       var id = b.getAttribute('data-agcunlink');
       change({ op: 'agcLink', id: id, k: '', name: agcEvent(id).name }, 'Unlinked');

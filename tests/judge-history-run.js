@@ -180,6 +180,11 @@ eq('agc: state by date window, national by kind and year', ag.map(x => [x.ev.id,
 eq('agc: candidates to link (same state, nearest first)', R.agcCandidates(agcEv[1], pe).map(p => p.n), ['SA Interclub 4']);
 eq('agc: a link by hand wins', R.agcPanels([agcEv[1]], pe, { 2: 'state | SA | sa interclub 4 | 2030' }).map(x => [x.panel.n, x.linked]), [['SA Interclub 4', true]]);
 
+// Asking a coordinator for the panels
+const em = R.panelEmail({ name: 'Test Cup 2030', begin: '2030-05-01', host: 'VIC' }, { name: 'Kim Test', email: 'kim@example.org' }, 'Sam Taylor', '2030-06-01');
+eq('email: friendly, past event', [em.subject, em.body], ['Judging panels - Test Cup 2030', 'Hey Kim,\n\nHope Test Cup 2030 went well! Could you please send through the judging panels when you get a chance? It\u2019s for my records and sanctioning :)\n\nCheers,\nSam']);
+eq('email: upcoming event, mailto link', [/coming together for Test Cup 2030!/.test(R.panelEmail({ name: 'Test Cup 2030', begin: '2030-07-01' }, null, '', '2030-06-01').body), em.href.indexOf('mailto:kim@example.org?subject=Judging%20panels%20-%20Test') === 0], [true, true]);
+eq('email: who to ask', [R.agcRegion({ host: 'VIC', name: 'X' }), R.agcRegion({ host: 'Australia', name: 'AUS National Clubs 2030' })], ['VIC', '']);
 // Same name, same year, months apart: two events; a weekend stays one
 const sp = R.readSheet([['Judge', 'State', 'Event', 'Date', 'Apparatus', 'Role'],
   ['Ann Test', 'VIC', 'Test Qualifier', '2030-03-22', 'TRP', 'E'], ['Bo Quill', 'VIC', 'Test Qualifier', '2030-03-23', 'TRP', 'E'],
