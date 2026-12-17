@@ -577,11 +577,24 @@ async function alloc(request, env, url, cors, okOrigin) {
    Editor sign-in (X-Editor-Session) or the editor password (X-Editor-Password), POST only, only from the allowed pages:
      POST /judges/get                     the whole history
      POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, split, rename, notSame
-   The page signs in through POST /qualify/editor, so one editor sign-in works for both. */
+     POST /judges/importkey { op: new | off }   editor only: make Claude's import key (shown once) or turn it off
+   The page signs in through POST /qualify/editor, so one editor sign-in works for both.
+   Claude's import key ("Authorization: Bearer jhk_...", from tools/judge-history/import.js, no page) opens get and change.
+   'judges:importKey' keeps only its SHA-256. */
 const JH_LEVELS = ['state', 'national', 'clubs'];
 const JH_MAX_BYTES = 4000000;
 const JH_LOG_MAX = 200;
 const JH_NOT_SAME_MAX = 3000;
+// Claude's import key: made by an editor on the page, sent as "Authorization: Bearer jhk_<64 hex>". Only its SHA-256 is kept.
+const JH_KEY = 'judges:importKey', JH_KEY_NAME = 'Claude import';
+async function sha256hex(t) { return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))); }
+async function jhKeyRecord(kv) { try { const r = JSON.parse(await kv.get(JH_KEY) || 'null'); return r && r.hash ? r : null; } catch (e) { return null; } }
+async function jhKeyOk(request, kv) {
+  const m = /^Bearer\s+(jhk_[0-9a-f]{64})\s*$/i.exec(request.headers.get('Authorization') || ''); if (!m) return false;
+  const r = await jhKeyRecord(kv);
+  return !!r && sameText(await sha256hex(m[1].toLowerCase()), r.hash);
+}
+async function jhKeyStatus(kv) { const r = await jhKeyRecord(kv); return r ? { on: true, at: r.at, by: r.by } : { on: false }; }
 async function readJudges(kv) {
   const raw = await kv.get('judges:data');
   const d = raw ? JSON.parse(raw) : null;
@@ -659,25 +672,56 @@ function jhOp(d, body, now, by) {
 async function judges(request, env, url, cors, okOrigin) {
   if (!env.QUALIFY) return json({ error: 'Shared storage is not set up (no QUALIFY KV binding).' }, 501, cors);
   if (request.method !== 'POST') return json({ error: 'Not found.' }, 404, cors);
-  if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
-  if (!env.EDITOR_PASSWORD) return json({ error: 'No editor password set (EDITOR_PASSWORD secret).' }, 501, cors);
   const now = Date.now();
-  const who = await signedIn(request, env.QUALIFY, 'editor', env.EDITOR_PASSWORD, 'X-Editor-Session', 'X-Editor-Password', now, cors);
-  if (who.refused) return who.refused;
+  // Claude imports with the import key ("Authorization: Bearer jhk_..."), from a script rather than a page.
+  const byKey = /^Bearer\s/i.test(request.headers.get('Authorization') || '');
+  let who;
+  if (byKey) {
+    if (!(await jhKeyOk(request, env.QUALIFY))) return json({ error: 'That import key is not right, or it has been turned off.' }, 401, cors);
+    if (url.pathname === '/judges/importkey') return json({ error: 'Only an editor can change the import key.' }, 403, cors);
+    who = { session: { name: JH_KEY_NAME } };
+  } else {
+    if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
+    if (!env.EDITOR_PASSWORD) return json({ error: 'No editor password set (EDITOR_PASSWORD secret).' }, 501, cors);
+    who = await signedIn(request, env.QUALIFY, 'editor', env.EDITOR_PASSWORD, 'X-Editor-Session', 'X-Editor-Password', now, cors);
+    if (who.refused) return who.refused;
+  }
   const text = await request.text();
   if (text.length > JH_MAX_BYTES) return json({ error: 'Too much to send at once.' }, 413, cors);
   let body = {};
   try { body = text ? (JSON.parse(text) || {}) : {}; } catch (e) { return json({ error: 'Not JSON.' }, 400, cors); }
-  const path = url.pathname;
-  if (path === '/judges/get') return json(await readJudges(env.QUALIFY), 200, cors);
-  if (path === '/judges/change') {
-    const d = await readJudges(env.QUALIFY);
-    const by = str((who.session && who.session.name) || body.by, 40);
-    const err = jhOp(d, body, now, by);
-    if (err) return json({ error: err }, 400, cors);
+  const path = url.pathname, by = str((who.session && who.session.name) || body.by, 40);
+  const reply = async function (d) { return json(Object.assign({}, d, { importKey: await jhKeyStatus(env.QUALIFY) }), 200, cors); };
+  const save = async function (d) {
     d.rev = (d.rev || 0) + 1; d.at = new Date(now).toISOString(); d.by = by;
     await env.QUALIFY.put('judges:data', JSON.stringify(d));
-    return json(d, 200, cors);
+  };
+  if (path === '/judges/get') return reply(await readJudges(env.QUALIFY));
+  if (path === '/judges/change') {
+    const d = await readJudges(env.QUALIFY);
+    const err = jhOp(d, body, now, by);
+    if (err) return json({ error: err }, 400, cors);
+    await save(d);
+    return reply(d);
+  }
+  // An editor makes a new import key (shown once: only its SHA-256 is kept) or turns it off.
+  if (path === '/judges/importkey') {
+    const d = await readJudges(env.QUALIFY), log = function (text) { d.log.unshift({ at: new Date(now).toISOString(), by: by, text: text }); d.log.length = Math.min(d.log.length, JH_LOG_MAX); };
+    if (body.op === 'new') {
+      const b = new Uint8Array(32); crypto.getRandomValues(b);
+      const key = 'jhk_' + hex(b);
+      await env.QUALIFY.put(JH_KEY, JSON.stringify({ hash: await sha256hex(key), at: new Date(now).toISOString(), by: by }));
+      log('Made a new import key for Claude (any older key stops working)');
+      await save(d);
+      return json(Object.assign({}, d, { importKey: await jhKeyStatus(env.QUALIFY), newKey: key }), 200, cors);
+    }
+    if (body.op === 'off') {
+      await env.QUALIFY.delete(JH_KEY);
+      log('Turned off the import key for Claude');
+      await save(d);
+      return reply(d);
+    }
+    return json({ error: 'Unknown change.' }, 400, cors);
   }
   return json({ error: 'Not found.' }, 404, cors);
 }

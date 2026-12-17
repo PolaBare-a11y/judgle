@@ -86,6 +86,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
   KV behind `ALLOC_PASSWORD`: never put them in the repo, test fixtures or help text (`tests/alloc-run.js` uses made-up judges).
 - Judge History: panel sheets and judge names are confidential too. They live only in KV behind the editor password and are
   never kept on the device: no real names in the repo, fixtures or help text (`tests/judge-history-run.js` uses made-up judges).
+  The owner sends panel lists to Claude to import: follow `.claude/skills/import-judge-panels/SKILL.md` (import key, scratchpad only).
 
 ## Product decisions to respect
 

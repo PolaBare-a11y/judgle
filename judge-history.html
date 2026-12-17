@@ -97,7 +97,7 @@
           <span class="ig-muted">A sheet with one row per judge per panel</span>
           <button type="button" class="jg-info" data-info="importNote" aria-label="About importing"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="importNote">Columns read: Judge (or Name, or Given name and Surname), State, Event, Date (or Year), Apparatus (or Panel, e.g. 13 TRP1), Role, Position, Session. Other columns are ignored. An .xlsx reads its first tab that has these columns: pick another under Tab. For a sheet with no Event or Date column (e.g. the Sporttech Upload tab of a national clubs panel workbook), type the event name and date first. A first name on its own only matches within its state; full names match across states. Importing an event that is already here replaces it, so you can import the same sheet again after fixing it. Names you have merged match by themselves. AGC and National Clubs panel PDFs (the "(Updated ...)" sheets) read by themselves: choose one or more at once. Set the first day of each so sessions get their own dates; without it they get the year only.</p>
+        <p class="ig-muted jg-info-text hidden" id="importNote">Columns read: Judge (or Name, or Given name and Surname), State, Event, Date (or Year), Apparatus (or Panel, e.g. 13 TRP1), Role, Position, Session. Other columns are ignored. An .xlsx reads its first tab that has these columns: pick another under Tab. For a sheet with no Event or Date column (e.g. the Sporttech Upload tab of a national clubs panel workbook), type the event name and date first. A first name on its own only matches within its state; full names match across states. Importing an event that is already here replaces it, so you can import the same sheet again after fixing it. Names you have merged match by themselves.</p>
         <div class="jh-imp-row">
           <label class="ig-check" for="impLevel">Panels
             <select id="impLevel" class="ig-select"></select>
@@ -111,7 +111,7 @@
           <input id="impEvent" class="ig-input jh-imp-event" type="text" maxlength="160" placeholder="Event name, e.g. National Clubs 2026" aria-label="Event name">
           <input id="impDate" class="ig-input jh-imp-date" type="date" aria-label="Event date">
         </div>
-        <input id="impFile" type="file" accept=".xlsx,.csv,.tsv,.txt,.pdf" multiple class="jh-file" aria-label="Choose a file">
+        <input id="impFile" type="file" accept=".xlsx,.csv,.tsv,.txt" class="jh-file" aria-label="Choose a file">
         <label class="ig-check hidden" for="impSheet" id="impSheetWrap">Tab
           <select id="impSheet" class="ig-select"></select>
         </label>
@@ -121,6 +121,22 @@
           <button type="button" class="ig-btn" id="btnPaste">Read</button>
         </details>
         <div id="impPreview"></div>
+      </details>
+
+      <!-- Claude's import key -->
+      <details class="ig-card" id="keyCard">
+        <summary>Import key for Claude</summary>
+        <div class="jh-head">
+          <span id="keyState"></span>
+          <button type="button" class="jg-info" data-info="keyNote" aria-label="About the import key"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="keyNote">Lets Claude import panel lists for you: send Claude the email, sheet or PDF and it adds the panels here. Tap Make a key, tap Copy, then paste the key into the form Claude shows you. Never paste it into a chat. The key is shown only once. Claude can read and change the panels, but can't make or turn off keys. Its changes show in the change log as Claude import. Turn it off at any time: Claude can't import again until you make a new key.</p>
+        <div class="hidden" id="keyShow">
+          <p class="qa-flag-text">Copy it now: it is shown only once.</p>
+          <div class="jh-key-row"><input id="keyValue" class="ig-input" type="text" readonly aria-label="Import key"><button type="button" class="ig-btn ig-primary" id="btnKeyCopy">Copy</button></div>
+          <button type="button" class="qa-link" id="btnKeyHide">Hide</button>
+        </div>
+        <div class="jh-actions"><button type="button" class="ig-btn" id="btnKeyNew">Make a key</button><button type="button" class="ig-btn hidden" id="btnKeyOff">Turn off</button></div>
       </details>
 
       <!-- Events kept -->

@@ -23,6 +23,7 @@ js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- 
        <page>.js            page-specific code
 data/  videos.js (quiz videos)  resources.js (Resources page)  <- add content here
        help.js (the wording of every tool's help window)  <- edit help text here
+tools/ judge-history/import.js  Claude's Judge History importer (see .claude/skills/import-judge-panels/SKILL.md)
 tests/ rules-test.html (open in a browser after editing rules; all lines should be green)
        run.js (same tests: node tests/run.js)
 
@@ -209,10 +210,13 @@ and marked so search engines skip it.
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
   unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
   workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
-- **Panel PDFs:** the AGC and National Clubs panel sheets ("AGC 2026 - (Updated ...)", sessions with TRP1, DMT, TUM ...
-  panels, an Events line, a Time on Panel line, then CJP, E1 ... DD1 ... and names, reserves on the right) read by
-  themselves. Choose several at once. Each file can have its first day set, so each session gets the date of its day.
-  PDF.js (`vendor/pdfjs`) loads only when a PDF is chosen. The reading rules are `readPanelPdf` in `js/judge-history-rules.js`.
+- **Importing through Claude** (the usual way): panel lists come in many layouts (emails, sheets, PDFs), so the owner
+  sends them to Claude, which follows `.claude/skills/import-judge-panels/SKILL.md`. Claude writes the rows, checks them
+  with `tools/judge-history/import.js` (new names, likely same judges), and imports once the owner says yes. It uses an
+  **import key** that an editor makes on the page (Import key for Claude). The worker keeps only its SHA-256. The key
+  can read and change the panels but not make or turn off keys; a new key replaces the old one, and Turn off stops it.
+  The AGC and National Clubs panel PDFs ("AGC 2026 - (Updated ...)" layout) are read by `readPanelPdf` in
+  `js/judge-history-rules.js`, run by the script with PDF.js from npm (not on the website).
 - Rules (roles, apparatus words, headings, matching and counting) are at the top of `js/judge-history-rules.js`.
 
 ## Tests (run automatically on every push)

@@ -408,16 +408,17 @@ window.JUDGLE_HELP = {
       'Tap a discipline heading to sort by most spots. Tap again for most recent, and again for longest since.',
       'Tap a name to see that judge: events, panel spots, first and last dates, states, and a table of roles by apparatus, with every event below. The filters apply here too.',
       'To join names that are the same person (e.g. Sam in VIC is Sam Taylor), tick them in the list and tap Merge, then type the full name. A judge shown under one name can be given a full name from their card.',
+      'Easiest import: send Claude the panel list in any format (email, sheet, PDF). It checks the names with you, then adds the panels. It needs the Import key for Claude, made at the bottom of this page.',
       'Future imports use the merged names by themselves. Split back on a judge\'s card undoes a merge.',
       'Suggested merges lists names that may be the same judge. Tap Merge to join them, or Not the same to stop suggesting that pair.',
-      'Import panels: choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. AGC and National Clubs panel PDFs work too: choose one or more, set the first day of each, then Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
+      'Import panels: choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Filter chips', 'Tap to turn on or off. None ticked in a row means any'], ['Years', 'Only panels from and to these years'],
         ['Tick box and Merge', 'Join the ticked names into one judge'], ['Could be the same as', 'Full names with the same first name in that state: tap to merge'],
         ['Give full name / Rename', 'Change the name shown for a judge'], ['Split back', 'Undo a merge'],
-        ['Merge / Not the same', 'In Suggested merges: join the pair, or stop suggesting it'], ['First day (PDF import)', 'The date of the event\'s first day, so each session gets its own date'],
+        ['Merge / Not the same', 'In Suggested merges: join the pair, or stop suggesting it'], ['Import key for Claude', 'Lets Claude import panel lists you send it. Make a key, Copy, paste it into Claude\'s form. Turn off stops it'],
         ['Tab (import)', 'Which tab of a workbook to read'], ['Bin (events imported)', 'Delete an event\'s panels']
       ] }
     ],
