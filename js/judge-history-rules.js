@@ -472,6 +472,34 @@
     });
   }
 
+  /* ---------- AGC qualifying events: are their panels here? ----------
+     agcEvents: the Events page's list ({ id, name, begin, host }), ticked for AGC. A national event (host Australia)
+     matches panels of that kind (National Clubs, else national) in its year; a state event matches that state's
+     panels dated from 3 days before to 6 days after its start. links: { event id: panel event key } set by an editor
+     win over that. Returns [{ ev, panel (or null), linked }], newest first. */
+  var AGC_DAYS_BEFORE = 3, AGC_DAYS_AFTER = 6;
+  function agcKind(ev) { return /^australia$/i.test(text(ev.host)) || /^aus\b/i.test(text(ev.name)) ? (/club/i.test(ev.name) ? 'clubs' : 'national') : ''; }
+  function agcCandidates(ev, panelEvents) {
+    var y = text(ev.begin).slice(0, 4), kind = agcKind(ev), st = cleanState(ev.host);
+    return (panelEvents || []).filter(function (p) {
+      if (kind) return p.lv === kind && text(p.d).slice(0, 4) === y;
+      return p.lv === 'state' && p.st === st && Math.abs(+text(p.d).slice(0, 4) - +y) <= 1;
+    }).sort(function (a, b) { return Math.abs(dayDiff(a.d, ev.begin)) - Math.abs(dayDiff(b.d, ev.begin)); });
+  }
+  function dayDiff(d, begin) { var x = Date.parse(text(d).length === 4 ? d + '-07-01' : d), y = Date.parse(begin); return isNaN(x) || isNaN(y) ? 1e9 : Math.round((x - y) / 864e5); }
+  function agcPanels(agcEvents, panelEvents, links) {
+    var byK = {}; (panelEvents || []).forEach(function (p) { byK[p.k] = p; });
+    return (agcEvents || []).map(function (ev) {
+      var k = links && links[ev.id];
+      if (k && byK[k]) return { ev: ev, panel: byK[k], linked: true };
+      var c = agcCandidates(ev, panelEvents).filter(function (p) {
+        if (agcKind(ev)) return true;
+        var n = dayDiff(p.d, ev.begin); return /-/.test(p.d) && n >= -AGC_DAYS_BEFORE && n <= AGC_DAYS_AFTER;
+      });
+      return { ev: ev, panel: c[0] || null, linked: false };
+    }).sort(function (a, b) { return text(b.ev.begin).localeCompare(text(a.ev.begin)); });
+  }
+
   // Values present in the data, for the filter menus.
   function present(data) {
     var st = {}, years = {};
@@ -489,7 +517,8 @@
     normLevel: normLevel, parseCSV: parseCSV, mapHeaders: mapHeaders, eventKey: eventKey, readSheet: readSheet, quality: quality, importSummary: importSummary,
     build: build, spotOk: spotOk, stats: stats, table: table, maybeSame: maybeSame, present: present,
     pdfTitle: pdfTitle, dayDate: dayDate, readPanelPdf: readPanelPdf, monthsSince: monthsSince, sinceText: sinceText,
-    pairKey: pairKey, suggestions: suggestions, fullestName: fullestName, mergeGroups: mergeGroups
+    pairKey: pairKey, suggestions: suggestions, fullestName: fullestName, mergeGroups: mergeGroups,
+    agcKind: agcKind, agcCandidates: agcCandidates, agcPanels: agcPanels
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.JudgeHistoryRules = API;

@@ -207,6 +207,10 @@ and marked so search engines skip it.
   suggesting the pair (`notSame` in the stored data). Tick pairs (or Tick all) and Merge selected to merge many in one
   save (`mergeMany`): pairs that share a judge become one, and each keeps the full name (`fullestName`: a full name over a
   first name alone, then the longer first name, then the spelling with more panel spots).
+- **AGC qualifying events** (under the judges list, which folds away): the events ticked for AGC scores on the Events
+  page, each ticked when its panels are here (`agcPanels` in the rules). A state event matches that state's panels dated
+  3 days before to 6 days after its start; National Clubs and the AGC match those panels in the same year. An editor can
+  link the panels by hand (`agcLinks` in the stored data, worker op `agcLink`) when the dates don't line up.
 - **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
   judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Apparatus (or a Panel name like
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies

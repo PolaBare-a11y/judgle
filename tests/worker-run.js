@@ -436,7 +436,7 @@ function eq(name, got, want) {
     eq('judges: GET refused (nothing is public)', (await W.worker.fetch(new Request('https://proxy.test/judges/get', { headers: { Origin: 'https://www.judgle.com' } }), jenv, {})).status, 404);
     const si = await (await go('/qualify/editor', { name: 'Ed' }, { 'X-Editor-Password': 'jump' })).json();
     const S = { 'X-Editor-Session': si.token };
-    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], notSame: [], log: [], importKey: { on: false } });
+    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], notSame: [], agcLinks: {}, log: [], importKey: { on: false } });
     const ev = (k, n, rows) => ({ k: k, lv: 'state', st: 'VIC', n: n, d: '2022-11-13', rows: rows });
     const r1 = await (await go('/judges/change', { op: 'import', file: 'a.xlsx', events: [ev('a', 'Test Q1', [['Zed', 'VIC', 'TRP', 'CJP', 'CJP', 'S1', '2022-11-13'], ['', 'VIC', 'TRP', 'E', '', '', '']]), ev('b', 'Test Q2', [['Ann', 'VIC', 'DMT', 'E', 'E1', 'S1', 'nope']])] }, S)).json();
     eq('judges: import', [r1.rev, r1.by, r1.events.length, r1.events[0].rows.length, r1.events[1].rows[0][6]], [1, 'Ed', 2, 1, '']);
@@ -462,10 +462,15 @@ function eq(name, got, want) {
     eq('judges: several merges in one save (a bad one skipped)', [mm.people.map(p => p.name), mm.log.slice(0, 2).map(l => l.text)], [['Ann Test', 'Bo Quill'], ['Merged 2 names into Bo Quill: bo quill, bob quill', 'Merged 2 names into Ann Test: ann|VIC, ann test']]);
     eq('judges: nothing to merge refused', (await go('/judges/change', { op: 'mergeMany', merges: [] }, S)).status, 400);
     await go('/judges/change', { op: 'split', id: mm.people[0].id }, S); await go('/judges/change', { op: 'split', id: mm.people[1].id }, S);
+    const al = await (await go('/judges/change', { op: 'agcLink', id: 'ev-uuid-1', k: 'a', name: 'Test AGC Qualifier' }, S)).json();
+    eq('judges: link an AGC event to panels, logged', [al.agcLinks, al.log[0].text], [{ 'ev-uuid-1': 'a' }, 'Linked AGC event Test AGC Qualifier to the panels of Test Q1']);
+    eq('judges: link to panels not here refused', (await go('/judges/change', { op: 'agcLink', id: 'ev-uuid-1', k: 'zzz' }, S)).status, 400);
+    const ul = await (await go('/judges/change', { op: 'agcLink', id: 'ev-uuid-1', k: '', name: 'Test AGC Qualifier' }, S)).json();
+    eq('judges: unlink', [ul.agcLinks, ul.log[0].text], [{}, 'Unlinked AGC event Test AGC Qualifier']);
     const d1 = await (await go('/judges/change', { op: 'dropEvent', k: 'b' }, S)).json();
     eq('judges: delete an event', [d1.events.map(e => e.k), d1.log[0].text], [['a'], 'Deleted Test Q2 (2022-11-13)']);
     eq('judges: unknown change refused', (await go('/judges/change', { op: 'nope' }, S)).status, 400);
-    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 12]);
+    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 14]);
     // Claude's import key: made by an editor, only its hash kept, works without a page, turned off by an editor.
     const K = k => ({ Authorization: 'Bearer ' + k, Origin: '' });
     eq('key: none yet refused', (await go('/judges/get', {}, K('jhk_' + 'a'.repeat(64)))).status, 401);

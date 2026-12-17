@@ -59,9 +59,10 @@
       <section class="ig-card hidden" id="judgeCard"></section>
 
       <!-- Every judge -->
-      <section class="ig-card">
+      <details class="ig-card" id="judgesCard" open>
+        <summary>Judges <span class="ig-muted" id="count"></span></summary>
         <div class="jh-head">
-          <h2>Judges <span class="ig-muted" id="count"></span></h2>
+          <span class="ig-muted">Panel spots by discipline</span>
           <button type="button" class="jg-info" data-info="listNote" aria-label="About this list"></button>
         </div>
         <p class="ig-muted jg-info-text hidden" id="listNote">Each discipline shows panel spots under the filters above (one spot per session), then the roles: C Chair, D DD, E Execution, H HD or ToF. Below that is how long since they last judged it: green under a year, orange one to two years, red two years or more. Events counts each event once. Tap a discipline to sort by most spots, tap again for most recent, again for longest since. Tap a name to see the judge. Tick names, then Merge, to join names that are the same person.</p>
@@ -77,7 +78,18 @@
           </table>
         </div>
         <p class="ig-muted" id="more"></p>
-      </section>
+      </details>
+
+      <!-- AGC qualifying events: are their panels here? -->
+      <details class="ig-card" id="agcCard" open>
+        <summary>AGC qualifying events <span class="ig-muted" id="agcCount"></span></summary>
+        <div class="jh-head">
+          <span class="ig-muted">Ticked when the judging panels are here</span>
+          <button type="button" class="jg-info" data-info="agcNote" aria-label="About AGC qualifying events"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="agcNote">The events ticked for AGC scores on the Events page. An event is ticked when its judging panels are in Judge History: panels from the same state dated from 3 days before to 6 days after the event starts, or for National Clubs and the AGC, those panels in the same year. If the panels are here but not matched (e.g. dated by the email), pick them under Link panels. Tap × to undo a link.</p>
+        <ul id="agcList" class="jh-agc"></ul>
+      </details>
 
       <!-- Suggested merges -->
       <details class="ig-card" id="sugCard">

@@ -573,10 +573,11 @@ async function alloc(request, env, url, cors, okOrigin) {
        events: [{ k, lv, st, n, d, file, rows: [[name, state, apparatus, role, position, session, date], ...] }],
        people: [{ id, name, keys: [name key, ...] }],      merged judges (a name key is worked out by js/judge-history-rules.js)
        notSame: ['keyA||keyB', ...],                       suggested merges an editor said are different judges
+       agcLinks: { Events page event id: event key },      AGC qualifying events linked by hand to their panels
        log: [{ at, by, text }] }
    Editor sign-in (X-Editor-Session) or the editor password (X-Editor-Password), POST only, only from the allowed pages:
      POST /judges/get                     the whole history
-     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, mergeMany, split, rename, notSame
+     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, mergeMany, split, rename, notSame, agcLink
      POST /judges/importkey { op: new | off }   editor only: make Claude's import key (shown once) or turn it off
    The page signs in through POST /qualify/editor, so one editor sign-in works for both.
    Claude's import key ("Authorization: Bearer jhk_...", from tools/judge-history/import.js, no page) opens get and change.
@@ -598,7 +599,7 @@ async function jhKeyStatus(kv) { const r = await jhKeyRecord(kv); return r ? { o
 async function readJudges(kv) {
   const raw = await kv.get('judges:data');
   const d = raw ? JSON.parse(raw) : null;
-  return d && Array.isArray(d.events) ? Object.assign({ people: [], notSame: [], log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], notSame: [], log: [] };
+  return d && Array.isArray(d.events) ? Object.assign({ people: [], notSame: [], agcLinks: {}, log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], notSame: [], agcLinks: {}, log: [] };
 }
 function cleanJhEvent(e) {
   if (!e || typeof e !== 'object') return null;
@@ -656,6 +657,24 @@ function jhOp(d, body, now, by) {
     let done = 0;
     list.forEach(function (m) { if (m && typeof m === 'object' && !jhOp(d, { op: 'merge', name: m.name, keys: m.keys, ids: m.ids }, now, by)) done++; });
     return done ? null : 'Nothing to merge.';
+  }
+  // An AGC qualifying event (Events page id) linked by hand to the panels kept here (event key); k '' unlinks it.
+  if (op === 'agcLink') {
+    const id = str(body.id, 40).trim(), k = str(body.k, 200), name = str(body.name, 160).trim() || id;
+    if (!id) return 'Which event?';
+    d.agcLinks = d.agcLinks || {};
+    if (k) {
+      const e = d.events.find(function (x) { return x.k === k; });
+      if (!e) return 'Those panels are no longer here.';
+      if (!d.agcLinks[id] && Object.keys(d.agcLinks).length >= 500) return 'Too many links.';
+      d.agcLinks[id] = k;
+      log('Linked AGC event ' + name + ' to the panels of ' + e.n);
+    } else {
+      if (!d.agcLinks[id]) return null;
+      delete d.agcLinks[id];
+      log('Unlinked AGC event ' + name);
+    }
+    return null;
   }
   if (op === 'split' || op === 'rename') {
     const p = d.people.find(function (x) { return x.id === body.id; });
