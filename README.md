@@ -216,6 +216,8 @@ and marked so search engines skip it.
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
   unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
   workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
+  Two competitions with the same name in one year (rows more than 14 days apart) are kept apart: the earliest keeps the
+  name, later ones get the month, e.g. "(November 2026)" (`splitByDate`).
   Where Role says Other, a "Role as written" column is read instead ("Exc 1" is E, "Judge 4" is E, "HD1" is HD). Rows for
   admin duties (VSA recording) and "Video" / "Video Replay" written in a judge's slot are left out.
 - **Importing through Claude** (the usual way): panel lists come in many layouts (emails, sheets, PDFs), so the owner
