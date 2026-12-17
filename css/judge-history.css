@@ -119,3 +119,9 @@
 @media (max-width: 600px) {
   .jh-table th.jh-app, .jh-table td.jh-app { min-width: 40px; }
 }
+/* Envelope under each AGC event: email the state's judging coordinator for the panels */
+.jh-agc-mail { font-size: .85rem; }
+.jh-agc-mail a, .jh-link { color: var(--jg-accent); text-decoration: none; }
+.jh-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.jh-link.ig-muted { color: var(--text-sub); text-decoration: underline; }
+.jh-agc-mail i { margin-right: 3px; }

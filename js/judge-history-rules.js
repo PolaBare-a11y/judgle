@@ -500,6 +500,22 @@
     }).sort(function (a, b) { return text(b.ev.begin).localeCompare(text(a.ev.begin)); });
   }
 
+  // Who to ask for an AGC event's panels: its state's judging coordinator, or 'AUS' for a national event.
+  function agcRegion(ev) { return agcKind(ev) ? 'AUS' : cleanState(ev.host); }
+  // A short, friendly email asking a coordinator for an event's panels (the owner's voice). contact: { name, email };
+  // from: the editor's name (first name used); today: 'YYYY-MM-DD'. Returns { subject, body, href (a mailto: link) }.
+  function panelEmail(ev, contact, from, today) {
+    var first = text(contact && contact.name).split(' ')[0], me = text(from).split(' ')[0];
+    var past = text(ev.begin) && text(ev.begin) < (today || new Date().toISOString().slice(0, 10));
+    var subject = 'Judging panels - ' + text(ev.name);
+    var body = (first ? 'Hey ' + first + ',' : 'Hey,') + '\n\n' +
+      (past ? 'Hope ' + text(ev.name) + ' went well!' : 'Hope everything\u2019s coming together for ' + text(ev.name) + '!') +
+      ' Could you please send through the judging panels when you get a chance? It\u2019s for my records and sanctioning :)\n\n' +
+      'Cheers,' + (me ? '\n' + me : '');
+    var to = text(contact && contact.email);
+    return { subject: subject, body: body, href: 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body) };
+  }
+
   // Values present in the data, for the filter menus.
   function present(data) {
     var st = {}, years = {};
@@ -518,7 +534,7 @@
     build: build, spotOk: spotOk, stats: stats, table: table, maybeSame: maybeSame, present: present,
     pdfTitle: pdfTitle, dayDate: dayDate, readPanelPdf: readPanelPdf, monthsSince: monthsSince, sinceText: sinceText,
     pairKey: pairKey, suggestions: suggestions, fullestName: fullestName, mergeGroups: mergeGroups,
-    agcKind: agcKind, agcCandidates: agcCandidates, agcPanels: agcPanels
+    agcKind: agcKind, agcCandidates: agcCandidates, agcPanels: agcPanels, agcRegion: agcRegion, panelEmail: panelEmail
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.JudgeHistoryRules = API;

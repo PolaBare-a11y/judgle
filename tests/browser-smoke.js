@@ -1315,6 +1315,11 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
     await p.waitForFunction(() => !/Loading/.test(document.getElementById('agcList').textContent), null, { timeout: 5000 }).catch(() => {});
     check('judge history: AGC qualifying events listed under the judges', await p.evaluate(() => { const j = document.getElementById('judgesCard'), a = document.getElementById('agcCard'); return j.open && !!(j.compareDocumentPosition(a) & 4) && document.getElementById('agcList').children.length > 0 && !/Loading/.test(a.textContent); }), await p.textContent('#agcList'));
+    await p.click('#agcList [data-mailset]'); await p.waitForSelector('#contactDialog[open]', { timeout: 3000 }).catch(() => {});
+    await p.fill('#contactName', 'Kim Test'); await p.fill('#contactEmail', 'kim@example.org'); await p.click('#contactForm button[type=submit]');
+    await p.waitForSelector('#agcList a[href^="mailto:kim@example.org"]', { timeout: 5000 }).catch(() => {});
+    const mail = await p.evaluate(() => { const a = document.querySelector('#agcList a[href^="mailto:"]'); return a ? decodeURIComponent(a.getAttribute('href')) : ''; });
+    check('judge history: envelope drafts a friendly email to the saved coordinator', /^mailto:kim@example\.org\?subject=Judging panels - /.test(mail) && /Hey Kim,/.test(mail) && /records and sanctioning/.test(mail) && /Cheers,\nTester$/.test(mail), mail);
     check('judge history: import tools hidden at first', !(await p.isVisible('#importCard')) && !(await p.isVisible('#keyCard')), 'shown');
     await p.click('#btnTools');
     await p.click('#importCard summary');

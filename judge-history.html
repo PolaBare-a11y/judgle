@@ -87,7 +87,7 @@
           <span class="ig-muted">Ticked when the judging panels are here</span>
           <button type="button" class="jg-info" data-info="agcNote" aria-label="About AGC qualifying events"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="agcNote">The events ticked for AGC scores on the Events page. An event is ticked when its judging panels are in Judge History: panels from the same state dated from 3 days before to 6 days after the event starts, or for National Clubs and the AGC, those panels in the same year. If the panels are here but not matched (e.g. dated by the email), pick them under Link panels. Tap × to undo a link.</p>
+        <p class="ig-muted jg-info-text hidden" id="agcNote">The events ticked for AGC scores on the Events page. An event is ticked when its judging panels are in Judge History: panels from the same state dated from 3 days before to 6 days after the event starts, or for National Clubs and the AGC, those panels in the same year. If the panels are here but not matched (e.g. dated by the email), pick them under Link panels. Tap × to undo a link. Tap the envelope to draft a friendly email to that state's judging coordinator asking for the panels (National Clubs and the AGC go to the national coordinator). The first time, type who to email: it's saved for next time. Tap change to update it.</p>
         <ul id="agcList" class="jh-agc"></ul>
       </details>
 
@@ -190,6 +190,22 @@
       <div class="qa-run">
         <button class="ig-btn" type="button" id="btnMergeCancel">Cancel</button>
         <button class="ig-btn ig-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="contactDialog" class="qa-dialog">
+    <form id="contactForm" method="dialog">
+      <h2 id="contactTitle">Judging coordinator</h2>
+      <p class="ig-muted">Who to email for this state's panels. Kept with the private Judge History data.</p>
+      <label class="ig-label" for="contactName">Their name</label>
+      <input id="contactName" class="ig-input" type="text" maxlength="60" autocomplete="off">
+      <label class="ig-label" for="contactEmail">Their email (leave blank to remove)</label>
+      <input id="contactEmail" class="ig-input" type="email" maxlength="120" autocomplete="off">
+      <p id="contactError" class="qa-flag-text" role="alert"></p>
+      <div class="qa-run">
+        <button class="ig-btn" type="button" id="btnContactCancel">Cancel</button>
+        <button class="ig-btn ig-primary" type="submit">Save and draft email</button>
       </div>
     </form>
   </dialog>
