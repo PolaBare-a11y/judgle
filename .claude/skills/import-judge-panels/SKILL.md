@@ -71,6 +71,9 @@ panel rows and import them straight into the private Judge History storage. He d
 
 ## Notes
 
+- Several changes in a row (e.g. many merges): wait about 2 seconds between them. Cloudflare's storage refuses quick saves
+  to the same entry, and the worker then replies with an error page. The script says so; run that change again.
+- The script restarts itself with `NODE_USE_ENV_PROXY=1` so Node goes through the session's network proxy (which adds the key).
 - One spot per judge per session. The same judge on two apparatus in one session is two rows.
 - Reserves: role Reserve, apparatus blank unless given.
 - Re-running `go` with a corrected plan replaces those events. `{"op":"dropEvent","k":"<event key>"}` deletes one.
