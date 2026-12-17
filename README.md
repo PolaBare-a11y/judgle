@@ -9,6 +9,7 @@ resources.html   Resources: guides, PDFs and example videos from data/resources.
 assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (not linked from index)
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (not linked from index)
 judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (not linked from index)
+judge-history.html  Judge History: private record of who sat on which state, national and national clubs panels (editors only, not linked from index)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -184,6 +185,26 @@ search engines skip it.
 - Notes: each appointment can have a short note (note icon on the name). Notes are saved as their own part, follow a judge
   who is moved, and print under the name in the email summary.
 
+## Judge History (judge-history.html)
+
+A private record of who has judged which panels: state sanction, national and national clubs. Not linked from the home page,
+and marked so search engines skip it.
+
+- **Nothing confidential is in this repo.** The panels are kept by the Cloudflare Worker (`/judges/...`, one KV entry
+  `judges:data` in the `QUALIFY` store) and only sent to someone signed in with the editor password (the same sign-in as
+  AGC Qualification and Events). The page keeps no copy on the device, only the filters.
+- Search a judge, or filter by level, apparatus, role, state and years; sort the list by events, CJP, DD, E, HD or last date.
+  A judge's card shows events, panel spots, first and last dates, states, a roles-by-apparatus table and every event.
+- **Names:** a full name matches across states; a first name on its own only within its state (`sam|VIC`). Editors tick
+  names and Merge them into one judge (`people` in the stored data: a name and its name keys), so later imports match by
+  themselves. A first-name-only judge's card offers full names with the same first name in that state. Split back undoes it.
+- **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
+  judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Apparatus (or a Panel name like
+  `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
+  unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
+  workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
+- Rules (roles, apparatus words, headings, matching and counting) are at the top of `js/judge-history-rules.js`.
+
 ## Tests (run automatically on every push)
 
 - `node tests/run.js` - rules tests (shape, scoring and landing rules).
@@ -192,10 +213,12 @@ search engines skip it.
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
-  judge allocation storage and its password.
+  judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split).
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
 - `node tests/alloc-run.js` - Judge allocation: category requirements, clashes, Suggest, nominations import, email summary
   (made-up judges only).
+- `node tests/judge-history-run.js` - Judge History: reading state and national clubs panel sheets, roles, apparatus,
+  dates, name matching, merges, filters and counts (made-up judges only).
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure: hands and feet stay put, nothing jumps between frames.
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events

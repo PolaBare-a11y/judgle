@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Judge History - Judgle</title>
+  <meta name="jg-footer" content="Who has judged which state, national and national clubs panels. Private: editors only.">
+  <meta name="jg-help" content="judgeHistory">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/qualify.css">
+  <link rel="stylesheet" href="css/judge-history.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-purple)">
+    <div class="jg-header-title">
+      <h1>Judge History</h1> <span class="jg-header-tag">Private</span>
+      <p class="jg-header-sub" id="headSub">Editors only</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot wait" title="Connection"></span><span id="statusText" class="ig-status">Starting</span></span>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="signinCard" class="ig-card hidden">
+      <h2>Sign in</h2>
+      <p>Panel history is private. Sign in with the editor password.</p>
+      <button class="ig-btn ig-primary" type="button" id="btnSignIn">Editor sign-in</button>
+    </section>
+
+    <div id="app" class="hidden">
+      <!-- Search and filters -->
+      <section class="ig-card">
+        <input id="q" class="ig-input" type="search" autocomplete="off" placeholder="Search a judge" aria-label="Search a judge">
+        <div class="jh-filters" id="filters">
+          <div class="jh-frow"><span class="jh-flabel">Level</span><div class="jh-chips" data-f="levels"></div></div>
+          <div class="jh-frow"><span class="jh-flabel">Apparatus</span><div class="jh-chips" data-f="apps"></div></div>
+          <div class="jh-frow"><span class="jh-flabel">Role</span><div class="jh-chips" data-f="roles"></div></div>
+          <div class="jh-frow"><span class="jh-flabel">State</span><div class="jh-chips" data-f="states"></div></div>
+          <div class="jh-frow"><span class="jh-flabel">Years</span>
+            <select id="fFrom" class="ig-select" aria-label="From year"></select>
+            <span class="ig-muted">to</span>
+            <select id="fTo" class="ig-select" aria-label="To year"></select>
+            <button type="button" class="qa-link jh-clear" id="btnClear">Clear filters</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- One judge -->
+      <section class="ig-card hidden" id="judgeCard"></section>
+
+      <!-- Every judge -->
+      <section class="ig-card">
+        <div class="jh-head">
+          <h2>Judges <span class="ig-muted" id="count"></span></h2>
+          <button type="button" class="jg-info" data-info="listNote" aria-label="About this list"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="listNote">Counts are panel spots under the filters above (one spot per session). Events counts each event once. HD includes ToF. Tap a heading to sort, tap a name to see the judge. Tick names, then Merge, to join names that are the same person.</p>
+        <div class="ig-table-wrap">
+          <table class="jh-table">
+            <thead><tr>
+              <th class="jh-tick"><span class="sr-only">Tick</span></th>
+              <th data-sort="name">Judge</th><th data-sort="events" class="jh-n">Events</th>
+              <th data-sort="CJP" class="jh-n">CJP</th><th data-sort="DD" class="jh-n">DD</th><th data-sort="E" class="jh-n">E</th><th data-sort="HD" class="jh-n">HD</th>
+              <th data-sort="last" class="jh-n">Last</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="ig-muted" id="more"></p>
+      </section>
+
+      <!-- Import -->
+      <details class="ig-card" id="importCard">
+        <summary>Import panels</summary>
+        <div class="jh-head">
+          <span class="ig-muted">A sheet with one row per judge per panel</span>
+          <button type="button" class="jg-info" data-info="importNote" aria-label="About importing"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="importNote">Columns read: Judge (or Name, or Given name and Surname), State, Event, Date (or Year), Apparatus (or Panel, e.g. 13 TRP1), Role, Position, Session. Other columns are ignored. An .xlsx reads its first tab that has these columns: pick another under Tab. For a sheet with no Event or Date column (e.g. the Sporttech Upload tab of a national clubs panel workbook), type the event name and date first. A first name on its own only matches within its state; full names match across states. Importing an event that is already here replaces it, so you can import the same sheet again after fixing it. Names you have merged match by themselves.</p>
+        <div class="jh-imp-row">
+          <label class="ig-check" for="impLevel">Panels
+            <select id="impLevel" class="ig-select"></select>
+          </label>
+        </div>
+        <p class="ig-muted jh-imp-hint">Only if the sheet has no column for it:</p>
+        <div class="jh-imp-row">
+          <label class="ig-check" for="impState">State
+            <select id="impState" class="ig-select"><option value="">None</option></select>
+          </label>
+          <input id="impEvent" class="ig-input jh-imp-event" type="text" maxlength="160" placeholder="Event name, e.g. National Clubs 2026" aria-label="Event name">
+          <input id="impDate" class="ig-input jh-imp-date" type="date" aria-label="Event date">
+        </div>
+        <input id="impFile" type="file" accept=".xlsx,.csv,.tsv,.txt" class="jh-file" aria-label="Choose a file">
+        <label class="ig-check hidden" for="impSheet" id="impSheetWrap">Tab
+          <select id="impSheet" class="ig-select"></select>
+        </label>
+        <details class="jh-paste">
+          <summary class="ig-muted">Or paste rows</summary>
+          <textarea id="impPaste" class="ig-input" rows="4" placeholder="Paste rows from a spreadsheet, headings first"></textarea>
+          <button type="button" class="ig-btn" id="btnPaste">Read</button>
+        </details>
+        <div id="impPreview"></div>
+      </details>
+
+      <!-- Events kept -->
+      <details class="ig-card" id="eventsCard">
+        <summary>Events imported <span class="ig-muted" id="evCount"></span></summary>
+        <input id="evFind" class="ig-input" type="search" autocomplete="off" placeholder="Find an event" aria-label="Find an event">
+        <ul id="evList" class="jh-evlist"></ul>
+      </details>
+
+      <details class="ig-card">
+        <summary>Change log</summary>
+        <ul id="logList" class="jh-log"></ul>
+      </details>
+
+      <p class="ig-muted jh-who" id="who"></p>
+    </div>
+  </main>
+
+  <div class="qa-merge-bar hidden" id="mergeBar">
+    <span id="mergeText"></span>
+    <button class="ig-btn" type="button" id="btnUntick">Untick</button>
+    <button class="ig-btn ig-primary" type="button" id="btnMerge">Merge</button>
+  </div>
+
+  <dialog id="mergeDialog" class="qa-dialog">
+    <form id="mergeForm" method="dialog">
+      <h2 id="mergeTitle">Merge into one judge</h2>
+      <p class="ig-muted" id="mergeList"></p>
+      <label class="ig-label" for="mergeName">Judge's full name</label>
+      <input id="mergeName" class="ig-input" type="text" maxlength="60" required autocomplete="off">
+      <p id="mergeError" class="qa-flag-text" role="alert"></p>
+      <div class="qa-run">
+        <button class="ig-btn" type="button" id="btnMergeCancel">Cancel</button>
+        <button class="ig-btn ig-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editorDialog" class="qa-dialog">
+    <form id="editorForm" method="dialog">
+      <h2>Editor sign-in</h2>
+      <p class="ig-muted">The same editor password as AGC Qualification and Events.</p>
+      <label class="ig-label" for="editorPassword">Editor password</label>
+      <input id="editorPassword" class="ig-input" type="password" autocomplete="current-password" required>
+      <label class="ig-label" for="editorName">Your name (shown in the change log)</label>
+      <input id="editorName" class="ig-input" type="text" maxlength="40" autocomplete="name">
+      <label class="ig-check jg-remember" for="rememberMe"><input type="checkbox" id="rememberMe"> Keep me signed in on this device for 30 days</label>
+      <p class="ig-muted jg-remember-note">Leave it unticked on a shared or public device: you're signed out when you close the tab.</p>
+      <p id="editorError" class="qa-flag-text" role="alert"></p>
+      <div class="qa-run">
+        <button class="ig-btn" type="button" id="btnEditorCancel">Cancel</button>
+        <button class="ig-btn ig-primary" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/xlsx-lite.js"></script>
+  <script src="js/judge-history-rules.js"></script>
+  <script src="js/judge-history.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

@@ -20,6 +20,10 @@
       The judge register, nominations and allocations are confidential: they are kept here, never in the public repo,
       and only sent to someone signed in with the allocation password. See "Judge allocation" below.
 
+   5. Judge history (needs the QUALIFY KV binding and the EDITOR_PASSWORD secret), for judge-history.html.
+      Who sat on which state, national and national clubs panels. Confidential: kept here (one KV entry, 'judges:data'),
+      never in the public repo, and only sent to a signed-in editor. See "Judge history" below.
+
    Sign-ins, the same for editors (AGC Qualification, Athlete Dashboard) and GA admins (Assessment Admin):
    the password is sent once (POST /qualify/editor, POST /assess/admin/check, with { name, remember }) and swapped for a
    signed sign-in (X-Editor-Session / X-Admin-Session) that lasts SESSION_HOURS, or REMEMBER_DAYS when "Keep me signed in"
@@ -73,6 +77,7 @@ export default {
     if (url.pathname.startsWith('/qualify/')) return qualify(request, env, url, cors, okOrigin, ctx);
     if (url.pathname.startsWith('/assess/')) return assess(request, env, url, cors, okOrigin);
     if (url.pathname.startsWith('/alloc/')) return alloc(request, env, url, cors, okOrigin);
+    if (url.pathname.startsWith('/judges/')) return judges(request, env, url, cors, okOrigin);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Read-only proxy', { status: 405, headers: cors });
 
     const isList = EVENT_LIST.test(url.pathname);
@@ -558,6 +563,110 @@ async function alloc(request, env, url, cors, okOrigin) {
     names.forEach(function (k) { plan.parts[k] = parts[k]; plan.revs[k] = plan.rev; });
     await env.QUALIFY.put('alloc:plan', JSON.stringify(plan));
     return json({ ok: true, rev: plan.rev, at: plan.at, revs: plan.revs }, 200, cors);
+  }
+  return json({ error: 'Not found.' }, 404, cors);
+}
+
+/* ---------------- Judge history ----------------
+   One KV entry, 'judges:data' in QUALIFY:
+     { rev, at, by,
+       events: [{ k, lv, st, n, d, file, rows: [[name, state, apparatus, role, position, session, date], ...] }],
+       people: [{ id, name, keys: [name key, ...] }],      merged judges (a name key is worked out by js/judge-history-rules.js)
+       log: [{ at, by, text }] }
+   Editor sign-in (X-Editor-Session) or the editor password (X-Editor-Password), POST only, only from the allowed pages:
+     POST /judges/get                     the whole history
+     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, split, rename
+   The page signs in through POST /qualify/editor, so one editor sign-in works for both. */
+const JH_LEVELS = ['state', 'national', 'clubs'];
+const JH_MAX_BYTES = 4000000;
+const JH_LOG_MAX = 200;
+async function readJudges(kv) {
+  const raw = await kv.get('judges:data');
+  const d = raw ? JSON.parse(raw) : null;
+  return d && Array.isArray(d.events) ? Object.assign({ people: [], log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], log: [] };
+}
+function cleanJhEvent(e) {
+  if (!e || typeof e !== 'object') return null;
+  const k = str(e.k, 200).trim(), n = str(e.n, 160).trim();
+  if (!k || !n || !Array.isArray(e.rows)) return null;
+  const rows = e.rows.slice(0, 3000).map(function (r) {
+    if (!Array.isArray(r)) return null;
+    const x = [str(r[0], 60).trim(), str(r[1], 12), str(r[2], 20), str(r[3], 10), str(r[4], 20), str(r[5], 120), /^\d{4}(-\d\d-\d\d)?$/.test(r[6]) ? r[6] : ''];
+    return x[0] ? x : null;
+  }).filter(Boolean);
+  if (!rows.length) return null;
+  return { k: k, lv: JH_LEVELS.indexOf(e.lv) > -1 ? e.lv : 'state', st: str(e.st, 12), n: n,
+    d: /^\d{4}(-\d\d-\d\d)?$/.test(e.d) ? e.d : '', file: str(e.file, 120), rows: rows };
+}
+function jhOp(d, body, now, by) {
+  const log = function (text) { d.log.unshift({ at: new Date(now).toISOString(), by: by, text: text }); d.log.length = Math.min(d.log.length, JH_LOG_MAX); };
+  const op = body.op;
+  if (op === 'import') {
+    const evs = (Array.isArray(body.events) ? body.events.slice(0, 2000) : []).map(cleanJhEvent).filter(Boolean);
+    if (!evs.length) return 'Nothing to import.';
+    let added = 0, replaced = 0, spots = 0;
+    evs.forEach(function (e) {
+      const i = d.events.findIndex(function (x) { return x.k === e.k; });
+      if (i > -1) { d.events[i] = e; replaced++; } else { d.events.push(e); added++; }
+      spots += e.rows.length;
+    });
+    log('Imported ' + (str(body.file, 120) || 'a file') + ': ' + evs.length + ' events (' + added + ' new, ' + replaced + ' replaced), ' + spots + ' panel spots');
+    return null;
+  }
+  if (op === 'dropEvent') {
+    const i = d.events.findIndex(function (x) { return x.k === body.k; });
+    if (i < 0) return 'That event is no longer there.';
+    log('Deleted ' + d.events[i].n + (d.events[i].d ? ' (' + d.events[i].d + ')' : ''));
+    d.events.splice(i, 1);
+    return null;
+  }
+  if (op === 'merge') {
+    const name = str(body.name, 60).trim();
+    const keys = strs(body.keys, 80, 200), ids = strs(body.ids, 40, 200);
+    if (!name) return 'Type the judge\'s name.';
+    if (!keys.length && !ids.length) return 'Pick at least one name.';
+    const all = keys.slice();
+    d.people = d.people.filter(function (p) {
+      if (ids.indexOf(p.id) < 0 && !p.keys.some(function (k) { return keys.indexOf(k) > -1; })) return true;
+      p.keys.forEach(function (k) { if (all.indexOf(k) < 0) all.push(k); });
+      return false;
+    });
+    d.people.push({ id: newId(now), name: name, keys: all });
+    log('Merged ' + all.length + ' name' + (all.length === 1 ? '' : 's') + ' into ' + name + ': ' + all.join(', '));
+    return null;
+  }
+  if (op === 'split' || op === 'rename') {
+    const p = d.people.find(function (x) { return x.id === body.id; });
+    if (!p) return 'That judge is no longer there.';
+    if (op === 'split') { d.people = d.people.filter(function (x) { return x !== p; }); log('Split ' + p.name + ' back into ' + p.keys.join(', ')); return null; }
+    const name = str(body.name, 60).trim(); if (!name) return 'Type the judge\'s name.';
+    log('Renamed ' + p.name + ' to ' + name); p.name = name;
+    return null;
+  }
+  return 'Unknown change.';
+}
+async function judges(request, env, url, cors, okOrigin) {
+  if (!env.QUALIFY) return json({ error: 'Shared storage is not set up (no QUALIFY KV binding).' }, 501, cors);
+  if (request.method !== 'POST') return json({ error: 'Not found.' }, 404, cors);
+  if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
+  if (!env.EDITOR_PASSWORD) return json({ error: 'No editor password set (EDITOR_PASSWORD secret).' }, 501, cors);
+  const now = Date.now();
+  const who = await signedIn(request, env.QUALIFY, 'editor', env.EDITOR_PASSWORD, 'X-Editor-Session', 'X-Editor-Password', now, cors);
+  if (who.refused) return who.refused;
+  const text = await request.text();
+  if (text.length > JH_MAX_BYTES) return json({ error: 'Too much to send at once.' }, 413, cors);
+  let body = {};
+  try { body = text ? (JSON.parse(text) || {}) : {}; } catch (e) { return json({ error: 'Not JSON.' }, 400, cors); }
+  const path = url.pathname;
+  if (path === '/judges/get') return json(await readJudges(env.QUALIFY), 200, cors);
+  if (path === '/judges/change') {
+    const d = await readJudges(env.QUALIFY);
+    const by = str((who.session && who.session.name) || body.by, 40);
+    const err = jhOp(d, body, now, by);
+    if (err) return json({ error: err }, 400, cors);
+    d.rev = (d.rev || 0) + 1; d.at = new Date(now).toISOString(); d.by = by;
+    await env.QUALIFY.put('judges:data', JSON.stringify(d));
+    return json(d, 200, cors);
   }
   return json({ error: 'Not found.' }, 404, cors);
 }

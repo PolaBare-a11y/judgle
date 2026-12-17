@@ -59,7 +59,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 3. **Run the tests** (Node 20, as in `.github/workflows/tests.yml`):
    ```
    node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/selection-run.js \
-     && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/dd-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js \
+     && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/judge-history-run.js && node tests/dd-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js \
      && node tests/precache-check.js && python3 tests/results-books-run.py
    ```
    Changed `tools/results-books/convert.py`'s skill-count rules? Re-run it for the books it affects, or the golden check in
@@ -72,7 +72,8 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 ## Sporttech proxy worker (`tools/sporttech-proxy/`)
 
 - The Cloudflare Worker at sporttech-proxy.jed-spear.workers.dev: the Sporttech CORS proxy, shared AGC / athlete storage
-  (KV `QUALIFY`), Judge Assessment storage and marking (KV `ASSESS`) and the private Judge Allocation plan (KV `QUALIFY`, key `alloc:plan`).
+  (KV `QUALIFY`), Judge Assessment storage and marking (KV `ASSESS`), the private Judge Allocation plan (KV `QUALIFY`, key `alloc:plan`)
+  and the private Judge History (KV `QUALIFY`, key `judges:data`, editor password).
 - **Deploys automatically** through GitHub Actions (`deploy-worker.yml`) when files in `tools/sporttech-proxy/` change on `main`.
   Don't ask the owner to paste code into the Cloudflare dashboard.
 - Keep both KV bindings in `wrangler.toml`, or a deploy drops them. Passwords (`EDITOR_PASSWORD`, `ASSESS_ADMIN_PASSWORD`, `ALLOC_PASSWORD`)
@@ -83,11 +84,13 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 - The panel's assessment answers must never be sent to judges' browsers (except practice sections).
 - Judge Allocation: judge names, emails, brevets, notes, nominations and allocations are confidential. They live only in
   KV behind `ALLOC_PASSWORD`: never put them in the repo, test fixtures or help text (`tests/alloc-run.js` uses made-up judges).
+- Judge History: panel sheets and judge names are confidential too. They live only in KV behind the editor password and are
+  never kept on the device: no real names in the repo, fixtures or help text (`tests/judge-history-run.js` uses made-up judges).
 
 ## Product decisions to respect
 
 - **Don't link new tools from the home page** (`js/index.js`) until the owner says so. integrity, qualify, athlete,
-  events, assess and judge-allocation are deliberately unlinked.
+  events, assess, judge-allocation and judge-history are deliberately unlinked.
 - Video Quiz stays hidden from the home page until it has resources.
 - Google Analytics is switched off (commented out in `index.html`). Leave it off.
 - **Editors** choose the events on the Events page (`events.html`), for the Athlete Dashboard, AGC tool and Squads and

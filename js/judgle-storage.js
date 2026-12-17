@@ -21,7 +21,9 @@
     assessAdmin: 'judgle_assess_admin',            // GA admin sign-in and name (js/judgle-signin.js); never the password
     assessPreview: 'judgle_assess_preview',        // exam pack the admin is previewing as a judge
     allocSignin: 'judgle_alloc_signin',            // judge allocation sign-in (js/judgle-signin.js); never the password
-    allocCache: 'judgle_alloc_cache'               // judge allocation plan kept on this device while signed in (tab only, or 30 days)
+    allocCache: 'judgle_alloc_cache',              // judge allocation plan kept on this device while signed in (tab only, or 30 days)
+    editorSignin: 'judgle_qualify_editor',         // editor sign-in (js/judgle-signin.js), shared by AGC Qualification, Events and Judge History
+    judgeHistoryFilters: 'judgle_judge_history_filters'  // Judge History filters (no judge data: panels are never kept on the device)
   };
   function getJSON(key, fallback) {
     try { var raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; }

@@ -54,6 +54,14 @@ under one key, `alloc:plan`. It has its own password, so AGC editors can't open 
 The code itself deploys from GitHub; nothing to paste. Until the secret is added the page says the password isn't set up.
 To change the password, edit the secret: that signs every device out. Deleting the `alloc:plan` key deletes the plan.
 
+## Judge History (judge-history.html) - nothing to set up
+
+Keeps the private judge panel history in the `QUALIFY` store under one key, `judges:data`: every imported event with its
+panel rows (judge name as written, state, apparatus, role, position, session, date), the merged judges, and a change log.
+It uses the editor password (`EDITOR_PASSWORD`), so anyone who can edit AGC Qualification can open it. Nothing is public:
+every request needs the editor sign-in. Deleting the `judges:data` key deletes the history. About 5,500 panel spots take
+about 0.5 MB, well inside the KV limit (25 MB).
+
 ## Judge Assessment (assess.html, assess-admin.html) - about 5 minutes
 
 Keeps GA Education's exam packs (with the panel's answers), courses and every judge's answers, and does the marking, so the
