@@ -77,4 +77,6 @@ panel rows and import them straight into the private Judge History storage. He d
 - The script restarts itself with `NODE_USE_ENV_PROXY=1` so Node goes through the session's network proxy (which adds the key).
 - One spot per judge per session. The same judge on two apparatus in one session is two rows.
 - Reserves: role Reserve, apparatus blank unless given.
+- Same name, same year, more than 14 days apart (a March and a November qualifier): the reader splits them; later ones
+  get "(Month YYYY)" after the name. Check `list` shows them apart.
 - Re-running `go` with a corrected plan replaces those events. `{"op":"dropEvent","k":"<event key>"}` deletes one.

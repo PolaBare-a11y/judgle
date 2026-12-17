@@ -1315,11 +1315,18 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
     await p.waitForFunction(() => !/Loading/.test(document.getElementById('agcList').textContent), null, { timeout: 5000 }).catch(() => {});
     check('judge history: AGC qualifying events listed under the judges', await p.evaluate(() => { const j = document.getElementById('judgesCard'), a = document.getElementById('agcCard'); return j.open && !!(j.compareDocumentPosition(a) & 4) && document.getElementById('agcList').children.length > 0 && !/Loading/.test(a.textContent); }), await p.textContent('#agcList'));
+    // A state AGC event for the envelope (National Clubs has none: the owner is the national coordinator); put the list back after.
+    const lib0 = await p.evaluate(async () => (await (await fetch('/sporttech/qualify/decisions')).json()).eventLibrary);
+    const setLib = evs => p.evaluate(async b => (await fetch('/sporttech/qualify/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' }, body: JSON.stringify(b) })).status, { op: 'eventLibrary', agcYear: lib0.agcYear, events: evs });
+    await setLib(lib0.events.concat([{ id: 'cccccccc-0000-4000-8000-000000002030', name: 'VIC Test Cup 2030', begin: '2030-03-01', host: 'VIC', uses: { dash: false, agc: 'scores' } }]));
+    await p.reload(); await p.waitForSelector('#agcList [data-mailset]', { timeout: 5000 }).catch(() => {});
+    check('judge history: no envelope for National Clubs or the AGC', await p.evaluate(() => [...document.querySelectorAll('#agcList > li')].every(li => !/National Clubs/.test(li.textContent) || !li.querySelector('.jh-agc-mail'))), 'shown');
     await p.click('#agcList [data-mailset]'); await p.waitForSelector('#contactDialog[open]', { timeout: 3000 }).catch(() => {});
     await p.fill('#contactName', 'Kim Test'); await p.fill('#contactEmail', 'kim@example.org'); await p.click('#contactForm button[type=submit]');
     await p.waitForSelector('#agcList a[href^="mailto:kim@example.org"]', { timeout: 5000 }).catch(() => {});
     const mail = await p.evaluate(() => { const a = document.querySelector('#agcList a[href^="mailto:"]'); return a ? decodeURIComponent(a.getAttribute('href')) : ''; });
     check('judge history: envelope drafts a friendly email to the saved coordinator', /^mailto:kim@example\.org\?subject=Judging panels - /.test(mail) && /Hey Kim,/.test(mail) && /records and sanctioning/.test(mail) && /Cheers,\nTester$/.test(mail), mail);
+    await setLib(lib0.events);
     check('judge history: import tools hidden at first', !(await p.isVisible('#importCard')) && !(await p.isVisible('#keyCard')), 'shown');
     await p.click('#btnTools');
     await p.click('#importCard summary');

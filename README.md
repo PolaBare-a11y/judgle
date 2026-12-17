@@ -212,13 +212,15 @@ and marked so search engines skip it.
   3 days before to 6 days after its start; National Clubs and the AGC match those panels in the same year. An editor can
   link the panels by hand (`agcLinks` in the stored data, worker op `agcLink`) when the dates don't line up.
   An envelope under each event drafts a friendly email (a `mailto:` link) to that state's judging coordinator asking for
-  the panels. National events go to the national coordinator. Coordinators are typed in once and kept only in the
+  the panels. None for National Clubs and the AGC (the owner runs those). Coordinators are typed in once and kept only in the
   private data (`contacts`, worker op `contact`), never in the repo.
 - **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
   judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Apparatus (or a Panel name like
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
   unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
   workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
+  Two competitions with the same name in one year (rows more than 14 days apart) are kept apart: the earliest keeps the
+  name, later ones get the month, e.g. "(November 2026)" (`splitByDate`).
   Where Role says Other, a "Role as written" column is read instead ("Exc 1" is E, "Judge 4" is E, "HD1" is HD). Rows for
   admin duties (VSA recording) and "Video" / "Video Replay" written in a judge's slot are left out.
 - **Importing through Claude** (the usual way): panel lists come in many layouts (emails, sheets, PDFs), so the owner

@@ -184,7 +184,15 @@ eq('agc: a link by hand wins', R.agcPanels([agcEv[1]], pe, { 2: 'state | SA | sa
 const em = R.panelEmail({ name: 'Test Cup 2030', begin: '2030-05-01', host: 'VIC' }, { name: 'Kim Test', email: 'kim@example.org' }, 'Sam Taylor', '2030-06-01');
 eq('email: friendly, past event', [em.subject, em.body], ['Judging panels - Test Cup 2030', 'Hey Kim,\n\nHope Test Cup 2030 went well! Could you please send through the judging panels when you get a chance? It\u2019s for my records and sanctioning :)\n\nCheers,\nSam']);
 eq('email: upcoming event, mailto link', [/coming together for Test Cup 2030!/.test(R.panelEmail({ name: 'Test Cup 2030', begin: '2030-07-01' }, null, '', '2030-06-01').body), em.href.indexOf('mailto:kim@example.org?subject=Judging%20panels%20-%20Test') === 0], [true, true]);
-eq('email: who to ask', [R.agcRegion({ host: 'VIC', name: 'X' }), R.agcRegion({ host: 'Australia', name: 'AUS National Clubs 2030' })], ['VIC', 'AUS']);
+eq('email: who to ask', [R.agcRegion({ host: 'VIC', name: 'X' }), R.agcRegion({ host: 'Australia', name: 'AUS National Clubs 2030' })], ['VIC', '']);
+// Same name, same year, months apart: two events; a weekend stays one
+const sp = R.readSheet([['Judge', 'State', 'Event', 'Date', 'Apparatus', 'Role'],
+  ['Ann Test', 'VIC', 'Test Qualifier', '2030-03-22', 'TRP', 'E'], ['Bo Quill', 'VIC', 'Test Qualifier', '2030-03-23', 'TRP', 'E'],
+  ['Cy Test', 'VIC', 'Test Qualifier', '2030-11-15', 'DMT', 'E']], { level: 'state' });
+eq('same-name events months apart are split', sp.events.map(e => [e.n, e.d, e.rows.map(r => r[0]), e.k]),
+  [['Test Qualifier', '2030-03-22', ['Ann Test', 'Bo Quill'], 'state | VIC | test qualifier | 2030'],
+   ['Test Qualifier (November 2030)', '2030-11-15', ['Cy Test'], 'state | VIC | test qualifier (november 2030) | 2030']]);
+eq('a row with only a year stays with the earliest', R.splitByDate([{ k: 'state | VIC | q | 2030', lv: 'state', st: 'VIC', n: 'Q', d: '2030', rows: [['A', '', '', 'E', '', '', '2030-03-01'], ['B', '', '', 'E', '', '', '2030'], ['C', '', '', 'E', '', '', '2030-10-01']] }]).map(e => e.rows.map(r => r[0])), [['A', 'B'], ['C']]);
 
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
