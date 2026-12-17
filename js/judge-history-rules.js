@@ -155,6 +155,30 @@
   }
   function eventKey(level, state, name, year) { return [level, cleanState(state), plain(name), year || ''].join(' | '); }
 
+  // Two competitions with the same name in one year (e.g. a March and a November qualifier) would share an event key.
+  // Rows more than SAME_EVENT_DAYS apart are split: the earliest keeps the name, later ones get "(Month YYYY)".
+  // A row with only a year stays with the earliest.
+  var SAME_EVENT_DAYS = 14;
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function splitByDate(list) {
+    var out = [];
+    list.forEach(function (e) {
+      var days = e.rows.map(function (r) { return r[6]; }).filter(function (d) { return /-/.test(d); })
+        .filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
+      var starts = days.filter(function (d, i) { return i && (Date.parse(d) - Date.parse(days[i - 1])) / 864e5 > SAME_EVENT_DAYS; });
+      if (!starts.length) { out.push(e); return; }
+      var groupOf = function (d) { var g = 0; starts.forEach(function (st, i) { if (/-/.test(d) && d >= st) g = i + 1; }); return g; };
+      var parts = [days[0]].concat(starts).map(function (first, g) {
+        var n = g ? e.n + ' (' + MONTHS[+first.slice(5, 7) - 1] + ' ' + first.slice(0, 4) + ')' : e.n;
+        var parts = e.k.split(' | ');
+        return { k: g ? eventKey(e.lv, e.st, n, parts[3]) : e.k, lv: e.lv, st: e.st, n: n, d: first, file: e.file, rows: [] };
+      });
+      e.rows.forEach(function (r) { parts[groupOf(r[6])].rows.push(r); });
+      parts.forEach(function (p) { out.push(p); });
+    });
+    return out;
+  }
+
   // rows: the sheet as rows of cells. opts: { level, state, event, date, file } (state, event and date are used when the
   // sheet has no column for them: a national clubs Sporttech upload has none).
   // Returns { events: [{ k, lv, st, n, d, file, rows: [[name, state, app, role, pos, session, date]] }], spots, skipped, missing, cols }.
@@ -200,6 +224,7 @@
       if (date && (!/-/.test(e.d) || date < e.d)) e.d = date;
       e.rows.push([name, st, normApp(cell(r, 'app')), role, cell(r, 'pos').slice(0, 20), cell(r, 'session').slice(0, 120), date || year]);
     });
+    list = splitByDate(list);
     var spots = list.reduce(function (n, e) { return n + e.rows.length; }, 0);
     return { events: list, spots: spots, skipped: skipped, ignored: ignored, missing: missing, cols: cols };
   }
@@ -518,7 +543,7 @@
     build: build, spotOk: spotOk, stats: stats, table: table, maybeSame: maybeSame, present: present,
     pdfTitle: pdfTitle, dayDate: dayDate, readPanelPdf: readPanelPdf, monthsSince: monthsSince, sinceText: sinceText,
     pairKey: pairKey, suggestions: suggestions, fullestName: fullestName, mergeGroups: mergeGroups,
-    agcKind: agcKind, agcCandidates: agcCandidates, agcPanels: agcPanels
+    agcKind: agcKind, agcCandidates: agcCandidates, agcPanels: agcPanels, splitByDate: splitByDate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.JudgeHistoryRules = API;

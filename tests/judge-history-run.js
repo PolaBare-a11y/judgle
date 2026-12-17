@@ -180,5 +180,14 @@ eq('agc: state by date window, national by kind and year', ag.map(x => [x.ev.id,
 eq('agc: candidates to link (same state, nearest first)', R.agcCandidates(agcEv[1], pe).map(p => p.n), ['SA Interclub 4']);
 eq('agc: a link by hand wins', R.agcPanels([agcEv[1]], pe, { 2: 'state | SA | sa interclub 4 | 2030' }).map(x => [x.panel.n, x.linked]), [['SA Interclub 4', true]]);
 
+// Same name, same year, months apart: two events; a weekend stays one
+const sp = R.readSheet([['Judge', 'State', 'Event', 'Date', 'Apparatus', 'Role'],
+  ['Ann Test', 'VIC', 'Test Qualifier', '2030-03-22', 'TRP', 'E'], ['Bo Quill', 'VIC', 'Test Qualifier', '2030-03-23', 'TRP', 'E'],
+  ['Cy Test', 'VIC', 'Test Qualifier', '2030-11-15', 'DMT', 'E']], { level: 'state' });
+eq('same-name events months apart are split', sp.events.map(e => [e.n, e.d, e.rows.map(r => r[0]), e.k]),
+  [['Test Qualifier', '2030-03-22', ['Ann Test', 'Bo Quill'], 'state | VIC | test qualifier | 2030'],
+   ['Test Qualifier (November 2030)', '2030-11-15', ['Cy Test'], 'state | VIC | test qualifier (november 2030) | 2030']]);
+eq('a row with only a year stays with the earliest', R.splitByDate([{ k: 'state | VIC | q | 2030', lv: 'state', st: 'VIC', n: 'Q', d: '2030', rows: [['A', '', '', 'E', '', '', '2030-03-01'], ['B', '', '', 'E', '', '', '2030'], ['C', '', '', 'E', '', '', '2030-10-01']] }]).map(e => e.rows.map(r => r[0])), [['A', 'B'], ['C']]);
+
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
