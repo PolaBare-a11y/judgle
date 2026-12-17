@@ -17,13 +17,16 @@
   var ROWS_MAX = 400, SUGG_MAX = 300;
   var LEVEL_NAME = {}; R.LEVELS.forEach(function (l) { LEVEL_NAME[l[0]] = l[1]; });
   var ROLE_NAME = {}; R.ROLES.forEach(function (r) { ROLE_NAME[r[0]] = r[1]; });
-  var ROLE_CHIPS = [['CJP', 'Chair'], ['DD', 'DD'], ['E', 'E'], ['HD', 'HD'], ['ToF', 'ToF'], ['Res', 'Reserve'], ['Other', 'Other']];
+  var ROLE_CHIPS = [['CJP', 'Chair'], ['DD', 'DD'], ['E', 'E'], ['HD', 'HD'], ['ToF', 'ToF'], ['Other', 'Other']];
 
   var S = {
     editor: SI.load(KEY), data: null, idx: null, open: null, ticked: {}, sort: { col: 'events', dir: -1 }, q: '',
     f: Object.assign({ levels: [], apps: [], roles: [], states: [], from: '', to: '' }, ST.getJSON(FKEY, {})),
     imp: null
   };
+  // A saved filter for a discipline no longer shown (SYN, now part of TRP) would hide everyone: drop it.
+  S.f.apps = (S.f.apps || []).filter(function (a) { return R.APPS.indexOf(a) > -1; });
+  S.f.roles = (S.f.roles || []).filter(function (r) { return r !== 'Res'; });
 
   function status(t, cls) { $('statusText').textContent = t; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {
@@ -160,7 +163,7 @@
   function renderList() {
     if (!S.idx) return;
     var rows = sortRows(R.table(S.idx, S.f, S.q));
-    // Only the disciplines some panel has (e.g. no SYN column until a synchro panel is imported).
+    // Only the disciplines some panel has (e.g. no TUM column until a tumbling panel is imported).
     var have = {}; (S.data.events || []).forEach(function (e) { e.rows.forEach(function (r) { R.normApp(r[2]).split('/').forEach(function (a) { have[a] = 1; }); }); });
     var apps = R.APPS.filter(function (a) { return have[a]; });
     var nEv = (S.data.events || []).length;
