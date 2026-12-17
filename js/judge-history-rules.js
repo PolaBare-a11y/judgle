@@ -19,8 +19,8 @@
   var ROLES = [
     ['CJP', 'Chair (CJP)', /chair|cjp|superior|\bsj\b/],
     ['DD', 'Difficulty', /diff|^d\.?d\.?$|^dd|^d\d$/],
-    ['E', 'Execution', /exec|^e\s?\d*$|^no\.?\s?\d/],
-    ['HD', 'HD', /horizontal|^h\.?d\.?$|displacement/],
+    ['E', 'Execution', /exec|^exc\b|^e\s?\d*$|^no\.?\s?\d|^judge( no\.?)?\s*\d*$/],
+    ['HD', 'HD', /horizontal|^h\.?d\.?\s?\d?$|displacement/],
     ['ToF', 'ToF', /time of flight|^tof/],
     ['Res', 'Reserve', /reserve/],
     ['Trainee', 'Shadow / trainee', /shadow|trainee/],
@@ -29,6 +29,10 @@
     ['Other', 'Other', /./]
   ];
   var MAIN_ROLES = ['CJP', 'DD', 'E', 'HD'];
+  // Rows left out of an import: admin duties (VSA video recording), and "Video" / "Video Replay" written in a DD slot
+  // as if it were a judge (it's the video replay system, not a person).
+  var ADMIN_ROLE = /\bvsa\b|recording/i;
+  var NOT_A_JUDGE = /^video( replay)?$/i;
   // Read as whole words, so "13 TRP1" (a panel name) is TRP. Double mini first, so its "trampoline" isn't also TRP.
   var APPS = [['DMT', / (dmt|dm|double ?mini( trampoline)?) /], ['SYN', / (syn|sync|synchro|synchronised|synchronized) /], ['TUM', / (tum|tumbling) /], ['TRP', / (trp|tra|trampoline|ind|individual) /]];
   var APP_ORDER = ['TRP', 'DMT', 'TUM', 'SYN'];
@@ -42,6 +46,7 @@
     year: ['year'],
     app: ['apparatus', 'discipline', 'app', 'panel'],
     role: ['role', 'panel role', 'position on panel'],
+    roleWritten: ['role as written', 'role written', 'original role'],
     pos: ['position', 'seat'],
     session: ['session or category', 'session', 'category', 'round'],
     level: ['level', 'panel level', 'kind']
@@ -172,12 +177,16 @@
     if (cols.app == null) missing.push('an Apparatus column');
     if (cols.role == null && cols.pos == null) missing.push('a Role or Position column');
     if (missing.length && cols.event == null && !text(opts.event)) return { events: [], spots: 0, skipped: 0, missing: missing, cols: cols };
-    var byKey = {}, list = [], skipped = 0, optDate = normDate(opts.date);
+    var byKey = {}, list = [], skipped = 0, ignored = 0, optDate = normDate(opts.date);
     function cell(r, f) { return cols[f] == null ? '' : text(r[cols[f]]); }
     body.forEach(function (r) {
       var name = cleanName(cols.name != null ? cell(r, 'name') : (cell(r, 'given') + ' ' + cell(r, 'surname')));
       var ev = cell(r, 'event') || text(opts.event);
       if (!name || !ev || /^(tbc|tba|vacant|-+|n\/?a|#n\/a)$/i.test(name)) { if (r.some(function (v) { return text(v); })) skipped++; return; }
+      // The role: the Role column, or "Role as written" where Role says Other (e.g. "Exc 1" written for E1).
+      var role = normRole(cell(r, 'role'), cell(r, 'pos'));
+      if (role === 'Other' && cell(r, 'roleWritten')) role = normRole(cell(r, 'roleWritten'), cell(r, 'pos'));
+      if (NOT_A_JUDGE.test(name) || ADMIN_ROLE.test(cell(r, 'role')) || ADMIN_ROLE.test(cell(r, 'roleWritten'))) { ignored++; return; }
       var date = normDate(cell(r, 'date')) || (cols.event == null || !cell(r, 'event') ? optDate : '');
       var year = (date || cell(r, 'year')).slice(0, 4);
       if (!/^\d{4}$/.test(year)) year = '';
@@ -187,10 +196,10 @@
       var e = byKey[k];
       if (!e) { e = byKey[k] = { k: k, lv: lv, st: cols.state != null ? st : cleanState(opts.state || ''), n: ev, d: date || year, file: text(opts.file).slice(0, 120), rows: [] }; list.push(e); }
       if (date && (!/-/.test(e.d) || date < e.d)) e.d = date;
-      e.rows.push([name, st, normApp(cell(r, 'app')), normRole(cell(r, 'role'), cell(r, 'pos')), cell(r, 'pos').slice(0, 20), cell(r, 'session').slice(0, 120), date || year]);
+      e.rows.push([name, st, normApp(cell(r, 'app')), role, cell(r, 'pos').slice(0, 20), cell(r, 'session').slice(0, 120), date || year]);
     });
     var spots = list.reduce(function (n, e) { return n + e.rows.length; }, 0);
-    return { events: list, spots: spots, skipped: skipped, missing: missing, cols: cols };
+    return { events: list, spots: spots, skipped: skipped, ignored: ignored, missing: missing, cols: cols };
   }
   // How well a sheet read: the share of panel spots with an apparatus and a known role (0 to 1). Used to pick a workbook's tab.
   function quality(parsed) {

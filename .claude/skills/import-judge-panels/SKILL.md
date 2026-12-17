@@ -48,6 +48,7 @@ panel rows and import them straight into the private Judge History storage. He d
    | Session | e.g. `Sat AM - Session 2`, if given (one spot per session) |
 
    The role and apparatus words the reader understands are at the top of `js/judge-history-rules.js` (`ROLES`, `APPS`).
+   Leave out admin duties (VSA recording) and "Video" written in a judge's slot (the reader also drops them).
    Don't guess what isn't there. A missing apparatus or role is better left blank, and mentioned to the owner, than made up.
 4. **Read the rows into a plan** (nothing is sent):
    `node tools/judge-history/import.js read rows.tsv --level state --out plan.json`
