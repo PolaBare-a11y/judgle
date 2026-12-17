@@ -141,6 +141,22 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('index: theme button cycles dark, light and mono', new Set(seen).size === 3, seen.join(','));
     const cards = await p.$$eval('.project-group', gs => gs.map(g => g.querySelector('h2').textContent + ':' + g.querySelectorAll('.project-card').length));
     check('index: groups Learn 1, Practice 3, Live 1, Create 1 (Video Quiz hidden)', cards.join(' ') === 'Learn:1 Practice:3 Live judging:1 Create:1', cards.join(' '));
+    // Admin tools: hidden until signed in with the editor password through the footer lock icon
+    check('index: no Admin tools before signing in', await p.$('.admin-group') === null);
+    check('index: footer lock icon has no visible label', await p.$eval('.jg-footer #adminBtn', b => b.textContent.trim() === '' && !!b.getAttribute('aria-label')).catch(() => false));
+    await p.click('#adminBtn'); await p.fill('#adminPassword', 'wrong'); await p.click('#adminSubmit');
+    await p.waitForFunction(() => document.getElementById('adminError').textContent.length > 0);
+    check('index: wrong admin password is refused', /not right|wait|many/i.test(await p.textContent('#adminError')), await p.textContent('#adminError'));
+    await p.fill('#adminPassword', 'jump'); await p.click('#adminSubmit'); await p.waitForSelector('.admin-group');
+    const adm = await p.$$eval('.admin-group .project-card', cs => cs.map(c => c.getAttribute('href')));
+    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 10, adm.join(','));
+    check('index: own-password admin cards show a lock', await p.$$eval('.admin-group .admin-lock', ls => ls.length) === 2);
+    const cards2 = await p.$$eval('.project-group:not(.admin-group)', gs => gs.map(g => g.querySelectorAll('.project-card').length).join(','));
+    check('index: other groups unchanged when signed in', cards2 === '1,3,1,1', cards2);
+    await p.reload(); await p.waitForSelector('.admin-group');
+    check('index: sign-in kept on reload (this tab)', true);
+    await p.click('#adminBtn'); await p.click('#adminSignOut');
+    check('index: sign out hides Admin tools', await p.$('.admin-group') === null);
     await p.close(); }
 
   // 2b. Resources page (split out of the Video Quiz)

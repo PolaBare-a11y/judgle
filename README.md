@@ -1,15 +1,15 @@
 # Judgle Suite - folder map
 
 index.html, jed.html, rtinput.html, judgle.html, landings.html, qira.html, position.html   (pages)
-integrity.html   Results Integrity dashboard for live Sporttech events (not linked from index yet)
-events.html      Events: one list of events for the dashboard, AGC and squads / teams, chosen by editors (not linked from index yet)
-qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (not linked from index yet)
-athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (not linked from index yet)
+integrity.html   Results Integrity dashboard for live Sporttech events (Admin tools only)
+events.html      Events: one list of events for the dashboard, AGC and squads / teams, chosen by editors (Admin tools only)
+qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (Admin tools only)
+athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (Admin tools only)
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
-assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (not linked from index)
-assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (not linked from index)
-judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (not linked from index)
-judge-history.html  Judge History: private record of who sat on which state, national and national clubs panels (editors only, not linked from index)
+assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (Admin tools only)
+assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (Admin tools only)
+judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (Admin tools only)
+judge-history.html  Judge History: private record of who sat on which state, national and national clubs panels (editors only, Admin tools only)
 
 css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
@@ -36,6 +36,15 @@ Scripts are classic (non-module) so the site also works when opened straight fro
 assess.html and assess-admin.html have a Content-Security-Policy (a <meta> tag): only this site's own script files, no inline
 scripts or onclick="..." handlers, and requests only to the Worker. If the Worker moves, change DEFAULT_PROXY in
 js/judgle-sporttech.js and connect-src in both pages (tests/assess-run.js checks they match).
+
+## Admin tools (home page)
+The hidden pages are listed on the home page only under **Admin tools**, after signing in with the editor password.
+The sign-in is the plain lock icon at the end of the footer links. It is the same sign-in as AGC Qualification, Events and
+Judge History, so signing in on one signs you in on all of them (and signing out on the home page signs you out there too).
+Admin cards share one muted grey style. A small lock on a card (Judge Allocation, Assessment Admin) means that page has its
+own password, which it asks for when opened. The list is `ADMIN_TOOLS` in `js/index.js`; cards with `admin: true`
+(Video Quiz, Difficulty Trainer) also show there. This only hides links: anyone with the address can open the pages,
+but their shared data stays behind the Worker passwords.
 
 ## Offline use
 
