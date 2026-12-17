@@ -204,7 +204,9 @@ and marked so search engines skip it.
   themselves. A first-name-only judge's card offers full names with the same first name in that state. Split back undoes it.
   **Suggested merges** lists likely pairs: a first name and a full name with that first name in the same state, and full
   names one letter apart or with a short first name (the AGC Qualification name matching). Merge, or Not the same to stop
-  suggesting the pair (`notSame` in the stored data).
+  suggesting the pair (`notSame` in the stored data). Tick pairs (or Tick all) and Merge selected to merge many in one
+  save (`mergeMany`): pairs that share a judge become one, and each keeps the full name (`fullestName`: a full name over a
+  first name alone, then the longer first name, then the spelling with more panel spots).
 - **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
   judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Apparatus (or a Panel name like
   `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
@@ -213,7 +215,8 @@ and marked so search engines skip it.
 - **Importing through Claude** (the usual way): panel lists come in many layouts (emails, sheets, PDFs), so the owner
   sends them to Claude, which follows `.claude/skills/import-judge-panels/SKILL.md`. Claude writes the rows, checks them
   with `tools/judge-history/import.js` (new names, likely same judges), and imports once the owner says yes. It uses an
-  **import key** that an editor makes on the page (Import key for Claude). The worker keeps only its SHA-256. The key
+  **import key** that an editor makes on the page (Import tools link at the bottom, then Import key for Claude; the sheet
+  importer is there too, hidden until that link is tapped). The worker keeps only its SHA-256. The key
   can read and change the panels but not make or turn off keys; a new key replaces the old one, and Turn off stops it.
   The AGC and National Clubs panel PDFs ("AGC 2026 - (Updated ...)" layout) are read by `readPanelPdf` in
   `js/judge-history-rules.js`, run by the script with PDF.js from npm (not on the website).

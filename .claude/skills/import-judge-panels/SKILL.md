@@ -20,7 +20,7 @@ panel rows and import them straight into the private Judge History storage. He d
 - The script talks to the Sporttech proxy worker (`sporttech-proxy.jed-spear.workers.dev`, routes `/judges/...`) with an
   import key: `Authorization: Bearer jhk_...`. The network proxy adds it. Never ask for the key in the chat.
 - If the script says 401, or the host is blocked:
-  1. Ask the owner to make a key. On judge-history.html, signed in as an editor: open **Import key for Claude**, tap
+  1. Ask the owner to make a key. On judge-history.html, signed in as an editor: tap **Import tools** at the bottom, open **Import key for Claude**, tap
      **Make a key**, then **Copy**.
   2. Call `request_credential` with host `sporttech-proxy.jed-spear.workers.dev`, type bearer, display name
      "Judge History import key". He pastes the key into that form, not the chat.

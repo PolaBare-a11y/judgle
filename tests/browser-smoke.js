@@ -1313,6 +1313,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('judge history: asks for the editor sign-in first', await p.isVisible('#signinCard') && !(await p.isVisible('#app')), 'sign-in card not shown');
     await p.click('#btnSignIn'); await p.fill('#editorPassword', 'jump'); await p.fill('#editorName', 'Tester'); await p.click('#editorForm button[type=submit]');
     await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
+    check('judge history: import tools hidden at first', !(await p.isVisible('#importCard')) && !(await p.isVisible('#keyCard')), 'shown');
+    await p.click('#btnTools');
     await p.click('#importCard summary');
     await p.click('.jh-paste summary');
     await p.fill('#impPaste', ['Judge\tState\tEvent\tDate\tApparatus\tRole\tPosition\tSession',
@@ -1350,6 +1352,16 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#btnKeyOff');
     await p.waitForFunction(() => /Off/.test(document.getElementById('keyState').textContent), null, { timeout: 5000 }).catch(() => {});
     check('judge history: import key turned off', /Off/.test(await p.textContent('#keyState')) && await p.isHidden('#keyShow'), await p.textContent('#keyState'));
+    await p.click('#filters [data-f="roles"][data-v="CJP"]'); await p.waitForTimeout(100);
+    await p.fill('#impPaste', 'Judge\tState\tEvent\tDate\tApparatus\tRole\nAnn Tests\tNSW\tTest Cup\t2026-06-01\tTUM\tExecution\nBo Quill\tNSW\tTest Cup\t2026-06-01\tTUM\tExecution\nBob Quill\tNSW\tTest Cup\t2026-06-01\tTUM\tExecution');
+    await p.click('#btnPaste'); await p.click('#btnImport'); await p.waitForFunction(() => /Imported/.test(document.getElementById('impPreview').textContent), null, { timeout: 5000 }).catch(() => {});
+    await p.click('#sugCard summary');
+    check('judge history: suggestions with tick boxes, says which name is kept', (await p.$$('#sugList .jh-sug-tick')).length === 2 && /keeps Ann Tests/.test(await p.textContent('#sugList')), await p.textContent('#sugList'));
+    await p.check('#sugAll');
+    check('judge history: tick all, merge selected counts', /Merge selected \(2\)/.test(await p.textContent('#btnSugMerge')), await p.textContent('#btnSugMerge'));
+    await p.click('#btnSugMerge');
+    await p.waitForFunction(() => /No suggestions/.test(document.getElementById('sugList').textContent), null, { timeout: 5000 }).catch(() => {});
+    check('judge history: merge selected merges every ticked pair', /No suggestions/.test(await p.textContent('#sugList')) && /Merged 2 names into Bob Quill/.test(await p.textContent('#logList')) && /Merged 2 names into Ann Tests/.test(await p.textContent('#logList')), await p.textContent('#logList'));
     check('judge history: no judge names kept on the device', await p.evaluate(() => {
       const all = []; for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) all.push(st.getItem(st.key(i)) || '');
       return !all.some(v => /Quill/.test(v)); }), 'judge names in storage');

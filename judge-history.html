@@ -86,10 +86,30 @@
           <span class="ig-muted">Names that may be the same judge</span>
           <button type="button" class="jg-info" data-info="sugNote" aria-label="About suggested merges"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="sugNote">Two kinds: a first name on its own and a full name with that first name who judged in the same state, and full names one letter apart or with a short form of the first name (Sam and Samantha). Tap Merge to join them, or Not the same to stop suggesting the pair. Tap a name to check their events first.</p>
+        <p class="ig-muted jg-info-text hidden" id="sugNote">Two kinds: a first name on its own and a full name with that first name who judged in the same state, and full names one letter apart or with a short form of the first name (Sam and Samantha). Tap Merge to join one pair, or Not the same to stop suggesting it. To merge many at once, tick them (or Tick all) and tap Merge selected: each keeps the full name (Alexander over Alex, or the spelling with more panels). Pairs that share a name become one judge. Tap a name to check their events first. Split back on a judge's card undoes a merge.</p>
+        <div class="jh-sug-bar hidden" id="sugBar">
+          <label class="ig-check" for="sugAll"><input type="checkbox" id="sugAll"> Tick all</label>
+          <button type="button" class="ig-btn ig-primary" id="btnSugMerge" disabled>Merge selected</button>
+        </div>
         <ul id="sugList" class="jh-sug"></ul>
       </details>
 
+      <!-- Events kept -->
+      <details class="ig-card" id="eventsCard">
+        <summary>Events imported <span class="ig-muted" id="evCount"></span></summary>
+        <input id="evFind" class="ig-input" type="search" autocomplete="off" placeholder="Find an event" aria-label="Find an event">
+        <ul id="evList" class="jh-evlist"></ul>
+      </details>
+
+      <details class="ig-card">
+        <summary>Change log</summary>
+        <ul id="logList" class="jh-log"></ul>
+      </details>
+
+      <p class="ig-muted jh-who" id="who"></p>
+
+      <!-- Import tools: a sheet import and Claude's import key, shown from the Import tools link above -->
+      <div id="importTools" class="hidden">
       <!-- Import -->
       <details class="ig-card" id="importCard">
         <summary>Import panels</summary>
@@ -138,20 +158,7 @@
         </div>
         <div class="jh-actions"><button type="button" class="ig-btn" id="btnKeyNew">Make a key</button><button type="button" class="ig-btn hidden" id="btnKeyOff">Turn off</button></div>
       </details>
-
-      <!-- Events kept -->
-      <details class="ig-card" id="eventsCard">
-        <summary>Events imported <span class="ig-muted" id="evCount"></span></summary>
-        <input id="evFind" class="ig-input" type="search" autocomplete="off" placeholder="Find an event" aria-label="Find an event">
-        <ul id="evList" class="jh-evlist"></ul>
-      </details>
-
-      <details class="ig-card">
-        <summary>Change log</summary>
-        <ul id="logList" class="jh-log"></ul>
-      </details>
-
-      <p class="ig-muted jh-who" id="who"></p>
+      </div>
     </div>
   </main>
 
