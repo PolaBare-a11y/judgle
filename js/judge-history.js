@@ -409,7 +409,7 @@
     var st = R.agcRegion(ev), who = st && (S.data.contacts || {})[st];
     if (!st) return '';
     if (!who) return '<span class="jh-agc-mail"><button type="button" class="jh-link" data-mailset="' + esc(ev.id) + '"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Ask the ' + esc(st) + ' coordinator for panels</button></span>';
-    return '<span class="jh-agc-mail"><a href="' + esc(R.panelEmail(ev, who, S.editor && S.editor.name).href) + '"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email ' + esc(who.name) + '</a>' +
+    return '<span class="jh-agc-mail"><a href="' + esc(R.panelEmail(ev, who, S.editor && S.editor.name).gmail) + '" target="_blank" rel="noopener"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email ' + esc(who.name) + '</a>' +
       ' <button type="button" class="jh-link ig-muted" data-mailset="' + esc(ev.id) + '" aria-label="Change the ' + esc(st) + ' coordinator">change</button></span>';
   }
   // Ask for (or change) a state's coordinator. Saved in the private Judge History data, then the draft opens.
@@ -424,7 +424,7 @@
       if (email && !name) { $('contactError').textContent = 'Type their name.'; return; }
       change({ op: 'contact', st: st, name: name, email: email }, email ? 'Saved' : 'Removed').then(function (d) {
         done(); var who = (d.contacts || {})[st];
-        if (who) location.href = R.panelEmail(ev, who, S.editor && S.editor.name).href;
+        if (who) { var url = R.panelEmail(ev, who, S.editor && S.editor.name).gmail; if (!window.open(url, '_blank', 'noopener')) location.href = url; }
       }, function (err) { $('contactError').textContent = err.message || 'Not saved'; });
     }
     form.addEventListener('submit', submit); $('btnContactCancel').addEventListener('click', done);

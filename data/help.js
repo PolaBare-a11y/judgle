@@ -415,7 +415,7 @@ window.JUDGLE_HELP = {
       'Easiest import: send Claude the panel list in any format (email, sheet, PDF). It checks the names with you, then adds the panels. It needs the Import key for Claude: tap Import tools at the bottom of this page.',
       'Future imports use the merged names by themselves. Split back on a judge\'s card undoes a merge.',
       'AGC qualifying events (under the judges list) shows the events ticked for AGC on the Events page. A green tick means their judging panels are here. If the panels are here but not matched, pick them under Link panels.',
-      'For an event still without panels, tap the envelope under it to draft a friendly email to that state\u2019s judging coordinator, asking for the panels for your records and sanctioning. It opens in your email app for you to check and send. The first time, type who to email: it\u2019s saved (privately) for next time. Tap change to update it.',
+      'For an event still without panels, tap the envelope under it to draft a friendly email to that state\u2019s judging coordinator, asking for the panels for your records and sanctioning. It opens in Gmail for you to check and send. The first time, type who to email: it\u2019s saved (privately) for next time. Tap change to update it.',
       'Suggested merges lists names that may be the same judge. Tap Merge to join them, or Not the same to stop suggesting that pair.',
       'To merge many at once, tick the pairs (or Tick all) and tap Merge selected. Each judge keeps the full name.',
       'Import panels (tap Import tools at the bottom): choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
