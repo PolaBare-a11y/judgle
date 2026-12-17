@@ -167,5 +167,18 @@ eq('role as written used where Role says Other; admin and Video rows left out', 
 
 eq('reserves never shown or counted', [R.spotOk({ e: { lv: 'clubs' }, r: ['Zed', '', '', 'Res', 'Reserve', '', '2026'] }, null), R.spotOk({ e: { lv: 'clubs' }, r: ['Zed', '', 'TRP', 'E', 'E1', '', '2026'] }, null)], [false, true]);
 
+// AGC qualifying events: panels here or not (made-up events)
+const pe = [
+  { k: 'state | VIC | omega cup | 2030', lv: 'state', st: 'VIC', n: 'Omega Cup', d: '2030-11-16', rows: [[]] },
+  { k: 'state | SA | sa interclub 4 | 2030', lv: 'state', st: 'SA', n: 'SA Interclub 4', d: '2030-11-10', rows: [[]] },
+  { k: 'clubs |  | national clubs 2030 | 2030', lv: 'clubs', st: '', n: 'National Clubs 2030', d: '2030', rows: [[]] },
+  { k: 'national |  | agc 2030 | 2030', lv: 'national', st: '', n: 'AGC 2030', d: '2030', rows: [[]] }];
+const agcEv = [{ id: '1', name: 'Vic Omega Qualifier 2031', begin: '2030-11-15', host: 'VIC' }, { id: '2', name: 'SA Term 4 Interclub 2030', begin: '2030-11-20', host: 'SA' },
+  { id: '3', name: 'AUS National Clubs 2030', begin: '2030-09-17', host: 'Australia' }, { id: '4', name: 'AUS Australian Championships 2030', begin: '2030-07-07', host: 'Australia' }];
+const ag = R.agcPanels(agcEv, pe, {});
+eq('agc: state by date window, national by kind and year', ag.map(x => [x.ev.id, x.panel && x.panel.n]), [['2', null], ['1', 'Omega Cup'], ['3', 'National Clubs 2030'], ['4', 'AGC 2030']]);
+eq('agc: candidates to link (same state, nearest first)', R.agcCandidates(agcEv[1], pe).map(p => p.n), ['SA Interclub 4']);
+eq('agc: a link by hand wins', R.agcPanels([agcEv[1]], pe, { 2: 'state | SA | sa interclub 4 | 2030' }).map(x => [x.panel.n, x.linked]), [['SA Interclub 4', true]]);
+
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

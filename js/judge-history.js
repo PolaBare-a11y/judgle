@@ -80,6 +80,12 @@
     if (!S.editor) { showSignedOut(); return; }
     status('Loading...', 'wait');
     post('/judges/get').then(setData, function (e) { if (e.status !== 401) status(e.message, 'err'); });
+    // The AGC qualifying events (public: the Events page list).
+    fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var L = (d && d.eventLibrary) || { events: [] };
+      S.agc = (L.events || []).filter(function (e) { return e.uses && e.uses.agc === 'scores'; });
+      renderAgc();
+    }, function () { S.agc = null; renderAgc(); });
   }
   function change(body, okText, path) {
     status('Saving...', 'wait');
@@ -96,7 +102,7 @@
     S.ticked = {};
     $('signinCard').classList.add('hidden'); $('app').classList.remove('hidden');
     status('Ready', 'ok');
-    renderFilters(); renderAll(); renderSuggest(); renderEvents(); renderLog(); renderKey();
+    renderFilters(); renderAll(); renderSuggest(); renderAgc(); renderEvents(); renderLog(); renderKey();
     $('who').innerHTML = 'Signed in' + (S.editor && S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') +
       ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>' +
       ' · <button type="button" class="qa-link" id="btnTools" aria-expanded="' + !$('importTools').classList.contains('hidden') + '">Import tools</button>' +
@@ -377,6 +383,29 @@
     }, function () { btn.disabled = false; btn.textContent = 'Import'; });
   }
 
+  /* ---------- AGC qualifying events: panels here or not ---------- */
+  function renderAgc() {
+    var el = $('agcList');
+    if (!S.data) return;
+    if (!S.agc) { el.innerHTML = '<li class="ig-muted">' + (S.agc === null ? 'Could not load the Events page list.' : 'Loading...') + '</li>'; return; }
+    var list = R.agcPanels(S.agc, S.data.events, S.data.agcLinks || {});
+    $('agcCount').textContent = list.length ? list.filter(function (x) { return x.panel; }).length + ' of ' + list.length : '';
+    el.innerHTML = list.map(function (x) {
+      var ev = x.ev, p = x.panel;
+      var head = '<span class="jh-agc-tick' + (p ? ' on' : '') + '" aria-label="' + (p ? 'Panels here' : 'No panels yet') + '">' +
+        '<i class="' + (p ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle') + '" aria-hidden="true"></i></span>' +
+        '<div class="jh-agc-ev"><span class="jh-ev-name">' + esc(ev.name) + '</span><span class="ig-muted">' + esc([dateText(ev.begin), ev.host].filter(Boolean).join(' · ')) + '</span>';
+      if (p) {
+        return '<li>' + head + '<span class="jh-agc-panel">Panels: ' + esc(p.n) + ' <span class="ig-muted">(' + plural(p.rows.length, 'spot') + ')</span>' +
+          (x.linked ? ' <button type="button" class="jh-x" data-agcunlink="' + esc(ev.id) + '" aria-label="Undo the link for ' + esc(ev.name) + '">×</button>' : '') + '</span></div></li>';
+      }
+      var c = R.agcCandidates(ev, S.data.events).slice(0, 15);
+      return '<li>' + head + (c.length ? '<select class="ig-select jh-agc-link" data-agclink="' + esc(ev.id) + '" aria-label="Link panels for ' + esc(ev.name) + '"><option value="">Link panels...</option>' +
+        c.map(function (pe) { return '<option value="' + esc(pe.k) + '">' + esc(dateText(pe.d) + ' · ' + pe.n) + '</option>'; }).join('') + '</select>' : '<span class="ig-muted">No panels from ' + esc(ev.host || 'there') + ' yet</span>') + '</div></li>';
+    }).join('') || '<li class="ig-muted">No events are ticked for AGC scores on the Events page.</li>';
+  }
+  function agcEvent(id) { return (S.agc || []).filter(function (e) { return e.id === id; })[0] || { id: id, name: id }; }
+
   /* ---------- Claude's import key ---------- */
   // Shown once, just after it is made: the proxy keeps only a scrambled copy (a hash).
   function renderKey() {
@@ -459,6 +488,15 @@
     $('impPreview').addEventListener('click', function (e) {
       if (e.target.id === 'btnImport') doImport();
       if (e.target.id === 'btnImpCancel') { S.imp = null; $('impFile').value = ''; renderImport(); }
+    });
+    $('agcList').addEventListener('change', function (e) {
+      var id = e.target.getAttribute('data-agclink'); if (!id || !e.target.value) return;
+      change({ op: 'agcLink', id: id, k: e.target.value, name: agcEvent(id).name }, 'Linked');
+    });
+    $('agcList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-agcunlink]'); if (!b) return;
+      var id = b.getAttribute('data-agcunlink');
+      change({ op: 'agcLink', id: id, k: '', name: agcEvent(id).name }, 'Unlinked');
     });
     $('keyCard').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;

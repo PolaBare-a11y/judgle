@@ -90,6 +90,17 @@
 .jh-age-3 { color: var(--wgym-red); }
 .jh-grid-last td { border-top: 2px solid var(--border-col); }
 
+/* AGC qualifying events */
+.jh-agc { list-style: none; margin: 8px 0 0; padding: 0; font-size: .8rem; }
+.jh-agc li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-col); }
+.jh-agc-tick { color: var(--text-muted); font-size: 1.05rem; line-height: 1.2; flex: none; }
+.jh-agc-tick.on { color: var(--wgym-green); }
+.jh-agc-ev { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.jh-agc-panel { color: var(--text-sub); }
+.jh-agc-panel .jh-x { padding: 0 6px; font-size: 1rem; }
+.jh-agc-link { margin-top: 4px; max-width: 100%; font-size: .78rem; }
+#judgesCard > summary, #agcCard > summary { font-size: 1rem; }
+
 /* Suggested merges */
 .jh-sug { list-style: none; margin: 8px 0 0; padding: 0; font-size: .8rem; }
 .jh-sug li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-col); }

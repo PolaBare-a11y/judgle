@@ -1313,6 +1313,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('judge history: asks for the editor sign-in first', await p.isVisible('#signinCard') && !(await p.isVisible('#app')), 'sign-in card not shown');
     await p.click('#btnSignIn'); await p.fill('#editorPassword', 'jump'); await p.fill('#editorName', 'Tester'); await p.click('#editorForm button[type=submit]');
     await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
+    await p.waitForFunction(() => !/Loading/.test(document.getElementById('agcList').textContent), null, { timeout: 5000 }).catch(() => {});
+    check('judge history: AGC qualifying events listed under the judges', await p.evaluate(() => { const j = document.getElementById('judgesCard'), a = document.getElementById('agcCard'); return j.open && !!(j.compareDocumentPosition(a) & 4) && document.getElementById('agcList').children.length > 0 && !/Loading/.test(a.textContent); }), await p.textContent('#agcList'));
     check('judge history: import tools hidden at first', !(await p.isVisible('#importCard')) && !(await p.isVisible('#keyCard')), 'shown');
     await p.click('#btnTools');
     await p.click('#importCard summary');
