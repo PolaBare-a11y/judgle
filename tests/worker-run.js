@@ -423,6 +423,46 @@ function eq(name, got, want) {
     eq('alloc: changing the password signs everyone out', (await go('/alloc/get', {}, S)).status, 401);
   }
 
+  /* ---------------- Judge history (made-up judges only) ---------------- */
+  { const kv = {};
+    const jenv = { EDITOR_PASSWORD: 'jump', ALLOC_PASSWORD: 'barani', QUALIFY: { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { kv[k] = v; }, delete: async k => { delete kv[k]; } } };
+    const go = (p, body, h, e) => W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+      headers: Object.assign({ Origin: 'https://www.judgle.com', 'Content-Type': 'application/json' }, h || {}) }), e || jenv, {});
+    eq('judges: no password set says so', (await go('/judges/get', {}, { 'X-Editor-Password': 'x' }, { QUALIFY: jenv.QUALIFY })).status, 501);
+    eq('judges: nothing without signing in', (await go('/judges/get')).status, 401);
+    eq('judges: wrong password refused', (await go('/judges/get', {}, { 'X-Editor-Password': 'barani' })).status, 401);
+    eq('judges: allocation sign-in does not open it', (await go('/judges/get', {}, { 'X-Editor-Session': (await (await go('/alloc/signin', {}, { 'X-Alloc-Password': 'barani' })).json()).token })).status, 401);
+    eq('judges: other pages refused', (await go('/judges/get', {}, { 'X-Editor-Password': 'jump', Origin: 'https://evil.example' })).status, 403);
+    eq('judges: GET refused (nothing is public)', (await W.worker.fetch(new Request('https://proxy.test/judges/get', { headers: { Origin: 'https://www.judgle.com' } }), jenv, {})).status, 404);
+    const si = await (await go('/qualify/editor', { name: 'Ed' }, { 'X-Editor-Password': 'jump' })).json();
+    const S = { 'X-Editor-Session': si.token };
+    eq('judges: the editor sign-in opens it, empty to start', await (await go('/judges/get', {}, S)).json(), { rev: 0, at: '', by: '', events: [], people: [], log: [] });
+    const ev = (k, n, rows) => ({ k: k, lv: 'state', st: 'VIC', n: n, d: '2022-11-13', rows: rows });
+    const r1 = await (await go('/judges/change', { op: 'import', file: 'a.xlsx', events: [ev('a', 'Test Q1', [['Zed', 'VIC', 'TRP', 'CJP', 'CJP', 'S1', '2022-11-13'], ['', 'VIC', 'TRP', 'E', '', '', '']]), ev('b', 'Test Q2', [['Ann', 'VIC', 'DMT', 'E', 'E1', 'S1', 'nope']])] }, S)).json();
+    eq('judges: import', [r1.rev, r1.by, r1.events.length, r1.events[0].rows.length, r1.events[1].rows[0][6]], [1, 'Ed', 2, 1, '']);
+    eq('judges: import logged', r1.log[0].text, 'Imported a.xlsx: 2 events (2 new, 0 replaced), 2 panel spots');
+    const r2 = await (await go('/judges/change', { op: 'import', file: 'b.xlsx', events: [ev('a', 'Test Q1', [['Zed', 'VIC', 'TRP', 'CJP', 'CJP', 'S1', ''], ['Zed', 'VIC', 'DMT', 'CJP', 'CJP', 'S2', '']])] }, S)).json();
+    eq('judges: same event again replaces it', [r2.events.length, r2.events.find(e => e.k === 'a').rows.length, r2.log[0].text], [2, 2, 'Imported b.xlsx: 1 events (0 new, 1 replaced), 2 panel spots']);
+    eq('judges: nothing to import refused', (await go('/judges/change', { op: 'import', events: [{ k: 'x', n: 'X', rows: [] }] }, S)).status, 400);
+    const m1 = await (await go('/judges/change', { op: 'merge', name: 'Zed Quill', keys: ['zed|VIC', 'zed quill'] }, S)).json();
+    eq('judges: merge', [m1.people.length, m1.people[0].name, m1.people[0].keys], [1, 'Zed Quill', ['zed|VIC', 'zed quill']]);
+    const pid = m1.people[0].id;
+    const m2 = await (await go('/judges/change', { op: 'merge', name: 'Zed Q', ids: [pid], keys: ['zed|NSW'] }, S)).json();
+    eq('judges: merging a merged judge keeps their names', [m2.people.length, m2.people[0].keys.sort()], [1, ['zed quill', 'zed|NSW', 'zed|VIC']]);
+    const id2 = m2.people[0].id;
+    eq('judges: rename', (await (await go('/judges/change', { op: 'rename', id: id2, name: 'Zed Quill' }, S)).json()).people[0].name, 'Zed Quill');
+    eq('judges: merge needs a name', (await go('/judges/change', { op: 'merge', name: ' ', keys: ['a'] }, S)).status, 400);
+    eq('judges: split', (await (await go('/judges/change', { op: 'split', id: id2 }, S)).json()).people, []);
+    eq('judges: split twice refused', (await go('/judges/change', { op: 'split', id: id2 }, S)).status, 400);
+    const d1 = await (await go('/judges/change', { op: 'dropEvent', k: 'b' }, S)).json();
+    eq('judges: delete an event', [d1.events.map(e => e.k), d1.log[0].text], [['a'], 'Deleted Test Q2 (2022-11-13)']);
+    eq('judges: unknown change refused', (await go('/judges/change', { op: 'nope' }, S)).status, 400);
+    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 7]);
+    eq('judges: too big refused', (await go('/judges/change', { op: 'import', events: [ev('c', 'C', [['x'.repeat(4100000)]])] }, S)).status, 413);
+    jenv.EDITOR_PASSWORD = 'changed';
+    eq('judges: changing the password signs everyone out', (await go('/judges/get', {}, S)).status, 401);
+  }
+
   console.log(pass + ' worker tests passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

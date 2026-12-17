@@ -26,6 +26,8 @@ jobs:
         run: node tests/assess-run.js
       - name: Judge allocation tests
         run: node tests/alloc-run.js
+      - name: Judge history tests
+        run: node tests/judge-history-run.js
       - name: DD Trainer tumbling model tests
         run: node tests/dd-viewer-run.js
       - name: Difficulty Trainer rules (DD codes and DD)

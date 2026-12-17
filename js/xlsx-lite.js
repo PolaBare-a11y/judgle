@@ -1,7 +1,9 @@
 /* XLSX LITE - reads the first sheet of an .xlsx file into rows of text, with no library (the suite loads nothing
    from a CDN). An .xlsx is a zip of XML files: this finds the sheet in the zip, unpacks it with the browser's own
    DecompressionStream and reads the cells with DOMParser.
-   XlsxLite.read(arrayBuffer) -> Promise of [[cell text, ...], ...]. Rejects with a plain-English Error. */
+   XlsxLite.read(arrayBuffer) -> Promise of [[cell text, ...], ...]. Rejects with a plain-English Error.
+   XlsxLite.read(arrayBuffer, { sheet: 'Tab name' }) reads that tab instead (the first if there's none by that name).
+   The rows also carry .sheets (every tab's name, in order) and .sheet (the tab read). */
 (function (root) {
   'use strict';
 
@@ -40,13 +42,14 @@
     return n - 1;
   }
 
-  function read(buf) {
+  function read(buf, opts) {
     var files;
     try { files = entries(buf); } catch (e) { return Promise.reject(e); }
     function get(name) { return files[name] ? unpack(buf, files[name]) : Promise.resolve(''); }
     return Promise.all([get('xl/workbook.xml'), get('xl/_rels/workbook.xml.rels'), get('xl/sharedStrings.xml')]).then(function (r) {
       if (!r[0]) throw new Error("That doesn't look like an .xlsx file.");
-      var sheet = byTag(xml(r[0]), 'sheet')[0], target = 'xl/worksheets/sheet1.xml';
+      var all = byTag(xml(r[0]), 'sheet'), want = opts && opts.sheet;
+      var sheet = all.filter(function (x) { return want && x.getAttribute('name') === want; })[0] || all[0], target = 'xl/worksheets/sheet1.xml';
       if (sheet && r[1]) {
         var rid = sheet.getAttribute('r:id') || sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
         byTag(xml(r[1]), 'Relationship').forEach(function (rel) {
@@ -58,7 +61,7 @@
       var shared = r[2] ? byTag(xml(r[2]), 'si').map(function (si) { return byTag(si, 't').map(function (t) { return t.textContent; }).join(''); }) : [];
       return get(target).then(function (text) {
         if (!text) throw new Error('The first sheet is empty.');
-        return byTag(xml(text), 'row').map(function (row) {
+        var rows = byTag(xml(text), 'row').map(function (row) {
           var cells = [];
           byTag(row, 'c').forEach(function (c, i) {
             var at = colIndex(c.getAttribute('r')); if (at < 0) at = i;
@@ -72,6 +75,9 @@
           });
           return cells;
         });
+        rows.sheets = all.map(function (x) { return x.getAttribute('name'); });
+        rows.sheet = sheet ? sheet.getAttribute('name') : '';
+        return rows;
       });
     });
   }

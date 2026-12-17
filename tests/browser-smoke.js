@@ -101,13 +101,13 @@ async function qualifyStore(req, res) {
 }
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
-  if (u.startsWith('/sporttech/qualify/') || u.startsWith('/sporttech/assess/')) return qualifyStore(req, res);
+  if (u.startsWith('/sporttech/qualify/') || u.startsWith('/sporttech/assess/') || u.startsWith('/sporttech/judges/')) return qualifyStore(req, res);
   if (u.startsWith('/sporttech/')) return sporttech(req, res, u, req.url.split('?')[1] || ''); const f = path.join(root, u === '/' ? 'index.html' : u);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'dd', '404'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', dd: 'Difficulty Trainer' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
@@ -1304,6 +1304,42 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await pos.click('#nextQuizBtn'); await pos.waitForTimeout(60);
   }
   check('position: quiz marks the rule-correct answer right (' + counted + ' rounds)', wrong === 0 && counted > 10, wrong + ' wrong');
+
+  // 3f. Judge History: editor sign-in, import pasted rows (made-up judges only), merge two names, open the judge.
+  { const jc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await jc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ judgeHistory: 1 })); } catch (e) {} });
+    const p = await jc.newPage(); watch(p);
+    await p.goto(base + 'judge-history.html'); await p.waitForTimeout(300);
+    check('judge history: asks for the editor sign-in first', await p.isVisible('#signinCard') && !(await p.isVisible('#app')), 'sign-in card not shown');
+    await p.click('#btnSignIn'); await p.fill('#editorPassword', 'jump'); await p.fill('#editorName', 'Tester'); await p.click('#editorForm button[type=submit]');
+    await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 }).catch(() => {});
+    await p.click('#importCard summary');
+    await p.click('.jh-paste summary');
+    await p.fill('#impPaste', ['Judge\tState\tEvent\tDate\tApparatus\tRole\tPosition\tSession',
+      'Zed\tVIC\tTest Qualifier\t2025-03-01\tTRP\tChair (CJP)\tCJP\tS1', 'Zed Quill\tNSW\tTest Champs\t2026-05-02\tDMT\tExecution\tE1\tS1',
+      'Ann Test\tNSW\tTest Champs\t2026-05-02\tDMT\tDifficulty\tD1\tS1'].join('\n'));
+    await p.click('#btnPaste');
+    const sum = await p.textContent('#impPreview');
+    check('judge history: import summary', /3 panel spots in 2 events \(2 new, 0 replace/.test(sum), sum);
+    await p.click('#btnImport'); await p.waitForFunction(() => /Imported/.test(document.getElementById('impPreview').textContent), null, { timeout: 5000 }).catch(() => {});
+    const names = await p.$$eval('#rows .jh-name', b => b.map(x => x.textContent));
+    check('judge history: judges listed', JSON.stringify(names.slice().sort()) === '["Ann Test","Zed (VIC)","Zed Quill"]', JSON.stringify(names));
+    await p.check('#rows input[aria-label="Tick Zed (VIC) to merge"]'); await p.check('#rows input[aria-label="Tick Zed Quill to merge"]');
+    check('judge history: merge bar shows', await p.isVisible('#mergeBar') && /2 names ticked/.test(await p.textContent('#mergeText')), await p.textContent('#mergeText'));
+    await p.click('#btnMerge');
+    check('judge history: merge suggests the full name', await p.inputValue('#mergeName') === 'Zed Quill', await p.inputValue('#mergeName'));
+    await p.click('#mergeForm button[type=submit]');
+    await p.waitForFunction(() => document.querySelectorAll('#rows .jh-name').length === 2, null, { timeout: 5000 }).catch(() => {});
+    await p.click('#rows .jh-name:has-text("Zed Quill")'); await p.waitForTimeout(200);
+    const card = (await p.textContent('#judgeCard')).replace(/\s+/g, ' ');
+    check('judge history: merged judge card', /Merged from Zed \(VIC\), Zed Quill/.test(card) && /2\s*Events/.test(card) && /VIC 1/.test(card) && /NSW 1/.test(card), card.slice(0, 240));
+    await p.click('#filters [data-f="roles"][data-v="CJP"]'); await p.waitForTimeout(100);
+    check('judge history: role filter narrows the list and the card', (await p.$$('#rows .jh-name')).length === 1 && /1 of 2 events/.test(await p.textContent('#judgeCard')), await p.textContent('#count'));
+    check('judge history: no sideways scrolling on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'scrolls sideways');
+    check('judge history: no judge names kept on the device', await p.evaluate(() => {
+      const all = []; for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) all.push(st.getItem(st.key(i)) || '');
+      return !all.some(v => /Quill/.test(v)); }), 'judge names in storage');
+    await jc.close(); }
 
   // 5. Offline: warm the cache, then reload every page with the network off
   const warm = await ctx2.newPage(); await warm.goto(base + 'index.html'); await warm.evaluate(() => navigator.serviceWorker.ready); await warm.waitForTimeout(1500);
