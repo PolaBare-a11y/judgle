@@ -1322,10 +1322,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.reload(); await p.waitForSelector('#agcList [data-mailset]', { timeout: 5000 }).catch(() => {});
     check('judge history: no envelope for National Clubs, the AGC or events with panels', await p.evaluate(() => [...document.querySelectorAll('#agcList > li')].every(li => !(/National Clubs/.test(li.textContent) || li.querySelector('.jh-agc-tick.on')) || !li.querySelector('.jh-agc-mail'))), 'shown');
     await p.click('#agcList [data-mailset]'); await p.waitForSelector('#contactDialog[open]', { timeout: 3000 }).catch(() => {});
+    await p.evaluate(() => { window.__opened = []; window.open = u => (window.__opened.push(u), {}); });
     await p.fill('#contactName', 'Kim Test'); await p.fill('#contactEmail', 'kim@example.org'); await p.click('#contactForm button[type=submit]');
-    await p.waitForSelector('#agcList a[href^="mailto:kim@example.org"]', { timeout: 5000 }).catch(() => {});
-    const mail = await p.evaluate(() => { const a = document.querySelector('#agcList a[href^="mailto:"]'); return a ? decodeURIComponent(a.getAttribute('href')) : ''; });
-    check('judge history: envelope drafts a friendly email to the saved coordinator', /^mailto:kim@example\.org\?subject=Judging panels - /.test(mail) && /Hey Kim,/.test(mail) && /records and sanctioning/.test(mail) && /Cheers,\nTester$/.test(mail), mail);
+    await p.waitForSelector('#agcList a[href*="to=kim%40example.org"]', { timeout: 5000 }).catch(() => {});
+    const mail = await p.evaluate(() => { const a = document.querySelector('#agcList .jh-agc-mail a'); return a ? decodeURIComponent(a.getAttribute('href')) + '|' + a.target : ''; });
+    check('judge history: envelope drafts a friendly email to the saved coordinator', /^https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1&to=kim@example\.org&su=Judging panels - /.test(mail) && /Hey Kim,/.test(mail) && /records and sanctioning/.test(mail) && /Cheers,\nTester\|_blank$/.test(mail), mail);
+    check('judge history: saving a coordinator opens the Gmail draft', await p.evaluate(() => window.__opened.length === 1 && /^https:\/\/mail\.google\.com\/mail\/\?view=cm/.test(window.__opened[0])), 'not opened');
     await setLib(lib0.events);
     check('judge history: import tools hidden at first', !(await p.isVisible('#importCard')) && !(await p.isVisible('#keyCard')), 'shown');
     await p.click('#btnTools');

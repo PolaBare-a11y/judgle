@@ -529,7 +529,7 @@
   // (the owner is the national coordinator).
   function agcRegion(ev) { return agcKind(ev) ? '' : cleanState(ev.host); }
   // A short, friendly email asking a coordinator for an event's panels (the owner's voice). contact: { name, email };
-  // from: the editor's name (first name used); today: 'YYYY-MM-DD'. Returns { subject, body, href (a mailto: link) }.
+  // from: the editor's name (first name used); today: 'YYYY-MM-DD'. Returns { subject, body, href (a mailto: link), gmail (Gmail's compose window) }.
   function panelEmail(ev, contact, from, today) {
     var first = text(contact && contact.name).split(' ')[0], me = text(from).split(' ')[0];
     var past = text(ev.begin) && text(ev.begin) < (today || new Date().toISOString().slice(0, 10));
@@ -539,7 +539,10 @@
       ' Could you please send through the judging panels when you get a chance? It\u2019s for my records and sanctioning :)\n\n' +
       'Cheers,' + (me ? '\n' + me : '');
     var to = text(contact && contact.email);
-    return { subject: subject, body: body, href: 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body) };
+    var q = encodeURIComponent;
+    // gmail: opens Gmail's compose window (the Gmail app on most phones); href: a plain mailto: link for any email app.
+    return { subject: subject, body: body, href: 'mailto:' + to + '?subject=' + q(subject) + '&body=' + q(body),
+      gmail: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + q(to) + '&su=' + q(subject) + '&body=' + q(body) };
   }
 
   // Values present in the data, for the filter menus.
