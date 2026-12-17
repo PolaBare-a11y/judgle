@@ -143,5 +143,15 @@ const sg = R.suggestions(ix, []).map(x => [x.a.name, x.b.name, x.why]);
 eq('suggestions: first name in the same state, similar names', sg.sort(), [['Zed (VIC)', 'Zed Quil', 'Same first name, both judged in VIC'], ['Zed Quill', 'Zed Quil', 'Similar names']].sort());
 eq('suggestions: "not the same" hides a pair', R.suggestions(ix, [R.pairKey('zed quill', 'zed quil')]).length, 1);
 
+// Merging ticked suggestions: keep the full name, join pairs that share a judge
+const J = (id, name, n, keys) => ({ id: id, name: name, keys: keys || [id], spots: new Array(n).fill({}) });
+eq('fullest name: longer first name', R.fullestName([J('a', 'Al Test', 9), J('b', 'Alexander Test', 1)]), 'Alexander Test');
+eq('fullest name: same first name, more spots', R.fullestName([J('a', 'Ann Tester', 2), J('b', 'Ann Testa', 7)]), 'Ann Testa');
+eq('fullest name: a full name over a first name alone', R.fullestName([J('a', 'Zed (VIC)', 30), J('b', 'Zed Quill', 1)]), 'Zed Quill');
+const ja = J('a', 'Al Test', 3), jb = J('b', 'Alex Test', 2), jc = J('c', 'Alexander Test', 1, ['c', 'c2']), jd = J('d', 'Bo Quill', 1), je = J('e', 'Bob Quill', 1);
+const mg = R.mergeGroups([{ a: ja, b: jb }, { a: jd, b: je }, { a: jc, b: jb }]);
+eq('merge groups: shared judges join, keys gathered', mg.map(g => [g.name, g.keys.sort()]), [['Alexander Test', ['a', 'b', 'c', 'c2']], ['Bob Quill', ['d', 'e']]]);
+eq('merge groups: two groups joined by a later pair', R.mergeGroups([{ a: ja, b: jb }, { a: jd, b: je }, { a: jb, b: jd }]).map(g => g.keys.sort()), [['a', 'b', 'd', 'e']]);
+
 console.log(pass + ' judge history tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

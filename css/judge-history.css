@@ -26,7 +26,6 @@
 .jh-tick input { width: 17px; height: 17px; margin: 0; accent-color: var(--wgym-blue); }
 .jh-name { background: none; border: 0; padding: 0; font: inherit; color: var(--text-main); font-weight: 600; text-align: left; cursor: pointer; }
 .jh-name:hover, .jh-name:focus-visible { color: var(--wgym-blue); text-decoration: underline; }
-.jh-linked { color: var(--wgym-purple); font-size: .7rem; }
 .jh-open td { background: var(--wgym-blue-bg); }
 
 /* One judge */
@@ -68,7 +67,8 @@
 .jh-x { background: none; border: 0; color: var(--text-sub); cursor: pointer; padding: 4px 8px; }
 .jh-x:hover, .jh-x:focus-visible { color: var(--wgym-red); }
 .jh-log li { padding: 6px 0; border-top: 1px solid var(--border-col); }
-.jh-who { text-align: center; margin: 6px 0 80px; }
+.jh-who { text-align: center; margin: 6px 0 16px; }
+#importTools { margin-bottom: 80px; }
 
 @media (max-width: 600px) {
   .jh-flabel { width: 100%; }
@@ -94,6 +94,11 @@
 .jh-sug { list-style: none; margin: 8px 0 0; padding: 0; font-size: .8rem; }
 .jh-sug li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-col); }
 .jh-sug-btns { display: flex; gap: 6px; }
+.jh-sug li { flex-wrap: nowrap; align-items: flex-start; }
+.jh-sug-who { flex: 1; min-width: 0; }
+.jh-sug-tick { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--wgym-blue); }
+.jh-sug-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 4px; }
+@media (max-width: 600px) { .jh-sug li { flex-wrap: wrap; } .jh-sug-btns { margin-left: 26px; } }
 
 /* Claude's import key */
 .jh-key-on { color: var(--wgym-green); font-weight: 600; }

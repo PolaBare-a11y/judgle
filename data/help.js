@@ -408,10 +408,11 @@ window.JUDGLE_HELP = {
       'Tap a discipline heading to sort by most spots. Tap again for most recent, and again for longest since.',
       'Tap a name to see that judge: events, panel spots, first and last dates, states, and a table of roles by apparatus, with every event below. The filters apply here too.',
       'To join names that are the same person (e.g. Sam in VIC is Sam Taylor), tick them in the list and tap Merge, then type the full name. A judge shown under one name can be given a full name from their card.',
-      'Easiest import: send Claude the panel list in any format (email, sheet, PDF). It checks the names with you, then adds the panels. It needs the Import key for Claude, made at the bottom of this page.',
+      'Easiest import: send Claude the panel list in any format (email, sheet, PDF). It checks the names with you, then adds the panels. It needs the Import key for Claude: tap Import tools at the bottom of this page.',
       'Future imports use the merged names by themselves. Split back on a judge\'s card undoes a merge.',
       'Suggested merges lists names that may be the same judge. Tap Merge to join them, or Not the same to stop suggesting that pair.',
-      'Import panels: choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
+      'To merge many at once, tick the pairs (or Tick all) and tap Merge selected. Each judge keeps the full name.',
+      'Import panels (tap Import tools at the bottom): choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
     ],
     controls: [
       { heading: 'Buttons', items: [

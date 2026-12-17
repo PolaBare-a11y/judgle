@@ -576,7 +576,7 @@ async function alloc(request, env, url, cors, okOrigin) {
        log: [{ at, by, text }] }
    Editor sign-in (X-Editor-Session) or the editor password (X-Editor-Password), POST only, only from the allowed pages:
      POST /judges/get                     the whole history
-     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, split, rename, notSame
+     POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, mergeMany, split, rename, notSame
      POST /judges/importkey { op: new | off }   editor only: make Claude's import key (shown once) or turn it off
    The page signs in through POST /qualify/editor, so one editor sign-in works for both.
    Claude's import key ("Authorization: Bearer jhk_...", from tools/judge-history/import.js, no page) opens get and change.
@@ -649,6 +649,13 @@ function jhOp(d, body, now, by) {
     d.people.push({ id: newId(now), name: name, keys: all });
     log('Merged ' + all.length + ' name' + (all.length === 1 ? '' : 's') + ' into ' + name + ': ' + all.join(', '));
     return null;
+  }
+  // Several merges in one save (Merge selected in Suggested merges): { merges: [{ name, keys, ids }] }.
+  if (op === 'mergeMany') {
+    const list = Array.isArray(body.merges) ? body.merges.slice(0, 300) : [];
+    let done = 0;
+    list.forEach(function (m) { if (m && typeof m === 'object' && !jhOp(d, { op: 'merge', name: m.name, keys: m.keys, ids: m.ids }, now, by)) done++; });
+    return done ? null : 'Nothing to merge.';
   }
   if (op === 'split' || op === 'rename') {
     const p = d.people.find(function (x) { return x.id === body.id; });

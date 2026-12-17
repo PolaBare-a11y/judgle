@@ -14,7 +14,7 @@
   var esc = JudgleUtils.escapeHtml;
   var base = JudgleSporttech.proxyBase();
   var KEY = ST.KEYS.editorSignin, FKEY = ST.KEYS.judgeHistoryFilters;
-  var ROWS_MAX = 400;
+  var ROWS_MAX = 400, SUGG_MAX = 300;
   var LEVEL_NAME = {}; R.LEVELS.forEach(function (l) { LEVEL_NAME[l[0]] = l[1]; });
   var ROLE_NAME = {}; R.ROLES.forEach(function (r) { ROLE_NAME[r[0]] = r[1]; });
   var ROLE_CHIPS = [['CJP', 'Chair'], ['DD', 'DD'], ['E', 'E'], ['HD', 'HD'], ['ToF', 'ToF'], ['Res', 'Reserve'], ['Other', 'Other']];
@@ -96,6 +96,7 @@
     renderFilters(); renderAll(); renderSuggest(); renderEvents(); renderLog(); renderKey();
     $('who').innerHTML = 'Signed in' + (S.editor && S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') +
       ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>' +
+      ' · <button type="button" class="qa-link" id="btnTools" aria-expanded="' + !$('importTools').classList.contains('hidden') + '">Import tools</button>' +
       (d.at ? '<br>Last change ' + esc(when(d.at)) + (d.by ? ' by ' + esc(d.by) : '') : '');
   }
 
@@ -176,22 +177,43 @@
       var j = x.j, t = !!S.ticked[j.id];
       return '<tr' + (S.open === j.id ? ' class="jh-open"' : '') + '>' +
         '<td class="jh-tick"><input type="checkbox" data-tick="' + esc(j.id) + '"' + (t ? ' checked' : '') + ' aria-label="Tick ' + esc(j.name) + ' to merge"></td>' +
-        '<td><button type="button" class="jh-name" data-open="' + esc(j.id) + '">' + esc(j.name) + '</button>' + (j.merged ? ' <i class="fa-solid fa-link jh-linked" title="Merged" aria-label="Merged"></i>' : '') + '</td>' +
+        '<td><button type="button" class="jh-name" data-open="' + esc(j.id) + '">' + esc(j.name) + '</button></td>' +
         '<td class="jh-n">' + x.s.events + '</td>' + apps.map(function (a) { return appCell(x.byApp[a]); }).join('') + '</tr>';
-    }).join('') || '<tr><td colspan="' + (3 + apps.length) + '" class="ig-muted">' + (S.data.events.length ? 'No judges match.' : 'Nothing imported yet: open Import panels below.') + '</td></tr>';
+    }).join('') || '<tr><td colspan="' + (3 + apps.length) + '" class="ig-muted">' + (S.data.events.length ? 'No judges match.' : 'Nothing imported yet: tap Import tools at the bottom.') + '</td></tr>';
     $('more').textContent = rows.length > ROWS_MAX ? 'Showing the first ' + ROWS_MAX + '. Search or filter to see the rest.' : '';
   }
 
   /* ---------- suggested merges ---------- */
   function renderSuggest() {
     var list = R.suggestions(S.idx, S.data.notSame);
-    S.sugg = list;
+    S.sugg = list.slice(0, SUGG_MAX);
+    S.sugTick = S.sugTick || {};
     $('sugCount').textContent = list.length || '';
-    $('sugList').innerHTML = list.slice(0, 60).map(function (x, i) {
+    $('sugBar').classList.toggle('hidden', !list.length);
+    $('sugList').innerHTML = S.sugg.map(function (x, i) {
       var who = function (j) { return '<button type="button" class="jh-name" data-open="' + esc(j.id) + '">' + esc(j.name) + '</button> <span class="ig-muted">' + plural(j.spots.length, 'spot') + '</span>'; };
-      return '<li><div>' + who(x.a) + ' <span class="ig-muted">and</span> ' + who(x.b) + '<br><span class="ig-muted">' + esc(x.why) + '</span></div>' +
+      var on = !!S.sugTick[R.pairKey(x.a.id, x.b.id)];
+      return '<li><input type="checkbox" class="jh-sug-tick" data-sugtick="' + i + '"' + (on ? ' checked' : '') + ' aria-label="Tick ' + esc(x.a.name) + ' and ' + esc(x.b.name) + '">' +
+        '<div class="jh-sug-who">' + who(x.a) + ' <span class="ig-muted">and</span> ' + who(x.b) + '<br><span class="ig-muted">' + esc(x.why) + ' · keeps ' + esc(R.fullestName([x.a, x.b])) + '</span></div>' +
         '<div class="jh-sug-btns"><button type="button" class="ig-btn" data-notsame="' + i + '">Not the same</button><button type="button" class="ig-btn ig-primary" data-merge="' + i + '">Merge</button></div></li>';
     }).join('') || '<li class="ig-muted">No suggestions.</li>';
+    renderSugBar();
+  }
+  function tickedSugg() { return (S.sugg || []).filter(function (x) { return S.sugTick[R.pairKey(x.a.id, x.b.id)]; }); }
+  function renderSugBar() {
+    var t = tickedSugg(), all = S.sugg || [];
+    $('btnSugMerge').disabled = !t.length;
+    $('btnSugMerge').textContent = t.length ? 'Merge selected (' + t.length + ')' : 'Merge selected';
+    $('sugAll').checked = !!all.length && t.length === all.length;
+    $('sugAll').indeterminate = !!t.length && t.length < all.length;
+  }
+  // Every ticked pair at once, in one save: pairs sharing a judge become one judge, keeping the full name.
+  function mergeTicked() {
+    var groups = R.mergeGroups(tickedSugg()); if (!groups.length) return;
+    var text = groups.map(function (g) { return g.name + ' (' + g.judges.map(function (j) { return j.name; }).join(' + ') + ')'; });
+    if (!confirm('Merge ' + plural(groups.length, 'judge') + '?\n\n' + text.slice(0, 25).join('\n') + (text.length > 25 ? '\n... and ' + (text.length - 25) + ' more' : ''))) return;
+    S.sugTick = {};
+    change({ op: 'mergeMany', merges: groups.map(function (g) { return { name: g.name, keys: g.keys }; }) }, 'Merged ' + plural(groups.length, 'judge'));
   }
 
   /* ---------- one judge ---------- */
@@ -382,7 +404,15 @@
   document.addEventListener('DOMContentLoaded', function () {
     $('impLevel').innerHTML = R.LEVELS.map(function (l) { return '<option value="' + l[0] + '">' + esc(l[1]) + '</option>'; }).join('');
     $('btnSignIn').addEventListener('click', function () { signIn().then(load, function () {}); });
-    $('who').addEventListener('click', function (e) { if (e.target.id === 'btnSignOut') { SI.clear(KEY); S.editor = null; showSignedOut(); } });
+    $('who').addEventListener('click', function (e) {
+      if (e.target.id === 'btnSignOut') { SI.clear(KEY); S.editor = null; showSignedOut(); }
+      // Importing a sheet and the import key: tucked away (panels usually come in through Claude).
+      if (e.target.id === 'btnTools') {
+        var box = $('importTools'), show = box.classList.contains('hidden');
+        box.classList.toggle('hidden', !show); e.target.setAttribute('aria-expanded', show);
+        if (show) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
     $('q').addEventListener('input', function () { S.q = this.value; renderList(); });
     $('filters').addEventListener('click', function (e) { var b = e.target.closest('[data-f][data-v]'); if (b) setFilter(b.getAttribute('data-f'), b.getAttribute('data-v')); });
     $('fFrom').addEventListener('change', function () { setFilter('from', this.value); });
@@ -441,6 +471,18 @@
         (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { document.execCommand('copy'); b.textContent = 'Copied'; });
       } else if (b.id === 'btnKeyHide') { S.newKey = null; renderKey(); }
     });
+    $('sugList').addEventListener('change', function (e) {
+      var i = e.target.getAttribute('data-sugtick'), x = i != null && S.sugg[+i]; if (!x) return;
+      var k = R.pairKey(x.a.id, x.b.id); if (e.target.checked) S.sugTick[k] = true; else delete S.sugTick[k];
+      renderSugBar();
+    });
+    $('sugAll').addEventListener('change', function () {
+      var on = this.checked; S.sugTick = {};
+      if (on) S.sugg.forEach(function (x) { S.sugTick[R.pairKey(x.a.id, x.b.id)] = true; });
+      Array.prototype.forEach.call(document.querySelectorAll('#sugList .jh-sug-tick'), function (c) { c.checked = on; });
+      renderSugBar();
+    });
+    $('btnSugMerge').addEventListener('click', mergeTicked);
     $('sugList').addEventListener('click', function (e) {
       var o = e.target.closest('[data-open]'); if (o) { openJudge(o.getAttribute('data-open')); return; }
       var m = e.target.closest('[data-merge]'), n = e.target.closest('[data-notsame]'), x = S.sugg && S.sugg[+((m || n) && (m || n).getAttribute(m ? 'data-merge' : 'data-notsame'))];

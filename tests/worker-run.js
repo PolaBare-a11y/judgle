@@ -458,10 +458,14 @@ function eq(name, got, want) {
     eq('judges: not the same, kept sorted, once', [ns.notSame, (await (await go('/judges/change', { op: 'notSame', a: 'zed|QLD', b: 'zed quill' }, S)).json()).notSame, ns.log[0].text],
       [['zed quill||zed|QLD'], ['zed quill||zed|QLD'], 'Not the same judge: Zed Quill, Zed (QLD)']);
     eq('judges: not the same needs two names', (await go('/judges/change', { op: 'notSame', a: 'x', b: 'x' }, S)).status, 400);
+    const mm = await (await go('/judges/change', { op: 'mergeMany', merges: [{ name: 'Ann Test', keys: ['ann|VIC', 'ann test'] }, { name: 'Bo Quill', keys: ['bo quill', 'bob quill'] }, { name: '', keys: ['x'] }] }, S)).json();
+    eq('judges: several merges in one save (a bad one skipped)', [mm.people.map(p => p.name), mm.log.slice(0, 2).map(l => l.text)], [['Ann Test', 'Bo Quill'], ['Merged 2 names into Bo Quill: bo quill, bob quill', 'Merged 2 names into Ann Test: ann|VIC, ann test']]);
+    eq('judges: nothing to merge refused', (await go('/judges/change', { op: 'mergeMany', merges: [] }, S)).status, 400);
+    await go('/judges/change', { op: 'split', id: mm.people[0].id }, S); await go('/judges/change', { op: 'split', id: mm.people[1].id }, S);
     const d1 = await (await go('/judges/change', { op: 'dropEvent', k: 'b' }, S)).json();
     eq('judges: delete an event', [d1.events.map(e => e.k), d1.log[0].text], [['a'], 'Deleted Test Q2 (2022-11-13)']);
     eq('judges: unknown change refused', (await go('/judges/change', { op: 'nope' }, S)).status, 400);
-    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 9]);
+    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 12]);
     // Claude's import key: made by an editor, only its hash kept, works without a page, turned off by an editor.
     const K = k => ({ Authorization: 'Bearer ' + k, Origin: '' });
     eq('key: none yet refused', (await go('/judges/get', {}, K('jhk_' + 'a'.repeat(64)))).status, 401);

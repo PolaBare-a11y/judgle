@@ -432,6 +432,31 @@
     return out.sort(function (x, y) { return size(y) - size(x); });
   }
 
+  // The name to keep when judges are merged: a full name over a first name alone, then the longer first name
+  // (Alexander over Alex), then the spelling with more panel spots.
+  function fullestName(list) {
+    var rank = function (j) { var w = plain(j.name).split(/\s+/), full = j.name.indexOf('(') < 0 && w.length > 1; return [full ? 1 : 0, full ? w[0].length : 0, j.spots.length]; };
+    return list.slice().sort(function (a, b) {
+      var x = rank(a), y = rank(b);
+      for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i];
+      return b.name.length - a.name.length;
+    })[0].name;
+  }
+  // Ticked suggestions -> merges: pairs that share a judge join into one (A+B and B+C make A+B+C), named by fullestName.
+  function mergeGroups(pairs) {
+    var groupOf = {}, groups = [];
+    (pairs || []).forEach(function (x) {
+      var ga = groupOf[x.a.id], gb = groupOf[x.b.id];
+      if (ga && gb && ga !== gb) { gb.judges.forEach(function (j) { ga.judges.push(j); groupOf[j.id] = ga; }); groups.splice(groups.indexOf(gb), 1); }
+      var g = ga || gb;
+      if (!g) { g = { judges: [] }; groups.push(g); }
+      [x.a, x.b].forEach(function (j) { if (groupOf[j.id] !== g) { g.judges.push(j); groupOf[j.id] = g; } });
+    });
+    return groups.map(function (g) {
+      return { name: fullestName(g.judges), judges: g.judges, keys: [].concat.apply([], g.judges.map(function (j) { return j.keys; })) };
+    });
+  }
+
   // Values present in the data, for the filter menus.
   function present(data) {
     var st = {}, years = {};
@@ -449,7 +474,7 @@
     normLevel: normLevel, parseCSV: parseCSV, mapHeaders: mapHeaders, eventKey: eventKey, readSheet: readSheet, quality: quality, importSummary: importSummary,
     build: build, spotOk: spotOk, stats: stats, table: table, maybeSame: maybeSame, present: present,
     pdfTitle: pdfTitle, dayDate: dayDate, readPanelPdf: readPanelPdf, monthsSince: monthsSince, sinceText: sinceText,
-    pairKey: pairKey, suggestions: suggestions
+    pairKey: pairKey, suggestions: suggestions, fullestName: fullestName, mergeGroups: mergeGroups
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.JudgeHistoryRules = API;
