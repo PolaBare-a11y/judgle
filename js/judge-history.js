@@ -24,6 +24,8 @@
     f: Object.assign({ levels: [], apps: [], roles: [], states: [], from: '', to: '' }, ST.getJSON(FKEY, {})),
     imp: null
   };
+  // A saved filter for a discipline no longer shown (SYN, now part of TRP) would hide everyone: drop it.
+  S.f.apps = (S.f.apps || []).filter(function (a) { return R.APPS.indexOf(a) > -1; });
 
   function status(t, cls) { $('statusText').textContent = t; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
   function dateText(d) {
@@ -160,7 +162,7 @@
   function renderList() {
     if (!S.idx) return;
     var rows = sortRows(R.table(S.idx, S.f, S.q));
-    // Only the disciplines some panel has (e.g. no SYN column until a synchro panel is imported).
+    // Only the disciplines some panel has (e.g. no TUM column until a tumbling panel is imported).
     var have = {}; (S.data.events || []).forEach(function (e) { e.rows.forEach(function (r) { R.normApp(r[2]).split('/').forEach(function (a) { have[a] = 1; }); }); });
     var apps = R.APPS.filter(function (a) { return have[a]; });
     var nEv = (S.data.events || []).length;

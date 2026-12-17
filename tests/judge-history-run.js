@@ -26,7 +26,7 @@ eq('roles: "Other" stays Other even with a position', R.normRole('Other', 'E1'),
 
 // Apparatus
 eq('apparatus', ['TRP', 'DMT/TUM', 'TRP/SYN', 'Trampoline & Synchro', 'double mini trampoline', '13 TRP1', ' DMT', 'TUM', '', 'Aerobics'].map(R.normApp),
-  ['TRP', 'DMT/TUM', 'TRP/SYN', 'TRP/SYN', 'DMT', 'TRP', 'DMT', 'TUM', '', '']);
+  ['TRP', 'DMT/TUM', 'TRP', 'TRP', 'DMT', 'TRP', 'DMT', 'TUM', '', '']);
 
 // Dates
 eq('dates', ['2022-11-13', '13/11/2022', '3/2/23', '44878', 'Nov 2022', ''].map(R.normDate), ['2022-11-13', '2022-11-13', '2023-02-03', '2022-11-13', '', '']);
@@ -88,14 +88,15 @@ eq('merge: Zed (QLD) is still apart', idx.byKey['zed|QLD'].name, 'Zed (QLD)');
 const s = R.stats(z);
 eq('stats: events, spots, first, last', [s.events, s.spots, s.first, s.last], [3, 6, '2022-11-13', '2026-09-17']);
 eq('stats: roles', s.roles, { CJP: 3, E: 3 });
-eq('stats: roles by apparatus (TRP/SYN counts for both)', s.grid, { CJP: { TRP: 2, DMT: 1 }, E: { TUM: 1, TRP: 1, SYN: 1, DMT: 1 } });
+eq('stats: roles by apparatus (synchro counts as TRP)', s.grid, { CJP: { TRP: 2, DMT: 1 }, E: { TUM: 1, TRP: 1, DMT: 1 } });
+eq('apparatus: older stored SYN rows read as TRP', R.stats({ spots: [{ e: { d: '2025-01-01', lv: 'state', st: 'VIC' }, r: ['Zed', 'VIC', 'SYN', 'E', '', '', ''] }, { e: { d: '2025-01-01', lv: 'state', st: 'VIC' }, r: ['Zed', 'VIC', 'TRP/SYN', 'E', '', '', ''] }] }).apps, { TRP: 2 });
 eq('stats: states and levels', [s.states, s.levels], [{ VIC: 3, NSW: 1 }, { state: 2, clubs: 1 }]);
 eq('stats: newest event first', s.list.map(x => x.e.n), ['Test National Clubs 2026', 'Test State Champs', 'Test Qualifier 1']);
 eq('stats: roles at an event', s.list[2].roles, { 'TRP CJP': 1, 'DMT CJP': 1, 'TUM E': 1 });
 
 // Filters
 eq('filter: role', R.stats(z, { roles: ['CJP'] }).spots, 3);
-eq('filter: apparatus (combined panels count)', R.stats(z, { apps: ['SYN'] }).spots, 1);
+eq('filter: apparatus (synchro is in TRP)', [R.stats(z, { apps: ['TRP'] }).spots, R.stats(z, { apps: ['SYN'] }).spots], [3, 0]);
 eq('filter: level', R.stats(z, { levels: ['clubs'] }).events, 1);
 eq('filter: state', R.stats(z, { states: ['NSW'] }).spots, 1);
 eq('filter: years', [R.stats(z, { from: '2023' }).events, R.stats(z, { to: '2022' }).events, R.stats(z, { from: '2023', to: '2023' }).events], [2, 1, 1]);

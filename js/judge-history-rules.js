@@ -34,8 +34,9 @@
   var ADMIN_ROLE = /\bvsa\b|recording/i;
   var NOT_A_JUDGE = /^video( replay)?$/i;
   // Read as whole words, so "13 TRP1" (a panel name) is TRP. Double mini first, so its "trampoline" isn't also TRP.
-  var APPS = [['DMT', / (dmt|dm|double ?mini( trampoline)?) /], ['SYN', / (syn|sync|synchro|synchronised|synchronized) /], ['TUM', / (tum|tumbling) /], ['TRP', / (trp|tra|trampoline|ind|individual) /]];
-  var APP_ORDER = ['TRP', 'DMT', 'TUM', 'SYN'];
+  var APPS = [['DMT', / (dmt|dm|double ?mini( trampoline)?) /], ['TRP', / (syn|sync|synchro|synchronised|synchronized) /], ['TUM', / (tum|tumbling) /], ['TRP', / (trp|tra|trampoline|ind|individual) /]];
+  // Synchro counts as trampoline (the owner's choice): read as TRP, never split out.
+  var APP_ORDER = ['TRP', 'DMT', 'TUM'];
   var HEADERS = {
     name: ['judge', 'judge name', 'name', 'full name', 'name as written'],
     given: ['givenname', 'given name', 'first name', 'firstname'],
@@ -90,7 +91,7 @@
     if (r && p) return normRole('', pos);
     return 'Other';
   }
-  // "DMT/TUM", "trampoline & synchro", "13 TRP1" -> "DMT/TUM", "TRP/SYN", "TRP". Unknown words are dropped.
+  // "DMT/TUM", "trampoline & synchro", "13 TRP1" -> "DMT/TUM", "TRP", "TRP" (synchro is TRP). Unknown words are dropped.
   function normApp(s) {
     var t = ' ' + plain(s).replace(/[^a-z]+/g, ' ').trim() + ' ', out = [];
     APPS.forEach(function (a) {
@@ -98,9 +99,10 @@
       out.push([m.index, a[0]]);
       t = t.slice(0, m.index) + ' '.repeat(m[0].length) + t.slice(m.index + m[0].length);
     });
-    return out.map(function (x) { return x[1]; }).sort(function (a, b) { return APP_ORDER.indexOf(a) - APP_ORDER.indexOf(b); }).join('/');
+    return out.map(function (x) { return x[1]; }).filter(function (a, i, all) { return all.indexOf(a) === i; }).sort(function (a, b) { return APP_ORDER.indexOf(a) - APP_ORDER.indexOf(b); }).join('/');
   }
-  function appList(s) { return s ? s.split('/') : []; }
+  // Apparatus of a stored row, read again so older rows ("SYN", "TRP/SYN") follow the rules above.
+  function appList(s) { var a = normApp(s); return a ? a.split('/') : []; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   // YYYY-MM-DD, d/m/yyyy (Australian order), or a spreadsheet date number. '' when unreadable.
   function normDate(v) {
@@ -372,7 +374,7 @@
         var g = out.grid[r[3]] = out.grid[r[3]] || {}; g[a] = (g[a] || 0) + 1;
         if (d && d > (out.lastApp[a] || '')) out.lastApp[a] = d;
       });
-      var label = (r[2] || '?') + ' ' + r[3];
+      var label = (normApp(r[2]) || '?') + ' ' + r[3];
       evs[e.k].roles[label] = (evs[e.k].roles[label] || 0) + 1;
       if (d && (!out.first || d < out.first)) out.first = d;
       if (d && d > out.last) out.last = d;
