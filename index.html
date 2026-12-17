@@ -51,7 +51,32 @@
         <div id="projectGroups"></div>
     </main>
 
+    <dialog id="adminDialog" class="admin-dialog" aria-labelledby="adminTitle">
+        <form id="adminForm" method="dialog">
+            <h2 id="adminTitle">Admin</h2>
+            <div id="adminSignInView">
+                <label class="admin-label" for="adminPassword">Editor password</label>
+                <input id="adminPassword" class="admin-input" type="password" autocomplete="current-password">
+                <label class="admin-check" for="adminRemember"><input type="checkbox" id="adminRemember"> Keep me signed in on this device for 30 days</label>
+                <p id="adminError" class="admin-error" role="alert"></p>
+                <div class="admin-actions">
+                    <button class="admin-btn-text" type="button" data-admin-close>Cancel</button>
+                    <button class="admin-btn-text primary" type="submit" id="adminSubmit">Sign in</button>
+                </div>
+            </div>
+            <div id="adminSignedInView" hidden>
+                <p id="adminWho" class="admin-who"></p>
+                <div class="admin-actions">
+                    <button class="admin-btn-text" type="button" id="adminSignOut">Sign out</button>
+                    <button class="admin-btn-text primary" type="button" data-admin-close>Close</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
     <script src="js/judgle-storage.js"></script>
+    <script src="js/judgle-signin.js"></script>
+    <script src="js/judgle-sporttech.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="js/index.js"></script>

@@ -23,6 +23,10 @@ window.JUDGLE_HELP = {
         ['House icon (top-left)', 'Back to this page.'],
         ['? icon (top-right)', 'Help for the tool you are on.'],
         ['Theme button (moon, sun or half circle)', 'Cycles Dark, Light and Mono.']
+      ] },
+      { heading: 'Editors', items: [
+        ['Lock icon (in the footer)', 'Sign in with the editor password to show Admin tools: the hidden pages, such as Events, AGC Qualification and Judge History. Tap it again to sign out.'],
+        ['Lock on an admin card', 'That page has its own password (Judge Allocation, Assessment Admin). It asks for it when you open it.']
       ] }
     ],
     tips: [
