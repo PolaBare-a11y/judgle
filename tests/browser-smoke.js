@@ -1320,7 +1320,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const setLib = evs => p.evaluate(async b => (await fetch('/sporttech/qualify/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Editor-Password': 'jump' }, body: JSON.stringify(b) })).status, { op: 'eventLibrary', agcYear: lib0.agcYear, events: evs });
     await setLib(lib0.events.concat([{ id: 'cccccccc-0000-4000-8000-000000002030', name: 'VIC Test Cup 2030', begin: '2030-03-01', host: 'VIC', uses: { dash: false, agc: 'scores' } }]));
     await p.reload(); await p.waitForSelector('#agcList [data-mailset]', { timeout: 5000 }).catch(() => {});
-    check('judge history: no envelope for National Clubs or the AGC', await p.evaluate(() => [...document.querySelectorAll('#agcList > li')].every(li => !/National Clubs/.test(li.textContent) || !li.querySelector('.jh-agc-mail'))), 'shown');
+    check('judge history: no envelope for National Clubs, the AGC or events with panels', await p.evaluate(() => [...document.querySelectorAll('#agcList > li')].every(li => !(/National Clubs/.test(li.textContent) || li.querySelector('.jh-agc-tick.on')) || !li.querySelector('.jh-agc-mail'))), 'shown');
     await p.click('#agcList [data-mailset]'); await p.waitForSelector('#contactDialog[open]', { timeout: 3000 }).catch(() => {});
     await p.fill('#contactName', 'Kim Test'); await p.fill('#contactEmail', 'kim@example.org'); await p.click('#contactForm button[type=submit]');
     await p.waitForSelector('#agcList a[href^="mailto:kim@example.org"]', { timeout: 5000 }).catch(() => {});

@@ -211,7 +211,7 @@ and marked so search engines skip it.
   page, each ticked when its panels are here (`agcPanels` in the rules). A state event matches that state's panels dated
   3 days before to 6 days after its start; National Clubs and the AGC match those panels in the same year. An editor can
   link the panels by hand (`agcLinks` in the stored data, worker op `agcLink`) when the dates don't line up.
-  An envelope under each event drafts a friendly email (a `mailto:` link) to that state's judging coordinator asking for
+  An envelope under each event still without panels drafts a friendly email (a `mailto:` link) to that state's judging coordinator asking for
   the panels. None for National Clubs and the AGC (the owner runs those). Coordinators are typed in once and kept only in the
   private data (`contacts`, worker op `contact`), never in the repo.
 - **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
