@@ -21,6 +21,11 @@
    The import key: an editor makes it on judge-history.html (Import key for Claude). The session's network proxy adds it
    to requests for the proxy's host, so this script sends a placeholder unless JUDGES_IMPORT_KEY is set. */
 'use strict';
+// Behind the session's network proxy, Node's fetch only uses it with NODE_USE_ENV_PROXY=1 set at start: run again with it.
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
+  const r = require('child_process').spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: Object.assign({}, process.env, { NODE_USE_ENV_PROXY: '1', NODE_NO_WARNINGS: '1' }) });
+  process.exit(r.status == null ? 1 : r.status);
+}
 const fs = require('fs');
 const path = require('path');
 const R = require('../../js/judge-history-rules.js');
@@ -43,7 +48,9 @@ async function call(p, body) {
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (process.env.JUDGES_IMPORT_KEY || PLACEHOLDER) },
     body: JSON.stringify(body || {})
   });
-  const j = await r.json().catch(() => ({}));
+  const t = await r.text();
+  let j = {};
+  try { j = JSON.parse(t); } catch (e) { die('The proxy replied ' + r.status + ' with something that is not JSON (often saving too fast: wait a few seconds and run it again).'); }
   if (!r.ok) die('The proxy replied ' + r.status + ': ' + (j.error || '') +
     (r.status === 401 ? '\nNo working import key: ask the owner to make one on the Judge History page and save it with request_credential.' : ''));
   return j;
