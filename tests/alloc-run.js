@@ -82,6 +82,19 @@ eq('import: unknown judges, events and disciplines dropped', imp.alloc, { 'baku|
 eq('import: wrong text refused', (() => { try { R.readImport('{"a":1}'); return 'ok'; } catch (e) { return e.message; } })(), "That isn't the text from \"Copy for Judgle\".");
 eq('import: no judges refused', (() => { try { R.readImport('{"kind":"judgle-alloc-import","register":{"judges":[]}}'); return 'ok'; } catch (e) { return e.message; } })(), 'It has no judges in it.');
 
+// Register patches (small fixes to 2025-26 events)
+const P = (changes) => JSON.stringify({ kind: 'judgle-alloc-patch', changes });
+let pt = R.readPatch(P([{ op: 'copy', judge: 'Ann Alpha', event: 'World Cup 2025', from: 'TRP', to: 'DMT' }]), reg);
+eq('patch: copy adds the event in another discipline', pt.register.hist.filter(h => h.j === 'ann' && h.d === 'DMT'), [{ j: 'ann', d: 'DMT', ev: 'World Cup', y: 2025, g: 2, ap: undefined }]);
+eq('patch: original register untouched', reg.hist.length, 6);
+eq('patch: rest kept', pt.register.hist.length, 7);
+pt = R.readPatch(P([{ op: 'move', judge: 'bob', event: 'wagc 2025', from: 'trp', to: 'TUM' }]), reg);
+eq('patch: move by id, any case', pt.register.hist.filter(h => h.j === 'bob').map(h => h.d), ['TUM']);
+eq('patch: copy twice is a no-op', R.readPatch(P([{ op: 'copy', judge: 'Ann Alpha', event: 'World Cup 2025', from: 'TRP', to: 'DMT' }, { op: 'copy', judge: 'Ann Alpha', event: 'World Cup 2025', from: 'TRP', to: 'DMT' }]), reg).register.hist.length, 7);
+eq('patch: unknown event stops it', (() => { try { R.readPatch(P([{ op: 'copy', judge: 'Ann Alpha', event: 'Nope 2025', from: 'TRP', to: 'DMT' }]), reg); return 'ok'; } catch (e) { return e.message; } })(), 'Change 1: Ann Alpha has no TRP event "Nope 2025".');
+eq('patch: unknown judge refused', (() => { try { R.readPatch(P([{ op: 'copy', judge: 'zed', event: 'x', from: 'TRP', to: 'DMT' }]), reg); return 'ok'; } catch (e) { return e.message; } })(), 'Change 1: no judge called "zed".');
+eq('patch: wrong text refused', (() => { try { R.readPatch('{"kind":"judgle-alloc-import"}', reg); return 'ok'; } catch (e) { return e.message; } })(), "That isn't a register patch.");
+
 // Email summary
 st = fresh(); st.alloc = { 'baku|TRP': ['ann'], 'tt|TRP': ['ann'], 'ric|TRP': ['ann'] }; st.noms = { ann: { baku: ['TRP'] } }; m = R.model(reg, st);
 const s = R.summary(m, true, '14 Dec 2026');

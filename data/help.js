@@ -351,6 +351,7 @@ window.JUDGLE_HELP = {
         ['Suggest', 'Fill empty slots'], ['Curved arrows', 'Undo and redo (Ctrl+Z, Ctrl+Shift+Z)'],
         ['People icon (phone)', 'Show the judges list'], ['Email', 'A summary of allocations, notes and checks to paste into an email, or download'],
         ['Gear', 'Nominations, pick lists, how each event counts, updating the register, backup and signing out'],
+        ['Update the register', 'Paste the full register, or a short patch from Claude that fixes a judge\'s 2025–26 events (adds an event to another discipline, or moves it)'],
         ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Add a note to that appointment, e.g. "Reserve for Worlds" (orange when it has one)'], ['×', 'Remove a judge from a slot']
       ] },
       { heading: 'Judges list', items: [

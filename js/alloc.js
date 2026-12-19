@@ -490,6 +490,15 @@
   }
   function updateRegister() {
     $('regError').textContent = '';
+    var txt = $('regPaste').value, pat;
+    if (/"judgle-alloc-patch"/.test(txt)) {
+      try { pat = R.readPatch(txt, register); } catch (e) { $('regError').textContent = e.message; return; }
+      register = pat.register; markChanged('register'); rebuild();
+      $('regPaste').value = ''; $('setupDialog').close();
+      render(); scheduleSave(0);
+      status('Register patched: ' + pat.done.map(esc).join('; ') + '.');
+      return;
+    }
     var imp;
     try { imp = takeImport($('regPaste').value, $('regPlan').checked); } catch (e) { $('regError').textContent = e.message; return; }
     $('regPaste').value = ''; $('setupDialog').close();

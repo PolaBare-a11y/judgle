@@ -440,11 +440,50 @@
       alloc: cleanAlloc(o.alloc), noms: o.noms && typeof o.noms === 'object' ? o.noms : {}, set: set, notes: notes };
   }
 
+  /* A patch: small fixes to judges' 2025-26 events without replacing the whole register.
+     { kind: 'judgle-alloc-patch', changes: [ { op: 'copy' | 'move', judge: '<name or id>', event: '<event and year, as on the card>',
+       from: 'TRP', to: 'DMT' } ] }
+     copy adds the same event in another discipline (same group and year); move changes its discipline.
+     Returns { register, done: [lines] }. Any change that can't be found stops the whole patch. */
+  function readPatch(text, register) {
+    var o;
+    try { o = JSON.parse(String(text || '').trim()); } catch (e) { o = null; }
+    if (!o || o.kind !== 'judgle-alloc-patch' || !Array.isArray(o.changes) || !o.changes.length) throw new Error("That isn't a register patch.");
+    var reg = clone(register || { judges: [], hist: [] });
+    reg.hist = reg.hist || [];
+    function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+    function label(h) { return h.ev + ' ' + h.y; }
+    var done = [], errs = [];
+    o.changes.forEach(function (c, i) {
+      var n = i + 1, op = c && c.op, from = c && String(c.from || '').toUpperCase(), to = c && String(c.to || '').toUpperCase();
+      if (op !== 'copy' && op !== 'move') { errs.push('Change ' + n + ': op must be copy or move.'); return; }
+      if (DISCS.indexOf(from) < 0 || DISCS.indexOf(to) < 0 || from === to) { errs.push('Change ' + n + ': from and to must be two of TRP, DMT, TUM.'); return; }
+      var js = reg.judges.filter(function (j) { return j.id === c.judge || norm(j.n) === norm(c.judge); });
+      if (js.length !== 1) { errs.push('Change ' + n + ': ' + (js.length ? 'more than one judge' : 'no judge') + ' called "' + c.judge + '".'); return; }
+      var j = js[0];
+      var hs = reg.hist.filter(function (h) { return h.j === j.id && h.d === from && norm(label(h)) === norm(c.event); });
+      if (hs.length !== 1) { errs.push('Change ' + n + ': ' + j.n + ' has no ' + from + ' event "' + c.event + '".'); return; }
+      var h = hs[0];
+      var there = reg.hist.some(function (x) { return x.j === j.id && x.d === to && norm(label(x)) === norm(label(h)); });
+      if (op === 'copy') {
+        if (there) { done.push(j.n + ': ' + label(h) + ' already in ' + to); return; }
+        reg.hist.push({ j: h.j, d: to, ev: h.ev, y: h.y, g: h.g, ap: h.ap });
+        done.push(j.n + ': ' + label(h) + ' added to ' + to);
+      } else {
+        if (there) reg.hist.splice(reg.hist.indexOf(h), 1);
+        else h.d = to;
+        done.push(j.n + ': ' + label(h) + ' moved from ' + from + ' to ' + to);
+      }
+    });
+    if (errs.length) throw new Error(errs.join(' '));
+    return { register: reg, done: done };
+  }
+
   var API = {
     DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON, NOTE_MAX: NOTE_MAX,
     defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary,
     evMatch: evMatch, discs: discs, multi: multi, parseCSV: parseCSV, matchJudge: matchJudge, readSheet: readSheet,
-    readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport
+    readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport, readPatch: readPatch
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.AllocRules = API;
