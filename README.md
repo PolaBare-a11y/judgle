@@ -183,6 +183,9 @@ search engines skip it.
   the allocation password (`ALLOC_PASSWORD` secret; setup in `tools/sporttech-proxy/README.md`). The page code, the 2027
   event list and the requirement rules (`js/alloc-rules.js`) are public.
 - The register comes in by pasting the text from "Copy for Judgle" on the private Claude page (first sign-in, or gear → Data).
+  Small fixes to judges' 2025–26 events go in the same box as a **patch** (`readPatch` in `js/alloc-rules.js`): a list of
+  `copy` (same event added to another discipline) or `move` (event changed to another discipline) changes, matched by the
+  judge's name and the event as shown on their card. Nothing else in the register changes; anything not found stops the patch.
 - Wide screens show the events grid and the judges panel side by side on one screen, with drag and drop. Phones show the
   events as cards; + Choose opens the judges list from the bottom.
 - Each judge's category status for the next cycle, event counts, no-event flags, clashes and nominations update on every change.
