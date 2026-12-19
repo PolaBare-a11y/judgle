@@ -538,9 +538,10 @@
   function renderRange(D) {
     var lv = sinceLevel(D);
     if (S.range.mode === 'level' && !lv) S.range.mode = '12m';
-    $('rangeLevel').textContent = lv ? lv.label : 'Since level';
-    $('rangeLevel').classList.toggle('hidden', !lv);
-    Array.prototype.forEach.call(document.querySelectorAll('#rangeSeg [data-range]'), function (b) { b.classList.toggle('on', b.getAttribute('data-range') === S.range.mode); });
+    // Time period dropdown; Since level only when the athlete has a level, named for it (e.g. Since Level 7).
+    $('rangeSel').innerHTML = [['12m', '12 months'], ['2y', '2 years'], ['all', 'All'], lv ? ['level', lv.label] : null, ['custom', 'Custom dates']]
+      .filter(Boolean).map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === 'level' ? ' id="rangeLevel"' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+    $('rangeSel').value = S.range.mode;
     $('rangeCustom').classList.toggle('hidden', S.range.mode !== 'custom');
     if (S.range.mode === 'custom') {
       var all = D.records.map(function (r) { return r.event.date; }).sort();
@@ -1355,7 +1356,7 @@
       else { var q = personByKey(b.getAttribute('data-cmp-open')); if (q && q !== S.person) { S.vs = []; choose(q); } }
     });
     $('mergeSearch').addEventListener('input', renderMergeFound);
-    $('rangeSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-range]'); if (b) setRange('mode', b.getAttribute('data-range')); });
+    $('rangeSel').addEventListener('change', function () { setRange('mode', this.value); });
     $('rangeFrom').addEventListener('change', function () { setRange('from', this.value); });
     $('rangeTo').addEventListener('change', function () { setRange('to', this.value); });
     $('mergeCard').addEventListener('click', function (e) {

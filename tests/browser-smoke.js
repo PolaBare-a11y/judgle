@@ -765,20 +765,21 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: chart has a panel per ticked number (5 by default)', (await p.$$eval('#chart .at-ptitle', e => e.length)) === 5, await p.$$eval('#chart .at-ptitle', e => e.length));
     // Time period: 12 months (default) drops the 2025 event; All shows it
     const xt = async () => p.$$eval('.at-xtick', e => e.map(x => x.textContent).join(' '));
-    check('athlete chart: 12 months by default (from Nov 2025)', await p.$eval('#rangeSeg .on', b => b.getAttribute('data-range')) === '12m' && (await p.$$eval('.at-pt-old', e => e.length)) === 1, await xt());
-    check('athlete chart: Since level button names the level', await p.textContent('#rangeLevel') === 'Since Level 7', await p.textContent('#rangeLevel'));
-    await p.click('#rangeSeg [data-range="all"]');
+    check('athlete chart: time period is one dropdown (5 options for an athlete with a level)', (await p.$$eval('#rangeSel option', o => o.map(x => x.textContent).join('|'))) === '12 months|2 years|All|Since Level 7|Custom dates', await p.$$eval('#rangeSel option', o => o.map(x => x.textContent).join('|')));
+    check('athlete chart: 12 months by default (from Nov 2025)', await p.inputValue('#rangeSel') === '12m' && (await p.$$eval('.at-pt-old', e => e.length)) === 1, await xt());
+    check('athlete chart: Since level option names the level', await p.textContent('#rangeLevel') === 'Since Level 7', await p.textContent('#rangeLevel'));
+    await p.selectOption('#rangeSel', 'all');
     const rules = await p.$$eval('.at-rule-text', e => e.map(x => x.textContent).join('|'));
     const legend = async () => p.textContent('#chartLegend');
     check('athlete legend: lists what the chart shows (WGYM, finals, old HD)', /Qualification/.test(await legend()) && /Final round/.test(await legend()) && /WGYM/.test(await legend()) && /HD pre 2026 rule change/.test(await legend()), await legend());
     check('athlete: HD rule change marked on the chart (All; the 2025 DD line is before these results)', (await p.$$eval('.at-rule', e => e.length)) === 1 && rules === 'New HD rules' && (await p.$$eval('.at-pt-old', e => e.length)) === 4, rules + ' ' + (await p.$$eval('.at-pt-old', e => e.length)));
-    await p.click('#rangeSeg [data-range="custom"]');
+    await p.selectOption('#rangeSel', 'custom');
     check('athlete chart: Custom shows date boxes filled with the athlete\'s span', !(await p.$eval('#rangeCustom', e => e.classList.contains('hidden'))) && await p.inputValue('#rangeFrom') === '2025-08-10' && await p.inputValue('#rangeTo') === '2026-11-20', await p.inputValue('#rangeFrom'));
     await p.fill('#rangeTo', '2026-07-01'); await p.dispatchEvent('#rangeTo', 'change');
     check('athlete chart: custom range drops later results', !(await p.$$eval('.at-pt', e => e.some(c => c.getAttribute('data-date') === '2026-11-20'))), 'Nov 2026 still shown');
-    await p.click('#rangeSeg [data-range="level"]');
+    await p.selectOption('#rangeSel', 'level');
     check('athlete chart: Since Level 7 starts at the first Level 7 event', (await p.$$eval('.at-pt[data-date]', e => [...new Set(e.map(c => c.getAttribute('data-date')))].sort().join(','))) === '2026-06-20,2026-11-20', await p.$$eval('.at-pt', e => [...new Set(e.map(c => c.getAttribute('data-date')))].join(',')));
-    await p.click('#rangeSeg [data-range="all"]');
+    await p.selectOption('#rangeSel', 'all');
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.waitForTimeout(100);
     check('athlete legend: old HD key goes when HD is not on the chart', !/HD pre 2026/.test(await legend()), await legend());
     check('athlete: tapping a tile hides its numbers on the chart (ToF and HD together)', (await p.$$eval('#chart .at-ptitle', e => e.length)) === 3, await p.$$eval('#chart .at-ptitle', e => e.length));
@@ -792,7 +793,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: tooltip sits beside the crosshair, not over it', tipBox, 'overlaps');
     check('athlete: chart tooltip lists that event\'s numbers', /World Cup Overseas 2026/.test(tip) && /R2 50\.000 · DD 7\.0 · ToF 15\.200 · HD 8\.70 · E 16\.5/.test(tip) && /Completed 2 of 2 routines/.test(tip), tip);
     // Over time: Combine (the default) gives one line per number; off, a line per routine (R1, R2, F)
-    await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    await p.selectOption('#rangeSel', 'all'); await p.waitForTimeout(100);
     check('chart: Combine is on to start with', await p.isChecked('[data-show="combine"]'), 'off');
     await p.uncheck('[data-show="combine"]'); await p.waitForTimeout(100);
     const tofPanel = async () => p.$$eval('#chart .at-panel', gs => { const g = gs.find(x => /^Time of flight/.test(x.querySelector('.at-ptitle').textContent)); return { text: g.textContent, lines: g.querySelectorAll('path.at-line').length }; });
@@ -804,7 +805,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('chart: Combine leaves the routine score lines alone', /^Routine scoreR1R2F/.test(await p.$eval('#chart .at-panel', g => g.textContent)), await p.$eval('#chart .at-panel', g => g.textContent));
     if (process.env.SKILL_SHOT) await (await p.$('.at-chart-card')).screenshot({ path: process.env.SKILL_SHOT + '-top.png' });
     // Skill by skill (under the chart): R1 / R2 / F lines, skills 1-10 and landing
-    await p.click('#rangeSeg [data-range="all"]'); await p.waitForTimeout(100);
+    await p.selectOption('#rangeSel', 'all'); await p.waitForTimeout(100);
     check('skill by skill: Combine is on to start with', await p.isChecked('[data-skill="combine"]'), 'off');
     await p.uncheck('[data-skill="combine"]');
     const skTicks = await p.$$eval('#skillToggles label', e => e.map(x => x.textContent.trim()).join('|'));
