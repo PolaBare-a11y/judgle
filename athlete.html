@@ -90,7 +90,16 @@
         <h2>Head to head <span class="ig-muted at-h2h-sub">best in 12 months · average · latest</span></h2>
         <div class="ig-table-wrap"><table id="compareTable"></table></div>
       </section>
-      <section id="levelRow" class="at-levels"></section>
+      <!-- Levels and selection: Australian athletes only, closed with a one-line summary -->
+      <details id="standCard" class="ig-card at-stand hidden">
+        <summary><span class="at-stand-title">Levels and selection</span> <span class="at-stand-sum" id="standSum"></span></summary>
+        <section id="levelRow" class="at-levels"></section>
+        <section id="selCard" class="at-sel hidden" aria-label="Squad and team selection">
+          <h3 class="at-h2-help at-sel-h">Selection <span class="ig-muted at-sel-sub" id="selSub"></span> <button type="button" class="jg-info" data-info="selNote" aria-label="How selection works"></button></h3>
+          <p id="selNote" class="ig-muted at-help-text jg-info-text hidden">Squad and team scores from the 2026 Gymnastics Australia selection policies, until the 2027 policies are out. A band is only hit when every part (TRP: total, objective score and DD; DMT and tumbling: total and DD) is met in the same routine or round. Only international divisions count (AGC and National Clubs international divisions, World Cups, World Championships, World Games, WAGC), from the last 12 months. Under each band hit are the scores that hit it. Next shows the band above, with each part's score from the routine that came closest and how far short it is. Hitting a score doesn't mean selection: the panel decides.</p>
+          <div id="selBody"></div>
+        </section>
+      </details>
       <p id="kpisHead" class="at-kpis-head">Last 12 months (complete routines only):</p>
       <section id="kpis" class="at-kpis" aria-label="Key numbers, last 12 months"></section>
       <details class="ig-card at-more" id="moreCard">
@@ -116,8 +125,7 @@
         <div id="chartToggles" class="at-toggles" role="group" aria-label="Show on the chart"></div>
         <div id="chart" class="at-chart"></div>
         <div id="chartTip" class="at-tip hidden" role="status"></div>
-        <p class="at-legend ig-muted"><span class="at-key at-key-q"></span> Qualification <span class="at-key at-key-f"></span> Final round <span class="at-star">&#9733;</span> Personal best <span class="at-key at-key-world" title="WGYM-sanctioned (international) event"></span> WGYM
-          <span class="at-key at-key-avg"></span> 12-month average <span class="at-key at-key-old" title="HD before the 2026 rule change isn't counted (WGYM events: before 1 Nov 2026)"></span> <span title="HD before the 2026 rule change isn't counted (WGYM events: before 1 Nov 2026)">HD pre 2026 rule change</span></p>
+        <p class="at-legend ig-muted hidden" id="chartLegend"></p>
       </section>
 
       <section class="ig-card at-chart-card at-skill-card" id="skillCard" aria-label="Skill by skill">
@@ -130,13 +138,6 @@
         <div id="skillChart" class="at-chart"></div>
         <div id="skillTip" class="at-tip hidden" role="status"></div>
       </section>
-
-      <details id="selCard" class="ig-card at-sel hidden" aria-label="Squad and team selection">
-        <summary><span class="at-sel-title">Selection</span> <span class="at-sel-sum" id="selSum"></span> <button type="button" class="jg-info" data-info="selNote" aria-label="How selection works"></button></summary>
-        <p class="ig-muted at-sel-sub" id="selSub"></p>
-        <p id="selNote" class="ig-muted at-help-text jg-info-text hidden">Squad and team scores from the 2026 Gymnastics Australia selection policies, until the 2027 policies are out. A band is only hit when every part (TRP: total, objective score and DD; DMT and tumbling: total and DD) is met in the same routine or round. Only international divisions count (AGC and National Clubs international divisions, World Cups, World Championships, World Games, WAGC), from the last 12 months. Under each band hit are the scores that hit it. Next shows the band above, with each part's score from the routine that came closest and how far short it is. Hitting a score doesn't mean selection: the panel decides.</p>
-        <div id="selBody"></div>
-      </details>
 
       <details class="ig-card" id="resultsCard">
         <summary>Every result (<span id="resultCount">0</span>)</summary>
@@ -167,31 +168,6 @@
       </details>
     </details>
 
-    <details class="ig-card">
-      <summary>How the numbers are worked out</summary>
-      <ul class="ig-rules">
-        <li><strong>Tiles</strong>: the best in the last 12 months (up to the athlete's latest result), with their all-time personal best (PB), the 12-month average and the latest round (the better routine when it had two). The arrow compares latest with average. PBs are starred on the chart.</li>
-        <li><strong>Complete routines only</strong>: every number (scores, DD, time of flight, HD, execution, ALP level passed) comes from routines or passes with every skill done: 10 on trampoline, 2 in double mini, 8 in tumbling (5 in short track). Interrupted routines are listed but not counted.</li>
-        <li><strong>Trampoline score</strong>: R1 (1st routine), R2 (2nd routine) and F (every final, team finals included). In Senior-format qualification (Senior, Levels 8-10, teams, and categories with no level or age group) the better routine (Q1) goes on the R2 line, so an athlete carries on like for like from junior to senior. Q total shows the qualification total instead. DD uses R2 routines and finals.</li>
-        <li><strong>Double mini and tumbling</strong>: the round total and DD (both passes), and the best single pass with its DD. Final 1 and Final 2 are separate rounds. Only results from AGC 2022 (11 May 2022) count, when two counting E scores began.</li>
-        <li><strong>Landing penalty (CJP)</strong>, double mini and tumbling: the CJP penalty on each complete pass, which shows landing accuracy. Lower is better, so its tile shows the lowest.</li>
-        <li><strong>HD</strong> counts only from AUS National Clubs 2026 (17 September 2026), when the harsher deductions began. Earlier HD is faded on the chart.</li>
-        <li><strong>Trampoline DD</strong>: a dashed line marks 1 January 2025, when the new Code of Points raised the values of harder skills.</li>
-        <li><strong>WGYM events</strong> (World Cups, World Championships, World Age Group, World Games, Oceania) have a red border and a WGYM tag: the panel may be harsher.</li>
-        <li><strong>Completion</strong>: routines with every skill done, and skills done out of skills due (9 of 10 is 90%). DNS is not counted.</li>
-        <li><strong>Skill by skill</strong>: the average execution deduction on each skill as one E judge would give it (Sporttech's figure covers two E scores, so it is halved), and on the landing (L, including anything in the A column). Only competitions judged skill by skill on Sporttech count. Tumbling shows 5 skill and 8 skill passes separately; a short-track pass entered as 8 elements starts at its first real skill. Time of flight, HD and DD are only published as routine totals.</li>
-        <li><strong>Highest level competed</strong>: Levels competitions by level (A levels included). International divisions count as their ALP 1st routine equivalent: Youth U13 = 5A, Youth U15 = 6A, Junior U17 = 7, Junior U22 / 17+ = 7A, Senior = Levels 8-10.</li>
-        <li><strong>ALP level passed</strong> (GA TRP Australian Levels Program 2025 and Beyond, V1): the highest level whose marks are met in any Levels or international qualification round. Finals don't count. A higher A level met is noted.</li>
-        <li><strong>ALP marks</strong>: trampoline uses the preliminary (1st + 2nd routine, 2nd routine DD) or the 2nd routine alone, without time of flight. Levels 8-10 and Senior: the better routine (from Youth or Junior rounds, the 2nd routine). Level 7A uses the lower preliminary in Youth / U17 rounds. Double mini and tumbling: both passes and combined DD; tumbling uses the short-track marks in Levels rounds and the 8 skill marks in international rounds. Men's marks apply from Level 6-8 up; with no gender recorded, the women's marks are used and the tile says to check.</li>
-        <li><strong>Scores are as published</strong> on Sporttech (international marks include time of flight). Not checked: routine content (compulsory skills, repeats, 1st routine requirements) and sanctioned-event rules.</li>
-        <li><strong>Same athlete</strong> across events: matched as on AGC Qualification, with the same shared merges. At overseas events the country is not treated as a club. Virtual selection activity codes ("Troy F_VSA3") are removed so those results join the athlete's others.</li>
-        <li><strong>Team competitions</strong>: each routine is read on its own. Team results that repeat routines already counted are left out. Team finals count as finals.</li>
-        <li><strong>Results books</strong>: World Championships, World Cup and World Age Group results not on Sporttech are read from the WGYM results-book PDFs (marked "results book"). Age groups: Youth U13 (11-12), Youth U15 (13-14), Junior U17 (15-16) and Junior 17+ (17-21). Arosa and GymResult books list the skills done. For the others, a complete routine is estimated:
-          <br>Trampoline: HD over 9.0 or E over 18.0 is complete. HD under 8.0, or time of flight under 90% of the athlete's longest other routine there, is interrupted (about 1 skill per point of HD).
-          <br>Double mini: E above the one-skill maximum (18.0 in 2022-2024, 16.0 from 2025) is a full pass. Otherwise, a DD no more than 75% of the athlete's full-pass DD there is one skill.
-          <br>Tumbling: E under 13.5, or under 16.5 with a DD no more than 70% of the athlete's highest other pass there, is interrupted. Its skills come from the E ceiling (each judge marks out of 10 for 8 skills, 9 for 7, and so on).</li>
-      </ul>
-    </details>
   </main>
 
   <dialog id="editorDialog" class="qa-dialog">

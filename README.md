@@ -121,8 +121,10 @@ Skill by skill (under the chart): average execution deduction per skill and the 
 R1 / R2 / F, tumbling 5 skill (short track) and 8 skill passes separately, from Sporttech's per-skill deductions (`Deducts_G`). Competitions that put the whole
 deduction in the A column, and results books, are left out; Sporttech publishes ToF, HD and DD only as routine totals.
 
-- Page order: finder, the athlete (name, Compare button, discipline and rounds), levels, tiles, Over time, Skill by skill,
-  Selection, Every result, then an Admin fold (Same athlete? and Events loaded) and How the numbers are worked out.
+- Page order: finder, the athlete (name, Compare button, discipline and rounds), a closed Levels and selection fold
+  (Australian athletes only; its line shows ALP passed and each squad / team's best band), tiles, Over time, Skill by skill,
+  Every result, then an Admin fold (Same athlete? and Events loaded). The chart legend lists only what is on the chart.
+  How the numbers are worked out is the help sheet's Numbers tab (`rules` in `data/help.js`; any page can add one).
 - Events are chosen by an editor (Admin → Events loaded → Editor sign-in, the AGC Qualification password) and load for everyone; users
   don't pick events. `athlete.html?events=<id>,<id>` tries events without saving them. The Possible duplicates tick, and the
   Admin flag for an athlete who may have another record, show only to a signed-in editor.

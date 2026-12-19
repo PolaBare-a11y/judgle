@@ -469,8 +469,9 @@ window.JUDGLE_HELP = {
       'Each tile shows the best result in the last 12 months, with the average and latest underneath (the arrow compares them). DMT and TUM also show the CJP landing penalty.',
       'Tap a tile to show or hide it on the chart. Touch the chart to see every number from that event.',
       'Skill by skill, under the chart, shows the average E judge deduction on each skill and the landing.',
-      'Selection, under the charts, shows the best squad and team band hit. Tap it to see the scores and what is still missing for the next band.',
-      'Every result, under Selection, lists each round with its scores.'
+      'Levels and selection, under the name (Australian athletes), shows the ALP level passed and the best squad and team band hit. Tap it for the levels, the scores behind each band and what is still missing for the next one.',
+      'Every result, under the charts, lists each round with its scores.',
+      'The Numbers tab here explains how every number is worked out.'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -496,6 +497,29 @@ window.JUDGLE_HELP = {
       'Selection: every part of a band must be met in the same routine (DMT, TUM: same round), in an international division in the last 12 months. Objective score = DD + ToF + HD. Tumbling bands that need a double somersault say Check. It uses the 2026 GA selection scores until the 2027 policies are out. Hitting a band doesn\'t mean selection: the panel decides.',
       'The M or F before the club is the gender from the results (if events disagree, most events win). ? means it isn\'t known, and the women\'s ALP marks are used for the next level.',
       'The address bar link opens this athlete, so you can bookmark it or send it on.'
+    ],
+    rulesTab: 'Numbers',
+    rules: [
+      ['Tiles', 'The best in the last 12 months (up to the athlete\'s latest result), with their all-time personal best (PB), the 12-month average and the latest round (the better routine when it had two). The arrow compares latest with average. PBs are starred on the chart.'],
+      ['Complete routines only', 'Every number (scores, DD, time of flight, HD, execution, ALP level passed) comes from routines or passes with every skill done: 10 on trampoline, 2 in double mini, 8 in tumbling (5 in short track). Interrupted routines are listed but not counted.'],
+      ['Trampoline score', 'R1 (1st routine), R2 (2nd routine) and F (every final, team finals included). In Senior-format qualification (Senior, Levels 8-10, teams, and categories with no level or age group) the better routine (Q1) goes on the R2 line, so an athlete carries on like for like from junior to senior. Q total shows the qualification total instead. DD uses R2 routines and finals.'],
+      ['Double mini and tumbling', 'The round total and DD (both passes), and the best single pass with its DD. Final 1 and Final 2 are separate rounds. Only results from AGC 2022 (11 May 2022) count, when two counting E scores began.'],
+      ['Landing penalty (CJP)', 'Double mini and tumbling: the CJP penalty on each complete pass, which shows landing accuracy. Lower is better, so its tile shows the lowest.'],
+      ['HD', 'Counts only from AUS National Clubs 2026 (17 September 2026), when the harsher deductions began. Earlier HD is faded on the chart.'],
+      ['Trampoline DD', 'A dashed line marks 1 January 2025, when the new Code of Points raised the values of harder skills.'],
+      ['WGYM events', 'World Cups, World Championships, World Age Group, World Games and Oceania have a red border and a WGYM tag: the panel may be harsher.'],
+      ['Completion', 'Routines with every skill done, and skills done out of skills due (9 of 10 is 90%). DNS is not counted.'],
+      ['Skill by skill', 'The average execution deduction on each skill as one E judge would give it (Sporttech\'s figure covers two E scores, so it is halved), and on the landing (L, including anything in the A column). Only competitions judged skill by skill on Sporttech count. Tumbling shows 5 skill and 8 skill passes separately; a short-track pass entered as 8 elements starts at its first real skill. Time of flight, HD and DD are only published as routine totals.'],
+      ['Highest level competed', 'Levels competitions by level (A levels included). International divisions count as their ALP 1st routine equivalent: Youth U13 = 5A, Youth U15 = 6A, Junior U17 = 7, Junior U22 / 17+ = 7A, Senior = Levels 8-10.'],
+      ['ALP level passed', 'GA TRP Australian Levels Program 2025 and Beyond, V1: the highest level whose marks are met in any Levels or international qualification round. Finals don\'t count. A higher A level met is noted.'],
+      ['ALP marks', 'Trampoline uses the preliminary (1st + 2nd routine, 2nd routine DD) or the 2nd routine alone, without time of flight. Levels 8-10 and Senior: the better routine (from Youth or Junior rounds, the 2nd routine). Level 7A uses the lower preliminary in Youth / U17 rounds. Double mini and tumbling: both passes and combined DD; tumbling uses the short-track marks in Levels rounds and the 8 skill marks in international rounds. Men\'s marks apply from Level 6-8 up; with no gender recorded, the women\'s marks are used and the card says to check.'],
+      ['Scores are as published', 'On Sporttech (international marks include time of flight). Not checked: routine content (compulsory skills, repeats, 1st routine requirements) and sanctioned-event rules.'],
+      ['Same athlete across events', 'Matched as on AGC Qualification, with the same shared merges. At overseas events the country is not treated as a club. Virtual selection activity codes ("Troy F_VSA3") are removed so those results join the athlete\'s others.'],
+      ['Team competitions', 'Each routine is read on its own. Team results that repeat routines already counted are left out. Team finals count as finals.'],
+      ['Results books', 'World Championships, World Cup and World Age Group results not on Sporttech are read from the WGYM results-book PDFs (marked "results book"). Age groups: Youth U13 (11-12), Youth U15 (13-14), Junior U17 (15-16) and Junior 17+ (17-21). Arosa and GymResult books list the skills done. For the others, a complete routine is estimated as below.'],
+      ['Results books: trampoline', 'HD over 9.0 or E over 18.0 is complete. HD under 8.0, or time of flight under 90% of the athlete\'s longest other routine there, is interrupted (about 1 skill per point of HD).'],
+      ['Results books: double mini', 'E above the one-skill maximum (18.0 in 2022-2024, 16.0 from 2025) is a full pass. Otherwise, a DD no more than 75% of the athlete\'s full-pass DD there is one skill.'],
+      ['Results books: tumbling', 'E under 13.5, or under 16.5 with a DD no more than 70% of the athlete\'s highest other pass there, is interrupted. Its skills come from the E ceiling (each judge marks out of 10 for 8 skills, 9 for 7, and so on).']
     ]
   },
 

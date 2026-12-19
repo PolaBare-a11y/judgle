@@ -423,7 +423,8 @@ html:fullscreen .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
 .jg-sheet-title { margin: 0; font-size: 1.05rem; font-weight: 800; }
 .jg-sheet-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-col); background: var(--surface-3); color: var(--text-sub); cursor: pointer; font-size: .85rem; }
 .jg-sheet-x:hover { color: var(--text-main); }
-.jg-tabs { display: flex; gap: 6px; padding: 6px 16px 0; border-bottom: 1px solid var(--border-col); }
+.jg-tabs { display: flex; gap: 6px; padding: 6px 16px 0; border-bottom: 1px solid var(--border-col); overflow-x: auto; scrollbar-width: none; }
+.jg-tab { white-space: nowrap; }
 .jg-tab { padding: 8px 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-sub); font: 700 .82rem var(--font-ui); cursor: pointer; }
 .jg-tab.active { color: var(--wgym-blue); border-bottom-color: var(--wgym-blue); }
 .jg-sheet-body { padding: 14px 16px; overflow-y: auto; flex: 1; font-size: .88rem; line-height: 1.5; }
