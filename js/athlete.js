@@ -236,6 +236,7 @@
     S.vs = [];
     S.person = null; S.dash = null; S.listOpen = true;
     $('dash').classList.add('hidden');
+    editorUi();
     lsSet(LS.last, '');
     setUrl();
     renderList();
@@ -755,7 +756,7 @@
   function renderCompareBar(cmp) {
     var on = cmp.length > 1;
     $('compareBar').classList.toggle('hidden', !on && $('compareAdd').classList.contains('hidden'));
-    $('btnCompare').textContent = on ? '+ Add athlete' : '+ Compare';
+    $('btnCompareText').textContent = on ? 'Add another athlete' : 'Compare with another athlete';
     $('btnCompare').disabled = cmp.length >= CMP_MAX;
     $('compareChips').innerHTML = on ? cmp.map(function (c) {
       var noDisc = !c.D.records.length;
@@ -1129,6 +1130,7 @@
     $('mergeMatches').innerHTML = rows.length ? '<h3 class="qa-sub">Possible matches</h3>' + rows.join('') : '<p class="ig-muted">No other records with the same or a similar name.</p>';
     var badge = $('mergeBadge'); badge.textContent = rows.length + ' possible'; badge.classList.toggle('hidden', !rows.length);
     $('mergeCard').classList.toggle('at-merge-flag', rows.length > 0);
+    S.mergeHits = rows.length; editorUi();
     var merged = (p.mergedFrom || []).map(function (m) {
       var item = (S.merges || []).filter(function (x) { return x.key === p.key && (x.others || []).indexOf(m.key) > -1; })[0];
       return '<div class="qa-merge-item"><div><strong>' + esc(m.name) + '</strong><br><span class="ig-muted">' + esc([m.yob ? 'born ' + m.yob : '', (m.clubs || []).join(' / ')].filter(Boolean).join(', ') +
@@ -1213,6 +1215,16 @@
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
       : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> (for merging athletes).';
     $('sharedStatus').innerHTML += ' Events are chosen on the <a href="events.html">Events page</a>.';
+    editorUi();
+  }
+  // Editor-only bits: the Possible duplicates tick, and a flag on Admin when this athlete may have another record.
+  function editorUi() {
+    var ed = !!S.editor;
+    $('dupesWrap').classList.toggle('hidden', !ed);
+    if (!ed && S.dupes) { S.dupes = false; $('showDupes').checked = false; renderList(); }
+    var n = ed && S.person ? S.mergeHits || 0 : 0, b = $('adminBadge');
+    b.textContent = n + ' possible match' + (n === 1 ? '' : 'es'); b.classList.toggle('hidden', !n);
+    $('adminCard').classList.toggle('at-merge-flag', n > 0);
   }
   // password: only when signing in; every other change carries the editor's sign-in (js/judgle-signin.js, shared with
   // AGC Qualification: signing in on either page signs in on both).
@@ -1222,7 +1234,7 @@
     return fetch(base + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (r.status === 401) { S.editor = null; window.JudgleSignIn.clear(LS.editor); }
+          if (r.status === 401) { S.editor = null; window.JudgleSignIn.clear(LS.editor); editorUi(); }
           if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; throw e; }
           return j;
         });
@@ -1253,6 +1265,7 @@
     if (/^(TRP|DMT|TUM)$/.test(params.get('disc') || '')) S.disc = params.get('disc');
     if (/^(Q|F|QF)$/.test(params.get('phase') || '')) S.phase = params.get('phase');
     S.editor = window.JudgleSignIn.load(LS.editor);
+    editorUi();
 
     $('athleteSearch').addEventListener('input', function () { S.search = this.value.trim(); S.listOpen = true; renderList(); });
     $('athleteSearch').addEventListener('focus', function () { S.listOpen = true; renderList(); });

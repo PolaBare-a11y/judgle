@@ -121,8 +121,11 @@ Skill by skill (under the chart): average execution deduction per skill and the 
 R1 / R2 / F, tumbling 5 skill (short track) and 8 skill passes separately, from Sporttech's per-skill deductions (`Deducts_G`). Competitions that put the whole
 deduction in the A column, and results books, are left out; Sporttech publishes ToF, HD and DD only as routine totals.
 
-- Events are chosen by an editor (Events loaded → Editor sign-in, the AGC Qualification password) and load for everyone; users
-  don't pick events. `athlete.html?events=<id>,<id>` tries events without saving them.
+- Page order: finder, the athlete (name, Compare button, discipline and rounds), levels, tiles, Over time, Skill by skill,
+  Selection, Every result, then an Admin fold (Same athlete? and Events loaded) and How the numbers are worked out.
+- Events are chosen by an editor (Admin → Events loaded → Editor sign-in, the AGC Qualification password) and load for everyone; users
+  don't pick events. `athlete.html?events=<id>,<id>` tries events without saving them. The Possible duplicates tick, and the
+  Admin flag for an athlete who may have another record, show only to a signed-in editor.
 - Compare up to 6 athletes (head-to-head table, a line each, shareable link); choose a club for the club view (sortable
   table, tick athletes to compare). Finished events are kept in the browser (IndexedDB) so return visits load quickly:
   bump `CACHE_V` in `js/athlete-data.js` with the worker's `SLIM_VERSION`.

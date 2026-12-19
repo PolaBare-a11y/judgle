@@ -469,7 +469,8 @@ window.JUDGLE_HELP = {
       'Each tile shows the best result in the last 12 months, with the average and latest underneath (the arrow compares them). DMT and TUM also show the CJP landing penalty.',
       'Tap a tile to show or hide it on the chart. Touch the chart to see every number from that event.',
       'Skill by skill, under the chart, shows the average E judge deduction on each skill and the landing.',
-      'Selection, under the levels, shows the best squad and team band hit. Tap it to see the scores and what is still missing for the next band.'
+      'Selection, under the charts, shows the best squad and team band hit. Tap it to see the scores and what is still missing for the next band.',
+      'Every result, under Selection, lists each round with its scores.'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -478,8 +479,10 @@ window.JUDGLE_HELP = {
         ['Tiles and chart ticks', 'Show or hide that number on the chart'],
         ['Combine (chart)', 'One line per number through every routine. Untick for a line each for R1, R2 and F'],
         ['Skill by skill ticks', 'Which routines get a line (R1 / R2 / F). Combine joins them. 5 skill / 8 skill: tumbling pass length'],
-        ['+ Compare', 'Add up to five more athletes, side by side. Tap a name to highlight them'],
+        ['Compare with another athlete', 'Under the name. Add up to five more athletes, side by side. Tap a name to highlight them'],
         ['Compare bar icons', 'Box arrow: open that athlete on their own. X beside a name: remove them. X at the end: end compare'],
+        ['Admin', 'At the bottom: Same athlete? (merge records, editors only) and Events loaded. Signed-in editors see a flag when this athlete may have another record'],
+        ['Possible duplicates', 'Editors only, once signed in: list athletes with the same or a similar name as another'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
         ['Time period', 'Chart only: 12 months, 2 years, All, since their first event at their highest level, or custom dates. Tiles stay on 12 months'],
         ['Events loaded', 'Finished events are kept on this device, so only new ones download. Editors choose the events on the Events page']

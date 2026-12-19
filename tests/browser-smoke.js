@@ -700,9 +700,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const list = async () => p.$$eval('.at-item-name', e => e.map(x => x.textContent).join('|'));
     check('athlete: lists Australian athletes (overseas-only hidden)', await list() === 'Ava Arc|Dee Mini|Sam Senior|Tia Tumble', await list());
     await p.check('#showOverseas');
+    check('athlete: Possible duplicates tick hidden until an editor signs in', !(await p.isVisible('#showDupes')));
+    await p.click('#adminCard > summary'); await p.click('#eventsCard > summary');
+    check('athlete: Admin holds Events loaded (no athlete open: no Same athlete?)', await p.isVisible('#eventsTable') && !(await p.isVisible('#mergeCard')));
+    await p.click('#btnSignIn'); await p.fill('#editorPassword', 'jump'); await p.fill('#editorName', 'Tester'); await p.click('#editorForm button[type=submit]');
+    await p.waitForSelector('#btnSignOut', { timeout: 4000 }).catch(() => {});
+    check('athlete: Possible duplicates tick shows for a signed-in editor', await p.isVisible('#showDupes'));
     await p.check('#showDupes');
     check('athlete: Possible duplicates filter (none in the test events)', await list() === '', await list());
-    await p.uncheck('#showDupes');
+    await p.click('#btnSignOut'); await p.waitForTimeout(150);
+    check('athlete: signing out hides the tick and clears the filter', !(await p.isVisible('#showDupes')) && !(await p.isChecked('#showDupes')));
+    await p.click('#eventsCard > summary'); await p.click('#adminCard > summary');
     check('athlete: Overseas adds them', await list() === 'Ava Arc|Dee Mini|Olga Over|Sam Senior|Tia Tumble', await list());
     await p.uncheck('#showOverseas');
     await p.click('.at-li:has-text("Sam Senior") .at-fav');
@@ -943,7 +951,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     p.on('dialog', d => d.accept());
     await p.fill('#athleteSearch', 'sam'); await p.click('.at-item:has-text("Sam Senior")'); await p.waitForTimeout(200);
     check('athlete: Senior athlete\'s score tile is their best routine', await p.$eval('.at-kpi small', e => e.textContent) === 'Best routine', await p.$eval('.at-kpi small', e => e.textContent));
-    await p.click('#mergeCard summary'); await p.fill('#mergeSearch', 'olga');
+    if (!(await p.$eval('#adminCard', e => e.open))) await p.click('#adminCard > summary');
+    await p.click('#mergeCard > summary'); await p.fill('#mergeSearch', 'olga');
     check('athlete merge: search finds another record', (await p.$$('#mergeFound [data-merge]')).length === 1, await p.textContent('#mergeFound'));
     await p.click('#mergeFound [data-merge]'); await p.waitForTimeout(500);
     check('athlete merge: records joined (Olga into Sam: Sam has the year of birth and more results? both do; Sam kept)', /Olga Over/.test(await p.textContent('#mergeDone')) && await p.textContent('#athName') === 'Sam Senior', await p.textContent('#mergeDone'));
