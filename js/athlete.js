@@ -236,6 +236,7 @@
     S.vs = [];
     S.person = null; S.dash = null; S.listOpen = true;
     $('dash').classList.add('hidden');
+    editorUi();
     lsSet(LS.last, '');
     setUrl();
     renderList();
@@ -271,8 +272,8 @@
     S.dash = D;
     var cmp = compareSet();
     renderCompareBar(cmp);
-    ['levelRow', 'kpis', 'moreCard', 'mergeCard', 'resultsCard'].forEach(function (id) { $(id).classList.toggle('hidden', cmp.length > 1); });
-    if (cmp.length > 1) $('selCard').classList.add('hidden');
+    ['kpis', 'moreCard', 'mergeCard', 'resultsCard'].forEach(function (id) { $(id).classList.toggle('hidden', cmp.length > 1); });
+    if (cmp.length > 1) $('standCard').classList.add('hidden');
     $('compareCard').classList.toggle('hidden', cmp.length < 2);
     if (cmp.length > 1) {
       S.cmp = cmp;
@@ -280,7 +281,7 @@
       return;
     }
     S.cmp = null;
-    renderLevels(D); renderSelection(); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderSkills(); renderResults(D); renderMerge();
+    renderLevels(D); renderSelection(); renderStand(); renderKpis(D); renderToggles(D); renderRange(D); drawChart(D); renderSkills(); renderResults(D); renderMerge();
   }
 
   var FORMAT = { prelim: 'preliminary', vol2: '2nd routine', best: 'best routine' };
@@ -290,8 +291,11 @@
   function renderLevels(D) {
     // The ALP is Australian: no levels card for an overseas athlete, or a visiting nation's athlete at Australian events.
     $('levelRow').classList.toggle('hidden', !S.person.alp);
+    S.standAlp = ''; S.standCheck = false;
     if (!S.person.alp) { $('levelRow').innerHTML = ''; return; }
     var c = D.competed, P = D.passed, b = P.badged, g = S.person.gender === 'M' ? 'M' : 'W';
+    S.standAlp = '<span class="at-sel-chip' + (b ? ' on' : '') + '">ALP: <b>' + (b ? 'Level ' + esc(b.code) : 'none yet') + '</b></span>';
+    S.standCheck = !!P.genderCheck;
     var parts = ['<span class="at-lv-main"><small>ALP passed</small><strong class="' + (b && c.level && A.levelRank(b.code) >= c.level.rank ? 'at-good' : '') + '">' +
       (b ? 'Level ' + esc(b.code) : 'None yet') + '</strong></span>'];
     parts.push('<span class="at-lv-main"><small>Competed</small><strong>' + (c.level ? esc(c.level.label) : '-') + '</strong></span>');
@@ -325,10 +329,11 @@
     var p = S.person, card = $('selCard');
     var list = SR && p.alp ? SR.forPerson(p, S.disc, { asOf: new Date().toISOString().slice(0, 10) }) : [];
     card.classList.toggle('hidden', !list.length);
+    S.standSel = '';
     if (!list.length) { $('selBody').innerHTML = ''; return; }
     $('selSub').textContent = '2026 scores · international divisions, last ' + SR.MONTHS + ' months';
-    // Collapsed line: each squad / team's best band.
-    $('selSum').innerHTML = list.map(function (x) {
+    // For the closed Levels and selection line: each squad / team's best band.
+    S.standSel = list.map(function (x) {
       return '<span class="at-sel-chip' + (x.best ? ' on' : '') + '">' + esc(SR.SET_SHORT[x.set.id]) + ': <b>' + (x.best ? esc(bandName(x.set, x.best.band)) : '-') + '</b></span>';
     }).join('');
     $('selBody').innerHTML = list.map(function (x) {
@@ -353,6 +358,15 @@
       var key = 'card:' + x.set.id;
       return '<details class="at-sel-set" data-fold="' + key + '"' + (S.selOpen[key] ? ' open' : '') + '>' + head + lines.join('') + '</details>';
     }).join('') + '<p class="at-sel-from"><a href="qualify.html?view=selection&amp;disc=' + S.disc + '">Squad and team lists</a></p>';
+  }
+
+  // Levels and selection fold (Australian athletes only): closed, with ALP passed and each squad / team's best band on
+  // its line. An orange border when the ALP marks need checking (gender not recorded).
+  function renderStand() {
+    var on = !!(S.person && S.person.alp && (S.standAlp || S.standSel));
+    $('standCard').classList.toggle('hidden', !on);
+    $('standCard').classList.toggle('at-check', on && S.standCheck);
+    $('standSum').innerHTML = on ? S.standAlp + (S.standSel || '') : '';
   }
 
   var TREND_TEXT = { 1: 'above avg', '-1': 'below avg', 0: 'about avg' };
@@ -563,8 +577,24 @@
       return { id: k === 'q' ? m.metric.id : k, legend: name, pts: by[k] };
     });
   }
+  // Legend: only the keys for what the chart is showing now (read from the drawn chart).
+  var LEGEND_KEYS = [
+    ['.at-pt-q:not(.at-pt-old)', 'at-key-q', 'Qualification', '', true],
+    ['.at-pt-f:not(.at-pt-old), [class*="-hollow"]:not(.at-pt-old)', 'at-key-f', 'Final round', ''],
+    ['.at-pb-mark', 'at-star', 'Personal best', '', true],
+    ['.at-world', 'at-key-world', 'WGYM', 'WGYM-sanctioned (international) event'],
+    ['.at-avg', 'at-key-avg', '12-month average', ''],
+    ['.at-pt-old', 'at-key-old', 'HD pre 2026 rule change', 'HD before the 2026 rule change isn\'t counted (WGYM events: before 1 Nov 2026)']
+  ];
+  function renderLegend(svg, compare) {
+    var el = $('chartLegend'), keys = !svg ? [] : LEGEND_KEYS.filter(function (k) { return !(compare && k[4]) && svg.querySelector(k[0]); });
+    el.innerHTML = keys.map(function (k) {
+      return '<span class="at-leg"' + (k[3] ? ' title="' + esc(k[3]) + '"' : '') + '>' + (k[1] === 'at-star' ? '<span class="at-star">&#9733;</span>' : '<span class="at-key ' + k[1] + '"></span>') + ' ' + esc(k[2]) + '</span>';
+    }).join('');
+    el.classList.toggle('hidden', !keys.length);
+  }
   function drawChart(D) {
-    var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
+    var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden'); renderLegend(null);
     var rg = chartRange(D);
     var shown = D.records.filter(function (r) { return inRange(r.event.date, rg); });
     D = Object.assign({}, D, { records: shown, metrics: D.metrics.map(function (m) {
@@ -654,6 +684,7 @@
     ticks.forEach(function (tk) {
       svgEl('text', { x: L + (tk.t - lo) / (hi - lo) * (W - L - R), y: yAx, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
     });
+    renderLegend(svg, false);
     var cross = svgEl('line', { x1: 0, x2: 0, y1: TOP - 4, y2: H - AX, class: 'at-cross hidden' }, svg);
     var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
     var uniq = plotted.filter(function (d, k) { return plotted.indexOf(d) === k; });
@@ -755,7 +786,7 @@
   function renderCompareBar(cmp) {
     var on = cmp.length > 1;
     $('compareBar').classList.toggle('hidden', !on && $('compareAdd').classList.contains('hidden'));
-    $('btnCompare').textContent = on ? '+ Add athlete' : '+ Compare';
+    $('btnCompareText').textContent = on ? 'Add another athlete' : 'Compare with another athlete';
     $('btnCompare').disabled = cmp.length >= CMP_MAX;
     $('compareChips').innerHTML = on ? cmp.map(function (c) {
       var noDisc = !c.D.records.length;
@@ -835,7 +866,7 @@
     return P.series[0];
   }
   function drawCompare(cmp) {
-    var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden');
+    var box = $('chart'); box.innerHTML = ''; $('chartTip').classList.add('hidden'); renderLegend(null);
     var all = { records: [] }; cmp.forEach(function (c) { all.records = all.records.concat(c.D.records); });
     all.records.sort(A.byDate);
     all.competed = cmp[0].D.competed;
@@ -911,7 +942,7 @@
     timeTicks(lo, hi, Math.max(2, Math.floor((W - L - R) / 80))).forEach(function (tk) {
       svgEl('text', { x: L + (tk.t - lo) / (hi - lo) * (W - L - R), y: H - 6, class: 'at-xtick', 'text-anchor': 'middle' }, svg).textContent = tk.label;
     });
-    applyFocus(svg, cmp);
+    applyFocus(svg, cmp); renderLegend(svg, true);
     var cross = svgEl('line', { x1: 0, x2: 0, y1: TOP - 4, y2: H - AX, class: 'at-cross hidden' }, svg);
     var hit = svgEl('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent', class: 'at-hit' }, svg);
     var uniq = plotted.filter(function (d, k) { return plotted.indexOf(d) === k; });
@@ -1129,6 +1160,7 @@
     $('mergeMatches').innerHTML = rows.length ? '<h3 class="qa-sub">Possible matches</h3>' + rows.join('') : '<p class="ig-muted">No other records with the same or a similar name.</p>';
     var badge = $('mergeBadge'); badge.textContent = rows.length + ' possible'; badge.classList.toggle('hidden', !rows.length);
     $('mergeCard').classList.toggle('at-merge-flag', rows.length > 0);
+    S.mergeHits = rows.length; editorUi();
     var merged = (p.mergedFrom || []).map(function (m) {
       var item = (S.merges || []).filter(function (x) { return x.key === p.key && (x.others || []).indexOf(m.key) > -1; })[0];
       return '<div class="qa-merge-item"><div><strong>' + esc(m.name) + '</strong><br><span class="ig-muted">' + esc([m.yob ? 'born ' + m.yob : '', (m.clubs || []).join(' / ')].filter(Boolean).join(', ') +
@@ -1213,6 +1245,16 @@
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
       : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> (for merging athletes).';
     $('sharedStatus').innerHTML += ' Events are chosen on the <a href="events.html">Events page</a>.';
+    editorUi();
+  }
+  // Editor-only bits: the Possible duplicates tick, and a flag on Admin when this athlete may have another record.
+  function editorUi() {
+    var ed = !!S.editor;
+    $('dupesWrap').classList.toggle('hidden', !ed);
+    if (!ed && S.dupes) { S.dupes = false; $('showDupes').checked = false; renderList(); }
+    var n = ed && S.person ? S.mergeHits || 0 : 0, b = $('adminBadge');
+    b.textContent = n + ' possible match' + (n === 1 ? '' : 'es'); b.classList.toggle('hidden', !n);
+    $('adminCard').classList.toggle('at-merge-flag', n > 0);
   }
   // password: only when signing in; every other change carries the editor's sign-in (js/judgle-signin.js, shared with
   // AGC Qualification: signing in on either page signs in on both).
@@ -1222,7 +1264,7 @@
     return fetch(base + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (r.status === 401) { S.editor = null; window.JudgleSignIn.clear(LS.editor); }
+          if (r.status === 401) { S.editor = null; window.JudgleSignIn.clear(LS.editor); editorUi(); }
           if (!r.ok) { var e = new Error(j.error || 'The proxy replied ' + r.status); e.status = r.status; throw e; }
           return j;
         });
@@ -1253,6 +1295,7 @@
     if (/^(TRP|DMT|TUM)$/.test(params.get('disc') || '')) S.disc = params.get('disc');
     if (/^(Q|F|QF)$/.test(params.get('phase') || '')) S.phase = params.get('phase');
     S.editor = window.JudgleSignIn.load(LS.editor);
+    editorUi();
 
     $('athleteSearch').addEventListener('input', function () { S.search = this.value.trim(); S.listOpen = true; renderList(); });
     $('athleteSearch').addEventListener('focus', function () { S.listOpen = true; renderList(); });

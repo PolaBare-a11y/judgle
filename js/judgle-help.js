@@ -5,6 +5,7 @@
    ========================================================================== */
 (function (root) {
   'use strict';
+  // A page with rules in data/help.js gets a 4th tab (rules: [[heading, text], ...]; rulesTab names it).
   var TABS = [['quick', 'Quick start'], ['controls', 'Controls'], ['tips', 'Tips']];
   var pageId, data, btn, overlay, sheet, tabBtns = {}, panels = {}, lastFocus, isOpen = false, activeTab = 'quick';
 
@@ -29,6 +30,13 @@
     var t = el('ul', 'jg-tips');
     (data.tips || []).forEach(function (s) { t.appendChild(el('li', null, s)); });
     panels.tips.appendChild(t);
+    if (panels.rules) {
+      var r = el('ul', 'jg-tips jg-howto');
+      data.rules.forEach(function (it) {
+        var li = el('li'); li.appendChild(el('strong', null, it[0])); li.appendChild(document.createTextNode(': ' + it[1])); r.appendChild(li);
+      });
+      panels.rules.appendChild(r);
+    }
     if (root.JudgleRules && root.JudgleRules.COP) {
       var c = root.JudgleRules.COP;
       panels.tips.appendChild(el('p', 'jg-rules', 'Scoring rules in this tool: ' + c.edition + ' (' + c.status + ').'));
@@ -52,6 +60,7 @@
     x.addEventListener('click', closeSheet);
     head.appendChild(title); head.appendChild(x);
 
+    if ((data.rules || []).length) TABS = TABS.concat([['rules', data.rulesTab || 'Rules']]);
     var tabs = el('div', 'jg-tabs'); tabs.setAttribute('role', 'tablist');
     TABS.forEach(function (t) {
       var b = el('button', 'jg-tab', t[1]); b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'jg-tab-' + t[0];

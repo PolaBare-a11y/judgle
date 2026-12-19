@@ -700,9 +700,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const list = async () => p.$$eval('.at-item-name', e => e.map(x => x.textContent).join('|'));
     check('athlete: lists Australian athletes (overseas-only hidden)', await list() === 'Ava Arc|Dee Mini|Sam Senior|Tia Tumble', await list());
     await p.check('#showOverseas');
+    check('athlete: Possible duplicates tick hidden until an editor signs in', !(await p.isVisible('#showDupes')));
+    await p.click('#adminCard > summary'); await p.click('#eventsCard > summary');
+    check('athlete: Admin holds Events loaded (no athlete open: no Same athlete?)', await p.isVisible('#eventsTable') && !(await p.isVisible('#mergeCard')));
+    await p.click('#btnSignIn'); await p.fill('#editorPassword', 'jump'); await p.fill('#editorName', 'Tester'); await p.click('#editorForm button[type=submit]');
+    await p.waitForSelector('#btnSignOut', { timeout: 4000 }).catch(() => {});
+    check('athlete: Possible duplicates tick shows for a signed-in editor', await p.isVisible('#showDupes'));
     await p.check('#showDupes');
     check('athlete: Possible duplicates filter (none in the test events)', await list() === '', await list());
-    await p.uncheck('#showDupes');
+    await p.click('#btnSignOut'); await p.waitForTimeout(150);
+    check('athlete: signing out hides the tick and clears the filter', !(await p.isVisible('#showDupes')) && !(await p.isChecked('#showDupes')));
+    await p.click('#eventsCard > summary'); await p.click('#adminCard > summary');
     check('athlete: Overseas adds them', await list() === 'Ava Arc|Dee Mini|Olga Over|Sam Senior|Tia Tumble', await list());
     await p.uncheck('#showOverseas');
     await p.click('.at-li:has-text("Sam Senior") .at-fav');
@@ -737,6 +745,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete: All numbers table lists every number with its average (Both by default)', /^2nd routine 50\.000\|1st routine 45\.500\|Final 49\.500\|Qualification total 96\.000\|DD 7\.0\|Time of flight 15\.000\|HD 8\.75\|Execution 16\.8\|Routines completed 75%\|Skills completed 93%$/.test(more), more);
     const lv = await p.textContent('#levelRow');
     check('athlete: levels in one line (passed, competed, next)', /^ALP passedLevel 6CompetedLevel 7NextLevel 758\.0 \/ DD 7\.26A marks met/.test(lv), lv);
+    check('athlete: Levels and selection fold starts closed, its line shows the ALP level', await p.isVisible('#standCard') && !(await p.$eval('#standCard', e => e.open)) &&
+      !(await p.isVisible('#levelRow')) && /ALP: Level 6/.test(await p.textContent('#standSum')), await p.textContent('#standSum'));
+    await p.click('#standCard > summary');
+    check('athlete: tapping it opens the levels (line hidden while open)', await p.isVisible('#levelRow') && !(await p.isVisible('#standSum')));
+    await p.click('#standCard > summary');
+    check('athlete: How the numbers are worked out is off the page', !/How the numbers are worked out/.test(await p.textContent('main')));
+    await p.click('.jg-help'); await p.click('#jg-tab-rules');
+    check('athlete help: Numbers tab lists how each number is worked out', await p.textContent('#jg-tab-rules') === 'Numbers' && (await p.$$eval('#jg-panel-rules li', e => e.length)) === 20 && /^Tiles:/.test(await p.textContent('#jg-panel-rules li')), await p.textContent('#jg-panel-rules li'));
+    await p.click('.jg-sheet-x');
     check('athlete: levels notes (how passed, international division, completion)', /Passed with preliminary 93\.000 \/ DD 6\.0/.test(lv) && /International: Youth U15/.test(lv) && /Completed 75% of routines/.test(lv), lv);
     check('athlete: score chart has a Routines / Q total switch and a Completion chart', !!(await p.$('[data-score="total"]')) && !!(await p.$('[data-show="completion"]')), 'switch or completion missing');
     check('athlete: routine score chart has 1st and 2nd routine lines with a legend', /^Routine scoreR1R2/.test(await p.$eval('.at-panel', g => g.textContent)), await p.$eval('.at-panel', g => g.textContent));
@@ -752,6 +769,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete chart: Since level button names the level', await p.textContent('#rangeLevel') === 'Since Level 7', await p.textContent('#rangeLevel'));
     await p.click('#rangeSeg [data-range="all"]');
     const rules = await p.$$eval('.at-rule-text', e => e.map(x => x.textContent).join('|'));
+    const legend = async () => p.textContent('#chartLegend');
+    check('athlete legend: lists what the chart shows (WGYM, finals, old HD)', /Qualification/.test(await legend()) && /Final round/.test(await legend()) && /WGYM/.test(await legend()) && /HD pre 2026 rule change/.test(await legend()), await legend());
     check('athlete: HD rule change marked on the chart (All; the 2025 DD line is before these results)', (await p.$$eval('.at-rule', e => e.length)) === 1 && rules === 'New HD rules' && (await p.$$eval('.at-pt-old', e => e.length)) === 4, rules + ' ' + (await p.$$eval('.at-pt-old', e => e.length)));
     await p.click('#rangeSeg [data-range="custom"]');
     check('athlete chart: Custom shows date boxes filled with the athlete\'s span', !(await p.$eval('#rangeCustom', e => e.classList.contains('hidden'))) && await p.inputValue('#rangeFrom') === '2025-08-10' && await p.inputValue('#rangeTo') === '2026-11-20', await p.inputValue('#rangeFrom'));
@@ -761,6 +780,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('athlete chart: Since Level 7 starts at the first Level 7 event', (await p.$$eval('.at-pt[data-date]', e => [...new Set(e.map(c => c.getAttribute('data-date')))].sort().join(','))) === '2026-06-20,2026-11-20', await p.$$eval('.at-pt', e => [...new Set(e.map(c => c.getAttribute('data-date')))].join(',')));
     await p.click('#rangeSeg [data-range="all"]');
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.waitForTimeout(100);
+    check('athlete legend: old HD key goes when HD is not on the chart', !/HD pre 2026/.test(await legend()), await legend());
     check('athlete: tapping a tile hides its numbers on the chart (ToF and HD together)', (await p.$$eval('#chart .at-ptitle', e => e.length)) === 3, await p.$$eval('#chart .at-ptitle', e => e.length));
     check('athlete: fewer charts are taller', (await p.$eval('#chart svg', e => +e.getAttribute('height'))) > 22 + 3 * 120, await p.$eval('#chart svg', e => e.getAttribute('height')));
     await p.click('.at-kpi[data-metric="tof,hd"]'); await p.check('[data-show="e"]'); await p.waitForTimeout(100);
@@ -832,6 +852,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#btnCompare'); await p.fill('#compareSearch', 'sam');
     await p.click('#compareList [data-cmp-add]'); await p.waitForTimeout(200);
     check('compare: two athletes in chips and the head-to-head table', (await p.$$eval('.at-chip-ath', e => e.length)) === 2 && (await p.$$eval('#compareTable tr:first-child th', e => e.length)) === 3, await p.textContent('#compareChips'));
+    check('compare: Levels and selection hidden; legend has no Qualification key (colours are athletes)', !(await p.isVisible('#standCard')) && !/Qualification/.test(await p.textContent('#chartLegend')), await p.textContent('#chartLegend'));
     check('compare: single-athlete tiles hidden', await p.$eval('#kpis', e => e.classList.contains('hidden')) && !(await p.$eval('#compareCard', e => e.classList.contains('hidden'))), 'tiles still shown');
     const h2h = await p.textContent('#compareTable');
     check('compare: R2 / Senior Q1 row with both athletes (Sam 56.000 leads)', /2nd routine \/ Senior: Q1/.test(h2h) && /56\.000▲/.test(h2h.replace(/\s+/g, '')), h2h);
@@ -943,7 +964,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     p.on('dialog', d => d.accept());
     await p.fill('#athleteSearch', 'sam'); await p.click('.at-item:has-text("Sam Senior")'); await p.waitForTimeout(200);
     check('athlete: Senior athlete\'s score tile is their best routine', await p.$eval('.at-kpi small', e => e.textContent) === 'Best routine', await p.$eval('.at-kpi small', e => e.textContent));
-    await p.click('#mergeCard summary'); await p.fill('#mergeSearch', 'olga');
+    if (!(await p.$eval('#adminCard', e => e.open))) await p.click('#adminCard > summary');
+    await p.click('#mergeCard > summary'); await p.fill('#mergeSearch', 'olga');
     check('athlete merge: search finds another record', (await p.$$('#mergeFound [data-merge]')).length === 1, await p.textContent('#mergeFound'));
     await p.click('#mergeFound [data-merge]'); await p.waitForTimeout(500);
     check('athlete merge: records joined (Olga into Sam: Sam has the year of birth and more results? both do; Sam kept)', /Olga Over/.test(await p.textContent('#mergeDone')) && await p.textContent('#athName') === 'Sam Senior', await p.textContent('#mergeDone'));
