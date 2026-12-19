@@ -153,16 +153,11 @@ main { max-width: 1100px; }
 #mergeCard .qa-merge-item > div:first-child { flex: 1; min-width: 0; }
 
 /* Chart time period */
-.at-range button { font-size: .78rem; }
+.at-range { width: auto; flex: 0 0 auto; max-width: 100%; font-size: .8rem; padding: 5px 8px; }
 .at-range-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 8px; }
 .at-range-custom .ig-label { margin: 0; }
 .at-range-custom .ig-input { width: auto; padding: 5px 8px; }
 .at-chart-card > .at-toggles { margin-bottom: 6px; }
-.at-range button { white-space: nowrap; }
-@media (max-width: 600px) {
-  .at-range { width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .at-range button { flex: 1 0 auto; padding-left: 9px; padding-right: 9px; font-size: .74rem; }
-}
 
 /* Series colours: validated categorical slots (dataviz validator: dark and light, all pairs pass).
    s1 1st routine (also square, dashed), s2 2nd / Senior / single series, s3 Final (also hollow). */

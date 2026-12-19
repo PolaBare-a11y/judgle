@@ -485,7 +485,7 @@ window.JUDGLE_HELP = {
         ['Admin', 'At the bottom: Same athlete? (merge records, editors only) and Events loaded. Signed-in editors see a flag when this athlete may have another record'],
         ['Possible duplicates', 'Editors only, once signed in: list athletes with the same or a similar name as another'],
         ['Curved arrow (Same athlete?)', 'Undo a merge'],
-        ['Time period', 'Chart only: 12 months, 2 years, All, since their first event at their highest level, or custom dates. Tiles stay on 12 months'],
+        ['Time period (dropdown beside Over time)', 'Chart only: 12 months, 2 years, All, since their first event at their highest level (e.g. Since Level 7), or custom dates. Tiles stay on 12 months. Remembered on this device'],
         ['Events loaded', 'Finished events are kept on this device, so only new ones download. Editors choose the events on the Events page']
       ] }
     ],

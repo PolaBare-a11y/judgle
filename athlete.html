@@ -110,13 +110,7 @@
       <section class="ig-card at-chart-card">
         <div class="at-chart-head">
           <h2>Over time</h2>
-          <div class="ig-seg at-range" role="group" aria-label="Time period" id="rangeSeg">
-            <button type="button" data-range="12m">12 months</button>
-            <button type="button" data-range="2y">2 years</button>
-            <button type="button" data-range="all">All</button>
-            <button type="button" data-range="level" id="rangeLevel">Since level</button>
-            <button type="button" data-range="custom">Custom</button>
-          </div>
+          <select id="rangeSel" class="ig-select at-range" aria-label="Time period"></select>
         </div>
         <div id="rangeCustom" class="at-range-custom hidden">
           <label class="ig-label" for="rangeFrom">From</label><input type="date" id="rangeFrom" class="ig-input">
