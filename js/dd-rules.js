@@ -501,7 +501,18 @@
     '001< 101o 001o 13< 21/ 11< 03< 11o 01< 33/', '001< 101o 001o 11< 21< 31< 03< 11o 01< 33/',
     '003< 11< 001< 101o 001o 13o 03< 00< 21/ 13<', '003< 11o 001< 31< 001o 13< 21< 11< 03< 33/',
     '003< 11< 001< 101o 001o 11o 03< 13< 01< 33/', '003< 11< 001< 101o 003o 31< 001o 13< 03< 33/',
-    '201< 11< 001< 101o 001o 22o 21< 31< 21/ 33/'];
+    '201< 11< 001< 101o 001o 22o 21< 31< 21/ 33/',
+    // World Cup men's qualification (owner's DD sheets, Dec 2026). "M " = a men's routine (men's triple bonus).
+    // Each checked against the sheet: number of triples matches the bonus written (0.3 for each past five); the
+    // Spanish routine matches the owner's sum (17.9). Interrupted routines (fewer than 10 skills) were left out.
+    'M 201< 101< 003< 000o 001< 101o 001o 000< 23/ 44/', 'M 003< 101< 001< 101o 003o 31< 001o 13< 03< 44/',
+    'M 003< 101< 003o 000o 001< 101o 001o 31< 03< 44/', 'M 003< 101< 001< 101o 001o 13< 21< 31< 03< 33/',
+    'M 201< 101< 003< 31< 001< 101o 001o 11< 23/ 33/', 'M 003< 103o 001< 101< 003o 31< 001o 101o 21< 44/',
+    'M 001< 101o 001o 000< 21< 31< 03< 13< 01o 44/', 'M 003< 101o 001< 11< 001o 11o 21< 31< 03< 000<',
+    'M 201< 101< 201o 301o 001< 101o 001o 11< 000o 000<', 'M 001< 101o 003o 11< 001o 000o 03< 13< 21< 33/',
+    'M 201< 11< 003< 101< 001< 33/ 001o 13< 03< 44/'];
+  // Is real routine i a men's routine (so the men's bonus and a male figure)?
+  function realMale(i) { return /^M /.test(REAL_TRA[i]); }
   // Real double mini passes (user, judge course videos): first element, second element. Mixed and matched two at a time.
   var REAL_DMT = ['01< 22/', '21/ 00o', '21o 22/', '21/ 22o', '01o 02/', '01< 00/', '01< 02/', '01o 22/', '01o 22o',
     '01< 22/', '21o 00o', '21o 02/', '21/ 000<', '23/ 33o', '01< 33/', '01o 000<', '01o 000o', '001< 000o', '001o 000<',
@@ -520,7 +531,7 @@
   }
   function realRoutine(i) {
     var prev = 'B';
-    return REAL_TRA[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
+    return REAL_TRA[i].replace(/^M /, '').split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
   }
   /* Real club and national routines (the owner's routine log: National Clubs 2018, Nationals 2018, Vic Park Interclub
      2019, Levels 2-3 and up). Written as DD codes in order; ">back" / ">front" says where a drop lands when the code alone
@@ -695,6 +706,7 @@
     }
     if (disc === 'TRA' && opts.real) {                                  // a real senior routine, picked by the routine number
       var ri = Math.floor(r() * REAL_TRA.length), real = realRoutine(ri).map(function (e) { e.dd = dd('TRA', e); return e; });
+      if (realMale(ri)) athlete = meta.athlete = 'male';                // World Cup men's routines: men's bonus, male figure
       var tr = score('TRA', real, { athlete: athlete }).total;
       meta.passes = [real]; meta.inRange = true; meta.min = meta.max = tr / 10; meta.fixed = true; meta.real = ri + 1; meta.repeats = false; meta.pair = false;
       return meta;
@@ -881,7 +893,7 @@
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
-    alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

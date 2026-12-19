@@ -280,6 +280,18 @@ module.exports = function (D) {
     if (Math.abs(tot - w) > 1e-9) jcBad.push('tra-' + (k + 1) + ' ' + tot);
   });
   t('Judge course 2024 TRA routines: DD totals match the videos (tra-08 shows 16.5 but its DDs add to 16.6)', jcBad.length === 0, jcBad.join(' '));
+  // World Cup men's qualification routines (owner's DD sheets): men's triple bonus as written on each sheet, and the
+  // Spanish routine's DD as the owner added it (17.9)
+  var wc = [], wcBad = [];
+  D.REAL_TRA.forEach(function (_, i) { if (D.realMale(i)) wc.push(i); });
+  var wcBonus = [0.9, 0.3, 0.6, 0, 0.3, 0.6, 0, 0, 1.2, 0, 0];
+  wc.forEach(function (i, k) { var sc = D.score('TRA', D.realRoutine(i), { athlete: 'male' }); if (sc.bonus / 10 !== wcBonus[k]) wcBad.push((i + 1) + ': bonus ' + sc.bonus / 10); });
+  var spn = D.score('TRA', D.realRoutine(wc[9]), { athlete: 'male' }).total / 10;
+  if (Math.abs(spn - 17.9) > 1e-9) wcBad.push('SPN ' + spn);
+  t('World Cup men\'s routines: 11, bonus as on the sheets, SPN 17.9', wc.length === 11 && wcBad.length === 0, wc.length + ' ' + wcBad.join('; '));
+  var wcMale = 0;
+  for (var ws = 1; ws <= 300; ws++) { var wg = D.generate({ disc: 'TRA', real: true, seed: ws }); if (D.realMale(wg.real - 1) && wg.athlete !== 'male') wcMale++; }
+  t('World Cup men\'s routines are always shown on a male figure', wcMale === 0, wcMale + ' bad');
   var rr1 = D.generate({ disc: 'TRA', real: true, seed: 7 });
   t('Real routine mode returns one of the routines', rr1.real >= 1 && rr1.passes[0].length === 10 && rr1.fixed);
   ['TRA', 'DMT'].forEach(function (d) {
