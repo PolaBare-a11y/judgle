@@ -132,6 +132,13 @@ skill, and the page marks the answers.
   001< = 12001<, 31< = 831<, 1/ = 41/). Odd twist forward, even backward, no-twist alternates. Picker option
   "Real competition routines"; links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
   803< and 813</813o, so those are back in the generator (tuck/pike).
+- World Cup men's qualification (Dec 2026, owner's DD sheets, 11 complete routines): `REAL_TRA` entries marked `M `
+  always show a male figure and use the men's triple bonus (0.3 for each triple past five). The owner writes triples
+  without the 12 and dashes for 0 (001< is 12001<) and his dash count isn't reliable, so each reading was checked
+  against the bonus on the sheet (number of triples), F/B alternation, no repeats, and his own sum for SPN (17.9).
+  His "a"-shaped c is a pike (13< gives his 1.7). Interrupted routines (fewer than 10 skills) were left out.
+  Owner confirmed (Dec 2026): BLR 3 second-last is 801<; 13a = 13<; GBR 5 ends 12000<; NZL repeated 803< (12th
+  routine, kept with its repeat; never picked for a DD range). Shown as plain real routines, no separate label.
 - Real senior double mini passes (user, 19 mount/dismount pairs incl. triple-triple 12001< / 12000o): `REAL_DMT`;
   picker "Real competition passes (mixed)" draws two passes with no skill in both. 833o added to the generator.
 - Senior double mini weighting (from the user's passes): from a pass DD of ~4.5 singles and jumps are rare

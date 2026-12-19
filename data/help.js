@@ -148,6 +148,7 @@ window.JUDGLE_HELP = {
       'Double mini: mounts are forward, usually twisting. Forward twisting is odd halves, backward even. Spotter passes are a straight jump (a half turn is a skill) then a backward spotter element on the spot.',
       'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men).',
       'About half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones open with a forward somersault, then alternate forward and backward.',
+      'Some real routines are men\'s: they always show a male figure, so the men\'s triple bonus is right. One has a repeat, so watch for it.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
     ]
   },
