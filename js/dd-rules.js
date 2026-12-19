@@ -505,12 +505,14 @@
     // World Cup men's qualification (owner's DD sheets, Dec 2026). "M " = a men's routine (men's triple bonus).
     // Each checked against the sheet: number of triples matches the bonus written (0.3 for each past five); the
     // Spanish routine matches the owner's sum (17.9). Interrupted routines (fewer than 10 skills) were left out.
+    // A routine with a repeat (NZL) stays here for the real-routine quiz but is never picked for a DD range.
     'M 201< 101< 003< 000o 001< 101o 001o 000< 23/ 44/', 'M 003< 101< 001< 101o 003o 31< 001o 13< 03< 44/',
     'M 003< 101< 003o 000o 001< 101o 001o 31< 03< 44/', 'M 003< 101< 001< 101o 001o 13< 21< 31< 03< 33/',
     'M 201< 101< 003< 31< 001< 101o 001o 11< 23/ 33/', 'M 003< 103o 001< 101< 003o 31< 001o 101o 21< 44/',
-    'M 001< 101o 001o 000< 21< 31< 03< 13< 01o 44/', 'M 003< 101o 001< 11< 001o 11o 21< 31< 03< 000<',
+    'M 001< 101o 001o 000< 21< 31< 03< 13< 01< 44/', 'M 003< 101o 001< 11< 001o 11o 21< 31< 03< 000<',
     'M 201< 101< 201o 301o 001< 101o 001o 11< 000o 000<', 'M 001< 101o 003o 11< 001o 000o 03< 13< 21< 33/',
-    'M 201< 11< 003< 101< 001< 33/ 001o 13< 03< 44/'];
+    'M 201< 11< 003< 101< 001< 33/ 001o 13< 03< 44/',
+    'M 201< 101< 001< 31< 001o 11< 03< 13< 03< 33o'];   // NZL repeated 03< (confirmed by the owner)
   // Is real routine i a men's routine (so the men's bonus and a male figure)?
   function realMale(i) { return /^M /.test(REAL_TRA[i]); }
   // Real double mini passes (user, judge course videos): first element, second element. Mixed and matched two at a time.
@@ -808,7 +810,8 @@
     // Trampoline: about half the time, a real routine whose DD is in the range (and meets the level's requirements).
     if (disc === 'TRA' && !opts.repeats && r() < REAL_SHARE) {
       var fits = realPool().filter(function (els) {
-        var t = score('TRA', els, { athlete: athlete }).total;
+        var sc = score('TRA', els, { athlete: athlete }), t = sc.total;
+        if (sc.rows.some(function (rw) { return rw.repeatOf; })) return false;      // a real routine with a repeat: not here
         return t >= lo && t <= hi && (!req || meetsReq(els, req));
       });
       if (fits.length) {

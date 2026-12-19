@@ -159,7 +159,6 @@
     $('seedInput').value = r.seed;
     var meta = r.real ? (r.disc === 'DMT' ? 'Two real competition passes' : r.disc === 'TUM' ? 'A real competition pass' : 'A real competition routine') : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
     if (r.realPick) meta += ' · a real routine';
-    if (r.real && r.disc === 'TRA' && D.realMale(r.real - 1)) meta = 'A real World Cup routine (men\'s qualification)';
     if (r.disc !== 'DMT' || r.combined) meta += ' · ' + r.athlete + ' athlete';
     if (r.repeats) meta += ' · may include repeats';
     if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';

@@ -268,11 +268,12 @@ module.exports = function (D) {
   var realBad = [];
   D.REAL_TRA.forEach(function (_, i) {
     var els = D.realRoutine(i), sc = D.score('TRA', els, { athlete: 'male' });
-    if (els.length !== 10 || sc.rows.some(function (rw) { return rw.repeatOf; })) realBad.push(i + 1);
+    var reps = sc.rows.filter(function (rw) { return rw.repeatOf; }).length;
+    if (els.length !== 10 || reps > (D.REAL_TRA[i] === D.REAL_TRA[D.REAL_TRA.length - 1] ? 1 : 0)) realBad.push(i + 1);   // the last (NZL) repeats 03<
     var lastF = null; els.forEach(function (e) { if (e.q >= 4) { if (lastF === e.dir) realBad.push((i + 1) + ' alt'); lastF = e.dir; } });
     if (els[0].dir !== 'F') realBad.push((i + 1) + ' start');
   });
-  t('Real senior routines: 10 skills, no repeats, start forward, alternate', realBad.length === 0, realBad.join(' '));
+  t('Real senior routines: 10 skills, no repeats (NZL has one), start forward, alternate', realBad.length === 0, realBad.join(' '));
   t('Real routine shorthand: 001< is 12001<, 31< is 831<, 1/ is 41/', D.code('TRA', D.realRoutine(0)[0]) === '12001<' && D.code('TRA', D.realRoutine(0)[3]) === '831<' && D.code('TRA', D.realRoutine(3)[6]) === '41/');
   var jcTRA = [8.1, 12.5, 12.7, 15.1, 14.9, 15.1, 14.9, 16.6, 16.6, 16.6, 17.1, 17.4, 17.5, 18.7, 17.9], jcBad = [];
   jcTRA.forEach(function (w, k) {
@@ -284,14 +285,17 @@ module.exports = function (D) {
   // Spanish routine's DD as the owner added it (17.9)
   var wc = [], wcBad = [];
   D.REAL_TRA.forEach(function (_, i) { if (D.realMale(i)) wc.push(i); });
-  var wcBonus = [0.9, 0.3, 0.6, 0, 0.3, 0.6, 0, 0, 1.2, 0, 0];
+  var wcBonus = [0.9, 0.3, 0.6, 0, 0.3, 0.6, 0, 0, 1.2, 0, 0, 0];
   wc.forEach(function (i, k) { var sc = D.score('TRA', D.realRoutine(i), { athlete: 'male' }); if (sc.bonus / 10 !== wcBonus[k]) wcBad.push((i + 1) + ': bonus ' + sc.bonus / 10); });
   var spn = D.score('TRA', D.realRoutine(wc[9]), { athlete: 'male' }).total / 10;
   if (Math.abs(spn - 17.9) > 1e-9) wcBad.push('SPN ' + spn);
-  t('World Cup men\'s routines: 11, bonus as on the sheets, SPN 17.9', wc.length === 11 && wcBad.length === 0, wc.length + ' ' + wcBad.join('; '));
+  t('World Cup men\'s routines: 12, bonus as on the sheets, SPN 17.9', wc.length === 12 && wcBad.length === 0, wc.length + ' ' + wcBad.join('; '));
   var wcMale = 0;
   for (var ws = 1; ws <= 300; ws++) { var wg = D.generate({ disc: 'TRA', real: true, seed: ws }); if (D.realMale(wg.real - 1) && wg.athlete !== 'male') wcMale++; }
   t('World Cup men\'s routines are always shown on a male figure', wcMale === 0, wcMale + ' bad');
+  var repPick = 0;
+  for (var rp = 1; rp <= 300; rp++) { var g2 = D.generate({ disc: 'TRA', min: 17, max: 22, seed: rp, athlete: 'male' }); if (g2.realPick && D.score('TRA', g2.passes[0]).rows.some(function (rw) { return rw.repeatOf; })) repPick++; }
+  t('A real routine with a repeat is never picked for a DD range', repPick === 0, repPick + ' picked');
   var rr1 = D.generate({ disc: 'TRA', real: true, seed: 7 });
   t('Real routine mode returns one of the routines', rr1.real >= 1 && rr1.passes[0].length === 10 && rr1.fixed);
   ['TRA', 'DMT'].forEach(function (d) {
