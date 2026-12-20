@@ -171,6 +171,10 @@ number, type their answers and submit.
 - **The panel's answers stay on the server.** Storage and marking are in the Cloudflare Worker (`tools/sporttech-proxy/worker.js`,
   `/assess/...`), with its own KV store and admin password (setup in `tools/sporttech-proxy/README.md`). Judges get only the
   videos and the number of skills, except for practice sections, which they can check on their phone.
+- **Import exam pack** loads a pack file (JSON, the stored pack shape: deductions and DD in tenths, video as a Drive link)
+  into the editor unsaved. Packs built from GA's answer slides are sent to the owner as files, never committed: the
+  answers must not go in this public repo. Checks are `importPack` in `js/assess-rules.js`; the server checks again on save.
+- DD auto-fill works out direction from the code: odd half twists are forward, so no backward bonus (§17.1.6.1).
 - Results are always marked against the panel's answers as they are now: correcting an answer re-marks every judge.
   Results: score, per section, too much / too little and consistency on execution, place, item analysis, CSV.
 - DD codes are compared in one standard spelling worked out with the DD Trainer's rules (`AssessRules.canonCode`), so the
