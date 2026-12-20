@@ -1057,3 +1057,9 @@ input, textarea {
     }
 
 .btn-cancel:active { background: var(--wgym-pink); color: var(--on-accent); }
+
+/* Touch size: the + / - step buttons get a 44px touch area (they look the same) */
+@media (pointer: coarse) {
+  .btn-step { position: relative; }
+  .btn-step::after { content: ""; position: absolute; inset: -8px -3px; }
+}

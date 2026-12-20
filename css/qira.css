@@ -1833,3 +1833,6 @@ body {
 /* Shared header runs edge to edge (body is padded) */
 body > .jg-header { margin: -10px -14px 0; }
 @media (max-width: 780px) { body > .jg-header { margin: -6px -8px 0; } }
+
+/* Touch sizes: only the surround (header, help) changes, through css/theme.css.
+   The Windows-style Qira window keeps its authentic small controls on purpose. */

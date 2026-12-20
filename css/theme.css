@@ -265,6 +265,8 @@ html { background: var(--bg-dark); }
   .jg-header.jg-header-app { gap: 6px; }
 }
 
+}
+
 /* Hide the home button on full-screen live judging / playback stages */
 html:has(#judgingStage:not(.hidden)) .jg-home,
 html:has(#judgingStage:not(.hidden)) .jg-help,
@@ -444,3 +446,29 @@ html:fullscreen .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
 .jg-auto { font-size: .78rem; color: var(--text-sub); cursor: pointer; }
 .jg-sheet-ok { padding: 8px 18px; border: 0; border-radius: 8px; cursor: pointer; font: 800 .85rem var(--font-ui); color: var(--on-accent); background: linear-gradient(135deg, var(--wgym-blue), var(--wgym-purple)); }
 .jg-help:focus-visible, .jg-tab:focus-visible, .jg-sheet-ok:focus-visible, .jg-sheet-x:focus-visible { outline: 2px solid var(--wgym-blue); outline-offset: 2px; }
+
+/* ==========================================================================
+   TOUCH SIZES (phones and tablets only; mouse use is unchanged)
+   Buttons get at least a 40px visible size, or an invisible 44px touch area
+   around a small icon. To do that for a small control in a page's CSS, give it
+   position: relative and a ::after like the .jg-info one below.
+   ========================================================================== */
+@media (pointer: coarse) {
+  .jg-home, .jg-help, .jg-help-btn { width: 40px; height: 40px; top: 2px; }
+  .jg-header .jg-header-btn[data-theme-toggle],
+  .jg-header .jg-header-btn.jg-icon-only[data-theme-toggle] { width: 40px; height: 40px; top: 2px; right: 52px; }
+  html:not(:has(.jg-help)) .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
+  .jg-header { padding-left: 52px; padding-right: 96px; }
+  html:not(:has(.jg-help)) .jg-header { padding-right: 52px; }
+  .jg-header.jg-header-home { padding-left: 12px; }
+  .jg-header-btn { height: 40px; padding: 0 12px; font-size: 12px; }
+  .jg-header-btn.jg-icon-only { width: 40px; padding: 0; font-size: 14px; }
+  .jg-header-app .jg-header-btn { height: 40px; padding: 0 8px; font-size: 11.5px; }
+  .jg-header-app .jg-header-btn.jg-icon-only { width: 36px; padding: 0; }
+
+  .jg-info { position: relative; }
+  .jg-info::after { content: ""; position: absolute; inset: -8px; }
+
+  .jg-help-close, .jg-sheet-x { width: 40px; height: 40px; }
+  .jg-help-tab, .jg-tab { min-height: 44px; }
+  .jg-footer-links a { display: inline-block; padding: 10px 4px; }
