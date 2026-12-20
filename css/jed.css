@@ -1778,3 +1778,12 @@ html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
 .btn-summary-action.jd-bg-green-blue { background: linear-gradient(135deg, var(--wgym-green), var(--wgym-blue)); color: #111; border: none; }
 .btn-summary-action.jd-bg-purple-blue { background: linear-gradient(135deg, var(--wgym-purple), var(--wgym-blue)); color: #111; border: none; }
 .btn-summary-action.jd-btn-danger { background: var(--danger-btn-bg); border-color: var(--wgym-pink); color: var(--wgym-pink); }
+
+/* Touch sizes (phones and tablets): header buttons 40px tall, small buttons get a
+   44px touch area around them (they look the same) */
+@media (pointer: coarse) {
+  .jg-header-app .jg-header-btn:has(.jg-btn-icon) { width: 36px; height: 40px; }
+  .btn-step, .btn-remove-queue-item { position: relative; }
+  .btn-step::after { content: ""; position: absolute; inset: -9px -3px; }
+  .btn-remove-queue-item::after { content: ""; position: absolute; inset: -8px; }
+}

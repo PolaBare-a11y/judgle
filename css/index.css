@@ -219,3 +219,8 @@ main {
 .admin-btn-text { background: var(--surface-3, var(--card-bg)); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; padding: 7px 14px; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .admin-btn-text.primary { background: var(--wgym-blue); border-color: var(--wgym-blue); color: var(--on-accent, #fff); }
 .admin-btn-text:disabled { opacity: 0.6; }
+
+/* Touch size: the footer lock icon */
+@media (pointer: coarse) {
+    .admin-btn { min-width: 44px; min-height: 44px; padding: 0 12px; }
+}

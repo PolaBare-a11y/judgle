@@ -153,3 +153,10 @@ tr.as-miss td:last-child { color: var(--wgym-red); font-weight: 700; }
 .aa-log li { font-size: .8rem; padding: 5px 0; border-bottom: 1px solid var(--border-col); list-style: none; }
 .aa-log { margin: 0; padding: 0; }
 .aa-mini-video { max-width: 320px; margin-top: 6px; }
+
+/* Touch size: the small remove (x) and icon buttons get a 44px touch area (look the same) */
+@media (pointer: coarse) {
+  .aa-x::after { content: ""; position: absolute; inset: -7px; }
+  .aa-icon { position: relative; }
+  .aa-icon::after { content: ""; position: absolute; inset: -5px -4px; }
+}

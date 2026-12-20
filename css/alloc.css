@@ -167,3 +167,9 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
   .al-jt .fl-in { display: block; margin-top: 2px; }
   .al-stat b { font-size: 1.3rem; }
 }
+
+/* Touch size: the add buttons are at least 44px tall on touch screens */
+@media (pointer: coarse) {
+  .al-add { min-height: 44px; }
+  .al-x { width: 40px; height: 40px; }
+}

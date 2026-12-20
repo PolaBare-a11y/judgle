@@ -109,3 +109,9 @@ main { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 16px 28px; b
 .ig-hot { font-size: .64rem; font-weight: 800; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--wgym-red); color: var(--on-accent); }
 .ig-group-title { margin: 0; padding: 10px 14px; font-size: .85rem; color: var(--wgym-orange); border-bottom: 1px solid var(--border-col); }
 #setupBox { margin-bottom: 14px; }
+
+/* Touch size: small icon buttons get a 44px touch area (look the same) */
+@media (pointer: coarse) {
+  .ig-btn.ig-ibtn, .ig-btn.ig-icon { position: relative; }
+  .ig-btn.ig-ibtn::after, .ig-btn.ig-icon::after { content: ""; position: absolute; inset: -6px; }
+}
