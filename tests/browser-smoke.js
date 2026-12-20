@@ -140,7 +140,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     for (let i = 0; i < 3; i++) { seen.push(await p.evaluate(() => document.documentElement.getAttribute('data-theme'))); await p.click('#themeToggle'); }
     check('index: theme button cycles dark, light and mono', new Set(seen).size === 3, seen.join(','));
     const cards = await p.$$eval('.project-group', gs => gs.map(g => g.querySelector('h2').textContent + ':' + g.querySelectorAll('.project-card').length));
-    check('index: groups Learn 1, Practice 3, Live 1, Create 1 (Video Quiz hidden)', cards.join(' ') === 'Learn:1 Practice:3 Live judging:1 Create:1', cards.join(' '));
+    check('index: groups Live judging 1, Practice 3, Create 1, Learn 1 (Video Quiz hidden)', cards.join(' ') === 'Live judging:1 Practice:3 Create:1 Learn:1', cards.join(' '));
     // Admin tools: hidden until signed in with the editor password through the footer lock icon
     check('index: no Admin tools before signing in', await p.$('.admin-group') === null);
     check('index: footer lock icon has no visible label', await p.$eval('.jg-footer #adminBtn', b => b.textContent.trim() === '' && !!b.getAttribute('aria-label')).catch(() => false));

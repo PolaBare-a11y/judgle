@@ -127,12 +127,12 @@
         ];
         ADMIN_TOOLS.forEach((t, i) => PROJECTS.push(Object.assign({ group: "admin", admin: true, adminOrder: i }, t)));   // works in progress (Difficulty Trainer, Video Quiz) list after these
 
-        /* Groups shown on the page, in order. A project joins a group with group: "<id>". */
+        /* Groups shown on the page, in order (owner's choice: Live judging, Practice, Create, then Learn). A project joins a group with group: "<id>". */
         const GROUPS = [
-            { id: "learn",    title: "Learn",        icon: "fas fa-book-open",              description: "Reference sheets and video examples" },
-            { id: "practice", title: "Practice",     icon: "fas fa-bullseye",               description: "Test your eye against official rulings" },
             { id: "live",     title: "Live judging", icon: "fas fa-tablet-screen-button",   description: "Record deductions in real time" },
+            { id: "practice", title: "Practice",     icon: "fas fa-bullseye",               description: "Test your eye against official rulings" },
             { id: "create",   title: "Create",       icon: "fas fa-wand-magic-sparkles",    description: "Build training material from your own judging" },
+            { id: "learn",    title: "Learn",        icon: "fas fa-book-open",              description: "Reference sheets and video examples" },
             { id: "admin",    title: "Admin tools",  icon: "fas fa-lock",                   description: "Hidden pages, for editors", admin: true }
         ];
 
