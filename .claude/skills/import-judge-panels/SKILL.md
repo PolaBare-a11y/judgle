@@ -75,7 +75,9 @@ panel rows and import them straight into the private Judge History storage. He d
 - Several changes in a row (e.g. many merges): wait about 2 seconds between them. Cloudflare's storage refuses quick saves
   to the same entry, and the worker then replies with an error page. The script says so; run that change again.
 - The script restarts itself with `NODE_USE_ENV_PROXY=1` so Node goes through the session's network proxy (which adds the key).
-- One spot per judge per session. The same judge on two apparatus in one session is two rows.
+- One row per judge per role per panel. The same judge on two apparatus in one session is two rows.
+- Two roles on one panel (CJP who also sits as E1, or CJP and DD1): keep both rows, one per role. Don't pick one.
+  Every import so far does this, so each role gets its credit (the event's spot count then runs a little over the seats).
 - Reserves: role Reserve, apparatus blank unless given.
 - Same name, same year, more than 14 days apart (a March and a November qualifier): the reader splits them; later ones
   get "(Month YYYY)" after the name. Check `list` shows them apart.
