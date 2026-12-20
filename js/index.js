@@ -7,12 +7,12 @@
          * Available colour themes: 'green', 'blue', 'orange', 'purple', 'teal'
          * =====================================================================
          */
-        /* Position Analyser icon: a gymnast upside down in a tight pike, arms along the legs (drawn here: Font Awesome has none). currentColor = card colour. */
-        const PIKE_ICON = '<svg class="card-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        /* Position Analyser icon: a gymnast in a tight pike, right way up (a pike jump), arms along the legs (drawn here: Font Awesome has none). currentColor = card colour. */
+        const PIKE_ICON = '<svg class="card-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)">' +
             '<path d="M7.4 14.2 L9.2 4.6" stroke-width="3.6"/>' +
             '<path d="M9.4 4.4 Q10 3.2 10.6 3.9 L16 15.6 L16.6 17" stroke-width="2.6"/>' +
             '<path d="M8.4 12.2 L14.4 15.8" stroke-width="1.8"/>' +
-            '<circle cx="7" cy="18.4" r="2.5" fill="currentColor" stroke="none"/></svg>';
+            '<circle cx="7" cy="18.4" r="2.5" fill="currentColor" stroke="none"/></g></svg>';
 
         const PROJECTS = [
             {
@@ -44,7 +44,7 @@
                 title: "Position Analyser",
                 description: "Straight, pike or tuck? Measure hip and knee angles on a photo or video frame, then quiz yourself",
                 url: "position.html",
-                icon: "fas fa-person-running",   // fallback; the card shows svg (an upside-down pike)
+                icon: "fas fa-person-running",   // fallback; the card shows svg (a pike jump)
                 svg: PIKE_ICON,
                 badge: "Analyser",
                 theme: "teal",
