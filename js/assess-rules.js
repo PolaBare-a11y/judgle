@@ -139,13 +139,55 @@
       var s = String(c || '').trim(); if (!s) return;
       var el = disc === 'TUM' ? D.parseTUM(s) : D.parseCode(s);
       if (!el) return;
-      if (disc !== 'TUM') { el.dir = el.dir || 'B'; el.from = 'feet'; el.to = 'feet'; }
+      // Odd half twists make a skill forward (821<, 12001<), even ones backward: only TRA DD depends on it (§17.1.6.1).
+      if (disc !== 'TUM') { el.dir = el.dir || (el.tw.reduce(function (a, b) { return a + b; }, 0) % 2 ? 'F' : 'B'); el.from = 'feet'; el.to = 'feet'; }
       els.push(el); idx.push(i);
     });
     var sc = D.score(disc === 'TRP' ? 'TRA' : disc, els, {});
     sc.rows.forEach(function (r, k) { out[idx[k]] = r.dd; });
     var total = out.every(function (v) { return v !== null; }) ? out.reduce(function (a, b) { return a + b; }, 0) : null;
     return { dd: out, total: total };
+  }
+
+  /* ---- Importing an exam pack from a file (assess-admin "Import exam pack") ----
+     The file is a pack as stored: { name, sections: [{ type 'E'|'DD', disc, title, tol, practice, routines: [{ title,
+     video, skills, panel }] }] }, deductions and DD in tenths. E panel: { ded, tol, land, landTol }; DD panel: { codes, dd,
+     total }. Values that don't fit the rules are left blank and counted. Video is passed through as given (a link or
+     { provider, id }) for the page to read. Ids are left for the page to make. Returns { pack, blanked } or { error }. */
+  function importPack(obj, D) {
+    if (!obj || typeof obj !== 'object' || !Array.isArray(obj.sections) || !obj.sections.length) return { error: 'That file isn\'t an exam pack.' };
+    var blanked = 0, int = function (v, lo, hi) { return typeof v === 'number' && v === Math.floor(v) && v >= lo && v <= hi ? v : null; };
+    var keep = function (v, ok) { if (blank(v)) return null; if (ok === null) blanked++; return ok; };
+    var text = function (v, n) { return typeof v === 'string' ? v.trim().slice(0, n) : ''; };
+    var bad = null;
+    var sections = obj.sections.slice(0, 20).map(function (s) {
+      s = s || {};
+      var disc = SKILLS[s.disc] ? s.disc : null;
+      if (!disc) { bad = 'A section has no discipline (TRP, DMT or TUM).'; return null; }
+      var type = s.type === 'DD' ? 'DD' : 'E', max = SKILLS[disc], tol = int(s.tol, 0, 5);
+      tol = tol === null ? 1 : tol;
+      return { type: type, disc: disc, title: text(s.title, 120), tol: tol, practice: !!s.practice,
+        routines: (Array.isArray(s.routines) ? s.routines.slice(0, 40) : []).map(function (r, i) {
+          r = r || {};
+          var n = int(r.skills, 1, max) || max, pn = r.panel || {}, list = function (a) { a = Array.isArray(a) ? a : []; var o = []; for (var k = 0; k < n; k++) o.push(a[k]); return o; };
+          var out = { title: text(r.title, 120) || 'Routine ' + (i + 1), video: r.video || null, skills: n };
+          if (type === 'E') {
+            var land = hasLanding(disc, n);
+            out.panel = { ded: list(pn.ded).map(function (v) { return keep(v, validSkill(int(v, 0, SKILL_MAX)) ? v : null); }),
+              tol: list(pn.tol).map(function (v) { return keep(v, int(v, 0, 5)); }),
+              land: land ? keep(pn.land, validLanding(int(pn.land, 0, 10)) ? pn.land : null) : null,
+              landTol: land ? keep(pn.landTol, int(pn.landTol, 0, 10)) : null };
+          } else {
+            var codes = list(pn.codes).map(function (c) { return text(c, 30); });
+            out.panel = { codes: codes, canon: codes.map(function (c) { return canonCode(disc, c, D); }),
+              dd: list(pn.dd).map(function (v) { return keep(v, int(v, 0, DD_MAX)); }), total: keep(pn.total, int(pn.total, 0, 400)) };
+          }
+          return out;
+        })
+      };
+    });
+    if (bad) return { error: bad };
+    return { pack: { id: '', name: text(obj.name, 120), sections: sections }, blanked: blanked };
   }
 
 
@@ -234,7 +276,7 @@
   var API = {
     SKILLS: SKILLS, DISC_NAMES: DISC_NAMES, SKILL_MAX: SKILL_MAX, LANDING: LANDING, DD_MAX: DD_MAX,
     hasLanding: hasLanding, parseTenths: parseTenths, validSkill: validSkill, validLanding: validLanding, parseDD: parseDD,
-    fmt: fmt, fmtSigned: fmtSigned, parseLine: parseLine, canonCode: canonCode, codesMatch: codesMatch, ddValues: ddValues,
+    fmt: fmt, fmtSigned: fmtSigned, parseLine: parseLine, canonCode: canonCode, codesMatch: codesMatch, ddValues: ddValues, importPack: importPack,
     normCourseCode: normCourseCode, csv: csv, parseRoster: parseRoster, rosterText: rosterText, markRoutine: markRoutine, itemAnalysis: itemAnalysis, show: show, baseScore: base
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

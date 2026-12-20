@@ -51,6 +51,21 @@ eq('DD codes: different skills differ', [same('TRP', '41o', '41/'), same('TRP', 
 eq('DD codes: landing note optional when typed, must be right when given', [same('TRP', '01 (seat)', '01'), same('TRP', '01 (seat)', '01 (Seat)'), same('TRP', '01 (seat)', '01 (feet)')], [true, true, false]);
 eq('DD values fill in (repeat counts 0)', A.ddValues('TRP', ['40o', '42/', '40o', 'zz'], D), { dd: [5, 7, 0, null], total: null });
 eq('DD values: total when all read', A.ddValues('DMT', ['801<', '42/'], D).total, 37);
+// Import exam pack: values that break the rules are blanked and counted; DD codes get their standard spelling.
+(function () {
+  const r = A.importPack({ name: ' Test ', sections: [
+    { type: 'E', disc: 'DMT', routines: [{ title: 'R1', video: 'https://drive.google.com/file/d/abcdefghijk/view', panel: { ded: [3, 9], land: 4 } }] },
+    { type: 'DD', disc: 'TRP', tol: 9, routines: [{ panel: { codes: ['821<'], dd: [15], total: 15 }, skills: 1 }] }] }, D);
+  eq('Import: name, sections and default tolerance', [r.pack.name, r.pack.sections.length, r.pack.sections[1].tol], ['Test', 2, 1]);
+  eq('Import: bad deduction and landing blanked', [r.pack.sections[0].routines[0].panel.ded, r.pack.sections[0].routines[0].panel.land, r.blanked], [[3, null], null, 2]);
+  eq('Import: DD code canon and untitled routine', [r.pack.sections[1].routines[0].panel.canon[0], r.pack.sections[1].routines[0].title], [A.canonCode('TRP', '821<', D), 'Routine 1']);
+  eq('Import: not a pack', A.importPack({ foo: 1 }, D).error, 'That file isn\'t an exam pack.');
+  eq('Import: section without a discipline', !!A.importPack({ sections: [{ type: 'E' }] }, D).error, true);
+})();
+// Odd half twists are forward skills: no backward bonus (§17.1.6.1). Values as in a GA Advanced Silver answer sheet.
+eq('DD values: forward skills (odd half twists) get no backward bonus',
+  A.ddValues('TRP', ['12001<', '12101o', '12001o', '831<', '821<', '813<', '803<', '811<', '801<', '822/'], D),
+  { dd: [20, 20, 17, 17, 15, 17, 15, 15, 13, 17], total: 166 });
 
 // Video links
 eq('video: Drive share link', V.parse('https://drive.google.com/file/d/1AbC-dEf_GhIjKlMnOp/view?usp=sharing'), { provider: 'drive', id: '1AbC-dEf_GhIjKlMnOp' });

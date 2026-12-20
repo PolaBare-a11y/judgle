@@ -539,6 +539,35 @@
     }
   }
 
+  // Import: a pack file (made by Claude from a course's answer slides) opens in the editor, not saved until Save exam pack.
+  function importFile(file) {
+    if (!file) return;
+    if (S.ed && S.dirty && !confirm('Close the exam pack you\'re editing without saving?')) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var obj = null;
+      try { obj = JSON.parse(fr.result); } catch (e) { obj = null; }
+      var res = R.importPack(obj);
+      if (res.error) { message(res.error, 'err'); return; }
+      var p = res.pack, noVideo = 0;
+      p.sections.forEach(function (s) {
+        s.id = rid();
+        s.routines.forEach(function (r) {
+          r.id = rid();
+          r.video = typeof r.video === 'string' ? V.parse(r.video) : r.video && r.video.id ? V.parse(V.link(r.video)) : null;
+          if (!r.video) noVideo++;
+        });
+      });
+      closeEditor(true);
+      openEditor(p);
+      S.dirty = true;
+      message('Imported ' + (p.name || 'the exam pack') + '. Check the answers' + (noVideo ? ', add the ' + noVideo + ' missing video' + (noVideo === 1 ? '' : 's') : '') +
+        ', then tap Save exam pack.' + (res.blanked ? ' ' + res.blanked + ' answer' + (res.blanked === 1 ? ' didn\'t' : 's didn\'t') + ' fit the rules and ' + (res.blanked === 1 ? 'was' : 'were') + ' left blank.' : ''), res.blanked ? 'err' : 'ok');
+    };
+    fr.onerror = function () { message('Couldn\'t read that file.', 'err'); };
+    fr.readAsText(file);
+  }
+
   // The pack as stored: blank tolerances take the section default.
   function packForSave() {
     var p = JSON.parse(JSON.stringify(S.ed));
@@ -713,6 +742,8 @@
     $('courseList').addEventListener('click', function (e) { var b = e.target.closest('[data-course]'); if (b) courseAction(b.getAttribute('data-course'), b.getAttribute('data-id')); });
     $('packList').addEventListener('click', function (e) { var b = e.target.closest('[data-pack]'); if (b) packAction(b.getAttribute('data-pack'), b.getAttribute('data-id')); });
     $('btnNewPack').addEventListener('click', function () { openEditor(null); });
+    $('btnImportPack').addEventListener('click', function () { $('packFile').value = ''; $('packFile').click(); });
+    $('packFile').addEventListener('change', function () { importFile(this.files && this.files[0]); });
     $('btnCancelPack').addEventListener('click', function () { closeEditor(false); });
     $('btnSavePack').addEventListener('click', savePack);
     $('pName').addEventListener('input', function () { S.dirty = true; });

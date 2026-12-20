@@ -555,6 +555,7 @@ window.JUDGLE_HELP = {
       'Sign in with the admin password (your name goes in the change log). Make an exam pack first, then the courses that use it.',
       'Exam packs: tap New exam pack, name it, and add execution or DD sections (TRP, DMT or TUM). A pack can mix them.',
       'Each routine needs a name (judges only see Section A, Routine 1...), its Google Drive video link, the skills performed (fewer if interrupted) and the panel\'s answers. Preview as judge to test it, then Save exam pack.',
+      'Import exam pack: load a pack file (for example one Claude made from a course\'s answer slides). It opens in the editor unsaved, so check the answers, add any missing videos, then tap Save exam pack.',
       'Courses: tap New course, choose the exam pack, dates, pass mark and what judges see after submitting. Save gives the course code; the link icon copies a link with it.',
       'Who can sign in: anyone with the code, or only judges on the course\'s list. Paste the list one judge per line: name, then judge number, email or both.',
       'Results: open the Results tab and choose the course. Judges see their results only after you tap Release results (or when the course closes, if ticked).'
@@ -563,7 +564,8 @@ window.JUDGLE_HELP = {
       { heading: 'Exam pack editor', items: [
         ['Fast entry', 'Type a line like 2 1 3 2 2 1 1 2 3 2 / 1 (- for a blank) to fill the execution boxes'],
         ['Tolerance', 'How far either side of the panel counts as right (blank = the section default)'],
-        ['DD answers', 'Type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly'],
+        ['DD answers', 'Type each DD code and its DD fills in. Judges must match the code, each DD and the total exactly. Forward skills (odd half twists) get no backward bonus'],
+        ['Import exam pack', 'Load a pack file into the editor. Nothing is saved until you tap Save exam pack'],
         ['Routine line', 'Tap to open or close a routine'], ['Up arrow', 'Move a section or routine up'], ['Play', 'Check the video plays']
       ] },
       { heading: 'Courses and results', items: [
