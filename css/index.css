@@ -41,7 +41,7 @@ main {
 
 .project-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));   /* minmax(0, ...): a long title can't widen the column past the screen */
             gap: 0.65rem;
         }
 
@@ -103,6 +103,7 @@ main {
         }
 
 .card-content h3 {
+            min-width: 0;   /* lets a long title shorten with "..." instead of pushing the card wider */
             font-size: 1rem;
             font-weight: 700;
             letter-spacing: -0.01em;
@@ -162,7 +163,7 @@ main {
                 justify-content: flex-start;
             }
             .project-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
                 gap: 0.55rem;
             }
             .project-card {
@@ -175,6 +176,7 @@ main {
                 font-size: 1rem;
             }
             .card-content h3 {
+                white-space: normal;   /* long names wrap to a second line rather than being cut off */
                 font-size: 0.95rem;
             }
             .card-content p {
