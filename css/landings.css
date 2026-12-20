@@ -336,3 +336,12 @@ input::placeholder{color:var(--text-muted)}
   .jg-header button.py-1 { min-height: 36px; }
   #open-pkg-btn { padding: 0 10px; }
 }
+
+/* Phones: a shorter header. The subtitle is hidden, and the switches use the full width under the title
+   (the side space is only needed beside the title, where the home, theme and ? buttons sit). */
+@media (max-width: 600px) {
+  .jg-header .jg-header-sub { display: none; }
+  .jg-header.jg-header { padding-left: 12px; padding-right: 12px; }
+  .jg-header .jg-header-title { margin-left: 40px; margin-right: 84px; flex: 1 1 100%; min-height: 36px; }
+  .jg-header .jg-header-actions { flex: 1 1 100%; justify-content: flex-start; }
+}

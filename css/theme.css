@@ -249,6 +249,12 @@ html { background: var(--bg-dark); }
 .jg-header.jg-header-app .jg-header-actions::-webkit-scrollbar { display: none; }
 .jg-header .phase-badge { white-space: nowrap; }
 
+/* Header button with an icon and a label (e.g. Fullscreen in jed and rtinput):
+     <button class="jg-header-btn" title="Fullscreen" aria-label="Fullscreen"><svg class="jg-btn-icon" ...></svg><span class="jg-btn-label">Fullscreen</span></button>
+   On phones the full-screen tools show the icon only. A .jg-btn-label with no icon just hides its words. */
+.jg-header-btn .jg-btn-icon { flex-shrink: 0; }
+.jg-header-btn .jg-btn-icon + .jg-btn-label { margin-left: 5px; }
+
 /* Index page has no home button: no left padding needed */
 .jg-header.jg-header-home { padding-left: 16px; }
 
@@ -263,6 +269,8 @@ html { background: var(--bg-dark); }
   .jg-header-app .jg-header-title svg { display: none; }
   .jg-header-app .jg-header-btn { padding: 0 6px; font-size: 10px; }
   .jg-header.jg-header-app { gap: 6px; }
+  .jg-header-app .jg-header-btn .jg-btn-label { display: none; }
+  .jg-header-app .jg-header-btn:has(.jg-btn-icon) { width: 28px; padding: 0; justify-content: center; }
 }
 
 /* Hide the home button on full-screen live judging / playback stages */
@@ -405,6 +413,14 @@ html:has(#swipeScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle]
 html:has(#multiTouchScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
 html:has(#recognizerScreen:not(.hidden)) .jg-header .jg-header-btn[data-theme-toggle],
 html:fullscreen .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
+/* ...and the header uses the space the hidden home and ? buttons leave (only the theme toggle stays, top right) */
+html:has(#judgingStage:not(.hidden)) .jg-header,
+html:has(#playbackOverlayStage:not(.hidden)) .jg-header,
+html:has(#gridScreen:not(.hidden)) .jg-header,
+html:has(#swipeScreen:not(.hidden)) .jg-header,
+html:has(#multiTouchScreen:not(.hidden)) .jg-header,
+html:has(#recognizerScreen:not(.hidden)) .jg-header,
+html:fullscreen .jg-header { padding-left: 10px; padding-right: 54px; }
 
 .jg-sheet-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
 .jg-sheet-overlay[hidden] { display: none; }
@@ -463,6 +479,7 @@ html:fullscreen .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
   .jg-header-btn.jg-icon-only { width: 40px; padding: 0; font-size: 14px; }
   .jg-header-app .jg-header-btn { height: 40px; padding: 0 8px; font-size: 11.5px; }
   .jg-header-app .jg-header-btn.jg-icon-only { width: 36px; padding: 0; }
+  .jg-header-app .jg-header-btn:has(.jg-btn-icon) { width: 36px; height: 40px; }
 
   .jg-info { position: relative; }
   .jg-info::after { content: ""; position: absolute; inset: -8px; }

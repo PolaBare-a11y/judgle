@@ -1063,3 +1063,8 @@ input, textarea {
   .btn-step { position: relative; }
   .btn-step::after { content: ""; position: absolute; inset: -8px -3px; }
 }
+
+/* Phones: the judging screen already shows "Skill 7 / 10" in large type, so the header doesn't repeat it */
+@media (max-width: 600px) {
+  .jg-header-app #skillCounter { display: none; }
+}
