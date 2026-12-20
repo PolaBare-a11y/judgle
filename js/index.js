@@ -7,11 +7,11 @@
          * Available colour themes: 'green', 'blue', 'orange', 'purple', 'teal'
          * =====================================================================
          */
-        /* Position Analyser icon: a gymnast upside down in a pike (drawn here: Font Awesome has none). currentColor = card colour. */
+        /* Position Analyser icon: a gymnast upside down in a tight pike, arms along the legs (drawn here: Font Awesome has none). currentColor = card colour. */
         const PIKE_ICON = '<svg class="card-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             '<path d="M7.4 14.2 L9.2 4.6" stroke-width="3.6"/>' +
-            '<path d="M9.4 4.4 Q10.2 3 11.3 4 L19.4 12.2 L20.8 12.4" stroke-width="2.6"/>' +
-            '<path d="M8.6 11.6 L11 19.6" stroke-width="1.8"/>' +
+            '<path d="M9.4 4.4 Q10 3.2 10.6 3.9 L16 15.6 L16.6 17" stroke-width="2.6"/>' +
+            '<path d="M8.4 12.2 L14.4 15.8" stroke-width="1.8"/>' +
             '<circle cx="7" cy="18.4" r="2.5" fill="currentColor" stroke="none"/></svg>';
 
         const PROJECTS = [
