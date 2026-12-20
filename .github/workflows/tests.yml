@@ -38,6 +38,8 @@ jobs:
         run: python3 tests/results-books-run.py
       - name: Offline cache check
         run: node tests/precache-check.js
+      - name: Stylesheet bracket check
+        run: node tests/css-check.js
       - name: Install browser
         run: |
           npm install --no-save playwright
