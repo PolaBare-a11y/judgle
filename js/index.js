@@ -7,6 +7,13 @@
          * Available colour themes: 'green', 'blue', 'orange', 'purple', 'teal'
          * =====================================================================
          */
+        /* Position Analyser icon: a gymnast upside down in a pike (drawn here: Font Awesome has none). currentColor = card colour. */
+        const PIKE_ICON = '<svg class="card-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M7.4 14.2 L9.2 4.6" stroke-width="3.6"/>' +
+            '<path d="M9.4 4.4 Q10.2 3 11.3 4 L19.4 12.2 L20.8 12.4" stroke-width="2.6"/>' +
+            '<path d="M8.6 11.6 L11 19.6" stroke-width="1.8"/>' +
+            '<circle cx="7" cy="18.4" r="2.5" fill="currentColor" stroke="none"/></svg>';
+
         const PROJECTS = [
             {
                 id: "rtinput",
@@ -37,7 +44,8 @@
                 title: "Position Analyser",
                 description: "Straight, pike or tuck? Measure hip and knee angles on a photo or video frame, then quiz yourself",
                 url: "position.html",
-                icon: "fas fa-person-running",
+                icon: "fas fa-person-running",   // fallback; the card shows svg (an upside-down pike)
+                svg: PIKE_ICON,
                 badge: "Analyser",
                 theme: "teal",
                 visible: true
@@ -178,7 +186,7 @@
                     card.style.animationDelay = `${n++ * 35}ms`;
                     card.innerHTML = `
                         <div class="card-icon">
-                            <i class="${project.icon}" aria-hidden="true"></i>
+                            ${project.svg || `<i class="${project.icon}" aria-hidden="true"></i>`}
                         </div>
                         <div class="card-content">
                             <div class="card-title-row">

@@ -89,6 +89,8 @@ main {
             flex-shrink: 0;
         }
 
+.card-icon .card-svg { width: 1.45em; height: 1.45em; display: block; }   /* drawn icons (Position Analyser) */
+
 .card-content {
             flex: 1;
             min-width: 0;
