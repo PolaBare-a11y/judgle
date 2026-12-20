@@ -26,6 +26,7 @@ data/  videos.js (quiz videos)  resources.js (Resources page)  <- add content he
 tools/ judge-history/import.js  Claude's Judge History importer (see .claude/skills/import-judge-panels/SKILL.md)
 tests/ rules-test.html (open in a browser after editing rules; all lines should be green)
        run.js (same tests: node tests/run.js)
+       css-check.js (every stylesheet's { } brackets match: node tests/css-check.js)
 
 Header on every page:  <header class="jg-header"> ... (see the comment above .jg-header in css/theme.css)
 Footer line per page: <meta name="jg-footer" content="...">
