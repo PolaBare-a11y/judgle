@@ -265,8 +265,6 @@ html { background: var(--bg-dark); }
   .jg-header.jg-header-app { gap: 6px; }
 }
 
-}
-
 /* Hide the home button on full-screen live judging / playback stages */
 html:has(#judgingStage:not(.hidden)) .jg-home,
 html:has(#judgingStage:not(.hidden)) .jg-help,
@@ -472,3 +470,4 @@ html:fullscreen .jg-header .jg-header-btn[data-theme-toggle] { right: 8px; }
   .jg-help-close, .jg-sheet-x { width: 40px; height: 40px; }
   .jg-help-tab, .jg-tab { min-height: 44px; }
   .jg-footer-links a { display: inline-block; padding: 10px 4px; }
+}
