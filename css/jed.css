@@ -1696,8 +1696,6 @@ canvas#bsWaveCanvas {
    New Video is hidden while a routine is being judged, so it can't be tapped by accident mid-routine
    (Finish Early, then Start Screen on the summary, does the same job). */
 html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
-.jg-header-btn .jg-btn-icon { flex-shrink: 0; }
-.jg-header-btn .jg-btn-icon + .jg-btn-label { margin-left: 5px; }
 
 /* Batch export: no empty black video and wave boxes before a routine is picked */
 .bs-workspace:has(#bsVideoPlayer:not([src])) .bs-video-stage,
@@ -1705,9 +1703,6 @@ html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
 .bs-workspace:has(#bsVideoPlayer:not([src])) .bs-wave-wrap { display: none; }
 
 @media (max-width: 600px) {
-  /* Fullscreen shows as an icon only */
-  .jg-header-app .jg-header-btn .jg-btn-label { display: none; }
-  .jg-header-app .jg-header-btn:has(.jg-btn-icon) { width: 28px; padding: 0; justify-content: center; }
   /* On the setup screen show the tool's name, not the "Setup video" badge */
   html:has(#setupScreen:not(.hidden)) .jg-header-app h1 { display: block; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html:has(#setupScreen:not(.hidden)) .jg-header-app #phaseBadge { display: none; }
@@ -1782,7 +1777,6 @@ html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
 /* Touch sizes (phones and tablets): header buttons 40px tall, small buttons get a
    44px touch area around them (they look the same) */
 @media (pointer: coarse) {
-  .jg-header-app .jg-header-btn:has(.jg-btn-icon) { width: 36px; height: 40px; }
   .btn-step, .btn-remove-queue-item { position: relative; }
   .btn-step::after { content: ""; position: absolute; inset: -9px -3px; }
   .btn-remove-queue-item::after { content: ""; position: absolute; inset: -8px; }
