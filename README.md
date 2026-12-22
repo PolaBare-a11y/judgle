@@ -328,6 +328,8 @@ execution faults left in) and **Slow twists** (normal speed, slowing only while 
 
 On trampoline a coach stands on the far side with a throw-in mat, as at a competition (a woman or a man, who doesn't move).
 On double mini the coach stands beside the spotter bed with the mat. There is no coach on tumbling.
+Double mini passes land about 55% in Zone A, 27% in B and 18% in C; tumbling about 60% in the landing zone, 20% in the landing area
+outside it and 20% on the track. The routine number picks the spot (`LANDINGS` and `landingSpot` in `js/dd-rules.js`). It changes no DD.
 The Skill lab plays one DD code or a typed list of codes. Each code shows as it plays.
 **Skill progression** (trampoline, in the level drop-down) is for watching: 35 skills from 40o to 844/, each with its DD code and DD,
 and no answer boxes.

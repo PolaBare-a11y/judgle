@@ -970,6 +970,25 @@
      3,808 complete routines of DD 6 or more in our results books (World and World Age Group Championships, World Cups, 2022-2026): women
      11.7 s + 0.25 a DD point, men 11.4 s + 0.31, usually within 0.6 s. Easier routines carry on down the same line. */
   function airTime(ddTenths, sex) { var d = Math.max(0, Math.min(200, ddTenths)) / 10; return (sex === 'male' ? 11.4 + 0.31 * d : 11.7 + 0.25 * d) / 10; }
+  /* Where the last skill of a double mini or tumbling pass lands (Dec 2026, owner: some in each zone, and some on the track for tumbling).
+     Metres: x from the near edge of the landing mat (less than 0 is still on the tumbling track), z off the centre line. The spot is where the
+     feet are, kept clear of the lines so the zone is plain to see. Its own random stream, so the pass and the athlete stay as they were for
+     a routine number. It changes no DD: the zone is a landing deduction. Zone sizes: Apparatus Norms TRA 2 and 3.
+     far: the furthest a jump, single, double or triple can carry, so a small skill never flies the length of the mat. */
+  var LANDINGS = {
+    DMT: { share: [['A', 0.55], ['B', 0.27], ['C', 0.18]], far: [2.4, 3.6, 4.6, 4.6],
+      A: { on: [1.0, 2.9, 0.28] }, B: { short: [0.3, 0.38, 0.4], long: [3.5, 3.7, 0.5], side: [0.8, 2.9, 0.75] }, C: { long: [4.35, 4.6, 0.6], side: [1.0, 3.0, 1.25] } },
+    TUM: { share: [['zone', 0.6], ['area', 0.2], ['track', 0.2]], far: [2.0, 2.9, 4.6, 4.6],
+      zone: { on: [0.4, 3.6, 0.45] }, area: { long: [4.35, 4.6, 0.6], side: [0.6, 2.8, 1.25] }, track: { on: [-1.5, -0.4, 0.4] } }
+  };
+  function landingSpot(disc, seed, pass, el) {
+    var L = LANDINGS[disc]; if (!L) return null;
+    var r = rng(seed * 61 + 17 + pass * 7907), n = Math.floor(el.q / 4), pick = r(), zone = L.share[0][0], sum = 0;
+    for (var i = 0; i < L.share.length; i++) { sum += L.share[i][1]; if (pick < sum) { zone = L.share[i][0]; break; } }
+    var far = L.far[Math.min(3, n)], ways = Object.keys(L[zone]).filter(function (w) { return w !== 'long' || L[zone].long[1] <= far; });
+    var way = ways[Math.floor(r() * ways.length)], b = L[zone][way], hi = Math.min(b[1], far), side = r() < 0.5 ? -1 : 1, across = r();
+    return { zone: zone, way: way, x: b[0] + (hi - b[0]) * (r() + r()) / 2, z: side * (way === 'side' ? b[2] : b[2] * across * across) };
+  }
   // The progression as a round for the page: always the same skills; the number only picks the athlete.
   function progressionRound(seed, athlete) {
     seed = (seed >>> 0) || 1;
@@ -986,7 +1005,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
+    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, landingSpot: landingSpot, LANDINGS: LANDINGS, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };

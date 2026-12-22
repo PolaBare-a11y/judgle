@@ -197,6 +197,11 @@ skill, and the page marks the answers.
     snap-down, cody or swivel would swing the feet through the surface (`keepFeetUp`).
   - Kick-out: takes about 0.2 s (`KICK_T`, less on short flights), still finishing at its place on the clock, and the
     somersault slows as the body opens.
+  - Landing zones (Dec 2026, user: some in each zone, some on the track for tumbling): `DDRules.landingSpot` picks the spot from the
+    routine number and pass (own random stream, so passes and athletes are unchanged). DMT A 55%, B 27% (short, long, side), C 18% (long, side);
+    TUM landing zone 60%, landing area 20%, track 20%. Both feet clear of the lines. Small skills never carry to the far end. A
+    tumbling pass that lands short is further back as a whole; the last take-off is always from the track. Skill lab: middle of the best zone.
+    Not marked: the trainer is about DD.
   - Double mini landings use the tumbling landing (feet on the mat, legs absorb). The frame is open under the bed.
   - Phone: playing a skill from its row pins a small video under the header. The 3D view redraws only when something changes.
   - Tests: `tests/dd-bulk-run.js` (every setting, DDs worked out separately) and the whole-figure part of `tests/dd-viewer-run.js`.

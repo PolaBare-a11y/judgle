@@ -301,8 +301,11 @@
     var sr = D.rng(state.round.seed * 97 + 23), am = easy ? 0.4 : 1;
     var style = { lag: 1 + 0.7 * am * (sr() * 2 - 1), arch: am * (sr() * 2 - 1), head: 1 + 0.4 * am * (sr() * 2 - 1), arms: 9 * am * (sr() * 2 - 1) };
     var air = state.round.disc === 'TRA' ? D.airTime(state.scored[0].total, state.round.athlete) : 0;      // easier routines are lower, as in real life
-    return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
+    var lands = [];                                            // double mini and tumbling: where the last skill of each pass lands
+    state.round.passes.forEach(function (p, pi) { p.forEach(function (el, i) { lands.push(i === p.length - 1 ? D.landingSpot(state.round.disc, state.round.seed, pi, el) : null); }); });
+    return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el, n) {
       var c = {}; for (var k in el) c[k] = el[k];
+      if (lands[n]) c.land = lands[n];
       if (state.round.disc === 'TRA') {
         var kick = tr() < 0.15 ? (tr() < 0.5 ? -1 : 1) * (0.3 + 0.4 * tr()) * amt : 0, side = tr() < 0.5 ? -1 : 1;
         vx = 0.5 * vx + 0.2 * amt * gauss() - 0.2 * px + kick;

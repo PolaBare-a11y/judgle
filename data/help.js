@@ -158,6 +158,7 @@ window.JUDGLE_HELP = {
       'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men). The DD range includes the bonus.',
       'Up to half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones open with a forward somersault, then alternate forward and backward.',
       'Some real routines are men\'s: they always show a male figure, so the men\'s triple bonus is right. One has a repeat, so watch for it.',
+      'Double mini and tumbling passes land in different places: mostly the best zone, some in the worse zones, and some short on the track in tumbling. The landing never changes the DD.',
       'To count twist, watch the front and back of the outfit and the stripe down each side. Each half twist swaps front for back.',
       'On an older phone the picture turns its own detail down (sharpness, crowd, shadow) to stay smooth. The athlete\'s movement is the same.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
