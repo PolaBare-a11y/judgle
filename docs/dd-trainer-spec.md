@@ -363,6 +363,14 @@ Add small faults that do not change the DD, so judges practise telling a fault f
     (30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
     take about 0.45 s, whips about 0.4 s and fly high. Rebounds are now 0.08 s before a special and 0.1 s before a
     somersault, with a shallow sit; leans trimmed to about 30 degrees (landing) and 30 degrees (take-off) to fit.
+  - Retimed 22 Dec 2026 (user: look at the speed between a flic and a whip; replaces the speeds above). Five elite passes (30 fps) and three
+    club passes from the judge course and exam packs, followed frame by frame; scale from gravity in the doubles.
+    Elite: feet on the track about 0.13 s between skills and 0.17 s before a somersault; whip 0.38-0.48 s in the air; flic
+    0.34-0.38 s (hands down 0.15-0.19 s of it); landing to landing 0.53-0.65 s for whips, 0.52-0.58 s for flics; travel 5-6.5 m/s.
+    Club level is slower on the track (0.17-0.25 s). Before this the whip was quicker than the flic, and the rebounds took 0.08 s.
+    Now: rebound 0.125 s (`TUM_BED`), whip 0.44 s, flic 0.40 s, hips at a steady 5.5 m/s, legs nearly straight on the rebound (`bend`), landing
+    with the chest nearly level, one arm swing from under the chest to overhead. Singles 0.65 s in the air (were 0.8 s), tucked and piked ones 0.75 s
+    so the shape can be judged. Doubles (1 s) already matched.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
     `tests/dd-viewer-run.js` checks hands and feet stay put, hips stay off the track and nothing jumps.
   - Smoothness (Dec 2026, user: "janky", "slowing down when the hands hit"): the hips follow smooth paths through

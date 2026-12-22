@@ -749,27 +749,32 @@
      sit side-on. Modelled from side-on video of a good pass (round-off, flic-flacs, full back, Dec 2026):
      - Every take-off leaves leaning into the travel and every landing arrives with the feet ahead of the hips,
        so the rebounds link: lean is the body's tilt from upright towards the travel (+) or away from it (-).
+     - Speeds (elite passes in the judge course packs, frame by frame, Dec 2026): 0.13 s on the feet between skills, a whip 0.38-0.48 s in
+       the air, a flic 0.34-0.38 s, so a whip takes a little longer than a flic; hips travel at a steady 5-6 m/s all the way.
      - Round-off, flic-flac and front handspring go through the hands: a short flight onto the hands, about
        0.2 s on them (the hands stay put and the body swings over them), then a quick snap-down to the feet.
      - A flic-flac leaves from a sit-back with the body laid right back and arched, arms overhead; the snap-down
-       lands chest forward, hips piked, feet ahead. A whip is the same shape with no hands.
+       lands chest forward, hips piked, feet ahead. A whip is the same shape with no hands, and snaps its legs down first,
+       landing with the chest nearly level. On the track the arms sweep up once, from under the chest to overhead.
      - Feet stay planted on the track through each rebound, and the body pivots over them. */
   // WGYM Apparatus Norms TRA 3: track 25 m x 2 m, 30 cm high; edge lines 150 cm apart (outside to outside) and a centre
   // line, all 5 cm; landing mat 600 x 300 cm level with the track, landing zone 400 x 200 cm; run-up 10 m.
   var TUMT = { len: 25, halfW: 1.0, lineHalf: 0.75, mat0: 25, mat1: 31, matH: 0, floor: -0.3, footY: 0.045, handY: 0.085 };   // handY: wrist height with the palm flat on the track
   P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0, head: -25 };   // arched over the hands
-  P.flicOff   = { hip: -16, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -30, hipAbd: 0, head: -15 };   // toe-off: laid back, arched
+  P.flicOff   = { hip: -11, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -22, hipAbd: 0, head: -15 };   // toe-off: laid back, arched
   P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0, head: -35 };   // reaching back for the track
-  P.flicSit   = { hip: 38, knee: 42,  sh: 70,  el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0, head: 8 };   // a quick sit back before a flic
-  P.push      = { hip: 4, knee: 0,  sh: 170, el: 0,  abd: 6,  ankle: -60, spine: -10, hipAbd: 0, head: -10 };   // shoulders push off the track
+  P.flicSit   = { hip: 38, knee: 42,  sh: 132, el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0, head: 8 };   // a quick sit back before a flic
+  P.push      = { hip: 38, knee: 2,  sh: 170, el: 0,  abd: 6,  ankle: -60, spine: -10, hipAbd: 0, head: -10 };   // shoulders push off the track
   P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0, head: 18 };   // snap-down: piked, legs driven under
-  P.snapLand  = { hip: 34, knee: 20, sh: 120, el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0, head: 15 };   // feet down, chest forward
-  P.block     = { hip: 30, knee: 34, sh: 70,  el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0, head: 5 };   // rebound into a somersault
-  P.whip      = { hip: -28, knee: 6, sh: 60,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0, head: -30 };
+  P.snapLand  = { hip: 38, knee: 12, sh: 98,  el: 10, abd: 10, ankle: 0,   spine: 14,  hipAbd: 0, head: 15 };   // feet down, chest forward
+  P.whipLand  = Object.assign({}, P.snapLand, { hip: 46, sh: 88 });   // a whip lands with the chest nearly level
+  P.block     = { hip: 26, knee: 30, sh: 132, el: 10, abd: 8,  ankle: 0,   spine: 6,   hipAbd: 0, head: 5 };   // rebound into a somersault
+  P.whipSnap  = { hip: 88, knee: 8,  sh: 78,  el: 6,  abd: 12, ankle: -30, spine: 16,  hipAbd: 0, head: 12 };   // the same out of a whip: the arms come down past the chest
+  P.whip      = { hip: -28, knee: 6, sh: 92,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0, head: -30 };
   P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0, head: -10 };   // reaching forward for the track
   P.archLand  = { hip: 8,  knee: 18, sh: 172, el: 0,  abd: 8,  ankle: 0,   spine: -14, hipAbd: 0, head: -12 };   // front handspring lands arched, arms up
   [P.hands, P.push].forEach(function (p) { p.curl = -95; }); P.flicReach.curl = -70; P.reachFwd.curl = -60;   // palms on the track, fingers back
-  [P.snapLand, P.block, P.flicSit, P.whip].forEach(function (p) { p.palm = 55; p.curl = 10; });
+  [P.snapLand, P.block, P.flicSit, P.whip, P.whipSnap, P.whipLand].forEach(function (p) { p.palm = 55; p.curl = 10; });
   var LEAN = { salto: { off: 12, land: -22 }, last: -14 };
 
   function buildTUM(scene) {
@@ -851,23 +856,23 @@
      landing lean at the end); hand / land: where the hands and feet come down, metres along from the take-off;
      the hands are on the track from u = on to u = off. */
   var TUM_SP = {
-    F: { dur: 0.44, on: 0.25, off: 0.66, hand: 1.3, land: 2.65, off0: 30, land0: -28,
-      rot: [[0, 30], [0.12, 88], [0.2, 113], [0.25, 124], [0.46, 158], [0.66, 192], [0.72, 206], [1, 332]],
-      poses: function () { return [[0, P.flicOff], [0.17, P.flicReach], [0.25, P.hands], [0.64, P.hands], [0.76, P.push], [0.86, P.snap], [1, P.snapLand]]; } },
-    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.0, off0: 40, land0: -28,
-      rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 230], [1, 332]],
+    F: { dur: 0.4, on: 0.28, off: 0.73, hand: 1.42, land: 2.75, off0: 44, land0: -42,
+      rot: [[0, 44], [0.14, 94], [0.28, 134], [0.5, 168], [0.73, 206], [1, 318]],
+      poses: function () { return [[0, P.flicOff], [0.19, P.flicReach], [0.28, P.hands], [0.56, P.hands], [0.76, P.push], [0.88, P.snap], [1, P.snapLand]]; } },
+    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.6, off0: 40, land0: -42,
+      rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 228], [1, 318]],
       poses: function () { return [[0, P.reachFwd], [0.3, P.hands], [0.52, P.hands], [0.68, P.push], [0.82, P.snap], [1, P.snapLand]]; } },
     H: { dur: 0.46, on: 0.22, off: 0.54, hand: 1.45, land: 2.75, off0: 22, land0: -26,
       rot: [[0, 22], [0.22, 132], [0.42, 180], [0.54, 205], [1, 334]],
       poses: function () { return [[0, P.takeoff], [0.18, P.reachFwd], [0.26, P.hands], [0.46, P.hands], [0.62, P.archLand], [1, P.archLand]]; } },
-    '^': { dur: 0.4, land: 2.6, off0: 30, land0: -26, apex: 0.45,
-      rot: [[0, 30], [0.5, 185], [1, 334]],
-      poses: function () { return [[0, P.flicOff], [0.22, P.whip], [0.6, P.whip], [0.82, P.snap], [1, P.snapLand]]; } }
+    '^': { dur: 0.44, land: 3.1, off0: 44, land0: -50, apex: 0.42,
+      rot: [[0, 44], [0.3, 122], [0.52, 178], [0.72, 226], [1, 310]],
+      poses: function () { return [[0, P.flicOff], [0.38, P.whip], [0.52, P.whip], [0.82, P.whipSnap], [1, P.whipLand]]; } }
   };
   function tumTravel(el, last) {
     if (el.sp) return TUM_SP[el.sp].land;
     var n = Math.floor(el.q / 4);
-    return (n === 1 ? 2.2 : 2.5) + (last ? 0.4 : 0);
+    return (n === 1 ? 2.3 : 2.9) + (last ? 0.4 : 0);
   }
   // A special element as a flight segment, with x and y set for take-off feet at (x0, 0) and landing feet at (x0 + land, y1).
   function makeTumSpecial(el, yaw, parts, x0, y1) {
@@ -949,7 +954,10 @@
   function makeTumSalto(el, yaw, parts, x0, x1, y1, lean0, lean1) {
     var fe = {}; for (var k in el) fe[k] = el[k];
     var n = Math.floor(el.q / 4);
-    fe.tScale = n === 1 ? 0.5 : n === 2 ? 0.62 : 0.68;                       // tumbling: lower and quicker than trampoline
+    // Tumbling is lower and quicker than trampoline: singles about 0.65 s in the air (longer with more twist), doubles about 1 s. A tucked
+    // or piked single gets a little longer than in the clips (0.55-0.6 s), so its shape can be judged.
+    var ht = 0; (el.tw || []).forEach(function (w) { ht += w; });
+    fe.tScale = n === 1 ? (el.shape === '/' || ht >= 2 ? 0.41 : 0.47) + 0.02 * Math.max(0, ht - 2) : n === 2 ? 0.62 : 0.68;
     var f = makeFlight(fe, yaw, parts), at = f.at, B = parts.B;
     var lean = function (u) { return new THREE.Quaternion().setFromAxisAngle(AX_W, -lerp(lean0, lean1, u) * DEG); };
     var a0 = at(0), a1 = at(1), q0 = lean(0).multiply(a0.q), q1 = lean(1).multiply(a1.q);
@@ -980,7 +988,17 @@
         if (seg.absorb) {                                     // landing: sink into the mat with the landing speed, then stand
           var ta = seg.absorb, pa = { x: p0.x + seg.vIn.x * ta * 0.3, y: Math.max(p1.y - (seg.sink || 0.32), p0.y + seg.vIn.y * ta * 0.3) };
           r = s * dur < ta ? hermite(p0, seg.vIn, pa, { x: 0, y: 0 }, ta, s * dur / ta) : hermite(pa, { x: 0, y: 0 }, p1, seg.vOut, dur - ta, (s * dur - ta) / (dur - ta));
-        } else r = hermite(p0, seg.vIn, p1, seg.vOut, dur, s);
+        } else {
+          r = hermite(p0, seg.vIn, p1, seg.vOut, dur, s);
+          // tumblers rebound off nearly straight legs: the hips ride high enough that the knees never bend past `bend`
+          if (seg.bend) {
+            var K = seg.bend * (1 - range(s, 0.7, 1.15)) + 8, ky = B.thigh * B.thigh + B.shin * B.shin + 2 * B.thigh * B.shin * Math.cos(K * DEG);   // hip to ankle, squared
+            v.set(0, -0.07, 0).applyQuaternion(b.q);
+            var jx = r.x + v.x - x, up = lerp(fy0, fy, range(s, 0, 0.2)) + Math.sqrt(Math.max(0.01, ky - jx * jx)) - v.y - r.y;
+            var soft = 0.06 * 4 * s * (1 - s) + 1e-6, add = up > soft ? up : up < -soft ? 0 : (up + soft) * (up + soft) / (4 * soft);   // eased in: no corner in the path
+            r.y += add * (1 - range(s, 0.7, 1));                 // and handed back, so the legs push off at the speed of the flight
+          }
+        }
         inv.copy(b.q).invert(); v.set(x - r.x, lerp(fy0, fy, range(s, 0, 0.2)) - r.y, 0).applyQuaternion(inv);
         var lr = legReach(B, v.x, v.y + 0.07);
         pose = Object.assign({}, pose, { hip: lr[0], knee: lr[1] });
@@ -1039,6 +1057,7 @@
     }
     return { lean: LEAN.salto.off, pose: P.takeoff, mid: P.block };
   }
+  var TUM_BED = { link: 0.125, block: 0.165 };                // seconds on the track
   function buildTUMTimeline(elements, parts) {
     var segs = [], t = 0, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
@@ -1048,11 +1067,11 @@
     elements.forEach(function (el, i) {
       var lastEl = i === elements.length - 1, x1 = x + travel[i], yEnd = lastEl ? TUMT.matH : 0, f;
       var to = tumTakeoff(el, prev.pose);
-      // on the track only 2-3 video frames between skills (elite passes, NSW State 2026): about 0.08-0.1 s
-      var c = makeTumContact(parts, x, 0, yaw, prev, to, i === 0 ? 0.14 : el.sp ? 0.08 : 0.1);
+      // on the track between skills, timed from elite passes in the judge course packs: about 0.13 s, and 0.17 s before a somersault
+      var c = makeTumContact(parts, x, 0, yaw, prev, to, i === 0 ? 0.14 : el.sp ? TUM_BED.link : TUM_BED.block);
       if (el.sp) f = makeTumSpecial(el, yaw, parts, x, yEnd);
       else f = makeTumSalto(el, yaw, parts, x, x1, yEnd, to.lean, lastEl ? LEAN.last : LEAN.salto.land);
-      c.vIn = vPrev; c.vOut = segVel(f, false);
+      c.vIn = vPrev; c.vOut = segVel(f, false); if (i) c.bend = 30;
       if (i === 0) {                                          // the hurdle: coming down out of the run into the first element
         var h = c.at(0), hq = orient(0, 0, 0);
         var hurdleEnd = prev.pose;                             // kept here: prev moves on before the hurdle is played

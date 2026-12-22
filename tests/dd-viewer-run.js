@@ -74,6 +74,15 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
 { const e = (q, tw, dir) => ({ q, tw, dir, shape: 'o', from: 'feet', to: 'feet' });      // the link between two double mini skills is quick, and the body is ahead of the feet as it leaves
   [[e(8, [0, 1], 'F'), 0], [e(8, [0, 0], 'B'), 1]].forEach(([a, sp]) => { const tl = T.dmtTimeline([a, e(8, [0, 0], 'B')], 'female', [2], [!!sp]), c = tl.segs.find(s => s.kind === 'contact' && Math.abs(s.t0 - tl.skills[0].end) < 1e-6), p = points(body.female, c.at(1));
     check('double mini: a quick link that keeps travelling (' + (sp ? 'spotter' : 'mount') + ')', c.dur <= 0.16 && (p.head.x - p.ankle.x) > 0.05, c.dur + ' s, head ' + (p.head.x - p.ankle.x).toFixed(2) + ' m ahead'); }); }
+// tumbling speeds, against elite passes timed frame by frame (Dec 2026): a whip takes a little longer than a flic, and nothing stalls on the track
+{ const tl = T.timeline('( ^ ^ F ^ F 2.'.split(' ').map(c => D.parseTUM(c)), 'female'), k = {};
+  tl.skills.forEach((s, i) => { const at = tl.segs.findIndex(g => Math.abs(g.t0 - s.start) < 1e-6), c = tl.segs[at], f = tl.segs[at + 1]; k[i] = { c, f, bed: c.dur, all: c.dur + f.dur, v: (c.at(1).x - c.at(0).x) / c.dur }; });
+  check('tumbling: a whip takes a little longer than a flic', k[2].all > k[3].all + 0.02 && k[2].all < k[3].all + 0.12, k[2].all.toFixed(3) + ' and ' + k[3].all.toFixed(3) + ' s');
+  check('tumbling: feet on the track 0.11 to 0.15 s between skills', [1, 2, 3, 4, 5].every(i => k[i].bed > 0.11 && k[i].bed < 0.15), k[2].bed + ' s');
+  check('tumbling: the hips keep travelling through a rebound (4.5 to 6.5 m/s)', [2, 3, 4, 5].every(i => k[i].v > 4.5 && k[i].v < 6.5), [2, 3, 4, 5].map(i => k[i].v.toFixed(1)).join(' '));
+  const knees = [2, 3, 4, 5].map(i => { let m = 0; for (let u = 0; u <= 1; u += 0.01) m = Math.max(m, k[i].c.at(u).pose.knee); return m; });
+  check('tumbling: nearly straight legs on the rebound', Math.max(...knees) < 50, knees.map(Math.round).join(' ') + ' deg');
+  let dip = 0; for (let u = 0.01; u <= 1; u += 0.01) dip = Math.max(dip, k[2].c.at(u - 0.01).pose.sh - k[2].c.at(u).pose.sh); check('tumbling: the arms only swing up on the track', dip < 0.5, dip.toFixed(1)); }
 check('a typed list refuses what it cannot play', D.labList('41 499').bad === '499' && D.labList('41 30o').bad === '30o' && D.labList('41, 803o').els.map(e => e.dir).join('') === 'FF');
 runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const p = body[sex], tag = d + ' ' + name + ' (' + sex + ')';
