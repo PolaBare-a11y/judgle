@@ -21,7 +21,9 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   // Pose keys beyond the joint angles default to 0: grab (hands to the legs in tuck/pike, 0-1), asym (twisting
   // arms, one high across the chest), head (chin in +, head back -), scissor (one leg leads, degrees), prone (upper arms
-  // out to the sides and forearms folded in, flat on the bed: a front drop, 0-1).
+  // out to the sides and forearms folded in, flat on the bed: a front drop, 0-1), in (arms held forward come in towards the
+  // middle, degrees), roll (upper arms turn in, so a bent forearm lies across the chest), palm (0 palms back, 90 facing each
+  // other), curl (fingers and wrist bend towards the palm; minus: bent back, as on the floor), toes.
   function lerpPose(a, b, t) {
     var o = {}, k;
     for (k in a) o[k] = lerp(a[k], b[k] || 0, t);
@@ -41,7 +43,7 @@
     tuck:     { hip: 140, knee: 150, sh: 42,  el: 118, abd: 48, ankle: -75, spine: 26, hipAbd: 0, grab: 1, head: 25 },
     pike:     { hip: 132, knee: 0,   sh: 68,  el: 0,   abd: 4,  ankle: -80, spine: 14, hipAbd: 0, grab: 1, head: 20 },
     straight: { hip: -6,  knee: 0,   sh: 12,  el: 0,   abd: 28, ankle: -80, spine: -6, hipAbd: 0, head: 0 },
-    twist:    { hip: 0,   knee: 0,   sh: 18,  el: 125, abd: 0,  ankle: -80, spine: 0, hipAbd: 0, asym: 1 },
+    twist:    { hip: 0,   knee: 0,   sh: 12,  el: 106, abd: 0,  ankle: -80, spine: 0, hipAbd: 0, asym: 1 },
     open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0, hipAbd: 0, head: -6 },
     landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 10 },
     // From real Level 1-3 clips (tools/dd-clips): after a jump the arms come all the way down by touchdown; after a
@@ -65,151 +67,27 @@
     pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0, grab: 1, head: 18 },
     straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 },
     // twisting in an open tuck: hips and knees about 90-100 degrees, arms pulled in across the chest
-    twistTuck: { hip: 96, knee: 104, sh: 16, el: 128, abd: 0, ankle: -75, spine: 12, hipAbd: 0, asym: 0.8, head: 12 }
+    twistTuck: { hip: 96, knee: 104, sh: 14, el: 112, abd: 0, ankle: -75, spine: 12, hipAbd: 0, asym: 0.8, head: 12 }
   };
+  // Hands: relaxed and facing in by the sides, long overhead, flat on the bed or track where they take weight.
+  (function () {
+    var H = { stand: [65, 22], crouch: [60, 20], takeoff: [40, 0], straight: [70, 6], twist: [60, 30], open: [50, 0], landFeet: [55, 8], landJump: [65, 18], landSault: [55, 8], bounce: [65, 20], lieBack: [60, 10],
+      dropBent: [60, 20], seat: [-25, -62], straddle: [30, 0], straddleLoose: [30, 0], twistTuck: [60, 30], lieFront: [0, 0] };
+    for (var k in H) { P[k].palm = H[k][0]; P[k].curl = H[k][1]; }
+    P.twist.roll = 62; P.twistTuck.roll = 55; P.twist.in = 6;      // forearms across the chest
+  })();
   var LIE = { back: P.lieBack, front: P.lieFront, seat: P.seat };
 
-  /* ---------- Body ---------- */
-  var BODY = {
-    // gymnast build: strong thighs, calves and shoulders (limbR scales every limb; arm adds to the arms)
-    male:   { thigh: 0.43, shin: 0.43, hipW: 0.09, shW: 0.205, torso: 0.5, upper: 0.3, fore: 0.37, headR: 0.105, limbR: 0.066, torsoR: 0.145, arm: 1.12 },
-    female: { thigh: 0.41, shin: 0.41, hipW: 0.095, shW: 0.17, torso: 0.47, upper: 0.28, fore: 0.35, headR: 0.1, limbR: 0.06, torsoR: 0.128, arm: 1.0 }
-  };
+  /* ---------- Body (js/dd-body.js) ---------- */
+  var BODY = root.DDBody.BODY;
   var LEOTARDS = [0x7d2ae8, 0xd81b60, 0x1565c0, 0x00897b, 0xef6c00, 0x283593, 0xc62828, 0x2e7d32, 0x6a1b9a, 0x00838f, 0xad1457, 0x37474f];
   var SKINS = [0xf1c7a6, 0xe0ac86, 0xc68863, 0x9a6544, 0x6f4430, 0xf5d5bd];
   var HAIR = [0x2b1d14, 0x5a3a22, 0x8d6a3f, 0x1a1a1a, 0xc9a25e, 0x7a2e1a];
 
-  function mat(c, rough) { return new THREE.MeshStandardMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: rough == null ? 0.65 : rough, metalness: 0.02 }); }
-  /* Smooth, shaped body parts (lathe profiles): a limb is a list of radii from its joint (top) to its far end,
-     closed with rounded caps; it hangs down (-y) from the joint. */
-  function lathe(len, radii, m, seg) {
-    var pts = [], n = radii.length - 1, r0 = radii[0], r1 = radii[n], k;
-    for (k = 0; k <= 6; k++) { var a = Math.PI / 2 * (1 - k / 6); pts.push(new THREE.Vector2(r1 * Math.cos(a), -len - r1 * Math.sin(a) * 0.9)); }
-    for (k = n - 1; k >= 1; k--) pts.push(new THREE.Vector2(radii[k], -len * k / n));
-    for (k = 0; k <= 6; k++) { var b = Math.PI / 2 * k / 6; pts.push(new THREE.Vector2(r0 * Math.cos(b), r0 * Math.sin(b) * 0.9)); }
-    var g = new THREE.LatheGeometry(pts, seg || 18); g.computeVertexNormals();
-    var mesh = new THREE.Mesh(g, m); mesh.castShadow = true; return mesh;
-  }
-  function blob(rx, ry, rz, m) {                                   // an ellipsoid
-    var mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m); mesh.scale.set(rx, ry, rz); mesh.castShadow = true; return mesh;
-  }
-  function joint(len) { var j = new THREE.Group(); j.userData.len = len; return j; }
-
-  function buildAthlete(look) {
-    var B = BODY[look.sex] || BODY.female;
-    var skin = mat(look.skin, 0.55), suit = root.DDOutfit.material(THREE, look, [-0.07, B.torso - 0.07]);
-    var male = look.sex === 'male', shortsOn = male || !!look.shorts;
-    var shortsM = mat(look.shortsColor != null ? look.shortsColor : male ? 0x1b1f2a : 0x111111, 0.6);
-    var sleeves = male ? 'none' : look.sleeves || 'long';
-    var R = B.limbR, T = B.torsoR;
-    var rig = new THREE.Group(), pelvis = new THREE.Group(), spine = new THREE.Group();
-    rig.add(pelvis); pelvis.position.y = -0.07;
-    pelvis.add(spine);
-    // hips: a rounded pelvis in the shorts colour, or the leotard (cut high on the leg)
-    var hips = blob(T * 0.8, T * (shortsOn ? 0.82 : 0.78), B.hipW + R * (shortsOn ? 1.2 : 1.3), shortsOn ? shortsM : suit);
-    hips.position.y = shortsOn ? 0 : 0.03; pelvis.add(hips);
-    // glutes: shape at the back of the hips, so the side view isn't a tube
-    [-1, 1].forEach(function (sd) {
-      var gl = blob(T * 0.46, T * 0.56, T * 0.5, shortsOn ? shortsM : suit);
-      gl.position.set(-T * 0.42, shortsOn ? -0.03 : 0, sd * B.hipW * 0.85); pelvis.add(gl);
-    });
-    // torso: narrower at the waist, wider at the chest, flatter front to back than side to side
-    var chest = male ? 1.12 : 1.0, ys = [0, 0.18, 0.38, 0.6, 0.8, 0.92];
-    var rs = [0.86, 0.8, 0.82 * chest, 0.98 * chest, 1.0 * chest, 0.86];
-    var mid = B.torso * SPINE_MID, chestG = new THREE.Group(); chestG.position.y = mid; spine.add(chestG);
-    function rAt(y) {                                            // torso radius at height y (0 hips .. torso shoulders)
-      var f = y / B.torso; if (f <= ys[0]) return T * rs[0];
-      for (var k = 1; k < ys.length; k++) if (f <= ys[k]) return T * lerp(rs[k - 1], rs[k], (f - ys[k - 1]) / (ys[k] - ys[k - 1]));
-      return T * rs[rs.length - 1];
-    }
-    var depth = 0.74, width = (B.shW + 0.02) / (T * 0.98 * chest);
-    // two pieces that overlap at the middle of the back, so the torso can bend there
-    function torsoPiece(y0, y1, base, top, parent, yOff) {
-      var pts = [], n = 8, k;
-      if (base) pts.push(new THREE.Vector2(0.001, y0 - 0.005));
-      for (k = 0; k <= n; k++) { var y = lerp(y0, y1, k / n); pts.push(new THREE.Vector2(rAt(y) * (top ? 0.985 : 1), y - yOff)); }
-      if (top) for (k = 1; k <= 5; k++) { var an = Math.PI / 2 * k / 5; pts.push(new THREE.Vector2(T * 0.86 * Math.cos(an) + 0.001, B.torso * 0.92 - yOff + T * 0.55 * Math.sin(an))); }
-      var g = new THREE.LatheGeometry(pts, 32);
-      var m = new THREE.Mesh(g, suit); m.castShadow = true; m.scale.set(depth, 1, width); parent.add(m); return m;
-    }
-    torsoPiece(0, mid + 0.04, true, false, spine, 0);
-    torsoPiece(mid - 0.04, B.torso * 0.92, false, true, chestG, mid);
-    // neck and head (a nose so the facing is readable; a bun for female figures)
-    var neck = new THREE.Group(); neck.position.y = B.torso - 0.04 - mid; chestG.add(neck);
-    var neckM = lathe(0.1, male ? [0.056, 0.058] : [0.047, 0.05], skin, 14); neckM.position.y = 0.11; neck.add(neckM);
-    var head = blob(B.headR * 0.98, B.headR * 1.1, B.headR * 0.92, skin); head.position.y = B.headR + 0.09; neck.add(head);
-    var nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.04, 10), skin); nose.rotation.z = -Math.PI / 2; nose.position.set(B.headR * 0.98 + 0.01, B.headR + 0.075, 0); neck.add(nose);
-    var hairM = mat(look.hair, 0.8), hy = B.headR + 0.09;
-    // hair covers the top and back of the head (the face stays clear), shorter for men
-    var hair = new THREE.Mesh(new THREE.SphereGeometry(B.headR * 1.05, 24, 16, 0, Math.PI * 2, 0, Math.PI * (male ? 0.5 : 0.58)), hairM);
-    hair.scale.set(1, 1.1, 0.98); hair.position.y = hy + 0.005; hair.rotation.z = 0.5; neck.add(hair);
-    var back = blob(B.headR * 0.9, B.headR * (male ? 0.75 : 0.95), B.headR * 0.95, hairM); back.position.set(-B.headR * 0.28, hy - B.headR * 0.05, 0); neck.add(back);
-    if (!male && look.hairStyle === 'pony') {
-      // ponytail: tied high at the back of the head, hanging down and a little back
-      var tie = blob(0.026, 0.024, 0.026, hairM); tie.position.set(-B.headR * 0.92, hy + B.headR * 0.38, 0); neck.add(tie);
-      var pony = lathe(0.15, [0.03, 0.036, 0.032, 0.022, 0.012], hairM, 12);
-      pony.position.copy(tie.position); pony.rotation.z = -0.38; pony.scale.set(1, 1, 0.8); neck.add(pony);
-    } else if (!male) { var bun = blob(0.048, 0.048, 0.052, hairM); bun.position.set(-B.headR * 0.85, hy + B.headR * 0.62, 0); neck.add(bun); }
-    var dark = mat(0x2a1d17, 0.5);
-    var mouth = blob(0.006, 0.0045, B.headR * 0.22, mat(0x9a5a52, 0.6)); mouth.position.set(B.headR * 0.93, hy - B.headR * 0.42, 0); neck.add(mouth);
-    [-1, 1].forEach(function (s2) {
-      var ear = blob(0.014, B.headR * 0.28, B.headR * 0.17, skin); ear.position.set(-B.headR * 0.05, hy - 0.005, s2 * B.headR * 0.93); neck.add(ear);
-      var eye = blob(0.006, 0.009, 0.013, dark); eye.position.set(B.headR * 0.9, hy + B.headR * 0.12, s2 * B.headR * 0.36); neck.add(eye);
-      var brow = blob(0.006, 0.005, 0.024, hairM); brow.position.set(B.headR * 0.9, hy + B.headR * 0.3, s2 * B.headR * 0.36); neck.add(brow);
-    });
-    var parts = { root: rig, spine: spine, chest: chestG, neck: neck, legs: [], arms: [] };
-    [-1, 1].forEach(function (side) {
-      // legs: thigh tapering to the knee, a calf, slim ankle; shorts to about half way down the thigh
-      var hip = joint(B.thigh); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);
-      var thighR = [R * 1.36, R * 1.34, R * 1.22, R * 1.02, R * 0.84];
-      hip.add(lathe(B.thigh, thighR, skin));
-      if (shortsOn) hip.add(lathe(B.thigh * 0.45, thighR.slice(0, 3).map(function (r) { return r * 1.03; }), shortsM));
-      var knee = joint(B.shin); knee.position.y = -B.thigh; hip.add(knee);
-      knee.add(lathe(B.shin, [R * 0.84, R * 1.06, R * 1.04, R * 0.8, R * 0.6, R * 0.5], skin));
-      var kcap = blob(R * 0.86, R * 0.86, R * 0.84, skin); knee.add(kcap);   // fills the knee as it bends
-      var ankle = new THREE.Group(); ankle.position.y = -B.shin; knee.add(ankle);
-      var foot = blob(0.115, 0.032, 0.042, skin); foot.position.set(0.07, -0.013, 0); ankle.add(foot);   // sole level with the bed
-      var heel = blob(0.04, 0.035, 0.036, skin); heel.position.set(-0.005, -0.01, 0); ankle.add(heel);
-      parts.legs.push({ hip: hip, knee: knee, ankle: ankle, side: side });
-      // arms: a rounded shoulder, upper arm, forearm and a hand; men's singlet bare, women's leotard with
-      // long sleeves (to the wrist) or short sleeves
-      var sh = joint(B.upper); sh.position.set(0, B.torso - 0.06 - mid, side * (B.shW + 0.02)); chestG.add(sh);
-      var armM = sleeves === 'long' ? suit : skin, AR = R * B.arm, upR = [AR * 1.04, AR * 1.02, AR * 0.92, AR * 0.78];
-      // deltoid: a cap that tapers down into the upper arm (not a ball sitting on top)
-      var delt = lathe(B.upper * 0.42, [AR * 1.02, AR * 1.2, AR * 1.14, AR * 0.98], male ? skin : armM, 20);
-      delt.scale.z = 0.92; delt.position.y = -0.005; sh.add(delt);
-      // trapezius: a sloping fill from the base of the neck out to the shoulder, so the line runs neck, slope, arm
-      var trap = blob(T * 0.56, 0.042, B.shW * 0.66, suit);
-      trap.position.set(-0.008, B.torso - 0.04 - mid, side * B.shW * 0.6); trap.rotation.x = side * 0.36; chestG.add(trap);
-      sh.add(lathe(B.upper, upR, armM));
-      if (sleeves === 'short') sh.add(lathe(B.upper * 0.42, upR.slice(0, 3).map(function (r) { return r * 1.1; }), suit));
-      var el = joint(B.fore); el.position.y = -B.upper; sh.add(el);
-      el.add(lathe(B.fore, [AR * 0.8, AR * 0.88, AR * 0.72, AR * 0.55], armM));
-      el.add(blob(AR * 0.78, AR * 0.78, AR * 0.76, armM));                 // elbow: no crease as it bends
-      // hand: a flat palm and fingers, and a thumb on the front side
-      var hand = blob(0.017, 0.058, 0.04, skin); hand.position.y = -B.fore - 0.05; el.add(hand);
-      var thumb = blob(0.011, 0.026, 0.011, skin); thumb.position.set(0.016, -B.fore - 0.035, side * 0.02); thumb.rotation.x = -side * 0.4; el.add(thumb);
-      parts.arms.push({ sh: sh, el: el, side: side });
-    });
-    parts.B = B;
-    // where each point of the fabric sits on the standing body, for the outfit design (js/dd-outfit.js)
-    rig.updateMatrixWorld(true);
-    var v = new THREE.Vector3(), shY = B.torso - 0.13;
-    rig.traverse(function (o) {
-      if (!o.isMesh || o.material !== suit) return;
-      var onArm = parts.arms.some(function (A) { for (var q = o; q; q = q.parent) if (q === A.sh) return true; return false; });
-      var ps = o.geometry.attributes.position, fit = new Float32Array(ps.count * 4);
-      for (var i = 0; i < ps.count; i++) {
-        v.fromBufferAttribute(ps, i).applyMatrix4(o.matrixWorld);
-        fit[i * 4] = v.x; fit[i * 4 + 1] = v.y; fit[i * 4 + 2] = v.z; fit[i * 4 + 3] = onArm ? Math.max(0.01, shY - v.y) : 0;
-      }
-      o.geometry.setAttribute('aFit', new THREE.BufferAttribute(fit, 4));
-    });
-    return parts;
-  }
+  function buildAthlete(look) { return root.DDBody.build(THREE, look); }
 
   // The back bends at two points (lower and upper back), so arches and hollows curve.
-  var SPINE_MID = 0.45, SPINE_K = 0.3;
+  var SPINE_MID = root.DDBody.SPINE_MID, SPINE_K = 0.3;
   // Two-joint arm reach (shoulder, elbow) to a point in the chest's frame, relative to the shoulder: [sh, el] degrees.
   function armReach(B, dx, dy) {
     var U = B.upper, F = B.fore + 0.04, D = Math.max(Math.abs(U - F) + 0.01, Math.min(U + F - 0.005, Math.hypot(dx, dy)));
@@ -220,11 +98,14 @@
   function applyPose(parts, p) {
     var B = parts.B, s = -p.spine * DEG * SPINE_K, scis = p.scissor || 0;
     parts.spine.rotation.z = s; parts.chest.rotation.z = s;
-    parts.neck.rotation.z = -(p.head || 0) * DEG;
+    var BD = root.DDBody, nod = -(p.head || 0) * DEG;
+    parts.neck.rotation.z = nod; parts.neckHalf.rotation.z = nod / 2;
     parts.legs.forEach(function (L) {
-      L.hip.rotation.set(-L.side * p.hipAbd * DEG, 0, (p.hip + L.side * scis) * DEG);
-      L.knee.rotation.set(0, 0, -p.knee * DEG);
+      var rx = -L.side * p.hipAbd * DEG, rz = (p.hip + L.side * scis) * DEG;
+      L.hip.rotation.set(rx, 0, rz); BD.partWay(L, BD.HIP, L.hipPart, rx, rz);
+      L.knee.rotation.set(0, 0, -p.knee * DEG); BD.partWay(L, BD.KNEE, L.knPart, 0, -p.knee * DEG);
       L.ankle.rotation.set(0, 0, p.ankle * DEG);
+      L.toes.rotation.set(0, 0, -(p.toes != null ? p.toes : 26 * clamp01((-p.ankle - 25) / 50)) * DEG);   // the toes curl as the foot points
     });
     // Tuck and pike: the hands go to the legs (shins in a tuck, lower legs in a pike), CoP TRA 13.5.
     var grab = p.grab || 0, reach = null;
@@ -240,19 +121,29 @@
       if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 10, grab); }
       // twisting: one arm wraps high across the chest, the other lower and tighter
       if (asym) {
-        var wrap = asym * clamp01((el - 70) / 50);                  // only once the arms are folded in
-        if (A.side > 0) { sh += 26 * wrap; abd -= 16 * wrap; el -= 6 * wrap; } else { sh -= 8 * wrap; abd -= 8 * wrap; el += 8 * wrap; }
+        var wrap = asym * clamp01((el - 65) / 35);                  // only once the arms are folded in
+        if (A.side > 0) { sh += 18 * wrap; abd -= 6 * wrap; el -= 2 * wrap; } else { sh -= 6 * wrap; abd -= 4 * wrap; el -= 6 * wrap; }
       }
       // abd always takes the hands outwards: an arm above the shoulder has to tilt the other way (or the hands cross overhead)
-      A.sh.rotation.set(-A.side * abd * Math.max(-1, Math.min(1, 4 * Math.cos(sh * DEG))) * DEG, 0, sh * DEG);
-      A.el.rotation.set(0, 0, el * DEG);
+      var ax = -A.side * abd * Math.max(-1, Math.min(1, 4 * Math.cos(sh * DEG))) * DEG;
+      var ay = A.side * lerp(p.in || 0, 16, grab) * DEG;
+      A.sh.rotation.set(ax, ay, sh * DEG); BD.partWay(A, BD.SH, A.shPart, ax, sh * DEG, ay);
+      if (p.roll) {                                                 // the upper arm turns in about its own length
+        A.sh.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, A.side * p.roll * DEG));
+        A.shPart.forEach(function (o, i) { o.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, A.side * p.roll * BD.SH[i] * DEG)); });
+      }
+      A.el.rotation.set(0, 0, el * DEG); BD.partWay(A, BD.ELBOW, A.elPart, 0, el * DEG);
+      var curl = lerp(p.curl || 0, 75, grab), palm = lerp(p.palm || 0, 80, grab);
+      A.hand.rotation.set(0, -A.side * palm * DEG, -curl * 0.35 * DEG, 'YZX'); A.fingers.rotation.set(0, 0, -curl * 0.65 * DEG);
       if (p.prone) {
         A.sh.quaternion.slerp(PRONE_Q.setFromAxisAngle(AX_X, -A.side * 100 * DEG), p.prone);
         A.el.quaternion.slerp(PRONE_Q.setFromAxisAngle(AX_X, -A.side * 115 * DEG), p.prone);
+        A.shPart.forEach(function (o, i) { o.quaternion.identity().slerp(A.sh.quaternion, BD.SH[i]); });
+        A.elPart.forEach(function (o, i) { o.quaternion.identity().slerp(A.el.quaternion, BD.ELBOW[i]); });
       }
     });
   }
-  var AX_X = new THREE.Vector3(1, 0, 0), PRONE_Q = new THREE.Quaternion();
+  var AX_X = new THREE.Vector3(1, 0, 0), PRONE_Q = new THREE.Quaternion(), ROLL_Q = new THREE.Quaternion(), AX_Y = new THREE.Vector3(0, 1, 0);
   // How high the ankle sits over the bed: flat on the sole, or higher when the toes point (up on the ball of the foot).
   var FOOT = { len: 0.17, sole: 0.045, toe: 0.02 };
   function ankleHeight(p) { return Math.max(FOOT.sole, FOOT.toe - FOOT.len * Math.sin((p.hip - p.knee + p.ankle) * DEG)); }
@@ -342,7 +233,7 @@
   }
 
   /* ---------- Orientation ---------- */
-  var AX_Y = new THREE.Vector3(0, 1, 0), AX_Z = new THREE.Vector3(0, 0, 1);
+  var AX_Z = new THREE.Vector3(0, 0, 1);
   function orient(yaw, theta, psi) {
     var q = new THREE.Quaternion().setFromAxisAngle(AX_Y, yaw * DEG);
     q.multiply(new THREE.Quaternion().setFromAxisAngle(AX_Z, theta * DEG));
@@ -784,6 +675,8 @@
   P.whip      = { hip: -28, knee: 6, sh: 60,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0, head: -30 };
   P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0, head: -10 };   // reaching forward for the track
   P.archLand  = { hip: 8,  knee: 18, sh: 172, el: 0,  abd: 8,  ankle: 0,   spine: -14, hipAbd: 0, head: -12 };   // front handspring lands arched, arms up
+  [P.hands, P.push].forEach(function (p) { p.curl = -95; }); P.flicReach.curl = -70; P.reachFwd.curl = -60;   // palms on the track, fingers back
+  [P.snapLand, P.block, P.flicSit, P.whip].forEach(function (p) { p.palm = 55; p.curl = 10; });
   var LEAN = { salto: { off: 12, land: -22 }, last: -14 };
 
   function buildTUM(scene) {
@@ -1313,7 +1206,7 @@
       for (var i = 0; i < segs.length; i++) for (var k = 0; k <= 12; k++) {
         var f = segs[i].at(k / 12);                       // pose the athlete there and measure it (arms, legs, bed dip)
         parts.root.position.set(f.x || 0, f.y, f.z || 0); parts.root.quaternion.copy(f.q); applyPose(parts, f.pose);
-        parts.root.updateMatrixWorld(true); box.setFromObject(parts.root);
+        root.DDBody.extent(THREE, parts, box);
         lo = Math.min(lo, box.min.y); hi = Math.max(hi, box.max.y);
       }
       fit.y = (lo + hi) / 2; fit.half = (hi - lo) / 2 + 0.15;
@@ -1338,7 +1231,7 @@
 
     function setAthlete(l) {
       for (var k in l) look[k] = l[k];
-      if (parts) scene.remove(parts.root);
+      if (parts) { scene.remove(parts.root); parts.dispose(); }
       parts = buildAthlete(look);
       scene.add(parts.root);
       if (elements.length) { timeline = makeTimeline(); fitRoutine(); }
@@ -1478,8 +1371,8 @@
       // for the tests: how much of the athlete is on screen (0..1 of the bounding box's corners) at the current time
       _inFrameAt: function (t, margin) { state.t = t; for (var i = 0; i < 30; i++) frameAt(t); return api._inFrame(margin); },   // no drawing: quick in tests
       _inFrame: function (margin) {   // margin: share of the frame to stay inside, e.g. 0.9
-        placeCamera(); camera.updateMatrixWorld(); parts.root.updateMatrixWorld(true);
-        var box = new THREE.Box3().setFromObject(parts.root), inside = 0, c = new THREE.Vector3();
+        placeCamera(); camera.updateMatrixWorld();
+        var box = root.DDBody.extent(THREE, parts, new THREE.Box3()), inside = 0, c = new THREE.Vector3();
         for (var i = 0; i < 8; i++) {
           c.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
           if (Math.abs(c.x) <= (margin || 1) && Math.abs(c.y) <= (margin || 1)) inside++;

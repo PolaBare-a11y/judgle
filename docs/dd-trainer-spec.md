@@ -319,6 +319,12 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   (`scissor`); the back bends at two points (lower and upper back, SPINE_MID 0.45, 0.3 each). Extra pose keys
   default to 0 (lerpPose works over the union of keys).
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
+- One smooth body (22 Dec 2026, replaces the separate limb pieces above): the shape is described as blended rounded forms in
+  `tools/dd-body/build.js`, turned into one closed skin (about 20,000 points) and stored as a half body in `data/dd-body.js`.
+  `js/dd-body.js` mirrors it and ties it to the bones, with part-way bones at the shoulders, elbows, hips and knees so deep bends curve.
+  Joint lengths are unchanged. New joints: wrists, fingers, toes, a two-step neck. New pose keys: `in` (forward arms come towards the
+  middle), `roll` (upper arms turn in: forearms lie across the chest in a twist), `palm`, `curl`, `toes`. Shorts are a second layer a few
+  millimetres off the body; the leotard, singlet and a simple face are drawn in the shader. Colours are now true (sRGB), so skin isn't washed out.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
 
 ### Tumbling (built Dec 2026)

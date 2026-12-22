@@ -7,7 +7,8 @@ const root = path.join(__dirname, '..');
 const D = require('../js/dd-rules.js');
 const ctx = { console: console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'vendor/three/three.min.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-outfit.js'), 'utf8'), ctx);
+ctx.atob = atob;
+['js/dd-outfit.js', 'data/dd-body.js', 'js/dd-body.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx));
 vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-viewer.js'), 'utf8'), ctx);
 const THREE = ctx.THREE, T = ctx.DDViewer._tum, TR = T.track;
 let fail = 0, n = 0;
@@ -134,5 +135,26 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('outfits: the side stripe shows against both', stripe >= 15, stripe.toFixed(0));
   check('outfits: every design is used', Object.keys(used).length === O.DESIGNS, Object.keys(used).join());
 }
+
+/* ---------- The body: joint lengths, skin and shape angles ---------- */
+['female', 'male'].forEach(sex => {
+  const p = body[sex], g = p.mesh.geometry, pos = g.attributes.position, w = g.attributes.skinWeight, idx = g.index.array, P = ctx.DDViewer._poses, v = i => new THREE.Vector3().fromBufferAttribute(pos, i);
+  let bad = 0; for (let i = 0; i < pos.count; i++) { const s = w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i); if (!(Math.abs(s - 1) < 1e-4) || !isFinite(v(i).length())) bad++; }
+  check('every point of the skin is tied to the bones (' + sex + ')', bad === 0, bad);
+  // closed: no edge belongs to one triangle only, so there are no holes
+  const edges = {}; for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const x = idx[i + a], y = idx[i + b], k = Math.min(x, y) + '_' + Math.max(x, y); edges[k] = (edges[k] || 0) + 1; }
+  const open = Object.values(edges).filter(c => c === 1).length; check('the body has no gaps (' + sex + ')', open === 0, open + ' open edges');
+  // bent hard, the skin stays in one piece: no point pulled far from its neighbours
+  ['tuck', 'pike', 'takeoff', 'seat', 'twist', 'straddle', 'crouch', 'lieFront', 'hands'].forEach(name => {
+    p.root.position.set(0, 0, 0); p.root.quaternion.set(0, 0, 0, 1); F.applyPose(p, P[name]); p.root.updateMatrixWorld(true); p.skeleton.update();
+    const q = []; for (let i = 0; i < pos.count; i++) q.push(p.mesh.boneTransform(i, v(i)));
+    let far = 0; for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) far = Math.max(far, q[idx[i + a]].distanceTo(q[idx[i + b]]));
+    check('no torn or stretched skin: ' + name + ' (' + sex + ')', far < 0.115, far.toFixed(3) + ' m');
+  });
+});
+{ const P = ctx.DDViewer._poses, hip = (n, ok) => check('shape angle: ' + n, ok(P[n]), JSON.stringify(P[n]));   // hip angle = 180 less the bend
+  ['tuck', 'tuckLoose', 'tuckJump', 'tuckJumpLoose', 'twistTuck'].forEach(n => hip(n, p => 180 - p.hip <= 135 && 180 - p.knee <= 135));
+  ['pike', 'pikeLoose', 'pikeJump', 'pikeJumpLoose'].forEach(n => hip(n, p => 180 - p.hip <= 135 && 180 - p.knee > 135));
+  ['straight', 'twist'].forEach(n => hip(n, p => 180 - p.hip > 135)); }
 console.log(n - fail + '/' + n + ' movement tests passed');
 process.exit(fail ? 1 : 0);

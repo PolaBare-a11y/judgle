@@ -310,6 +310,13 @@ only the discipline, level or age group, gender, round and the skill DDs: no nam
 (`.github/workflows/dd-real.yml`) on the 1st of each month or on demand, and offers the result as a pull request.
 The Difficulty Trainer uses it to make routines that look like real ones at each level.
 
+## Difficulty Trainer athlete
+
+The athlete is one smooth body that bends (`js/dd-body.js`), with the outfit, face and shorts drawn on it by `js/dd-outfit.js`. The two
+body shapes and the hair are in `data/dd-body.js` (about 580 KB, 350 KB to download), made by our own tool: change
+`tools/dd-body/build.js` and run `node tools/dd-body/build.js`. No bought or downloaded models. Joint lengths are `BODY` in
+`js/dd-body.js`; the movement depends on them.
+
 ## Difficulty Trainer outfits and twist aids
 
 `js/dd-outfit.js` gives each athlete a leotard or singlet with a clearly different front and back and a stripe down each side, picked
