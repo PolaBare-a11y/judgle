@@ -180,7 +180,7 @@ window.JUDGLE_HELP = {
     ],
     tips: [
       'An exact result needs the initial zone, the zone change and the stability all to match.',
-      'Leaving the landing area, or touching outside it with any part of a foot, is 1.0 in stability. Tumbling from the landing zone: add the +0.2 zone change. Double mini: add it only if the athlete touches a worse zone on the way; straight to the floor has no zone change.',
+      'Leaving the landing area, or touching outside it with any part of a foot, is 1.0 in stability. From a better zone (double mini Zone A or B, or the tumbling landing zone), a worse zone was crossed on the way out, so add the +0.2 zone change too.',
       'Tumbling: the +0.2 is only for leaving the landing zone. Track, then landing area, stays at 0.4.',
       'A line belongs to the better zone: its outer edge is the boundary. The worse zone counts only when part of the foot is past the line.',
       'On TRP, landing or stepping onto the end deck after the 10th skill is 1.0.',

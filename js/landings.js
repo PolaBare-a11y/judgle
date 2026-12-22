@@ -16,7 +16,7 @@
 
       // --- Step Completely Out of Landing Area Probability (DMT & TUM) ---
       // Note: Stepping completely out of the landing area is a 1.0 STABILITY deduction
-      // (TUM: +0.2 as well from the landing zone; DMT: +0.2 only if another, worse zone is touched on the way. Newsletter 31).
+      // (a worse zone is taken to be crossed on the way: +0.2 as well from DMT zones A and B and the TUM landing zone).
       completelyOutStepProb: 0.14,     // 14% chance on DMT/TUM of landing inside the mat and stepping off it (1.0 stability)
 
       // --- Clean Stick Override Probability ---
@@ -176,8 +176,8 @@
         bp: { d: 'TRP', f: 1, ob: true, obt: 'BODY_SHAPE_BREAK', tx: 2.05, ty: 0.0, sx: 0.0, sy: 0.0, st: 'STEPS_TO_HAND_TOUCH', sub: 'HAND_TOUCH' }
       },
       {
-        label: 'DMT: Zone A → Straight to the Floor (0.0 +0.0 + 1.0 = 1.0)',
-        note: 'Stepping from Zone A straight to the floor is 1.0 stability. On DMT there is no zone change (+0.0) unless the athlete touches another zone on the way (Newsletter 31).',
+        label: 'DMT: Zone A → Off the Mat (0.0 +0.2 + 1.0 = 1.2)',
+        note: 'Leaving the landing area from Zone A means a worse zone was crossed on the way out (+0.2 zone change), plus 1.0 stability for leaving the landing area.',
         bp: { d: 'DMT', f: -1, tx: 2.00, ty: 0.30, sx: 0.0, sy: 1.40, st: 'COMPLETELY_OUT_STABILITY' }
       }
     ];
@@ -1366,8 +1366,8 @@
               : `${outStart} The +0.2 is only for leaving the landing zone, so there is no zone change (+0.0). ${outEnd}`;
           } else {
             zoneRuleNote = zoneEval.movedToWorseZone
-              ? `${outStart} Touched a worse zone on the way to the floor (+0.2 Moved to Worse Zone). ${outEnd}`
-              : `${outStart} Went straight to the floor without touching a worse zone, so there is no zone change on DMT (+0.0). ${outEnd}`;
+              ? `${outStart} A worse zone was crossed on the way out (+0.2 Moved to Worse Zone). ${outEnd}`
+              : `${outStart} Already in the worst zone, so there is no zone change (+0.0). ${outEnd}`;
           }
         } else if (zoneEval.movedToWorseZone) {
           zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), then stepped/moved into worse ${zoneEval.worstSubsequent.name} (+0.2 Moved to Worse Zone).`;
@@ -1694,12 +1694,11 @@
       const worstSubsequent = contacts.reduce((w, z) => (z.rank > w.rank ? z : w));
 
       // Any touch outside the landing area is 1.0 in stability (DMT / TUM 19.2.2.5), whole foot or not.
-      // A foot across the outer edge also touches the worst zone.
       const steppedCompletelyOut = !initZone.isCompletelyOut && contacts.some(z => z.isCompletelyOut || z.isPartlyOut);
       const touchedRank = contacts.reduce((w, z) => (z.isCompletelyOut ? w : Math.max(w, z.rank)), initZone.rank);
       const disc = cfg.hasZoneA ? 'DMT' : 'TUM';
       const zoneChangeDed = steppedCompletelyOut
-        ? JudgleRules.exitZoneChange(disc, initZone.rank, touchedRank)
+        ? JudgleRules.exitZoneChange(disc, initZone.rank)
         : JudgleRules.zoneChange(disc, initZone.rank, touchedRank);
       const movedToWorseZone = zoneChangeDed > 0;
       const movedToBetterZone = !worstSubsequent.isCompletelyOut && (worstSubsequent.rank < initZone.rank) &&
