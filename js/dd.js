@@ -463,7 +463,7 @@
     var l = D.labList(text);
     if (l.bad != null) { $('labInfo').textContent = 'Could not play ' + l.bad + '. Lists take whole-somersault trampoline skills, e.g. 41 43 803o.'; return; }
     labCodes = l.els.map(function (el) { return D.code('TRA', el); });
-    $('labInfo').textContent = l.els.length + ' skills. The DD code shows under the video as each one plays.';
+    $('labInfo').textContent = '';
     $('vSkill').dataset.lab = '1';
     viewer.load(l.els, state.round ? lookFor(state.round) : null, { disc: 'TRA' });
     showVideo(); viewer.playAll();
