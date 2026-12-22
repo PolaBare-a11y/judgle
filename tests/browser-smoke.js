@@ -592,8 +592,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd phone: Progression plays 35 skills with their codes, in view, then back to the routine', /^35\|803o . 17\/35\|10\|true$/.test(lab), lab);
     const prog = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), v = window.__ddViewer, $ = i => document.getElementById(i); $('optionsBox').open = true; $('labProg').click(); await w(300); const n = v.skills.length; v.playSkill(34); await w(200); const t = $('vSkill').textContent; v.pause(); $('vPlayAll').click(); await w(100); v.pause(); return n + '|' + t; });
     check('dd phone: Progression plays 35 skills up to 844/', prog === '35|844/ \u00b7 35/35', prog);
-    const coach = await p.evaluate(() => { const v = window.__ddViewer, d = v._detail; v._setDetail(3); const a = v._coach; v._setDetail(1); const b = v._coach; v._setDetail(d); return [a, b].join(); });
-    check('dd phone: the coach stands by the trampoline, and is left out on a slow phone', coach === 'true,false', coach);
+    const coach = await p.evaluate(() => { const v = window.__ddViewer, d = v._detail; v._setDetail(3); const a = v._coach; v._setDetail(1); const b = v._coach; v._setDetail(d); 
+      const n = { female: 0, male: 0 }; for (let s = 1; s <= 400; s++) n[v.randomLook(s).coach.sex]++; const same = JSON.stringify(v.randomLook(77).coach) === JSON.stringify(v.randomLook(77).coach);
+      return [a === 'female' || a === 'male', b === '', n.female > 140 && n.male > 140, same].join(); });
+    check('dd phone: a woman or man coach stands by the trampoline (left out on a slow phone)', coach === 'true,true,true,true', coach);
     const line = await p.evaluate(() => { document.getElementById('btnReveal').click(); return [...document.querySelectorAll('.dd-skill')].map(r => { const i = r.querySelector('.dd-inputs').getBoundingClientRect(), a = r.querySelector('.dd-ans').getBoundingClientRect();
       return a.height > 0 && a.top >= i.top - 1 && a.bottom <= i.bottom + 1 && a.left >= i.right && a.right <= innerWidth; }).filter(x => !x).length; });
     check('dd phone: answers show on the same line as the boxes', line === 0, line + ' rows not');
