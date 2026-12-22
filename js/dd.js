@@ -25,7 +25,7 @@
   function savePrefs() {
     var p = loadPrefs();
     p.disc = state.disc; p.athlete = state.athlete; p.routine = state.routine;
-    p[state.disc] = { level: state.level, real: !!state.real, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
+    p[state.disc] = { level: state.level, real: !!state.real, prog: !!state.prog, custom: !!state.custom, min: $('ddMin').value, max: $('ddMax').value, repeats: $('optRepeats').checked, pair: $('optPair').checked };
     JudgleStorage.setJSON(PREF_KEY, p);
   }
 
@@ -43,7 +43,7 @@
       $('optRepeats').checked = !!p.repeats;
       $('optPair').checked = !!p.pair;
       state.custom = !!p.custom;
-      state.level = p.level || 0; state.real = !!p.real;
+      state.level = p.level || 0; state.real = !!p.real; state.prog = disc === 'TRA' && !!p.prog;
     }
     $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
     buildPicker();
@@ -62,7 +62,7 @@
         else html += '<option value="L' + l + '-1">Level ' + l + ' · 1st routine' + (l === 3 ? ' (set)' : '') + '</option>' +
           '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
       }
-      html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines</option></optgroup>';
+      html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines</option></optgroup><optgroup label="Watch and learn"><option value="G">Skill progression</option></optgroup>';
     } else {
       html += '<optgroup label="ALP levels (2 passes)">';
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
@@ -74,6 +74,7 @@
     sel.innerHTML = html;
   }
   function currentPick() {
+    if (state.prog) return 'G';
     if (state.real) return 'R';
     var lvl = activeLevel();
     if (lvl) return 'L' + lvl + '-' + (lvl < 3 || state.disc === 'DMT' ? 1 : state.routine);
@@ -82,8 +83,8 @@
     return v;
   }
   function applyPick(v) {
-    state.custom = v === 'custom'; state.real = v === 'R';
-    if (v === 'R') state.level = 0;
+    state.custom = v === 'custom'; state.real = v === 'R'; state.prog = v === 'G';
+    if (v === 'R' || v === 'G') state.level = 0;
     else if (v.charAt(0) === 'L') { var m = v.match(/^L(\d+)-(\d)$/); state.level = +m[1]; state.routine = +m[2]; }
     else {
       state.level = 0;
@@ -96,6 +97,7 @@
   function syncLevel() {
     var v = currentPick();
     $('ddLevel').value = v;
+    $('ddMain').classList.toggle('dd-prog', v === 'G');      // the progression is for watching: no answer boxes or routine buttons
     $('rangeField').classList.toggle('hidden', v !== 'custom');
     syncRepeatOption();
   }
@@ -129,7 +131,7 @@
       pair: state.disc === 'DMT' && $('optPair').checked,
       athlete: o.athlete || (state.athlete === 'random' ? null : state.athlete)
     };
-    state.round = D.generate(opts);
+    state.round = state.prog ? D.progressionRound(seed, opts.athlete) : D.generate(opts);
     state.scored = D.scoreRound(state.round);
     state.checked = false;
     savePrefs();
@@ -139,6 +141,7 @@
 
   function shareQuery() {
     var r = state.round;
+    if (r.progression) return 'd=TRA&prog=1&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.real) return 'd=' + r.disc + '&real=1&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc === 'TRA' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
     return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
@@ -157,13 +160,14 @@
     if (r.real) title = r.disc === 'DMT' ? 'Real competition passes' : r.disc === 'TUM' ? 'Real competition pass' : 'Real competition routine';
     else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
     else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
-    $('quizTitle').textContent = title + (r.fixed ? '' : ' #' + r.seed);
+    if (r.progression) title = 'Skill progression';
+    $('quizTitle').textContent = title + (r.fixed || r.progression ? '' : ' #' + r.seed);
     $('seedInput').value = r.seed;
-    var meta = r.real ? (r.disc === 'DMT' ? 'Two real competition passes' : r.disc === 'TUM' ? 'A real competition pass' : 'A real competition routine') : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
+    var meta = r.progression ? '' : r.real ? (r.disc === 'DMT' ? 'Two real competition passes' : r.disc === 'TUM' ? 'A real competition pass' : 'A real competition routine') : r.combined ? 'Combined DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1) + ' (both passes)' : r.requirements ? 'Built to the requirements, DD up to ' + r.max.toFixed(1) : r.fixed ? 'Set by the ALP, DD ' + r.min.toFixed(1) : 'DD ' + r.min.toFixed(1) + '–' + r.max.toFixed(1);
     if (r.realPick) meta += ' · a real routine';
-    if (r.disc !== 'DMT' || r.combined) meta += ' · ' + r.athlete + ' athlete';
+    if (!r.progression && (r.disc !== 'DMT' || r.combined)) meta += ' · ' + r.athlete + ' athlete';
     if (r.repeats) meta += ' · may include repeats';
-    if (!r.inRange) meta += ' · closest routine found (range is hard to hit)';
+    if (!r.inRange && !r.progression) meta += ' · closest routine found (range is hard to hit)';
     $('quizMeta').textContent = meta;
     if (r.requirements) $('quizMeta').innerHTML = esc(meta) + '<details class="dd-reqs-box"><summary>Level ' + r.level + ' requirements (' + r.requirements.length + ')</summary><ul class="dd-reqs">' +
       r.requirements.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul></details>';
@@ -191,6 +195,10 @@
     $('skills').querySelectorAll('[data-play]').forEach(function (b) {
       b.addEventListener('click', function () { if (viewer) { restoreRoutine(); pinVideo(b.closest('.dd-skill')); viewer.playSkill(+b.getAttribute('data-play')); } });
     });
+    if (r.progression) {                                     // each skill's DD code and DD, straight away
+      var boxes = $('skills').querySelectorAll('.dd-ans');
+      rows().forEach(function (row, i) { boxes[i].innerHTML = answerHtml(row.code, row.full); });
+    }
     loadViewer();
     var inputs = $('skills').querySelectorAll('input');
     inputs.forEach(function (inp, k) {
@@ -236,6 +244,7 @@
     viewer.resize();
   }
 
+  function answerHtml(code, dd) { return '<b>' + esc(code) + '</b><span>DD ' + D.fmt(dd) + '</span>'; }
   function rows() { return state.scored.reduce(function (a, p) { return a.concat(p.rows); }, []); }
 
   /* ---------- Marking ---------- */
@@ -254,7 +263,7 @@
       if (row.repeatOf) note = '<span class="dd-rep">Repeat of skill ' + row.repeatOf + ': DD not counted (would be ' + D.fmt(row.full) + ')</span>';
       else if (!revealOnly && cOk && !dOk) note = explainDD(row);
       // the answer sits on the same line as the boxes; only a repeat or a DD explanation takes a line of its own
-      box.querySelector('.dd-ans').innerHTML = '<b>' + esc(row.code) + '</b><span>DD ' + D.fmt(row.dd) + '</span>';
+      box.querySelector('.dd-ans').innerHTML = answerHtml(row.code, row.dd);
       box.querySelector('.dd-result').innerHTML = note;
     });
     var sum = '', total = all.length;
@@ -278,6 +287,7 @@
   // Copies of the round's elements for the viewer. Outside easy mode each twisting skill gets its own
   // "how far they open to twist" (some hit straight, some stay near the shape), fixed by the routine number.
   function allElements() {
+    if (state.round.progression) return state.round.passes[0];      // clean skills on the spot, whatever the options
     var r = D.rng(state.round.seed * 31 + 7), easy = $('optEasy').checked;
     // Travel (trampoline): where each skill lands. A drift carries on for a few skills (no yo-yo from end to end),
     // the athlete is pulled back towards the cross (more the further out, so they can overshoot a little), and now
@@ -382,7 +392,7 @@
     });
     viewer.on('skill', function (k) {
       var lab = !state.round || $('vSkill').dataset.lab === '1';
-      $('vSkill').textContent = k >= 0 ? (lab ? (labCodes ? labCodes[k] + ' \u00b7 ' + (k + 1) + '/' + labCodes.length : 'Skill lab') : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
+      $('vSkill').textContent = k >= 0 ? (!lab && state.round.progression ? rows()[k].code + ' \u00b7 ' + (k + 1) + '/' + viewer.skills.length : lab ? (labCodes ? labCodes[k] + ' \u00b7 ' + (k + 1) + '/' + labCodes.length : 'Skill lab') : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
       document.querySelectorAll('.dd-skill').forEach(function (row, i) { row.classList.toggle('now', !lab && i === k); });
     });
     var scrubbing = false;
@@ -437,7 +447,6 @@
       b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });
     });
     $('labPlay').addEventListener('click', playLab);
-    $('labProg').addEventListener('click', function () { playList(D.PROGRESSION); });
     $('labCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); playLab(); } });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -456,7 +465,7 @@
   }
   var LAB_TOO_MUCH = 'Nobody does that many somersaults or twists. Check the DD code.';
   // Skill lab: watch any code without changing the quiz.
-  // Several codes (or the ready-made Progression) play one after another on the trampoline, clean, with each code shown as it plays.
+  // Several codes play one after another on the trampoline, clean, with each code shown as it plays.
   var labCodes = null;
   function showVideo() { if (!slotShows()) $('viewerSlot').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function playList(text) {
@@ -550,11 +559,12 @@
       if (qs.get('max')) $('ddMax').value = qs.get('max');
       $('optRepeats').checked = qs.get('rep') === '1';
       $('optPair').checked = qs.get('pair') === '1';
-      syncRepeatOption();
+      state.prog = false; syncRepeatOption();
       if (qs.get('real') === '1') { var dr = /^(DMT|TUM)$/.test(qs.get('d')) ? qs.get('d') : 'TRA'; state.disc = dr; setDisc(dr, true); state.real = true; state.level = 0; syncLevel(); }
       var lv = parseInt(qs.get('lvl'), 10);
       if (lv >= 1 && lv <= 10) { var dq = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.real = false; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
       else if (qs.get('min')) { state.level = 0; state.custom = false; state.real = false; syncLevel(); }
+      if (qs.get('prog') === '1') { state.disc = 'TRA'; setDisc('TRA', true); applyPick('G'); }
       var ath = qs.get('ath');
       build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null });
     } else build(newSeed());             // open straight onto a routine

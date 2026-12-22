@@ -399,6 +399,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
 - "Progression" (user, 22 Dec 2026): `PROGRESSION` builds up through 35 skills: 40, 41 (tuck, pike, straight), 42, 43, 44, 800, 801, 811, 802/,
   803, 813, 820/, 821, 831, 822/, 823, 833, 825/, 844/. Lists keep the same height all through (`level`), so the last skills aren't rushed.
+  It is a choice in the level drop-down, not a Skill lab button (user, 22 Dec 2026): a list to watch with the DD codes and DDs showing, clean
+  skills on the spot, no answer boxes, routine number or New routine button.
+- Double mini link (user, 22 Dec 2026: "too much of a pause between the first and second skill"): 0.15 s on the bed between the skills (was
+  0.2 s, `DMT_BED`), and the body leans so it keeps travelling over the feet, ahead of them at take-off (`leanSeg`).
 - Skill lab lists: several typed codes play in a row (`labList`), clean, with the DD code shown as each plays. "Progression" replaced the
   short-lived "Twist check" button (user, 22 Dec 2026). For checking the movement, not for the quiz.
 - New routine (user, 22 Dec 2026): the video and its controls come into view and no answer box is selected, because judges watch and

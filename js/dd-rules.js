@@ -966,6 +966,11 @@
     }
     return { els: els };
   }
+  // The progression as a round for the page: always the same skills; the number only picks the athlete.
+  function progressionRound(seed, athlete) {
+    seed = (seed >>> 0) || 1;
+    return { disc: 'TRA', seed: seed, athlete: athlete || (rng(seed)() < 0.5 ? 'female' : 'male'), progression: true, level: 0, routine: 0, repeats: false, passes: [labList(PROGRESSION).els] };
+  }
 
   function fmt(tenths) { return (tenths / 10).toFixed(1); }
   function parseDD(s) {
@@ -977,7 +982,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, PROGRESSION: PROGRESSION, parseCode: parseCode, officialTw: officialTw,
+    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
