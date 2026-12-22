@@ -195,32 +195,77 @@
     var edge = Math.sqrt(fx * fz) * (1 + 0.6 * span);              // a long hollow stays deep nearer the frame
     return Math.min(1, edge * (0.4 + 0.6 * Math.exp(-(dx * dx + dz * dz) / 0.3)) / Math.sqrt(Math.max(0.3, cxw * czw)));
   }
+  /* The bed is alive (owner, Dec 2026): as it goes down its edge is pulled in from the frame, so the springs show between the bed and
+     the pads, and after a take-off it springs up past level and ripples until it is still. The spot under the athlete isn't changed. */
+  var RING = { amp: 0.0145, max: 0.1, hz: 4.2, hz2: 7.4, fade: 3.6 };   // metres of ripple for each m/s of take-off speed; swings a second; how fast it dies away
+  // t: seconds since the feet left, left: seconds until the next landing, v: take-off speed. a: the whole bed, b: the ripple across it.
+  function bedRing(t, left, v) {
+    var A = Math.min(RING.max, RING.amp * v) * Math.exp(-RING.fade * t) * range(left, 0.02, 0.15);
+    return { a: A * Math.sin(2 * Math.PI * RING.hz * t), b: 0.45 * A * Math.sin(2 * Math.PI * RING.hz2 * t) };
+  }
+  // How far a point is pulled in (x and z) and down (y) by a dip of d metres under (cx, cz). hx, hz: half the bed's length and width.
+  function edgePull(x, z, cx, cz, d, hx, hz) {
+    var ex = Math.min(1, Math.abs(x) / hx), ez = Math.min(1, Math.abs(z) / hz);
+    var side = d * Math.pow(ez, 4) * Math.exp(-Math.pow((x - cx) / 1.1, 2)), end = d * Math.pow(ex, 8) * Math.exp(-Math.pow((z - cz) / 0.8, 2)) * Math.exp(-Math.abs(hx - Math.abs(cx)) * 0.25);
+    return { x: -Math.sign(x) * 0.1 * end, z: -Math.sign(z) * 0.21 * side, y: -0.16 * side - 0.08 * end };
+  }
+  // A row of springs: at(i) gives [bed end, frame end] as [x, y, z] pairs. Under the pads until the bed pulls them out.
+  function springRow(g, n) {
+    var m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.022, 0.026), new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.4, metalness: 0.35 }), n);
+    var a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(1, 0, 0), m4 = new THREE.Matrix4();
+    m.frustumCulled = false; g.add(m);
+    return function (at) {
+      for (var i = 0; i < n; i++) {
+        var e = at(i); a.fromArray(e[0]); b.fromArray(e[1]); s.x = a.distanceTo(b); b.sub(a); q.setFromUnitVectors(X, b.clone().normalize());
+        m.setMatrixAt(i, m4.compose(a.addScaledVector(b, 0.5), q, s));
+      }
+      m.instanceMatrix.needsUpdate = true;
+    };
+  }
   function buildTrampoline(scene) {
-    var g = new THREE.Group();
+    var g = new THREE.Group(), frame = new THREE.Group(); g.add(frame);
     var geo = new THREE.PlaneGeometry(BED.hx * 2, BED.hz * 2, 48, 24); geo.rotateX(-Math.PI / 2);
     var pos = geo.attributes.position, prof = new Float32Array(pos.count);
     for (var i = 0; i < pos.count; i++) prof[i] = bedProfile(pos.getX(i), pos.getZ(i));
     var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.9, side: THREE.DoubleSide }));
     bed.receiveShadow = true; g.add(bed);
-    var lastDip = 0, pcx = 0, pcz = 0, psp = 0;
-    g.userData.setDip = function (d, cx, cz, span) {         // d: metres the bed is pushed down under the athlete at (cx, cz)
+    var lastDip = 0, pcx = 0, pcz = 0, psp = 0, lastA = 0, lastB = 0, rest = new Float32Array(pos.array), wave = new Float32Array(pos.count);
+    // springs: 38 along each side and 20 at each end, from the edge of the bed to the frame
+    var ends = [], sideN = 38, endN = 20;
+    [1, -1].forEach(function (k) {
+      for (var i = 0; i < sideN; i++) { var x = lerp(-BED.hx + 0.06, BED.hx - 0.06, i / (sideN - 1)); ends.push([x, k * BED.hz, x * 1.02, k * 1.4]); }
+      for (i = 0; i < endN; i++) { var z = lerp(-BED.hz + 0.06, BED.hz - 0.06, i / (endN - 1)); ends.push([k * BED.hx, z, k * 2.52, z * 1.04]); }
+    });
+    var springs = springRow(g, ends.length);
+    function setSprings(d, cx, cz) { springs(function (i) { var e = ends[i], p = edgePull(e[0], e[1], cx, cz, d, BED.hx, BED.hz); return [[e[0] + p.x, p.y - 0.005, e[1] + p.z], [e[2], -0.035, e[3]]]; }); }
+    function setWave() { for (var i = 0; i < pos.count; i++) { var x = rest[i * 3], z = rest[i * 3 + 2]; wave[i] = prof[i] * Math.cos(Math.min(4.5, 3.2 * Math.hypot(x - pcx, (z - pcz) * 1.4))); } }
+    setSprings(0, 0, 0); setWave();
+    g.userData.setDip = function (d, cx, cz, span, ring) {         // d: metres the bed is pushed down under the athlete at (cx, cz)
       cx = cx || 0; cz = cz || 0; span = span || 0;
       if (Math.abs(cx - pcx) > 0.01 || Math.abs(cz - pcz) > 0.01 || span !== psp) {
         pcx = cx; pcz = cz; psp = span; lastDip = -1;
-        for (var j = 0; j < pos.count; j++) prof[j] = bedProfile(pos.getX(j), pos.getZ(j), cx, cz, span);
+        for (var j = 0; j < pos.count; j++) prof[j] = bedProfile(rest[j * 3], rest[j * 3 + 2], cx, cz, span);
+        setWave();
       }
-      if (Math.abs(d - lastDip) < 0.002) return; lastDip = d;
-      for (var i = 0; i < pos.count; i++) pos.setY(i, -d * prof[i]);
+      var ra = ring ? ring.a : 0, rb = ring ? ring.b : 0;
+      if (Math.abs(ra) + Math.abs(rb) < 0.001) ra = rb = 0;
+      if (Math.abs(d - lastDip) < 0.002 && Math.abs(ra - lastA) < 0.001 && Math.abs(rb - lastB) < 0.001 && !(ra === 0 && lastA !== 0)) return;
+      if (d !== lastDip) { setSprings(d, cx, cz); frame.position.y = -0.02 * d; }      // the frame gives a little too
+      lastDip = d; lastA = ra; lastB = rb;
+      for (var i = 0; i < pos.count; i++) {
+        var x = rest[i * 3], z = rest[i * 3 + 2], e = d > 0 ? edgePull(x, z, cx, cz, d, BED.hx, BED.hz) : null;
+        pos.setXYZ(i, e ? x + e.x : x, -d * prof[i] + (e ? e.y * (1 - prof[i]) : 0) + ra * prof[i] + rb * wave[i], e ? z + e.z : z);
+      }
       pos.needsUpdate = true; geo.computeVertexNormals();
     };
     // frame pads
     var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 });
-    [1.27, -1.27].forEach(function (z) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.08, 0.38), pad); m.position.set(0, -0.02, z); m.receiveShadow = true; g.add(m); });
-    [2.335, -2.335].forEach(function (x) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 2.16), pad); m.position.set(x, -0.02, 0); m.receiveShadow = true; g.add(m); });
+    [1.27, -1.27].forEach(function (z) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.05, 0.38), pad); m.position.set(0, 0.005, z); m.receiveShadow = true; frame.add(m); });
+    [2.335, -2.335].forEach(function (x) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 2.16), pad); m.position.set(x, 0.005, 0); m.receiveShadow = true; frame.add(m); });
     // the steel frame under the pads, on folding legs (frame inside 505 x 291 cm, bed 115.5 cm high)
     var steel = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.5, metalness: 0.5 });
-    [1.4, -1.4].forEach(function (z) { var r = new THREE.Mesh(new THREE.BoxGeometry(5.15, 0.1, 0.08), steel); r.position.set(0, -0.11, z); g.add(r); });
-    [2.56, -2.56].forEach(function (x) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 2.9), steel); r.position.set(x, -0.11, 0); g.add(r); });
+    [1.4, -1.4].forEach(function (z) { var r = new THREE.Mesh(new THREE.BoxGeometry(5.15, 0.1, 0.08), steel); r.position.set(0, -0.07, z); frame.add(r); });
+    [2.56, -2.56].forEach(function (x) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 2.9), steel); r.position.set(x, -0.07, 0); frame.add(r); });
     [-1.7, 1.7].forEach(function (x) { [1.4, -1.4].forEach(function (z) {
       var leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.12, 0.06), steel); leg.position.set(x + Math.sign(x) * 0.12, -0.72, z); leg.rotation.z = -Math.sign(x) * 0.2; g.add(leg);
     }); var foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 2.9), steel); foot.position.set(x + Math.sign(x) * 0.23, -1.13, 0); g.add(foot); });
@@ -622,14 +667,28 @@
     geo.computeVertexNormals();
     var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
     bed.receiveShadow = true; g.add(bed);
-    var last = { d: 0, x: 0 };
-    g.userData.setDip = function (d, cx) {
-      if (Math.abs(d - last.d) < 0.002 && Math.abs(cx - last.x) < 0.01) return; last.d = d; last.x = cx;
+    var last = { d: 0, x: 0, a: 0, b: 0 }, rest = new Float32Array(pos.array), sideN = 26;
+    // springs along both sides, as on the trampoline
+    var springs = springRow(g, sideN * 2);
+    function setSprings(d, cx) {
+      springs(function (i) {
+        var k = i < sideN ? 1 : -1, x = lerp(DMT.bedX0 + 0.06, DMT.bedX1 - 0.06, (i % sideN) / (sideN - 1)), p = edgePull(x - mid, k * DMT.halfW, cx - mid, 0, d, L / 2 + 1, DMT.halfW), y = dmtBedY(x);
+        return [[x, y + p.y - 0.005, k * DMT.halfW + p.z], [x, y - 0.05, k * (DMT.halfW + 0.27)]];
+      });
+    }
+    setSprings(0, mid);
+    g.userData.setDip = function (d, cx, ring) {
+      var ra = ring ? ring.a : 0, rb = ring ? ring.b : 0;
+      if (Math.abs(ra) + Math.abs(rb) < 0.001) ra = rb = 0;
+      if (Math.abs(d - last.d) < 0.002 && Math.abs(cx - last.x) < 0.01 && Math.abs(ra - last.a) < 0.001 && Math.abs(rb - last.b) < 0.001 && !(ra === 0 && last.a !== 0)) return;
+      if (d !== last.d) setSprings(d, cx);
+      last.d = d; last.x = cx; last.a = ra; last.b = rb;
       for (var i = 0; i < pos.count; i++) {
-        var x = pos.getX(i), z = pos.getZ(i), fx = 1 - Math.pow((x - mid) / (L / 2), 2), fz = 1 - Math.pow(z / DMT.halfW, 2);
+        var x = rest[i * 3], z = rest[i * 3 + 2], fx = 1 - Math.pow((x - mid) / (L / 2), 2), fz = 1 - Math.pow(z / DMT.halfW, 2);
         var dx = Math.max(0, Math.abs(x - cx) - FOOT_X);             // flat under the feet
         var pr = fx > 0 && fz > 0 ? Math.min(1, 1.15 * Math.sqrt(fx * fz)) * Math.exp(-dx * dx / 0.35) : 0;
-        pos.setY(i, base[i] - d * pr);
+        var e = edgePull(x - mid, z, cx - mid, 0, d, L / 2 + 1, DMT.halfW);
+        pos.setXYZ(i, x, base[i] - d * pr + e.y * (1 - pr) + ra * pr + rb * pr * Math.cos(Math.min(4.5, 3.2 * Math.abs(x - cx))), z + e.z);
       }
       pos.needsUpdate = true; geo.computeVertexNormals();
     };
@@ -1451,6 +1510,14 @@
       return l;
     }
 
+    // Where a flight left the bed from (worked out once), or null when it didn't leave from the bed (the run-up to a double mini pass).
+    function leftFrom(s, before) {
+      if (s.left === undefined) {
+        var c = before.kind === 'contact' ? before.at(1) : null, x = c && (mode.disc === 'DMT' ? c.dipX : c.footX);
+        s.left = x == null ? null : { x: x, z: c.footZ || 0, span: c.span || 0 };
+      }
+      return s.left;
+    }
     // double mini: the furthest a pass of this round lands, so the camera goes along to a long landing
     function landedX() { return elements.reduce(function (m, el) { return el.land ? Math.max(m, DMT.mat0 + el.land.x) : m; }, DMT.land); }
     function frameAt(t) {
@@ -1459,7 +1526,9 @@
       for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
       var f = s.at(clamp01((t - s.t0) / s.dur));
       parts.root.position.set(f.x || 0, f.y, f.z || 0);
-      if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, f.footX != null ? f.footX : f.x || 0, f.footZ != null ? f.footZ : f.z || 0, f.span || 0);
+      var spring = mode.disc !== 'TUM' && s.kind === 'flight' && i > 0 ? leftFrom(s, segs[i - 1]) : null, ring = spring && bedRing(t - s.t0, s.t1 - t, s.v0 || 0);
+      if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, spring ? spring.x : f.dipX || 0, ring);
+      else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, spring ? spring.x : f.footX != null ? f.footX : f.x || 0, spring ? spring.z : f.footZ != null ? f.footZ : f.z || 0, spring ? spring.span : f.span || 0, ring);
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
         sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
       }
@@ -1645,7 +1714,7 @@
 
   root.DDViewer = { create: create, _poses: P,
     // for the tests: the figure and the bed's hollow, without a page or WebGL
-    _fig: { build: buildAthlete, applyPose: applyPose, bedProfile: bedProfile, bed: BED },
+    _fig: { build: buildAthlete, applyPose: applyPose, bedProfile: bedProfile, bed: BED, ring: bedRing, pull: edgePull },
     // for the tests: a tumbling pass's timeline and the hand / ankle points, without a page or WebGL
     _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
       handLocal: function (p, sex) { return handLocal(BODY[sex] || BODY.female, p); }, ankleLocal: function (p, sex) { return ankleLocal(BODY[sex] || BODY.female, p); },

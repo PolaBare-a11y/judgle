@@ -158,6 +158,14 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const e = E(8, [0, 1], 'F', 'o'); check('landing zones: the same spot for the same number, none on trampoline', JSON.stringify(D.landingSpot('DMT', 77, 1, e)) === JSON.stringify(D.landingSpot('DMT', 77, 1, e)) && D.landingSpot('TRA', 77, 0, e) === null);
   console.log('landings', JSON.stringify(seen)); }
 
+/* ---------- The bed: springs and ripple ---------- */
+{ let top = 0, end = 0, start = 0, chase = -9; [2, 4, 6, 8].forEach(v => { const T0 = 2 * v / 9.81; for (let t = 0; t <= T0; t += 0.002) { const r = F.ring(t, T0 - t, v), h = Math.abs(r.a) + Math.abs(r.b); top = Math.max(top, h);
+    if (t === 0) start = Math.max(start, h); if (T0 - t < 0.02) end = Math.max(end, h); if (t < 0.12) chase = Math.max(chase, r.a + r.b - (v * t - 4.9 * t * t)); } });
+  check('the bed ripples after a take-off, from level, and is still for the next landing', top > 0.04 && top < 0.13 && start < 1e-9 && end < 1e-6, [top, start, end].map(x => x.toFixed(4)).join(' '));
+  check('the bed never catches up with the feet as they leave', chase < 0.005, chase.toFixed(3) + ' m');
+  const B = F.bed, side = F.pull(0, B.hz, 0, 0, 0.8, B.hx, B.hz), endP = F.pull(B.hx, 0, 1.5, 0, 0.8, B.hx, B.hz), mid = F.pull(0.1, 0.1, 0, 0, 0.8, B.hx, B.hz), none = F.pull(0, B.hz, 0, 0, 0, B.hx, B.hz);
+  check('the edge pulls in to show the springs, the middle does not move', side.z < -0.08 && side.z > -0.2 && endP.x < -0.03 && Math.hypot(mid.x, mid.z) < 0.002 && none.z === 0, JSON.stringify([side, endP, mid])); }
+
 /* ---------- Twists: speed, start and finish ----------
    Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
    [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
