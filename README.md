@@ -326,6 +326,8 @@ body shapes and the hair are in `data/dd-body.js` (about 580 KB, 350 KB to downl
 by the routine number and drawn by the 3D view itself (no picture files). Options has **Twist help** (light chest and dark back, with the
 execution faults left in) and **Slow twists** (normal speed, slowing only while the athlete twists).
 
+Trampoline and double mini athletes wear white trampoline shoes or ankle socks, as the dress rules ask (`footCover`). Tumblers are barefoot.
+
 On trampoline a coach stands on the far side with a throw-in mat, as at a competition (a woman or a man, who doesn't move).
 On double mini the coach stands beside the spotter bed with the mat. There is no coach on tumbling.
 Double mini passes land about 55% in Zone A, 27% in B and 18% in C; tumbling about 60% in the landing zone, 20% in the landing area

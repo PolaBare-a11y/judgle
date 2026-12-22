@@ -205,6 +205,10 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
   check('outfits: the back is clearly lighter or darker than the front', light >= 28, light.toFixed(0));
   check('outfits: shorts never match the front or the back', short >= 20, short.toFixed(0));
   check('outfits: the side stripe shows against both', stripe >= 15, stripe.toFixed(0));
+  const cover = d => [0, 0.3, 0.7, 0.99].map(k => O.footCover(d, k));
+  check('white foot covering on trampoline and double mini, bare feet on tumbling', cover('TRA').concat(cover('DMT')).every(h => h > 0.03 && h < 0.12) && cover('TUM').every(h => h === 0), [cover('TRA'), cover('DMT'), cover('TUM')].join(' | '));
+  const sock = c => O.uniforms(THREE, { leotard: 0, skin: 0, hair: 0, footCover: c }, { B: body.female.B, male: false, headY: 0.6 }).uSock.value, leg = body.female.B.thigh + body.female.B.shin;
+  check('the sock stops just above the ankle, and none is drawn on bare feet', sock(0.095) < leg && sock(0.095) > leg - 0.12 && sock(0) > 2, sock(0.095) + ' ' + sock(0));
   check('outfits: every design is used', Object.keys(used).length === O.DESIGNS, Object.keys(used).join());
 }
 

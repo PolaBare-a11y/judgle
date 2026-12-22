@@ -1402,6 +1402,7 @@
 
     function setAthlete(l) {
       for (var k in l) look[k] = l[k];
+      look.footCover = root.DDOutfit.footCover(mode.disc, look.footPick || 0);
       if (parts) { scene.remove(parts.root); parts.dispose(); }
       parts = buildAthlete(look);
       coach.userData.set(look.coach || { sex: 'male', skin: SKINS[2], hair: HAIR[1] });
@@ -1422,6 +1423,7 @@
       l.hairStyle = r() < 0.5 ? 'bun' : 'pony';                  // women: a bun or a ponytail
       l.outfit = root.DDOutfit.choose(l, r);                      // front, back, side stripe and design (drawn last, for the same reason)
       l.coach = { sex: r() < 0.5 ? 'female' : 'male', skin: SKINS[Math.floor(r() * SKINS.length)], hair: HAIR[Math.floor(r() * HAIR.length)], hairStyle: r() < 0.5 ? 'bun' : 'pony' };
+      l.footPick = r();                                           // white trampoline shoes or ankle socks (DDOutfit.footCover)
       return l;
     }
 
@@ -1550,7 +1552,7 @@
         elements = els.slice();
         mode = { disc: m && (m.disc === 'DMT' || m.disc === 'TUM') ? m.disc : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null };
         setApparatus();
-        if (lookOpts) setAthlete(lookOpts); else if (!parts) setAthlete({});
+        setAthlete(lookOpts || {});                                 // always: the feet are covered or bare by discipline
         timeline = makeTimeline(); fitRoutine();
         state.t = 0; state.playing = false; state.stopAt = null; state.skill = -2; still = 0; if (state.loop) { state.loop = false; emit('loop', false); }
         frameAt(0); emit('time', 0); emit('state', false); render();
