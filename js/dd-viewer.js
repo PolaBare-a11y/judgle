@@ -241,9 +241,11 @@
   }
 
   /* A coach in the middle of the far side (owner, Dec 2026): a woman or a man, by routine number, in a tracksuit on the safety mat,
-     holding a throw-in mat that rests on the frame pads. In muted colours so the athlete stays the focus. Doesn't move. */
+     holding a throw-in mat that rests on the frame pads. On double mini the same coach stands on the far side of the spotter bed, hands ready and
+     no mat, as in the course clips; none on tumbling. In muted colours so the athlete stays the focus. Doesn't move. */
   var COACH = { x: 0, z: -2.6, floor: -0.96, mat: { w: 1.5, len: 0.95, thick: 0.12, z0: -1.3, y0: 0.03, rise: 0.1 } };
   function buildCoach(scene) {
+    var by = { x: DMT.spot, z: -1.3, floor: DMT.floor + 0.2 }, at = 'TRA';      // beside the spotter bed, on the safety mat
     var g = new THREE.Group(), M = COACH.mat, run = Math.sqrt(M.len * M.len - M.rise * M.rise), tilt = Math.atan2(M.rise, run), who = null, now = '';
     // (written as plain colours: the viewer converts the equipment's colours with the rest of the trampoline)
     var cover = new THREE.MeshStandardMaterial({ color: 0x4a6a9c, roughness: 0.85 }), seam = new THREE.MeshStandardMaterial({ color: 0xaeb6c2, roughness: 0.85 });
@@ -256,14 +258,24 @@
       if (who) { g.remove(who.root); who.dispose(); }
       who = buildAthlete(Object.assign({ tracksuit: true, outfit: { front: 0x2f4468, back: 0x272d38, stripe: 0xc9ced6, design: 0 } }, l));
       who.mesh.material.color.setScalar(0.8);
+      stand(); g.add(who.root);
+      g.userData.sex = l.sex;
+    };
+    function stand() {
+      mat.visible = at === 'TRA'; if (!who) return;
+      who.root.rotation.y = -Math.PI / 2;
+      if (at === 'DMT') {
+        var ready = Object.assign({}, P.stand, { spine: 8, head: 4, abd: 10, sh: 30, el: 62, palm: 0, curl: 12, hip: 6, knee: 8 });
+        applyPose(who, ready); who.root.position.set(by.x, by.floor + standHeight(who, ready), by.z); return;
+      }
       // the hands on the raised edge of the mat
       var B = who.B, pose = Object.assign({}, P.stand, { spine: 6, head: -20, abd: 8, palm: 0, curl: 12 }), up = standHeight(who, pose);
       var reach = armReach(B, (M.z0 - run) - COACH.z + 0.05, (M.y0 + M.rise + M.thick + 0.045) - (COACH.floor + up - 0.07 + B.torso - 0.06));
       pose.sh = reach[0]; pose.el = reach[1];
       applyPose(who, pose);
-      who.root.position.set(COACH.x, COACH.floor + up, COACH.z); who.root.rotation.y = -Math.PI / 2; g.add(who.root);
-      g.userData.sex = l.sex;
-    };
+      who.root.position.set(COACH.x, COACH.floor + up, COACH.z);
+    }
+    g.userData.place = function (disc, apparatus) { if (disc !== at) { at = disc; apparatus.add(g); stand(); } };
     return g;
   }
 
@@ -1311,7 +1323,7 @@
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
     var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), hall = buildHall(scene), mode = { disc: 'TRA', passLens: null };
-    var coach = buildCoach(tramp);                                // after the crowd: it goes with the trampoline, and with the crowd on a slow phone
+    var coach = buildCoach(tramp);                                // after the crowd: it goes with the apparatus, and with the crowd on a slow phone
     hall.userData.crowd.push(coach);
     // true colours on the equipment too (this version of three.js brightens plain colours)
     [tramp, dmt, tum].forEach(function (g) {
@@ -1324,6 +1336,7 @@
     function setApparatus() {
       var d = mode.disc === 'DMT', tu = mode.disc === 'TUM';
       tramp.visible = !d && !tu; dmt.visible = d; tum.visible = tu;
+      if (!tu) coach.userData.place(mode.disc, d ? dmt : tramp);
       var fy = d ? DMT.floor - 0.005 : tu ? TUMT.floor - 0.005 : -1.16;
       if (!tu) { sun.position.x = 2; sun.target.position.x = 0; }
       hall.position.y = fy;
@@ -1547,7 +1560,7 @@
       setSpeed: function (s) { state.speed = s; },
       setSlowTwists: function (on) { state.slowTwists = !!on; slowNow = 1; },
       get _detail() { return detail; }, _setDetail: setDetail, _watch: watchSpeed,
-      get _coach() { return tramp.visible && coach.visible ? coach.userData.sex : ''; },
+      get _coach() { return coach.parent.visible && coach.visible ? coach.userData.sex : ''; },
       _twistSpeed: twistSpeed,                                   // for the tests
       setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
       get zoom() { return !!view.zoom; },

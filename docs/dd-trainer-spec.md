@@ -430,7 +430,8 @@ User: a thorough speed check of the model on all three apparatus.
   write on paper first, then type.
 - Checked answers show on the same line as the boxes (user, 22 Dec 2026); only a repeat or a DD explanation adds a line.
 - Coach (user, 22 Dec 2026): on trampoline, a coach (a woman or a man, by routine number) in a tracksuit stands in the middle of the far safety mat holding a throw-in mat that rests on the frame
-  pads (`buildCoach`, `COACH`). Doesn't move. Muted colours; left out with the crowd on a slow phone.
+  pads (`buildCoach`, `COACH`). On double mini (user, 23 Dec 2026) the same coach stands beside the spotter bed on the far side, hands ready, no mat; none on
+  tumbling (user: not needed). Doesn't move. Muted colours; left out with the crowd on a slow phone.
 - Controls: loop one skill, one frame (1/30 s) back or forward (hold to keep going), swipe the video for the next or previous skill.
 - Smooth on slow phones: `DETAIL` steps (sharpness, shadow, crowd). Under about 45 pictures a second for 50 frames it drops a step; if
   that doesn't help (a phone held at 30 to save battery) it goes back and stops trying. Nothing is drawn while paused or off screen.
