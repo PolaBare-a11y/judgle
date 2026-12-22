@@ -128,6 +128,9 @@
 
     const STABILITY_OPTIONS = [0.0, 0.1, 0.2, 0.3, 0.5, 1.0];
 
+    // Why Judgle gives the +0.2 when a double mini athlete leaves the mat (owner's ruling, Dec 2026)
+    const DMT_EXIT_NOTE = 'Newsletter 31 drops the +0.2 only if the athlete reaches the floor without touching another zone. Judgle assumes a zone was touched, as it nearly always is.';
+
     // Curated Deliberate Teaching Presets for the Package Builder
     const DELIBERATE_PRESETS = [
       {
@@ -177,7 +180,7 @@
       },
       {
         label: 'DMT: Zone A → Off the Mat (0.0 +0.2 + 1.0 = 1.2)',
-        note: 'Leaving the landing area from Zone A means a worse zone was crossed on the way out (+0.2 zone change), plus 1.0 stability for leaving the landing area.',
+        note: 'Leaving the landing area from Zone A means a worse zone was crossed on the way out (+0.2 zone change), plus 1.0 stability for leaving the landing area. ' + DMT_EXIT_NOTE,
         bp: { d: 'DMT', f: -1, tx: 2.00, ty: 0.30, sx: 0.0, sy: 1.40, st: 'COMPLETELY_OUT_STABILITY' }
       }
     ];
@@ -1366,7 +1369,7 @@
               : `${outStart} The +0.2 is only for leaving the landing zone, so there is no zone change (+0.0). ${outEnd}`;
           } else {
             zoneRuleNote = zoneEval.movedToWorseZone
-              ? `${outStart} A worse zone was crossed on the way out (+0.2 Moved to Worse Zone). ${outEnd}`
+              ? `${outStart} A worse zone was crossed on the way out (+0.2 Moved to Worse Zone). ${outEnd} ${DMT_EXIT_NOTE}`
               : `${outStart} Already in the worst zone, so there is no zone change (+0.0). ${outEnd}`;
           }
         } else if (zoneEval.movedToWorseZone) {

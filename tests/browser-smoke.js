@@ -324,6 +324,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     });
     check('landings: rulings (DMT A to floor, half over, A to B; TUM zone to floor, track to area; TRP end deck)',
       rul === '0/0.2/1 0/0.2/1 0/0.2/0.1 0/0.2/1 0.4/0/0.1 0/0 0/1 0/1 0', rul);
+    check('landings: a double mini exit explains the +0.2 (Newsletter 31)', await p.evaluate(() => { state.mode = 'COMBINED'; const s = tx => buildScenarioFromBlueprint({ d: 'DMT', f: -1, tx: 2, ty: tx, sx: 0, sy: 1.6 - tx, st: 'COMPLETELY_OUT_STABILITY' }).explanation; return /Newsletter 31/.test(s(0.2)) && !/Newsletter 31/.test(s(1.24)); }));
     check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
 
     // Readable text in every theme
