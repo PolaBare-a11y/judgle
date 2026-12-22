@@ -122,6 +122,34 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('kick-outs take time (over 0.05 s): ' + tag, quick > 0.05, quick.toFixed(3) + ' s');
 }));
 
+/* ---------- Landing zones (double mini and tumbling) ----------
+   Both feet, heel to toe, in the zone the spot was picked for and clear of the lines; the pass still moves as it should. */
+{ const seen = {}, inBox = (q, x0, x1, half) => q.x >= x0 && q.x <= x1 && Math.abs(q.z) <= half;
+  ['DMT', 'TUM'].forEach(d => { for (let seed = 1; seed <= 150; seed++) {
+    const top = seed % 3, m = D.generate({ disc: d, seed, min: d === 'DMT' ? [1, 4.5, 7][top] : [1.5, 6, 9][top], max: d === 'DMT' ? [2.5, 7, 11][top] : [3.5, 9, 12.5][top] });
+    const els = m.passes[0].map(e => Object.assign({}, e)), last = els.length - 1, land = els[last].land = D.landingSpot(d, seed, 0, els[last]), sex = seed % 2 ? 'female' : 'male', p = body[sex];
+    const tl = d === 'DMT' ? T.dmtTimeline(els, sex, [els.length], [els[0].dir !== 'F']) : T.timeline(els, sex), mat0 = d === 'DMT' ? T.dmt.mat0 : TR.mat0, tag = d + ' #' + seed + ' ' + land.zone + ' ' + land.way;
+    const key = d + ' ' + land.zone; seen[key] = (seen[key] || 0) + 1;
+    points(p, tl.segs[tl.segs.length - 1].at(1));
+    const feet = []; p.legs.forEach(l => [[-0.07, -0.05], [0.18, -0.05], [-0.07, 0.05], [0.18, 0.05]].forEach(c => { const q = new THREE.Vector3(c[0], 0, c[1]).applyMatrix4(l.ankle.matrixWorld); q.x -= mat0; feet.push(q); }));
+    const A = q => d === 'DMT' && inBox(q, 0.7, 3.2, 0.5), B = q => inBox(q, 0, 4, 1), C = q => inBox(q, 0, 6, 1.5), track = q => q.x < 0 && Math.abs(q.z) < TR.halfW;
+    const ok = { A: A, B: q => B(q) && !A(q), C: q => C(q) && !B(q), zone: B, area: q => C(q) && !B(q), track: track }[land.zone];
+    check('lands with both feet in its zone: ' + tag, feet.every(ok), feet.map(q => q.x.toFixed(2) + ',' + q.z.toFixed(2)).join(' '));
+    let slide = 0, join = 0, off = 0, fast = 0, prev = null;
+    tl.segs.forEach((s, si) => { let foot = null; const N = 30;
+      for (let i = 0; i <= N; i++) { const f = s.at(i / N), j = points(p, f);
+        if (prev && i === 0) Object.keys(j).forEach(k => { join = Math.max(join, j[k].distanceTo(prev[k])); }); prev = j;
+        if (s.kind === 'contact') { if (!foot) foot = j.ankle; slide = Math.max(slide, Math.hypot(j.ankle.x - foot.x, j.ankle.z - foot.z));
+          if (si < tl.segs.length - 2 && (d === 'DMT' ? j.ankle.x > T.dmt.bedX1 || Math.abs(j.ankle.z) > T.dmt.halfW - 0.08 : j.ankle.x > mat0 || Math.abs(j.ankle.z) > TR.halfW - 0.1)) off++; } }
+      if (s.kind === 'flight') { const a = s.at(0), b = s.at(1); fast = Math.max(fast, Math.hypot(b.x - a.x, (b.z || 0) - (a.z || 0)) / s.dur); } });
+    check('landing zones: feet do not slide and nothing jumps: ' + tag, slide < 0.01 && join < 0.035, slide.toFixed(3) + ' / ' + join.toFixed(3));
+    check('landing zones: every take-off is from the track or bed: ' + tag, off === 0, off);
+    check('landing zones: nobody flies faster than 6.8 m/s along: ' + tag, fast < 6.8, fast.toFixed(1));
+  } });
+  check('landing zones: some in every zone, most in the best one', ['DMT A', 'DMT B', 'DMT C', 'TUM zone', 'TUM area', 'TUM track'].every(k => seen[k] >= 15) && seen['DMT A'] > 60 && seen['TUM zone'] > 70, JSON.stringify(seen));
+  const e = E(8, [0, 1], 'F', 'o'); check('landing zones: the same spot for the same number, none on trampoline', JSON.stringify(D.landingSpot('DMT', 77, 1, e)) === JSON.stringify(D.landingSpot('DMT', 77, 1, e)) && D.landingSpot('TRA', 77, 0, e) === null);
+  console.log('landings', JSON.stringify(seen)); }
+
 /* ---------- Twists: speed, start and finish ----------
    Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
    [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */

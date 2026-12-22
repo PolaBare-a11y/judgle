@@ -677,6 +677,12 @@
     if (seg.v0 != null) { seg.v0 += (y1 - y0) / seg.dur; seg.v1 -= (y1 - y0) / seg.dur; }
     return seg;
   }
+  // Moves a segment across the apparatus, z from z0 to z1 (off the centre line). While the hands are on the track it holds still.
+  function driftSeg(seg, z0, z1) {
+    var at = seg.at, sp = seg.sp, hands = sp && sp.off != null, air = hands ? 1 - (sp.off - sp.on) : 1;
+    seg.at = function (s) { var f = at(s), k = !hands ? s : (Math.min(s, sp.on) + Math.max(0, s - sp.off)) / air; f.z = (f.z || 0) + lerp(z0, z1, k); return f; };
+    return seg;
+  }
   // Jump on: the athlete comes into shot from the run-up, facing the double mini, and lands on the mounting zone.
   function makeJumpOn(parts, yaw1) {
     var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 0.55, dur = Math.sqrt(2 * Hd / G), xEnd = DMT.mount - footStep(parts, P.landFeet, yaw1).x;   // about 0.33 s in (video)
@@ -729,8 +735,10 @@
       // Travel is always along the track; the facing comes only from the skills' own twists.
       var spot = pass[0].dir !== 'F', yaw = 0;      // backward or a jump: spotter element
       var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, vLand, pose = P.landFeet, x = DMT.mount;
+      // where it lands (DDRules.landingSpot), the middle of Zone A if it isn't given; a landing off to the side starts to drift on the bed
+      var spotAt = pass[pass.length - 1].land, landX = spotAt ? DMT.mat0 + spotAt.x : DMT.land, landZ = spotAt ? spotAt.z : 0, z = 0;
       // a backward spotter element is done on the spot in the spotter zone (no reverse travel); only the dismount travels
-      var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotIn + 0.05 : DMT.spot }; });
+      var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? landX : spot ? DMT.spotIn + 0.05 : DMT.spot }; });
       if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
       var legs = parts.B.thigh + parts.B.shin + 0.07, vx = 0;          // vx: speed along the track (m/s) as the feet touch
       function hopTime(h, i) { return flightTime(Object.assign({}, h.el, { tScale: dmtScale(h, i, hops) })); }
@@ -746,16 +754,17 @@
         var vNext = (x1 - x) / hopTime(h, i), tip = bed / 2 / legs / DEG, inA = -vx * tip, outA = vNext * tip, landA = lastEl ? 0 : -vNext * DMT_BED.link / 2 / legs / DEG;
         leanSeg(c, (function (p0, p1, m0, m1) { return function (s) { return hermite({ x: p0, y: 0 }, { x: m0, y: 0 }, { x: p1, y: 0 }, { x: m1, y: 0 }, 1, s).x; }; })(inA, outA, -2 * inA, 2 * outA), parts);
         leanSeg(f, (function (p0, p1) { return function (s) { return lerp(p0, p1, s); }; })(outA, landA), parts);
-        push(c); vx = vNext;
-        push(f);
+        var zNext = lastEl ? landZ : Math.max(-0.15, Math.min(0.15, landZ * 0.25)) * (i + 1) / (hops.length - 1);
+        push(driftSeg(c, z, z)); vx = vNext;
+        push(driftSeg(f, z, zNext)); z = zNext;
         if (h.skill) skills.push({ start: c.t0, end: f.t1, el: el });
         yaw = f.endYaw; pose = f.endPose; vIn = f.v1; x = x1; vLand = segVel(f, true);
       });
       // landing on the mat: the feet stay on top of it and the legs take the landing (the same model as tumbling)
       var land = makeTumContact(parts, x, DMT.mat, yaw, { lean: 0, pose: pose }, { lean: 0, pose: P.stand, mid: P.crouch }, 0.8, ankleHeight(pose));
       land.vIn = vLand; land.vOut = { x: 0, y: 0 }; land.absorb = 0.22; land.sink = 0.22; keepToesUp(land, parts.B, DMT.mat);
-      push(land);
-      still(x - footStep(parts, P.stand, yaw).x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.4);
+      push(driftSeg(land, z, z));
+      driftSeg(still(x - footStep(parts, P.stand, yaw).x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.4), z, z);
       breaks.push(t - 0.02);                                  // pause while still standing on the mat
     });
     breaks.pop();                                            // no stop after the last pass
@@ -1081,7 +1090,12 @@
     var segs = [], t = 0, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var travel = elements.map(function (el, i) { return tumTravel(el, i === elements.length - 1); });
-    var total = travel.reduce(function (a, b) { return a + b; }, 0), xEnd = TUMT.mat0 + 2, x = xEnd - total, yaw = 0;
+    // where the pass lands (DDRules.landingSpot), the middle of the landing zone if it isn't given: short on the track, the whole pass is
+    // further back; long, the last skill carries further, because it still has to leave from the track
+    var lastI = elements.length - 1, spotAt = elements.length ? elements[lastI].land : null, xEnd = TUMT.mat0 + (spotAt ? spotAt.x : 2), zEnd = spotAt ? spotAt.z : 0;
+    if (spotAt && !elements[lastI].sp) travel[lastI] = Math.max(travel[lastI], xEnd - (TUMT.mat0 - 0.15));
+    function zAt(i) { return i > lastI ? zEnd : Math.max(-0.35, Math.min(0.35, zEnd * 0.4)) * i / Math.max(1, lastI); }   // feet at the start of element i
+    var total = travel.reduce(function (a, b) { return a + b; }, 0), x = xEnd - total, yaw = 0;
     var prev = { lean: -4, pose: P.landFeet }, vPrev = { x: 1.4 / 0.3, y: -0.7 / 0.3 };   // coming down out of the hurdle
     elements.forEach(function (el, i) {
       var lastEl = i === elements.length - 1, x1 = x + travel[i], yEnd = lastEl ? TUMT.matH : 0, f;
@@ -1110,7 +1124,12 @@
     landC.vIn = vPrev; landC.vOut = { x: 0, y: 0 }; landC.absorb = 0.22; push(landC);
     var qS = leanQ(yaw, 0), rS = rootFor(xs, y + TUMT.footY, ankleLocal(parts.B, P.stand), qS);
     push({ kind: 'contact', dur: 0.4, absX: true, at: function () { return { y: rS.y, q: qS, pose: P.stand, shapeAmount: 0, x: rS.x, dip: 0 }; } });
-    segs.forEach(function (s) { if (s.kind === 'flight') keepFeetUp(s, parts.B); keepToesUp(s, parts.B); });
+    var k = -1;                                              // the hurdle, then contact and flight for each element, then the landing
+    segs.forEach(function (s, i) {
+      if (s.kind === 'flight') keepFeetUp(s, parts.B); keepToesUp(s, parts.B);
+      if (s.kind === 'contact' && k <= lastI) k++;
+      driftSeg(s, zAt(Math.max(0, k)), zAt(i && s.kind === 'flight' ? k + 1 : Math.max(0, k)));
+    });
     return { segs: segs, total: t, skills: skills, breaks: [] };
   }
 
@@ -1406,6 +1425,8 @@
       return l;
     }
 
+    // double mini: the furthest a pass of this round lands, so the camera goes along to a long landing
+    function landedX() { return elements.reduce(function (m, el) { return el.land ? Math.max(m, DMT.mat0 + el.land.x) : m; }, DMT.land); }
     function frameAt(t) {
       if (!timeline) return;
       var segs = timeline.segs, s = segs[segs.length - 1];
@@ -1416,7 +1437,7 @@
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
         sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
       }
-      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
+      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(Math.max(3, landedX() - 0.5), f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
       if (parts.tail) {                                             // a ponytail hangs down, and streams out from the turning body in the air
@@ -1602,7 +1623,7 @@
     // for the tests: a tumbling pass's timeline and the hand / ankle points, without a page or WebGL
     _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
       handLocal: function (p, sex) { return handLocal(BODY[sex] || BODY.female, p); }, ankleLocal: function (p, sex) { return ankleLocal(BODY[sex] || BODY.female, p); },
-      track: TUMT, specials: TUM_SP,
+      track: TUMT, dmt: DMT, specials: TUM_SP,
       traTimeline: function (els, sex) { return buildTimeline(els, { B: BODY[sex] || BODY.female }); },
       dmtTimeline: function (els, sex, passLens, spotters) { return buildDMTTimeline(els, { B: BODY[sex] || BODY.female }, passLens || null, spotters || null); } } };
 })(this);
