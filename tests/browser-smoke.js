@@ -587,6 +587,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const det = await p.evaluate(() => { const v = window.__ddViewer, d = []; v.pause(); v._setDetail(3); for (let i = 0; i < 51; i++) v._watch(40); d.push(v._detail); for (let i = 0; i < 50; i++) v._watch(30); d.push(v._detail);
       for (let i = 0; i < 400; i++) v._watch(33); d.push(v._detail); return d; });
     check('dd phone: detail drops when slow, and comes back if that does not help', det[0] === 2 && det[1] === 1 && det[2] === 2, det.join());
+    const lab = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), v = window.__ddViewer, $ = i => document.getElementById(i); $('optionsBox').open = true; await w(100); $('labTwist').scrollIntoView(); $('labTwist').click(); await w(900);
+      const r = $('viewerStage').getBoundingClientRect(), n = v.skills.length; v.playSkill(7); await w(200); const label = $('vSkill').textContent; v.pause(); $('vPlayAll').click(); await w(100); return [n, label, v.skills.length, r.top >= 0 && r.bottom <= innerHeight].join('|'); });
+    check('dd phone: Twist check plays 14 skills with their codes, in view, then back to the routine', /^14\|803o . 8\/14\|10\|true$/.test(lab), lab);
     check('dd phone: the 3D view rests while paused and draws while playing', draws.idle === 0 && draws.playing > 3, JSON.stringify(draws));
     await m.close();
   }

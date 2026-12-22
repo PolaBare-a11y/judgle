@@ -65,6 +65,8 @@ const runs = [['TRA', 'drops and seat skills', [E(3, [0], 'F', '/', 'feet', 'bac
   E(0, [0], 'N', '/', 'feet', 'seat'), E(0, [1], 'N', '/', 'seat', 'seat'), E(0, [1], 'N', '/', 'seat'), E(1, [0], 'B', '/', 'feet', 'back'), E(2, [1], 'F', '/', 'back', 'back'), E(1, [0], 'F', '/', 'back')]]];
 [['TRA', { min: 5, max: 8 }], ['TRA', { min: 13, max: 17 }], ['TRA', { level: 5, routine: 1 }], ['DMT', { min: 2.5, max: 4.5 }], ['DMT', { min: 7, max: 11 }], ['DMT', { level: 1 }], ['TUM', { min: 3.5, max: 6 }], ['TUM', { min: 9, max: 12.5 }]]
   .forEach(([d, o]) => { for (let seed = 1; seed <= 4; seed++) { const m = D.generate(Object.assign({ disc: d, seed: seed * 101 }, o)); runs.push([d, JSON.stringify(o) + ' #' + m.seed, m.passes[0]]); } });
+runs.push(['TRA', 'twist check', D.labList(D.TWIST_CHECK).els]);
+check('twist check: 14 skills; a list refuses what it cannot play', D.labList(D.TWIST_CHECK).els.length === 14 && D.labList('41 499').bad === '499' && D.labList('41 30o').bad === '30o' && D.labList('41, 803o').els.map(e => e.dir).join('') === 'FF');
 runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const p = body[sex], tag = d + ' ' + name + ' (' + sex + ')';
   const tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex);

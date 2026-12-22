@@ -392,6 +392,8 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Easier to judge from (22 Dec 2026, replaces the darker hall above): a plain mid grey-blue wall (`WALL`), with the crowd, stands and
   banners close to it in colour (`QUIET`), so light and dark outfits both stand out; a light from behind edges the athlete; true equipment
   colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
+- Skill lab lists (user, 22 Dec 2026): several codes play in a row (`labList`); "Twist check" plays `TWIST_CHECK` (40 to 44, 801, 802, 803, 805,
+  811, 813, 831, 821, 823), clean, with the DD code shown as each plays. For checking the twists, not for the quiz.
 - Controls: loop one skill, one frame (1/30 s) back or forward (hold to keep going), swipe the video for the next or previous skill.
 - Smooth on slow phones: `DETAIL` steps (sharpness, shadow, crowd). Under about 45 pictures a second for 50 frames it drops a step; if
   that doesn't help (a phone held at 30 to save battery) it goes back and stops trying. Nothing is drawn while paused or off screen.

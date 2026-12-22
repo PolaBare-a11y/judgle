@@ -323,6 +323,7 @@ body shapes and the hair are in `data/dd-body.js` (about 580 KB, 350 KB to downl
 by the routine number and drawn by the 3D view itself (no picture files). Options has **Twist help** (light chest and dark back, with the
 execution faults left in) and **Slow twists** (normal speed, slowing only while the athlete twists).
 
+The Skill lab plays one DD code, a typed list of codes, or **Twist check** (14 skills in order of twist, each code shown as it plays).
 The player can loop one skill, step a frame at a time, and be swiped for the next or previous skill. The 3D view lowers its own detail on
 slow phones and doesn't draw while paused or off screen.
 
