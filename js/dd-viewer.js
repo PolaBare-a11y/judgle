@@ -691,6 +691,14 @@
   }
   // Seconds on the double mini: straight off the jump on, and between the two skills (0.2 s in the clip, but it looked like a pause:
   // owner, Dec 2026).
+  // How long a double mini skill is in the air (s), from elite and club passes in the judge course packs (50 pictures a second, Dec 2026):
+  // jumps 0.6-0.75, singles 0.93-1.0, doubles 1.18-1.3 on the mount and 1.13-1.33 on the dismount; triples from an elite pass (NSW 2026).
+  // In that order: jump, single, double, triple.
+  var DMT_AIR = { mount: [0.65, 1.0, 1.23, 1.35], dismount: [0.78, 1.08, 1.28, 1.43], spotter: [0.65, 0.72, 0.8, 0.8] };
+  function dmtScale(h, i, hops) {
+    var n = function (el) { return Math.min(3, Math.floor(el.q / 4)); };
+    return DMT_AIR[!h.skill ? 'spotter' : i === hops.length - 1 ? 'dismount' : 'mount'][n(h.skill ? h.el : hops[i + 1].el)] / flightTime(Object.assign({}, h.el, { tScale: 1 }));
+  }
   var DMT_BED = { on: 0.1, link: 0.15 };
   function buildDMTTimeline(elements, parts, passLens, spotters) {
     var segs = [], t = 0, skills = [], breaks = [];
@@ -712,14 +720,12 @@
       var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotIn + 0.05 : DMT.spot }; });
       if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
       var legs = parts.B.thigh + parts.B.shin + 0.07, vx = 0;          // vx: speed along the track (m/s) as the feet touch
-      function hopTime(h, i) { return flightTime(Object.assign({}, h.el, { tScale: !h.skill ? 0.7 : i === 0 ? 0.77 : 0.82 })); }
+      function hopTime(h, i) { return flightTime(Object.assign({}, h.el, { tScale: dmtScale(h, i, hops) })); }
       hops.forEach(function (h, i) {
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
         var yb0 = dmtBedY(x), yb1 = lastEl ? DMT.mat : dmtBedY(x1);
         var fe = {}; for (var key in el) fe[key] = el[key];
-        // Double mini: lower and quicker than trampoline. Timed from an elite triple-triple pass (NSW State 2026,
-        // 30 fps): the mount flies about 1.35 s, the dismount about 1.43 s.
-        fe.tScale = !h.skill ? 0.7 : i === 0 ? 0.77 : 0.82;
+        fe.tScale = dmtScale(h, i, hops);
         var f = makeFlight(fe, yaw, parts);
         placeSeg(f, x, x1, yb0, yb1, x, parts, yaw, f.endYaw);
         var bed = i === 0 ? DMT_BED.on : DMT_BED.link, c = placeSeg(makeContact(pose, 'feet', yaw, true, parts, bed, false, vIn, f.v0), x, x, yb0, yb0, x, parts, yaw, yaw);
@@ -1103,15 +1109,19 @@
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var base = 1.35;
     elements.forEach(function (el) { if (el.from === 'feet' && el.to === 'feet' && el.q >= 4) base = Math.max(base, flightTime(el)); });
+    // A routine's height goes with its DD (el.air, seconds a skill on average: DDRules.airTime). It is highest at the start and loses about a
+    // tenth by skill 10 (four routines timed bounce by bounce, Dec 2026).
+    var air = elements.length && elements[0].air, drop = air ? 0.01 : 0.006;
+    if (air) base = air / (1 - drop * (elements.length - 1) / 2);
     var els = elements.map(function (el, i) {
       var c = {}; for (var k in el) c[k] = el[k];
-      var fade = el.level ? 1 : 1 - 0.006 * i, low = el.from !== 'feet' || el.to !== 'feet';
+      var fade = el.level ? 1 : 1 - drop * i, low = el.from !== 'feet' || el.to !== 'feet';
       var T = (low ? Math.min(flightTime(el), base * 0.75) : base) * fade;
       c.tScale = T / flightTime(el);
       return c;
     });
     // coming down from the build-up bounce into skill 1
-    var T0 = els.length ? flightTime(els[0]) : 1.2, Hd = G * T0 * T0 / 8, hStand = standHeight(parts, P.landJump), q0 = orient(0, 0, 0);
+    var T0 = els.length ? flightTime(els[0]) * (air ? 1.05 : 1) : 1.2, Hd = G * T0 * T0 / 8, hStand = standHeight(parts, P.landJump), q0 = orient(0, 0, 0);
     push({ kind: 'flight', dur: T0 / 2, at: function (u) {
       return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(P.open, P.landJump, range(u, 0.2, 1)), shapeAmount: 0, x: -footStep(parts, P.landJump, 0).x };
     } });
@@ -1131,9 +1141,9 @@
     }
     els.forEach(function (el, i) {
       var f = makeFlight(el, yaw, parts), tv = el.travel || [0, 0];
-      // contact time: shorter for big bounces (dip ~ time x speed / 4). Timed from an elite routine (NSW State 2026,
-      // 30 fps): about 0.27-0.3 s on the bed and about 1.7-1.75 s in the air, losing only a little height per skill.
-      var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = Math.min(el.from === 'feet' ? 0.45 : 0.4, 2.5 / vAvg);
+      // time on the bed: 0.27-0.3 s off the feet whatever the height (elite and club routines, Dec 2026), longer only for low bounces and
+      // for landings on the seat, back or front (dip ~ time x speed / 4)
+      var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = el.from === 'feet' ? Math.min(0.4, 0.29 + 0.05 * Math.max(0, 6 - vAvg)) : Math.min(0.4, 2.5 / vAvg);
       var c = push(at(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0), px, pz, px, pz, yaw, el.from));
       push(at(f, px, pz, px + tv[0], pz + tv[1], yaw, el.from, f.endYaw, el.to));
       keepFeetUp(f, parts.B); keepToesUp(f, parts.B);

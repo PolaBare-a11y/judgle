@@ -300,6 +300,7 @@
     // leads, how close the arms are carried. Smaller in easy mode.
     var sr = D.rng(state.round.seed * 97 + 23), am = easy ? 0.4 : 1;
     var style = { lag: 1 + 0.7 * am * (sr() * 2 - 1), arch: am * (sr() * 2 - 1), head: 1 + 0.4 * am * (sr() * 2 - 1), arms: 9 * am * (sr() * 2 - 1) };
+    var air = state.round.disc === 'TRA' ? D.airTime(state.scored[0].total, state.round.athlete) : 0;      // easier routines are lower, as in real life
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
       var c = {}; for (var k in el) c[k] = el[k];
       if (state.round.disc === 'TRA') {
@@ -310,7 +311,7 @@
         var maxX = el.to === 'feet' ? 1.55 : 0.7, maxZ = el.to === 'feet' ? 0.75 : 0.4;
         var nx = Math.max(-maxX, Math.min(maxX, px + vx)), nz = Math.max(-maxZ, Math.min(maxZ, pz + vz));
         vx = nx - px; vz = nz - pz;
-        c.travel = [vx, vz]; px = nx; pz = nz;
+        c.air = air; c.travel = [vx, vz]; px = nx; pz = nz;
       }
       c.style = style;
       c.open = easy ? 1 : 0.35 + 0.65 * r();

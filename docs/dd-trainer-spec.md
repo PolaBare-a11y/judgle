@@ -344,6 +344,19 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   how close the arms are. 0.4 of the size in Easy mode.
 - `tests/dd-viewer-run.js` checks arms against the head, trunk, legs and each other (at most 2.5 cm into the flesh, where hands hold).
 
+### Speed check against real results and video (22 Dec 2026)
+User: a thorough speed check of the model on all three apparatus.
+- Trampoline height goes with the DD (`DDRules.airTime`): women 11.7 s + 0.25 a DD point, men 11.4 s + 0.31 (time of flight, 10 skills), a line through
+  3,808 complete routines of DD 6+ in `data/events` (usually within 0.6 s). Below DD 6 it is the same line carried on, not measured. A DD 8.5
+  routine timed on video fits it (13.7 s). Before, every routine without a triple flew 1.6 s a skill.
+- Four routines timed bounce by bounce lose 4-12% of their height from skill 1 to 10; ours loses about 10%. The bounce before skill 1 is a little higher.
+- On the bed: 0.28-0.30 s off the feet at DD 8.5 and in a second routine, 0.27-0.3 s for elite; ours is now 0.29 s at any normal height.
+- The Skill lab and Skill progression keep one full height (1.6 s).
+- Double mini, from 11 passes (six elite at 50 pictures a second): jumps 0.6-0.75 s, singles 0.93-1.0 s, doubles 1.13-1.33 s (`DMT_AIR`). Before, singles and
+  jumps flew as long as doubles. Feet on the bed between the two skills 0.18-0.25 s, mostly 0.22 s; ours stays at 0.15 s because the owner found
+  0.2 s a pause.
+- Tumbling doubles (1.0-1.1 s) already matched. No tumbling triple could be opened, so its 1.2 s is unchecked.
+
 ### Tumbling (built Dec 2026)
 - Built: `ddTUM`/`parseTUM`/`scoreTUM`/`generateTUM` in dd-rules.js (12 eight-slot pass templates, closest to
   the DD band), track, mat and handspring/round-off/whip models in dd-viewer.js. 14 real passes (REAL_TUM) from
@@ -410,7 +423,7 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   It is a choice in the level drop-down, not a Skill lab button (user, 22 Dec 2026): a list to watch with the DD codes and DDs showing, clean
   skills on the spot, no answer boxes, routine number or New routine button.
 - Double mini link (user, 22 Dec 2026: "too much of a pause between the first and second skill"): 0.15 s on the bed between the skills (was
-  0.2 s, `DMT_BED`), and the body leans so it keeps travelling over the feet, ahead of them at take-off (`leanSeg`).
+  0.2 s, `DMT_BED`), and the body leans so it keeps travelling over the feet, ahead of them at take-off (`leanSeg`). Real passes: about 0.22 s (see the speed check).
 - Skill lab lists: several typed codes play in a row (`labList`), clean, with the DD code shown as each plays. "Progression" replaced the
   short-lived "Twist check" button (user, 22 Dec 2026). For checking the movement, not for the quiz.
 - New routine (user, 22 Dec 2026): the video and its controls come into view and no answer box is selected, because judges watch and

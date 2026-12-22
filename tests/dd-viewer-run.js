@@ -83,7 +83,17 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
   const knees = [2, 3, 4, 5].map(i => { let m = 0; for (let u = 0; u <= 1; u += 0.01) m = Math.max(m, k[i].c.at(u).pose.knee); return m; });
   check('tumbling: nearly straight legs on the rebound', Math.max(...knees) < 50, knees.map(Math.round).join(' ') + ' deg');
   let dip = 0; for (let u = 0.01; u <= 1; u += 0.01) dip = Math.max(dip, k[2].c.at(u - 0.01).pose.sh - k[2].c.at(u).pose.sh); check('tumbling: the arms only swing up on the track', dip < 0.5, dip.toFixed(1)); }
+// trampoline height goes with the DD, as in real results; double mini flights go with the size of the skill (timed from video, Dec 2026)
+{ [[8.5, 'female', 13.8], [15, 'female', 15.5], [8.5, 'male', 14.0], [15, 'male', 16.1]].forEach(([dd, sex, tof]) => check('time of flight for DD ' + dd + ' (' + sex + ')', Math.abs(D.airTime(dd * 10, sex) * 10 - tof) < 0.3, (D.airTime(dd * 10, sex) * 10).toFixed(1)));
+  const e = (q, tw) => ({ q, tw, dir: 'B', shape: q ? 'o' : '', from: 'feet', to: 'feet' }), ten = Array.from({ length: 10 }, () => Object.assign(e(8, [0, 0]), { air: 1.4 }));
+  const tl = T.traTimeline(ten, 'female'), air = tl.segs.filter(s => s.kind === 'flight').slice(1).map(s => s.dur), bed = tl.segs.filter(s => s.kind === 'contact').slice(1, 10).map(s => s.dur);
+  check('ten skills add up to the time of flight, highest first', Math.abs(air.reduce((a, b) => a + b, 0) - 14) < 0.01 && air[0] / air[9] > 1.07 && air[0] / air[9] < 1.13, air.map(x => x.toFixed(2)).join(' '));
+  check('0.27 to 0.31 s on the bed off the feet', bed.every(x => x > 0.27 && x < 0.31), bed.map(x => x.toFixed(2)).join(' '));
+  const fly = (a, b) => T.dmtTimeline([a, b], 'female', [2], [true]).segs.filter(s => s.kind === 'flight' && s.el).map(s => s.dur), j = fly(e(0, [0]), e(0, [0])).slice(-2), o = fly(e(4, [0]), e(4, [0])).slice(-2), d = fly(e(8, [0, 0]), e(8, [0, 0])).slice(-2);
+  check('double mini: bigger skills fly longer', j[0] < 0.75 && j[1] < 0.85 && o[0] > 0.9 && o[0] < 1.05 && d[0] > 1.15 && d[1] < 1.35 && [j, o, d].every(x => x[1] > x[0]), [j, o, d].map(x => x.map(y => y.toFixed(2))).join(' | ')); }
 check('a typed list refuses what it cannot play', D.labList('41 499').bad === '499' && D.labList('41 30o').bad === '30o' && D.labList('41, 803o').els.map(e => e.dir).join('') === 'FF');
+// the same trampoline routines at their real height (the page sets it from the DD)
+runs.filter(r => r[0] === 'TRA').forEach(([d, name, els]) => runs.push([d, name + ' at its real height', els.map(e => Object.assign({}, e, { air: D.airTime(D.score('TRA', els).total, 'female') }))]));
 runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const p = body[sex], tag = d + ' ' + name + ' (' + sex + ')';
   const tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex);
