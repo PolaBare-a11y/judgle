@@ -8,6 +8,7 @@
     legacyPatternsJed: 'judgle_custom_pdollar_templates_v1',
     legacyPatternsRtinput: 'judgle_custom_templates_v1',
     routineLogs: 'judgle_routine_logs_v1',
+    routineDraft: 'judgle_routine_draft_v1',       // routine being judged in rtinput and not in the log yet (offered again after a reload)
     branding: 'judgle_course_branding_v1',
     landingsPackage: 'wgym_landing_pkg_v1',
     legacyLandingsPackage: 'fig_landing_pkg_v1',   // read once and moved to landingsPackage

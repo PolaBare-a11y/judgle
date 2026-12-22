@@ -63,13 +63,14 @@
       }
 
       // --- Athletes ---
+      // Placeholders on purpose: made-up scores never sit beside a real athlete's name.
       const ATHLETES = [
-        { last: "UNNO", first: "Hiroto", order: 1 },
-        { last: "SCHMIDT", first: "Dylan", order: 2 },
-        { last: "LITVINOVICH", first: "Ivan", order: 3 },
-        { last: "PAGE", first: "Bryony", order: 4 },
-        { last: "MORANTE", first: "Allan", order: 5 },
-        { last: "SAKAI", first: "Ryosuke", order: 6 }
+        { last: "ATHLETE", first: "One", order: 1 },
+        { last: "ATHLETE", first: "Two", order: 2 },
+        { last: "ATHLETE", first: "Three", order: 3 },
+        { last: "ATHLETE", first: "Four", order: 4 },
+        { last: "ATHLETE", first: "Five", order: 5 },
+        { last: "ATHLETE", first: "Six", order: 6 }
       ];
       let athleteIdx = 0;
 
@@ -144,21 +145,21 @@
           ? [
               {
                 routineNum: 1,
-                athlete: { last: "UNNO", first: "Hiroto", order: 1 },
+                athlete: { last: "ATHLETE", first: "One", order: 1 },
                 warmups: 5,
                 zones: [0.0, 0.0, 0.1, 0.1, 0.3, 0.1, 0.0, 0.1, 0.5, 0.1],
                 breakAfter: 12.0
               },
               {
                 routineNum: 2,
-                athlete: { last: "LITVINOVICH", first: "Ivan", order: 3 },
+                athlete: { last: "ATHLETE", first: "Three", order: 3 },
                 warmups: 6,
                 zones: [0.0, 0.1, 0.0, 0.1, 0.1, 0.0, 0.3, 0.1, 0.1, 0.0],
                 breakAfter: 12.5
               },
               {
                 routineNum: 3,
-                athlete: { last: "MORANTE", first: "Allan", order: 5 },
+                athlete: { last: "ATHLETE", first: "Five", order: 5 },
                 warmups: 5,
                 zones: [0.1, 0.1, 0.0, 0.3, 0.1, 0.3, 0.1, 0.0, 0.1, 0.1],
                 breakAfter: 3.0
@@ -167,21 +168,21 @@
           : [
               {
                 routineNum: 1,
-                athlete: { last: "SCHMIDT", first: "Dylan", order: 2 },
+                athlete: { last: "ATHLETE", first: "Two", order: 2 },
                 warmups: 5,
                 zones: [0.0, 0.1, 0.0, 0.3, 0.1, 0.1, 0.0, 0.3, 0.1, 0.1],
                 breakAfter: 11.5
               },
               {
                 routineNum: 2,
-                athlete: { last: "PAGE", first: "Bryony", order: 4 },
+                athlete: { last: "ATHLETE", first: "Four", order: 4 },
                 warmups: 6,
                 zones: [0.0, 0.0, 0.1, 0.1, 0.3, 0.0, 0.1, 0.3, 0.0, 0.1],
                 breakAfter: 13.0
               },
               {
                 routineNum: 3,
-                athlete: { last: "SAKAI", first: "Ryosuke", order: 6 },
+                athlete: { last: "ATHLETE", first: "Six", order: 6 },
                 warmups: 5,
                 zones: [0.1, 0.0, 0.0, 0.3, 0.1, 0.5, 0.1, 0.0, 0.3, 0.1],
                 breakAfter: 3.0

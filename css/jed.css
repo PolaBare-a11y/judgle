@@ -1704,7 +1704,7 @@ html:has(#judgingStage:not(.hidden)) .jed-new-video { display: none; }
 
 @media (max-width: 600px) {
   /* On the setup screen show the tool's name, not the "Setup video" badge */
-  html:has(#setupScreen:not(.hidden)) .jg-header-app h1 { display: block; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app h1 { display: block; font-size: 11.5px; line-height: 1.15; min-width: 0; }
   html:has(#setupScreen:not(.hidden)) .jg-header-app #phaseBadge { display: none; }
   html:has(#setupScreen:not(.hidden)) .jg-header-app .jg-header-title { flex-shrink: 1; min-width: 0; }
   html:has(#setupScreen:not(.hidden)) .jg-header-app .jg-header-actions { flex-shrink: 0; }

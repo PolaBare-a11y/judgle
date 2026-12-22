@@ -27,6 +27,16 @@ input[type=range]{width:100%}
   background-size:24px 24px;
   background-position:0 0,0 12px,12px -12px,-12px 0;
 }
+/* The photo area is dark in every theme (it holds photos and the quiz figure), so its text doesn't follow the theme. */
+#emptyState h2,#emptyState .jg-info,#emptyState .jg-info-text{color:#f2f2f7}
+#emptyQuizBtn{background-color:#2b2008;color:#ffc35c}
+/* Quiz answers: plain text on the theme's surface, with the colour in the border */
+#quizChoicesGroup{width:100%}
+.quiz-guess-btn[data-guess]{flex:1;min-height:44px;background-color:var(--surface-3);color:var(--text-main);border-width:2px;font-size:.9rem}
+.quiz-guess-btn[data-guess]:hover,.quiz-guess-btn[data-guess]:active{background-color:var(--surface-2)}
+.quiz-guess-btn[data-guess="13.2.1"]{border-color:var(--wgym-green)}
+.quiz-guess-btn[data-guess="13.2.2"]{border-color:var(--wgym-blue)}
+.quiz-guess-btn[data-guess="13.2.3"]{border-color:var(--wgym-teal)}
 #poseCanvas{touch-action:none}
 .btn-tactile{transition:transform .08s ease,border-color .12s ease,background-color .12s ease}
 .btn-tactile:active{transform:scale(.97)}

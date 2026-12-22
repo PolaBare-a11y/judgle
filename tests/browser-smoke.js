@@ -226,6 +226,102 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('quiz: History button toggles the list', await p.evaluate(() => document.getElementById('hiddenVideos').style.display === 'block'));
     await p.close(); }
 
+  // 2d-2. Go-live fixes (Dec 2026), on a phone with real touches
+  { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const p = await c.newPage(); watch(p); const cdp = await c.newCDPSession(p);
+    let dialogs = 0, answer = true; p.on('dialog', d => { dialogs++; answer ? d.accept() : d.dismiss(); });
+    const touch = async pts => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: i })) });
+      await p.waitForTimeout(30); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const twoFingers = async () => { await touch([[100, 400], [260, 400]]); await p.waitForTimeout(100); await touch([[100, 400], [260, 400]]); await p.waitForTimeout(400); };
+    const at = () => p.evaluate(() => currentSkillIndex);
+    const enter = n => p.evaluate(n => { for (let i = 0; i < n; i++) handleDeductionValue(0.2); }, n);
+    const cutOff = () => p.evaluate(() => {
+      const bar = document.querySelector('.jg-header-actions'), b = bar.getBoundingClientRect(), t = document.querySelector('[data-theme-toggle]').getBoundingClientRect();
+      return [...document.querySelectorAll('.jg-header-title, .jg-header-actions button:not([data-theme-toggle])')].filter(e => e.offsetWidth).filter(e => {
+        const r = e.getBoundingClientRect(); return r.right > t.left + 1 || (e.tagName === 'BUTTON' && (r.width < 30 || r.right > b.right + 1 || e.scrollWidth > e.clientWidth + 1));
+      }).map(e => e.id || e.className);
+    });
+    await p.goto(base + 'rtinput.html'); await p.waitForTimeout(200);
+    check('rtinput phone: Setup header fits', (await cutOff()).length === 0, JSON.stringify(await cutOff()));
+    for (const m of ['grid', 'swipe', 'multitouch', 'recognizer']) {
+      await p.evaluate(m => startRoutine(m), m); await p.waitForTimeout(100); await enter(3);
+      check('rtinput ' + m + ': judging header fits', (await cutOff()).length === 0, JSON.stringify(await cutOff()));
+      await p.tap('#btnUndo'); check('rtinput ' + m + ': Undo button takes back one entry', await at() === 2, String(await at()));
+    }
+    await p.evaluate(() => startRoutine('swipe')); await p.waitForTimeout(100); await enter(3); await twoFingers();
+    check('rtinput swipe: two-finger double-tap undoes one and scores nothing', await at() === 2, String(await at()));
+    await touch([[180, 400]]); await p.waitForTimeout(100);
+    check('rtinput swipe: a one-finger tap still scores', await at() === 3, String(await at()));
+    await p.evaluate(() => startRoutine('grid')); await p.waitForTimeout(100);
+    check('rtinput grid: skill number shows on a phone', await p.evaluate(() => { const e = document.getElementById('skillCounter'); return e.offsetWidth > 0 && /1 \/ 10/.test(e.textContent); }));
+    await enter(10); check('rtinput grid: header says Landing', await p.textContent('#skillCounter') === 'Landing');
+    // Unfinished routine: offered after a reload, scores intact
+    await p.reload(); await p.waitForTimeout(200);
+    check('rtinput: unfinished routine offered after a reload', await p.isVisible('#resumeCard'));
+    await p.tap('#resumeCard button'); await p.waitForTimeout(100);
+    check('rtinput: resume goes back to the landing with every score', await p.evaluate(() => phase === 'landing' && skillDeductions.every(v => v === 0.2) && document.querySelector('#zone5 .val').textContent === '1.0'));
+    await enter(1); await p.reload(); await p.waitForTimeout(200); await p.tap('#resumeCard button'); await p.waitForTimeout(100);
+    check('rtinput: an unsaved Review is resumed too', await p.evaluate(() => phase === 'review') && await p.textContent('#totalDeductDisplay') === '2.2');
+    check('rtinput phone: Review header fits', (await cutOff()).length === 0, JSON.stringify(await cutOff()));
+    await p.evaluate(() => confirmAndNextRoutine());
+    check('rtinput: saving to the log clears the unfinished copy', await p.evaluate(() => routineLogHistory.length === 1 && !localStorage.getItem('judgle_routine_draft_v1')));
+    // An older unfinished routine survives a look at the log
+    await enter(4); await p.reload(); await p.waitForTimeout(200);
+    await p.evaluate(() => { loadLogEntryToReview(0); stepSkillValue(0, 1); resetToSetup(); });
+    check('rtinput: editing a log entry keeps the unfinished routine, and is saved', await p.isVisible('#resumeCard') && await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_routine_logs_v1'))[0].skillDeductions[0] === 0.3));
+    await p.tap('#resumeCard button'); await p.waitForTimeout(100);
+    // Reset asks first
+    dialogs = 0; answer = false; await p.tap('#btnReset'); await p.waitForTimeout(100);
+    check('rtinput: Reset asks, and Cancel keeps the routine', dialogs === 1 && await at() === 4);
+    answer = true; await p.tap('#btnReset'); await p.waitForTimeout(100);
+    check('rtinput: Reset confirmed goes to Setup with nothing left to resume', await p.isVisible('#setupScreen') && !(await p.isVisible('#resumeCard')));
+    // Delete can be undone
+    await p.evaluate(() => openLogModal()); await p.tap('.btn-delete-log'); await p.waitForTimeout(50);
+    const gone = await p.evaluate(() => routineLogHistory.length); await p.tap('.rt-notice button');
+    check('rtinput: a deleted log entry can be brought back', gone === 0 && await p.evaluate(() => routineLogHistory.length === 1 && JSON.parse(localStorage.getItem('judgle_routine_logs_v1')).length === 1));
+    await p.evaluate(() => { closeLogModal(); startRoutine('grid'); }); await enter(11);
+    check('rtinput: a full device says the log was not saved', await p.evaluate(() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; saveCurrentReviewToLog(); Storage.prototype.setItem = real; const n = document.querySelector('.rt-notice'); return !!n && /storage is full/.test(n.textContent); }));
+
+    await p.goto(base + 'jed.html'); await p.waitForTimeout(200);
+    check('jed phone: Setup header fits, full title shown', (await cutOff()).length === 0 && await p.evaluate(() => { const h = document.querySelector('.jg-header h1'); return h.scrollWidth <= h.clientWidth + 1 && h.getBoundingClientRect().height <= 42; }), JSON.stringify(await cutOff()));
+
+    // Landings: nothing in a shared link can run
+    await p.goto(base + 'landings.html'); await p.waitForTimeout(200);
+    const bad = '<img src=x onerror="window.__ran=1">';
+    const links = await p.evaluate(bad => ({
+      pkg: encodePayload({ title: 'T' + bad, delivery: 'GUIDED', items: [{ label: 'L' + bad, note: 'N"' + bad, bp: { d: 'DMT', f: -1, tx: 2, ty: 0, sx: 0, sy: 0, st: 'CLEAN_STICK' } }, { label: 'broken', bp: { d: bad } }] }),
+      s: encodePayload({ d: 'TUM', f: -1, tx: bad, ty: 0, st: bad, sub: bad }), junk: encodePayload({ d: bad })
+    }), bad);
+    await p.goto(base + 'landings.html?pkg=' + links.pkg); await p.waitForTimeout(200);
+    await p.evaluate(() => { selectZone('A'); selectStability(0); submitRuling(); });
+    const note = await p.textContent('#rule-explanation');
+    await p.evaluate(() => { nextScenario(); togglePackageModal(true); }); await p.waitForTimeout(200);
+    check('landings: code in a package link shows as text and never runs', note.includes('N"<img') && await p.evaluate(() => !window.__ran && state.activePackage.items.length === 1 && !document.querySelector('#rule-explanation img, #pkg-items-list img, #pkg-sum-list img') && document.querySelector('#pkg-items-list input').value.startsWith('N"<img')));
+    await p.goto(base + 'landings.html?s=' + links.s); await p.waitForTimeout(200);
+    check('landings: a pass link with bad values still opens safely', await p.evaluate(() => state.sessionMode === 'SHARED' && !window.__ran));
+    await p.goto(base + 'landings.html?s=' + links.junk); await p.waitForTimeout(200);
+    check('landings: a link that is not a pass opens normal practice', await p.evaluate(() => state.sessionMode === 'RANDOM'));
+    const kept = await p.evaluate(() => { const miss = []; ['DMT', 'TUM', 'TRP'].forEach(d => { state.discipline = d; for (let i = 0; i < 150; i++) { generateScenario(); const a = state.scenario, b = buildScenarioFromBlueprint(cleanBlueprint(decodePayload(encodePayload(a.blueprint)))); if (a.officialTotal !== b.officialTotal || a.telemetryStr !== b.telemetryStr) miss.push(d); } }); DELIBERATE_PRESETS.forEach(q => { if (buildScenarioFromBlueprint(q.bp).officialTotal !== buildScenarioFromBlueprint(cleanBlueprint(q.bp)).officialTotal) miss.push(q.label); }); return miss; });
+    check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
+
+    // Readable text in every theme
+    const contrast = sel => p.evaluate(sel => { const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgb = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
+      const lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+      return Math.min(...[...document.querySelectorAll(sel)].map(e => { let q = e, bg; do { bg = rgb(getComputedStyle(q).backgroundColor); q = q.parentElement; } while (bg[3] < 250 && q); const a = lum(rgb(getComputedStyle(e).color)), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })); }, sel);
+    for (const th of ['dark', 'light', 'mono']) {
+      await p.goto(base + 'position.html'); await p.evaluate(t => JudgleTheme.set(t), th); await p.waitForTimeout(350);
+      const a = await contrast('#emptyState h2, #emptyQuizBtn'); await p.evaluate(() => startNextQuizQuestion()); await p.waitForTimeout(350); const b = await contrast('.quiz-guess-btn');
+      check('position ' + th + ': upload prompt and quiz answers are readable', a >= 4.5 && b >= 4.5 && await p.evaluate(() => [...document.querySelectorAll('.quiz-guess-btn')].every(e => e.offsetHeight >= 44)), a.toFixed(1) + ' / ' + b.toFixed(1));
+      await p.goto(base + 'qira.html'); await p.waitForTimeout(150);
+      const q = await contrast('#taraBtn, #trampSelect, #weightSelect, #recOkBtn, #recCancelBtn');
+      check('qira ' + th + ': window buttons and menus are readable', q >= 4.5, q.toFixed(1));
+    }
+    check('qira: placeholder names only', !/last: "(?!ATHLETE")/.test(fs.readFileSync(path.join(root, 'js/qira.js'), 'utf8')));
+    await c.close(); }
+
   // 2e. JED: HD routines show an H-Score on the end card, other disciplines an E-Score
   { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });

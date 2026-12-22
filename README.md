@@ -58,6 +58,19 @@ but their shared data stays behind the Worker passwords.
 - **When you add or rename a file**, add it to `PRECACHE` in `sw.js` (the test `node tests/precache-check.js` tells you), and bump `VERSION` in `sw.js` so phones refresh.
 - Install on a phone: open the site, then use the browser's "Add to Home screen".
 
+## Electronic Judging Interface (rtinput.html)
+
+- **Undo** in the header takes back the last entry in every input method. The two-finger double-tap also undoes, in Swipe and
+  Number Recognition only (Multi-Touch scores two fingers as 0.2; a Grid tap scores as soon as it lands).
+- The routine being judged is saved on the device after every entry (`routineDraft` in `js/judgle-storage.js`). After a reload,
+  Setup offers it: Resume or Discard. It is cleared once the routine is in the log.
+- Reset mid-routine asks first, a deleted log entry can be undone, and a message shows if the device's storage is full.
+
+## Shared links (landings.html)
+
+`?s=` (one pass) and `?pkg=` (a package) links can be written by anyone, so `cleanBlueprint` and `cleanPackageItems` in
+`js/landings.js` keep only known fields, and labels and notes are always escaped before they go on the page.
+
 ## Results Integrity dashboard (integrity.html)
 
 Watches a Sporttech event and flags results that break the rules in `js/integrity-rules.js` (DD limits, CJP penalties).
