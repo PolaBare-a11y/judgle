@@ -22,7 +22,7 @@ skill, and the page marks the answers.
 | Answers | User types the DD code AND the DD for each skill. Both are marked. Direction (forward/backward) is not entered; a wrong direction shows up as a wrong DD. |
 | Marking | DD code per skill, DD per skill, repeat rules. Total DD shown, not marked separately. |
 | Location | `dd.html`. Its home page card is hidden while in testing (`visible: false` in `js/index.js`). |
-| Tests | DD engine: `tests/dd-run.js` (CoP table values below). 3D figure: `tests/dd-viewer-run.js`. Both run on every push. |
+| Tests | DD engine: `tests/dd-run.js` (CoP table values below). Bulk check: `tests/dd-bulk-run.js`. 3D figure: `tests/dd-viewer-run.js`. All run on every push. |
 
 ## Architecture
 - `js/dd-rules.js`: parse a DD code into quarters, half twists per somersault, shape; compute DD for TRA and
@@ -96,8 +96,8 @@ skill, and the page marks the answers.
 - TRA routines: first somersault forward, then alternate F/B; jumps are neutral. DMT passes unchanged. Novice 2.0-4.0.
 - Real club routines (Dec 2026): the owner's routine log (Routine Log.xlsx: National Clubs 2018, Nationals 2018, Vic Park
   Interclub 2019) gave 54 complete trampoline routines, converted to today's codes as `REAL_CLUB` (no names; DDs worked out
-  with today's Code, the log's were older). About half of DD-range and level routines (`REAL_SHARE`) are now a real routine
-  in range (meeting the level's requirements for 1st routines); the rest are generated with each skill weighted by how
+  with today's Code, the log's were older). Up to half of DD-range and level routines (`REAL_SHARE`: 4% for each real routine that fits,
+  so a few don't keep coming back) are a real routine in range (meeting the level's requirements for 1st routines); the rest are generated with each skill weighted by how
   often it is in real routines (`realPrior`). Real routines keep the athlete's directions (e.g. back layout then barani;
   barani then rudi), so they don't always alternate. The log's DMT rows use "-" (a spotter jump?) and were left out.
   Changing the generator changes what an old routine number gives.
@@ -114,7 +114,7 @@ skill, and the page marks the answers.
   (`lieBack`). Front drops already matched. Double mini and tumbling are unchanged.
 - Seat notation (user): seat drop 00, written 00 (seat) or 00 (feet) for where it lands; 01 (swivel) is swivel
   hips (seat, stretch up with a half turn, seat). Low skills from or to back/front carry the same note, e.g.
-  10/ (feet) back drop to feet. Drops and returns go in straight (user). Assumed, to confirm: 11/ (feet), 20/ (front), 21/ (back) cradle.
+  10/ (feet) back drop to feet. Drops and returns go in straight (user). Confirmed (user, Dec 2026): 11/ (feet), 20/ (front), 21/ (back) cradle.
   The viewer has a seat position (sitting, legs forward, hands behind).
 - ALP levels (GA TRP ALP 2025 V1), trampoline only: L1-2 compulsory routines, L3 set 1st routine (`ALP_SET`);
   L4-7 1st routines meet `ALP_REQ` (landings, twist, double, max low skills, no repeats) with DD up to the
@@ -169,6 +169,22 @@ skill, and the page marks the answers.
   skills, 0.3-0.7 m), clamped to the bed (1.55 m along, 0.75 m across). Simulated: about 10% of landings outside
   the box, 2% near the bed's edge, end-to-end swings 0.02 per routine (was 0.24). Easy mode 0.8x. Own random
   stream (seed*53+11). The bed dip follows the athlete.
+- Launch checks (22 Dec 2026; still hidden until the user says):
+  - Look-alikes (user): only skills athletes really do. They must be in the library and not already in the routine.
+  - Double mini repeats: the repeated element still has to link up (mount or spotter, then the right dismount).
+  - Tumbling: the chosen DD range includes the women's / men's bonus, because that is the total shown.
+  - "How the DD is worked out" lives in dd-rules.js (`explainDD`) and is tested; the skill lab refuses codes nobody could
+    do (`possible`).
+  - Bed: under a sitting or lying athlete the hollow is as long as the body (`bedProfile` span), and those landings stay
+    within 0.7 m of the middle so the body fits. A front drop lands on folded forearms (pose key `prone`).
+  - Feet: the travel spots are where the feet are. They stay put on the bed and the hips move over them (`footStep`);
+    the ankles rise when the toes point (`ankleHeight`), so toes don't sink. In flight the body rides a little higher where a
+    snap-down, cody or swivel would swing the feet through the surface (`keepFeetUp`).
+  - Kick-out: takes about 0.2 s (`KICK_T`, less on short flights), still finishing at its place on the clock, and the
+    somersault slows as the body opens.
+  - Double mini landings use the tumbling landing (feet on the mat, legs absorb). The frame is open under the bed.
+  - Phone: playing a skill from its row pins a small video under the header. The 3D view redraws only when something changes.
+  - Tests: `tests/dd-bulk-run.js` (every setting, DDs worked out separately) and the whole-figure part of `tests/dd-viewer-run.js`.
 - Open WGYM questions: whether backward 41 and the barani are a repetition.
 
 ## Build order

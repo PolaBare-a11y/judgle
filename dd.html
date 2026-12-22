@@ -54,8 +54,9 @@
         <button type="button" id="btnShare" class="dd-btn dd-btn-ghost dd-btn-icon" title="Copy a link to this routine" aria-label="Copy a link to this routine"><i class="fas fa-link" aria-hidden="true"></i></button>
       </div>
       <div id="viewerBox" class="dd-viewer-box">
-        <div class="dd-stage"><div id="viewerMount"></div>
-          <button type="button" id="vBig" class="dd-big" aria-label="Play"><i class="fas fa-play"></i></button></div>
+        <div class="dd-slot" id="viewerSlot"><div class="dd-stage" id="viewerStage"><div id="viewerMount"></div>
+          <button type="button" id="vBig" class="dd-big" aria-label="Play"><i class="fas fa-play"></i></button>
+          <button type="button" id="vUnpin" class="dd-unpin" aria-label="Close the small video"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>
         <div class="dd-vbar">
           <button type="button" id="vPlayAll" class="dd-btn dd-btn-primary" title="Play the whole routine"><i class="fas fa-play"></i> <span>Play all</span></button>
           <button type="button" id="vToggle" class="dd-btn dd-btn-ghost" title="Pause or resume (space)"><i class="fas fa-pause"></i></button>
@@ -75,7 +76,7 @@
             <span class="dd-label">Video</span>
             <label class="dd-check"><input type="checkbox" id="optEasy" checked> Easy mode (chest light, back dark, clean skills)</label>
           </div>
-          <div class="dd-field">
+          <div class="dd-field" id="optRoutineField">
             <span class="dd-label">Routine</span>
             <label class="dd-check" id="optRepeatsWrap"><input type="checkbox" id="optRepeats"> <span id="optRepeatsText">Repeats &amp; look-alikes</span></label>
             <label class="dd-check hidden" id="optPairWrap"><input type="checkbox" id="optPair"> Competition pair (2 passes)</label>

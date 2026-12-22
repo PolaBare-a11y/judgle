@@ -256,7 +256,8 @@
         var c = clone(pick); c.sp = undefined; used[codeTUM(c)] = 1; seq.push(c);
       }
       if (!ok) continue;
-      var tot = seq.reduce(function (a, e) { return a + ddTUM(e); }, 0), gap = tot < lo ? lo - tot : tot > hi ? tot - hi : 0;
+      // the total shown to the judge, bonus included (§16.1.7-8), has to land in the range
+      var tot = scoreTUM(seq, { athlete: meta.athlete }).total, gap = tot < lo ? lo - tot : tot > hi ? tot - hi : 0;
       if (gap < bestGap) { bestGap = gap; best = seq; }
     }
     best.forEach(function (e) { e.dd = ddTUM(e); });
@@ -643,8 +644,9 @@
   // Level 5 to Senior): each skill's DD as a multiple of the routine's average skill. The first and last trampoline skills
   // are the biggest, the 3rd next, the 7th-9th the smallest; a double mini dismount carries about 60% of the pass.
   var POS_PROFILE = { TRA: [1.31, 0.93, 1.08, 1.00, 0.93, 0.90, 0.87, 0.81, 0.79, 1.39], DMT: [0.76, 1.24] };
-  // Share of generated trampoline routines (DD range or 2nd routine) that are a real routine in that range, when there is one.
-  var REAL_SHARE = 0.5;
+  // Share of generated trampoline routines (DD range or 2nd routine) that are a real routine in that range: 4% for each
+  // one that fits, up to half, so a range with only a few real routines doesn't keep showing the same ones.
+  var REAL_SHARE = 0.5, REAL_SHARE_EACH = 0.04;
 
   function noRepeatAcross(a, b) {
     var k = {}; a.forEach(function (e) { k[repKey(e)] = 1; });
@@ -692,7 +694,7 @@
     if (disc === 'TUM') {
       if (opts.real) {                                                // a real pass, picked by the routine number
         var ti = Math.floor(r() * REAL_TUM.length), tp = realTUM(ti).map(function (e) { e.dd = ddTUM(e); return e; });
-        meta.passes = [tp]; meta.inRange = true; meta.min = meta.max = scoreTUM(tp).total / 10; meta.fixed = true; meta.real = ti + 1; meta.repeats = false; meta.pair = false;
+        meta.passes = [tp]; meta.inRange = true; meta.min = meta.max = scoreTUM(tp, { athlete: athlete }).total / 10; meta.fixed = true; meta.real = ti + 1; meta.repeats = false; meta.pair = false;
         return meta;
       }
       return generateTUM(opts, r, meta);
@@ -737,6 +739,28 @@
     var count = disc === 'TRA' ? 10 : 2;
     var target = (lo + hi) / 2 / count, best = null, bestGap = Infinity;
 
+    // The skills that can come next and how likely each is. The same for every try, so worked out once and kept.
+    var choiceCache = {};
+    function choices(i, pos, dir, last) {
+      var key = i + pos + dir;
+      if (choiceCache[key]) return choiceCache[key];
+      var options = lib.filter(function (el) {
+        return el.from === pos && (!last || el.to === 'feet') && (!dir || !alternates(el) || el.dir === dir);
+      });
+      var weights = options.map(function (el) {
+        var tgt = target * ((POS_PROFILE[disc] || [])[i] || 1);   // aim each skill where real routines put their DD
+        var g = (el.dd - tgt) / Math.max(3, tgt * 0.45);
+        var w = el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
+        if (disc === 'TRA') w *= realPrior(el);
+        // Senior double mini (user's passes): from a pass DD of about 4.5 the mount and dismount are doubles or
+        // triples (801, 821 into 822/, 12000), not fancy singles; at about 8.5 the dismount is often a triple.
+        if (disc === 'DMT' && (lo + hi) / 2 >= 45 && el.q < 8) w *= el.q === 0 ? 0.03 : 0.1;
+        if (disc === 'DMT' && (lo + hi) / 2 >= 85 && i === 1 && el.q === 12) w *= 3;
+        if (disc === 'DMT' && (lo + hi) / 2 >= 45 && i === 0 && el.dir === 'B') w *= 0.15;   // senior passes mount forward; spotter passes are rare
+        return w;
+      });
+      return (choiceCache[key] = { options: options, weights: weights });
+    }
     function buildOne() {
       var seq = [], pos = 'feet', lastDir = 'B';
       for (var i = 0; i < count; i++) {
@@ -744,23 +768,9 @@
         // TRA: feet-to-feet somersaults start forward and alternate; jumps, drops, seat and
         // front/back skills fit anywhere (3/4 front then ballout is forward, forward)
         var dir = disc === 'TRA' ? (lastDir === 'F' ? 'B' : 'F') : null;
-        var options = lib.filter(function (el) {
-          return el.from === pos && (!last || el.to === 'feet') && (!dir || !alternates(el) || el.dir === dir);
-        });
-        if (!options.length) return null;
-        var weights = options.map(function (el) {
-          var tgt = target * ((POS_PROFILE[disc] || [])[i] || 1);   // aim each skill where real routines put their DD
-          var g = (el.dd - tgt) / Math.max(3, tgt * 0.45);
-          var w = el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
-          if (disc === 'TRA') w *= realPrior(el);
-          // Senior double mini (user's passes): from a pass DD of about 4.5 the mount and dismount are doubles or
-          // triples (801, 821 into 822/, 12000), not fancy singles; at about 8.5 the dismount is often a triple.
-          if (disc === 'DMT' && (lo + hi) / 2 >= 45 && el.q < 8) w *= el.q === 0 ? 0.03 : 0.1;
-          if (disc === 'DMT' && (lo + hi) / 2 >= 85 && i === 1 && el.q === 12) w *= 3;
-          if (disc === 'DMT' && (lo + hi) / 2 >= 45 && i === 0 && el.dir === 'B') w *= 0.15;   // senior passes mount forward; spotter passes are rare
-          return w;
-        });
-        var el = clone(pickWeighted(options, weights, r));
+        var ch = choices(i, pos, dir, last);
+        if (!ch.options.length) return null;
+        var el = clone(pickWeighted(ch.options, ch.weights, r));
         seq.push(el); pos = el.to; if (alternates(el)) lastDir = el.dir;
       }
       return seq;
@@ -782,14 +792,20 @@
       var s = {}; for (var i = 0; i < seq.length; i++) { var k = repKey(seq[i]); if (s[k]) return false; s[k] = 1; }
       return true;
     }
-    // A look-alike: the same skill with the twist in the other somersault, or another shape. Not a repeat.
-    function lookAlike(el) {
-      var c = clone(el);
-      if (c.tw.length === 2 && c.tw[0] !== c.tw[1] && !oneCodeTwister(c)) { c.tw = [c.tw[1], c.tw[0]]; }
-      else if (positionsPossible(c) === 3) { c.shape = c.shape === 'o' ? '<' : 'o'; }
-      else return null;
-      c.dd = dd(disc, c);
-      return c;
+    // A look-alike: the same skill with the twist in the other somersault, or in another shape. Not a repeat, and always
+    // a skill athletes really do: it has to be in the library (so no 830, 812 or 844o) and not already in the routine.
+    function lookAlike(el, seq) {
+      var T = halfTwists(el), tries = [];
+      if (el.q === 0 && T) return null;                       // twist jumps have no shape to change
+      function near(tw, shape) { var c = clone(el); c.tw = tw; c.shape = shape; tries.push(c); }
+      if (el.tw.length === 2 && el.tw[0] !== el.tw[1] && !oneCodeTwister(el)) near([el.tw[1], el.tw[0]], el.shape);
+      if (positionsPossible(el) === 3) SHAPES.forEach(function (s) { if (s !== el.shape && !(el.q === 0 && s === '/')) near(el.tw.slice(), s); });
+      for (var i = 0; i < tries.length; i++) {
+        var c = tries[i], k = repKey(c);
+        if (lib.some(function (x) { return x.tw.join() === c.tw.join() && x.shape === c.shape && repKey(x) === k; }) &&
+          !seq.some(function (x) { return repKey(x) === k; })) { c.dd = dd(disc, c); return c; }
+      }
+      return null;
     }
     // A repeat or look-alike goes only into a feet-to-feet slot of the same direction, so the
     // forward/backward pattern of the routine is kept.
@@ -800,21 +816,21 @@
       if (!pairs.length) return null;
       var pr = pairs[Math.floor(r() * pairs.length)], a = pr[0], b = pr[1];
       seq[b] = clone(seq[a]);                                  // a real repeat
-      var la = lookAlike(seq[a]);
+      var la = lookAlike(seq[a], seq);
       var spare = feet.filter(function (i) { return i !== a && i !== b && seq[i].dir === seq[a].dir; });
       if (spare.length && la && r() < 0.8) seq[spare[Math.floor(r() * spare.length)]] = la;   // and a look-alike trap
       return seq;
     }
     function passTotal(seq) { return score(disc, seq, { athlete: athlete }).total; }
 
-    // Trampoline: about half the time, a real routine whose DD is in the range (and meets the level's requirements).
-    if (disc === 'TRA' && !opts.repeats && r() < REAL_SHARE) {
-      var fits = realPool().filter(function (els) {
+    // Trampoline: up to half the time (see REAL_SHARE), a real routine whose DD is in the range (and meets the level's requirements).
+    if (disc === 'TRA' && !opts.repeats) {
+      var draw = r(), fits = realPool().filter(function (els) {
         var sc = score('TRA', els, { athlete: athlete }), t = sc.total;
         if (sc.rows.some(function (rw) { return rw.repeatOf; })) return false;      // a real routine with a repeat: not here
         return t >= lo && t <= hi && (!req || meetsReq(els, req));
       });
-      if (fits.length) {
+      if (draw < Math.min(REAL_SHARE, REAL_SHARE_EACH * fits.length)) {
         meta.passes = [fits[Math.floor(r() * fits.length)].map(clone).map(function (e) { e.dd = dd('TRA', e); return e; })];
         meta.inRange = true; meta.min = opts.min; meta.max = opts.max; meta.pair = false; meta.realPick = true;
         meta.requirements = req ? req.list : null;
@@ -829,10 +845,12 @@
         if (!seq || !noAccidentalRepeats(seq) || (req && !req.dmt && !meetsReq(seq, req))) continue;
         if (req && req.spotterOnly && seq[0].dir === 'F') continue;
         if (disc === 'TRA' && opts.repeats) { seq = addRepeats(seq); if (!seq) continue; }
-        if (disc === 'DMT' && !dmtFlows(seq)) continue;
         if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
-          seq[Math.floor(r() * 2)] = clone(result[0][Math.floor(r() * 2)]);
+          var from1 = Math.floor(r() * 2);
+          seq[Math.floor(r() * 2)] = clone(result[0][from1]);
+          if (!noAccidentalRepeats(seq)) continue;            // a repeat across the passes, not within one
         }
+        if (disc === 'DMT' && !dmtFlows(seq)) continue;       // checked last, so the repeat links up too
         var all = disc === 'DMT' ? result.reduce(function (a, s) { return a.concat(s); }, []).concat(seq) : seq;
         if (disc === 'DMT' && p === 1 && !opts.repeats && !noAccidentalRepeats(all)) continue;
         var t = disc === 'DMT' ? score(disc, all).total - score(disc, all.slice(0, all.length - 2)).total : passTotal(seq);
@@ -884,6 +902,49 @@
     return null;
   }
 
+  /* ---------- How a DD is worked out ----------
+     One line of sums for a skill, e.g. "somersault 1.0 + twist 0.3 + shape bonus 0.2 = 1.5". */
+  function explainDD(disc, el) {
+    var n = Math.floor(el.q / 4), T = halfTwists(el), total = dd(disc, el), bits = [], shape = el.shape === 'Y' ? '/' : el.shape;
+    var twisted = T + ' half twist' + (T > 1 ? 's ' : ' ');
+    function add(name, v) { if (v) bits.push(name + ' ' + fmt(v)); }
+    function done(ref) { return bits.join(' + ') + (bits.length > 1 || / × /.test(bits[0]) ? ' = ' + fmt(total) : '') + ref; }
+    if (disc === 'TUM') {
+      if (el.sp) return ({ '(': 'round-off', F: 'flic-flac', H: 'front handspring', '^': 'whipback' })[el.sp] + ' ' + fmt(total) + ' (§16.1)';
+      var plain = { q: el.q, tw: el.tw.map(function () { return 0; }), dir: 'B', shape: 'o' }, base = 5 * n, front = el.dir === 'F' ? n : 0;
+      var bonus = !T || n > 1 ? (ddTUM({ q: el.q, tw: plain.tw, dir: 'B', shape: shape }) - ddTUM(plain)) / n : 0;
+      add(n === 1 ? 'somersault' : n + ' somersaults', base); add('front', front); add(twisted.trim(), total / n - base - front - bonus); add('shape', bonus);
+      if (n > 1) bits = ['(' + bits.join(' + ') + ') × ' + n];
+      return done(' (§16.1)');
+    }
+    if (el.q === 0 && T === 0) return (el.from === 'seat' || el.to === 'seat' ? 'seat skill, no twist ' : 'shape jump ') + fmt(total) + (disc === 'TRA' ? ' (§17.1.2)' : ' (§16.1.2)');
+    if (disc === 'TRA') {
+      add('somersault', n ? TRA_SOMI[n] + (el.q - 4 * n) : el.q); add('twist', T);
+      if (el.q >= 8 && el.dir === 'B') add('backward bonus', el.q >= 16 ? 3 : el.q >= 12 ? 2 : 1);
+      if (shape === '<' || shape === '/') add('shape bonus', el.q >= 8 ? n : el.q >= 4 && !T ? 1 : 0);
+      add('twist bonus', n === 2 && T > 4 ? T - 4 : n === 3 && T > 2 ? (T - 2) * 2 : n === 4 ? T * 2 : 0);
+      return done('');
+    }
+    if (n < 2) {
+      add('somersault', 5 * n); add('twist', n ? dmtSingleTwist(T) : 2 * T);
+      if (n && !T && shape !== 'o') add('shape bonus', 1);
+      return done('');
+    }
+    bits.push('(' + fmt(5 * n) + (T ? ' + twist ' + fmt(2 * T) : '') + ') × ' + n);
+    add('shape bonus', total - (5 * n + 2 * T) * n);
+    return done('');
+  }
+
+  /* ---------- Skill lab ----------
+     Can a person do this? Up to a quadruple (a triple on tumbling), 5 half twists in any one somersault of a multiple
+     and 10 in all. Stops typing slips such as 499 (49 1/2 twists) from playing. */
+  function possible(disc, el) {
+    if (el.sp) return true;
+    var n = Math.floor(el.q / 4), T = halfTwists(el);
+    if (n < 1 || n > (disc === 'TUM' ? 3 : 4) || T > 10) return false;
+    return n === 1 || el.tw.every(function (t) { return t <= 5; });
+  }
+
   function fmt(tenths) { return (tenths / 10).toFixed(1); }
   function parseDD(s) {
     var v = parseFloat(String(s || '').replace(',', '.'));
@@ -894,7 +955,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, parseCode: parseCode, officialTw: officialTw,
+    phases: phases, rng: rng, explainDD: explainDD, possible: possible, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };

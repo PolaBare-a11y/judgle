@@ -104,6 +104,7 @@
     var dmt = state.disc === 'DMT', usable = (!dmt || $('optPair').checked) && !activeLevel() && state.disc !== 'TUM';
     $('optRepeatsText').textContent = dmt ? 'Repeats across the two passes' : 'Repeats & look-alikes';
     $('optRepeatsWrap').classList.toggle('hidden', !usable);
+    $('optRoutineField').classList.toggle('hidden', !usable && !dmt);      // nothing to set: no empty heading
   }
 
   function readRange() {
@@ -149,6 +150,7 @@
 
   function render() {
     var r = state.round;
+    if (viewer) unpinVideo();
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
     var title = r.disc === 'TUM' ? 'Tumbling pass' : r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
@@ -172,7 +174,7 @@
       pass.forEach(function (el, i) {
         n++;
         var role = r.disc === 'DMT' ? (i === 0 ? (spots[p] ? 'Spotter element (after a straight spotter jump)' : 'Mounting element') : 'Dismount') : '';
-        html += '<div class="dd-skill" data-i="' + (n - 1) + '">' +
+        html += '<div class="dd-skill' + (role ? ' dd-has-role' : '') + '" data-i="' + (n - 1) + '">' +
           '<div class="dd-num">' + (r.disc === 'TRA' ? n : (i + 1)) + '</div>' +
           '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +
           '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') + '</div>' +
@@ -187,7 +189,7 @@
     $('skills').innerHTML = html;
     $('quiz').classList.remove('revealed');
     $('skills').querySelectorAll('[data-play]').forEach(function (b) {
-      b.addEventListener('click', function () { if (viewer) { restoreRoutine(); viewer.playSkill(+b.getAttribute('data-play')); } });
+      b.addEventListener('click', function () { if (viewer) { restoreRoutine(); pinVideo(b.closest('.dd-skill')); viewer.playSkill(+b.getAttribute('data-play')); } });
     });
     loadViewer();
     var inputs = $('skills').querySelectorAll('input');
@@ -199,6 +201,29 @@
       });
     });
     if (inputs[0] && window.matchMedia('(pointer:fine)').matches) inputs[0].focus();
+  }
+
+  /* ---------- Small video ----------
+     Watching a skill from its row when the video has scrolled off the screen: the video is pinned, smaller, under the
+     header, so the judge can watch and type together. It goes back when closed or when its own place scrolls into view. */
+  function headerBottom() { var h = document.querySelector('.jg-header'); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }
+  function slotShows() { var r = $('viewerSlot').getBoundingClientRect(); return Math.min(r.bottom, window.innerHeight) - Math.max(r.top, headerBottom()) > r.height * 0.6; }
+  function pinned() { return $('viewerStage').classList.contains('dd-pinned'); }
+  function pinVideo(row) {
+    if (!pinned()) {
+      if (slotShows()) return;
+      $('viewerSlot').style.height = $('viewerStage').offsetHeight + 'px';      // keeps its place, so the page doesn't move
+      $('viewerStage').classList.add('dd-pinned');
+      $('viewerStage').style.top = headerBottom() + 'px';
+      viewer.resize();
+    }
+    var gap = row.getBoundingClientRect().top - ($('viewerStage').getBoundingClientRect().bottom + 8);
+    if (gap < 0) window.scrollBy(0, gap);                                        // the row stays clear of the video
+  }
+  function unpinVideo() {
+    if (!pinned()) return;
+    $('viewerStage').classList.remove('dd-pinned'); $('viewerStage').style.top = ''; $('viewerSlot').style.height = '';
+    viewer.resize();
   }
 
   function rows() { return state.scored.reduce(function (a, p) { return a.concat(p.rows); }, []); }
@@ -234,36 +259,8 @@
     $('btnNext').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: $('quiz').offsetTop - 70, behavior: 'smooth' }); });
   }
 
-  // A short breakdown when the code was right but the DD was not.
-  function explainDD(row) {
-    var el = row.el, disc = state.round.disc, q = el.q, n = Math.floor(q / 4);
-    var T = el.tw.reduce(function (a, b) { return a + b; }, 0), bits = [];
-    if (disc === 'TUM') {
-      if (el.sp) bits.push(el.sp === '^' ? 'whipback 0.2' : 'round-off, flic-flac or front handspring 0.1');
-      else {
-        var shp = el.shape === 'Y' ? '/' : el.shape, front = el.dir === 'F';
-        bits.push(n + (n === 1 ? ' somersault ' : ' somersaults ') + D.fmt(5 * n) + (front ? ' + front ' + D.fmt(n) : ''));
-        if (T) bits.push(T + ' half twist' + (T > 1 ? 's' : ''));
-        if (n === 1 && !T && shp !== 'o') bits.push('shape 0.1');
-        if (n >= 2 && shp !== 'o') bits.push('shape bonus');
-        if (n >= 2) bits.push('× ' + n);
-      }
-      return '<span class="dd-why">' + bits.join(', ') + ' = ' + D.fmt(row.dd) + ' (§16.1)</span>';
-    }
-    if (disc === 'TRA') {
-      bits.push('somersault ' + D.fmt(n ? [0, 5, 10, 16, 22][n] + (q - 4 * n) : q));
-      if (T) bits.push('twist ' + D.fmt(T));
-      if (el.dir === 'B' && q >= 8) bits.push('backward bonus ' + D.fmt(q >= 16 ? 3 : q >= 12 ? 2 : 1));
-      if ((el.shape === '<' || el.shape === '/') && (q >= 8 || (q >= 4 && !T))) bits.push('shape bonus ' + D.fmt(q >= 8 ? n : 1));
-      if (n === 2 && T > 4) bits.push('twist bonus ' + D.fmt(T - 4));
-      if (n === 3 && T > 2) bits.push('twist bonus ' + D.fmt((T - 2) * 2));
-    } else {
-      if (n >= 2) bits.push('(' + D.fmt(5 * n) + ' + twist ' + D.fmt(2 * T) + ') × ' + n);
-      if (n >= 2 && el.shape !== 'o') bits.push('shape bonus');
-      if (n === 1) bits.push('somersault 0.5' + (T ? ', twist ' + D.fmt(row.dd - 5) : ''));
-    }
-    return '<span class="dd-why">' + bits.join(' + ') + ' = ' + D.fmt(row.dd) + '</span>';
-  }
+  // A short breakdown when the code was right but the DD was not (sums from js/dd-rules.js).
+  function explainDD(row) { return '<span class="dd-why">' + esc(D.explainDD(state.round.disc, row.el)) + '</span>'; }
 
   /* ---------- 3D viewer ---------- */
   var viewer = null, labDir = 'B';
@@ -284,7 +281,9 @@
         var kick = tr() < 0.15 ? (tr() < 0.5 ? -1 : 1) * (0.3 + 0.4 * tr()) * amt : 0, side = tr() < 0.5 ? -1 : 1;
         vx = 0.5 * vx + 0.2 * amt * gauss() - 0.2 * px + kick;
         vz = 0.5 * vz + 0.09 * amt * gauss() - 0.2 * pz + 0.35 * kick * side;
-        var nx = Math.max(-1.55, Math.min(1.55, px + vx)), nz = Math.max(-0.75, Math.min(0.75, pz + vz));
+        // sitting or lying the whole body has to fit on the bed, so those landings stay nearer the middle
+        var maxX = el.to === 'feet' ? 1.55 : 0.7, maxZ = el.to === 'feet' ? 0.75 : 0.4;
+        var nx = Math.max(-maxX, Math.min(maxX, px + vx)), nz = Math.max(-maxZ, Math.min(maxZ, pz + vz));
         vx = nx - px; vz = nz - pz;
         c.travel = [vx, vz]; px = nx; pz = nz;
       }
@@ -347,6 +346,8 @@
       viewer.setZoom(!viewer.zoom); showZoom();
       var p = loadPrefs(); p.zoom = viewer.zoom; storePrefs(p);
     });
+    $('vUnpin').addEventListener('click', function () { viewer.pause(); unpinVideo(); });
+    window.addEventListener('scroll', function () { if (pinned() && slotShows()) unpinVideo(); }, { passive: true });
     $('vBig').addEventListener('click', function () { if (viewer.time <= 0.05 || viewer.time >= viewer.total - 0.05) { restoreRoutine(); viewer.playAll(); } else viewer.toggle(); });
 
     viewer.on('time', function (t) { if (!scrubbing) $('vScrub').value = Math.round(1000 * t / (viewer.total || 1)); });
@@ -396,11 +397,13 @@
     viewer.skills.forEach(function (sk, i) { if (t >= sk.start - 0.01) k = i; });
     return k;
   }
+  var LAB_TOO_MUCH = 'Nobody does that many somersaults or twists. Check the DD code.';
   // Skill lab: watch any code without changing the quiz.
   function playLab() {
     if (state.disc === 'TUM') {
       var tp = D.parseTUM($('labCode').value);
       if (!tp) { $('labInfo').textContent = 'Could not read that DD code. Try (, F, ^, 2., --/, 22/, 2--<.'; return; }
+      if (!D.possible('TUM', tp)) { $('labInfo').textContent = LAB_TOO_MUCH; return; }
       $('labInfo').textContent = D.codeTUM(tp) + ' · TUM DD ' + D.fmt(D.ddTUM(tp));
       $('vSkill').dataset.lab = '1';
       viewer.load([tp], state.round ? lookFor(state.round) : null, { disc: 'TUM' });
@@ -411,6 +414,7 @@
     if (!p) { $('labInfo').textContent = 'Could not read that DD code. Try 40o, 42/, 801<, 12000o.'; return; }
     var el = { q: p.q, tw: p.tw, dir: labDir, shape: p.shape, from: 'feet', to: 'feet' };
     if (p.q % 4) { $('labInfo').textContent = 'The lab plays feet-to-feet skills (whole somersaults) for now.'; return; }
+    if (!D.possible(state.disc, el)) { $('labInfo').textContent = LAB_TOO_MUCH; return; }
     $('labInfo').textContent = D.describe('TRA', el) + ' · TRA DD ' + D.fmt(D.dd('TRA', el)) + ' · DMT DD ' + D.fmt(D.dd('DMT', el));
     $('vSkill').dataset.lab = '1';
     viewer.load([el], state.round ? lookFor(state.round) : null, { disc: state.disc });

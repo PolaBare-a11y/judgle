@@ -330,7 +330,7 @@ module.exports = function (D) {
   var tumBand = 0;
   [[1.5, 3.5], [3.5, 6], [6, 9], [9, 12.5]].forEach(function (b) {
     for (var ts = 1; ts <= 20; ts++) {
-      var g = D.generate({ disc: 'TUM', min: b[0], max: b[1], seed: ts }), tt = D.score('TUM', g.passes[0], {}).total / 10;
+      var g = D.generate({ disc: 'TUM', min: b[0], max: b[1], seed: ts }), tt = D.score('TUM', g.passes[0], { athlete: g.athlete }).total / 10;   // the total shown, bonus included
       if (g.passes[0].length !== 8 || tt < b[0] - 1e-9 || tt > b[1] + 1e-9) tumBand++;
     }
   });
