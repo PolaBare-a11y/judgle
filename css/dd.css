@@ -67,7 +67,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 .dd-skill.now { background: var(--accent-soft-bg); border-radius: 8px; }
 .dd-pass { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dd-teal); margin: 14px 0 4px; }
 
-.dd-skill { display: grid; grid-template-columns: 28px 30px 1fr auto; grid-template-areas: "num play desc inputs" ". . result result";
+.dd-skill { display: grid; grid-template-columns: 28px 30px 1fr auto auto; grid-template-areas: "num play desc inputs ans" ". . result result result";
   gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-col); }
 .dd-num { grid-area: num; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); display: grid; place-items: center;
   font-weight: 800; font-size: 0.8rem; color: var(--text-sub); }
@@ -81,7 +81,8 @@ input.ok { border-color: var(--wgym-green); background: var(--wgym-green-bg); }
 input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
 .dd-result { grid-area: result; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; }
 .dd-result:empty { display: none; }
-.dd-ans { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--dd-teal); }
+.dd-ans { grid-area: ans; min-width: 118px; display: flex; gap: 8px; white-space: nowrap; font-size: 0.82rem; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--dd-teal); }
+.dd-ans:empty { display: none; }
 .dd-rep { color: var(--dd-orange); font-weight: 600; }
 .dd-why { color: var(--text-sub); }
 
@@ -95,8 +96,12 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
   color: var(--text-main); padding: 9px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; z-index: 50; max-width: 90vw; word-break: break-all; }
 
 @media (max-width: 640px) {
-  .dd-skill { grid-template-columns: 26px 44px minmax(0, 1fr); grid-template-areas: "num play inputs" ". . result"; gap: 6px 10px; }
-  .dd-skill.dd-has-role { grid-template-areas: "desc desc desc" "num play inputs" ". . result"; }
+  .dd-skill { grid-template-columns: 26px 44px minmax(0, 1fr) auto; grid-template-areas: "num play inputs ans" ". . result result"; gap: 6px 8px; }
+  .dd-skill.dd-has-role { grid-template-areas: "desc desc desc desc" "num play inputs ans" ". . result result"; }
+  /* checked: the answer, code over DD, beside the boxes in the same row */
+  .dd-ans { min-width: 0; width: 82px; flex-direction: column; gap: 1px; font-size: 0.78rem; line-height: 1.25; }
+  .revealed .dd-inputs input { padding-left: 6px; padding-right: 4px; }
+  .revealed .dd-inputs .dd-dd { width: 46px; }
   .dd-desc:empty { display: none; }
   .dd-inputs { min-width: 0; }
   .dd-inputs .dd-code { flex: 1 1 0; min-width: 0; width: 0; }

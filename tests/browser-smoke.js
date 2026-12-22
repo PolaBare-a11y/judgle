@@ -590,6 +590,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const lab = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), v = window.__ddViewer, $ = i => document.getElementById(i); $('optionsBox').open = true; await w(100); $('labTwist').scrollIntoView(); $('labTwist').click(); await w(900);
       const r = $('viewerStage').getBoundingClientRect(), n = v.skills.length; v.playSkill(7); await w(200); const label = $('vSkill').textContent; v.pause(); $('vPlayAll').click(); await w(100); return [n, label, v.skills.length, r.top >= 0 && r.bottom <= innerHeight].join('|'); });
     check('dd phone: Twist check plays 14 skills with their codes, in view, then back to the routine', /^14\|803o . 8\/14\|10\|true$/.test(lab), lab);
+    const line = await p.evaluate(() => { document.getElementById('btnReveal').click(); return [...document.querySelectorAll('.dd-skill')].map(r => { const i = r.querySelector('.dd-inputs').getBoundingClientRect(), a = r.querySelector('.dd-ans').getBoundingClientRect();
+      return a.height > 0 && a.top >= i.top - 1 && a.bottom <= i.bottom + 1 && a.left >= i.right && a.right <= innerWidth; }).filter(x => !x).length; });
+    check('dd phone: answers show on the same line as the boxes', line === 0, line + ' rows not');
+    const vid = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const ok = () => { const b = document.getElementById('viewerBox').getBoundingClientRect(), h = document.querySelector('.jg-header').getBoundingClientRect(); return b.top >= h.bottom - 1 && b.bottom <= innerHeight + 1 && !/INPUT|SELECT/.test(document.activeElement.tagName); };
+      document.getElementById('btnCheck').click(); await w(100);
+      for (const id of ['btnNext', 'btnGenerate2', 'btnGenerate']) { const b = document.getElementById(id); b.scrollIntoView({ block: 'center' }); await w(100); b.click(); await w(1000); out[id] = ok(); }
+      window.scrollTo(0, 99999); const l = document.getElementById('ddLevel'); l.focus(); l.value = 'P2'; l.dispatchEvent(new Event('change')); await w(1000); out.level = ok(); return out; });
+    check('dd phone: a new routine shows the whole video, with no answer box selected', Object.values(vid).every(Boolean), JSON.stringify(vid));
     check('dd phone: the 3D view rests while paused and draws while playing', draws.idle === 0 && draws.playing > 3, JSON.stringify(draws));
     await m.close();
   }
