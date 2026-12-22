@@ -966,6 +966,10 @@
     }
     return { els: els };
   }
+  /* How long a routine's skills are in the air (trampoline, seconds a skill): real time of flight goes up with the DD. A line through
+     3,808 complete routines of DD 6 or more in our results books (World and World Age Group Championships, World Cups, 2022-2026): women
+     11.7 s + 0.25 a DD point, men 11.4 s + 0.31, usually within 0.6 s. Easier routines carry on down the same line. */
+  function airTime(ddTenths, sex) { var d = Math.max(0, Math.min(200, ddTenths)) / 10; return (sex === 'male' ? 11.4 + 0.31 * d : 11.7 + 0.25 * d) / 10; }
   // The progression as a round for the page: always the same skills; the number only picks the athlete.
   function progressionRound(seed, athlete) {
     seed = (seed >>> 0) || 1;
@@ -982,7 +986,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
+    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };

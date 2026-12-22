@@ -344,6 +344,19 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   how close the arms are. 0.4 of the size in Easy mode.
 - `tests/dd-viewer-run.js` checks arms against the head, trunk, legs and each other (at most 2.5 cm into the flesh, where hands hold).
 
+### Speed check against real results and video (22 Dec 2026)
+User: a thorough speed check of the model on all three apparatus.
+- Trampoline height goes with the DD (`DDRules.airTime`): women 11.7 s + 0.25 a DD point, men 11.4 s + 0.31 (time of flight, 10 skills), a line through
+  3,808 complete routines of DD 6+ in `data/events` (usually within 0.6 s). Below DD 6 it is the same line carried on, not measured. A DD 8.5
+  routine timed on video fits it (13.7 s). Before, every routine without a triple flew 1.6 s a skill.
+- Four routines timed bounce by bounce lose 4-12% of their height from skill 1 to 10; ours loses about 10%. The bounce before skill 1 is a little higher.
+- On the bed: 0.28-0.30 s off the feet at DD 8.5 and in a second routine, 0.27-0.3 s for elite; ours is now 0.29 s at any normal height.
+- The Skill lab and Skill progression keep one full height (1.6 s).
+- Double mini, from ten passes (six from the older course packs at 50 pictures a second): jumps 0.6-0.75 s, singles 0.93-1.0 s, doubles 1.13-1.33 s (`DMT_AIR`). Before, singles and
+  jumps flew as long as doubles. Feet on the bed between the two skills 0.18-0.25 s, mostly 0.22 s; ours stays at 0.15 s because the owner found
+  0.2 s a pause.
+- Tumbling doubles (1.0-1.1 s) already matched. No tumbling triple could be opened, so its 1.2 s is unchecked.
+
 ### Tumbling (built Dec 2026)
 - Built: `ddTUM`/`parseTUM`/`scoreTUM`/`generateTUM` in dd-rules.js (12 eight-slot pass templates, closest to
   the DD band), track, mat and handspring/round-off/whip models in dd-viewer.js. 14 real passes (REAL_TUM) from
@@ -363,6 +376,14 @@ Add small faults that do not change the DD, so judges practise telling a fault f
     (30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
     take about 0.45 s, whips about 0.4 s and fly high. Rebounds are now 0.08 s before a special and 0.1 s before a
     somersault, with a shallow sit; leans trimmed to about 30 degrees (landing) and 30 degrees (take-off) to fit.
+  - Retimed 22 Dec 2026 (user: look at the speed between a flic and a whip; replaces the speeds above). Five elite passes (30 fps) and three
+    club passes from the judge course and exam packs, followed frame by frame; scale from gravity in the doubles.
+    Elite: feet on the track about 0.13 s between skills and 0.17 s before a somersault; whip 0.38-0.48 s in the air; flic
+    0.34-0.38 s (hands down 0.15-0.19 s of it); landing to landing 0.53-0.65 s for whips, 0.52-0.58 s for flics; travel 5-6.5 m/s.
+    Club level is slower on the track (0.17-0.25 s). Before this the whip was quicker than the flic, and the rebounds took 0.08 s.
+    Now: rebound 0.125 s (`TUM_BED`), whip 0.44 s, flic 0.40 s, hips at a steady 5.5 m/s, legs nearly straight on the rebound (`bend`), landing
+    with the chest nearly level, one arm swing from under the chest to overhead. Singles 0.65 s in the air (were 0.8 s), tucked and piked ones 0.75 s
+    so the shape can be judged. Doubles (1 s) already matched.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
     `tests/dd-viewer-run.js` checks hands and feet stay put, hips stay off the track and nothing jumps.
   - Smoothness (Dec 2026, user: "janky", "slowing down when the hands hit"): the hips follow smooth paths through
@@ -402,7 +423,7 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   It is a choice in the level drop-down, not a Skill lab button (user, 22 Dec 2026): a list to watch with the DD codes and DDs showing, clean
   skills on the spot, no answer boxes, routine number or New routine button.
 - Double mini link (user, 22 Dec 2026: "too much of a pause between the first and second skill"): 0.15 s on the bed between the skills (was
-  0.2 s, `DMT_BED`), and the body leans so it keeps travelling over the feet, ahead of them at take-off (`leanSeg`).
+  0.2 s, `DMT_BED`), and the body leans so it keeps travelling over the feet, ahead of them at take-off (`leanSeg`). Real passes: about 0.22 s (see the speed check).
 - Skill lab lists: several typed codes play in a row (`labList`), clean, with the DD code shown as each plays. "Progression" replaced the
   short-lived "Twist check" button (user, 22 Dec 2026). For checking the movement, not for the quiz.
 - New routine (user, 22 Dec 2026): the video and its controls come into view and no answer box is selected, because judges watch and
