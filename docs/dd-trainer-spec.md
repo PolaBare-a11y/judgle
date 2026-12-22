@@ -352,7 +352,7 @@ User: a thorough speed check of the model on all three apparatus.
 - Four routines timed bounce by bounce lose 4-12% of their height from skill 1 to 10; ours loses about 10%. The bounce before skill 1 is a little higher.
 - On the bed: 0.28-0.30 s off the feet at DD 8.5 and in a second routine, 0.27-0.3 s for elite; ours is now 0.29 s at any normal height.
 - The Skill lab and Skill progression keep one full height (1.6 s).
-- Double mini, from 11 passes (six elite at 50 pictures a second): jumps 0.6-0.75 s, singles 0.93-1.0 s, doubles 1.13-1.33 s (`DMT_AIR`). Before, singles and
+- Double mini, from ten passes (six from the older course packs at 50 pictures a second): jumps 0.6-0.75 s, singles 0.93-1.0 s, doubles 1.13-1.33 s (`DMT_AIR`). Before, singles and
   jumps flew as long as doubles. Feet on the bed between the two skills 0.18-0.25 s, mostly 0.22 s; ours stays at 0.15 s because the owner found
   0.2 s a pause.
 - Tumbling doubles (1.0-1.1 s) already matched. No tumbling triple could be opened, so its 1.2 s is unchecked.
