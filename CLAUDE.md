@@ -65,12 +65,15 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
    ```
    node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/selection-run.js \
      && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/judge-history-run.js && node tests/dd-run.js && node tests/dd-bulk-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js \
-     && node tests/precache-check.js && node tests/css-check.js && python3 tests/results-books-run.py
+     && node tests/precache-check.js && node tests/css-check.js && node tests/pick-run.js && python3 tests/results-books-run.py
    ```
    Changed `tools/results-books/convert.py`'s skill-count rules? Re-run it for the books it affects, or the golden check in
    `tests/results-books-run.py` fails.
    `tests/browser-smoke.js` (Chrome) and `tests/webkit-smoke.js` (Safari, iPhone size) need Playwright. Run them if
-   installed; otherwise CI runs them on push.
+   installed; otherwise CI runs them on the pull request. While working on one tool, run just its group, e.g.
+   `node tests/browser-smoke.js dd` (groups are listed in `tests/pick-tests.js`).
+   A pull request runs only the browser groups its changed files need; `main` runs them all. New page or new section of
+   browser tests? Add it to `PAGE_GROUPS` / `GROUPS` in `tests/pick-tests.js` (`tests/pick-run.js` fails if you forget).
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
 5. Checked the suite against a new Code of Points or newsletter? Update `data/meta.js`.
 
