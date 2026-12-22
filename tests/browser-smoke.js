@@ -113,7 +113,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
 (async () => {
   await new Promise(r => server.listen(0, r)); const base = 'http://localhost:' + server.address().port + '/';
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--disable-smooth-scrolling'] });   // jump, don't glide: a slow computer is still scrolling when a check looks
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 850 } });
   const errors = []; const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errors.push(m.text()); }); };
 
