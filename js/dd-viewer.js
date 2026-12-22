@@ -358,7 +358,9 @@
       else if (straightish || contTuck) {
         a = prevTw ? 0 : (k === 0 ? 0.05 : 0.1); b = nextTw ? 1 : (k === n - 1 ? twistEnd(t) : 0.85);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
-      } else if (k === 0) { a = 0.02; b = Math.min(0.72, 0.4 + 0.09 * t); }   // bigger twist-ins (1 1/2 in) take longer, so they can be read
+      // a half in (811, 813, 815) is turned quickly off the bed, then straight into the shape (owner, Dec 2026); bigger twist-ins take
+      // longer, so they can be read
+      } else if (k === 0) { a = 0.02; b = t === 1 ? 0.33 + 0.13 * (1 - openAmt) : Math.min(0.72, 0.4 + 0.09 * t); }
       else if (bigOut && k === n - 1) { a = bigOutStart(t); b = twistEnd(t); rin = rout = BIG_OUT.ramp; }
       else if (k === n - 1) { a = 0.4; b = twistEnd(t); }
       else { a = 0.28; b = 0.72; }

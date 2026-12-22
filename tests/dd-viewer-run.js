@@ -132,6 +132,15 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const top = Math.max(...hips), t = hips.findIndex(h => h >= 0.9 * top) / 1000 * s.dur; check('in the shape within 0.25 s: ' + name, t <= 0.25, t.toFixed(3) + ' s');
 });
 
+// A half in (811, 813, 815) goes quickly into the tuck or pike, without the half twist becoming a snap.
+D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEach(open => {
+  const s = T.traTimeline([Object.assign({}, e, { open })], 'female').segs[2], N = 1000, f = []; for (let i = 0; i <= N; i++) f.push(s.at(i / N));
+  const top = Math.max(...f.map(x => x.pose.hip)), t = f.findIndex(x => x.pose.hip >= 0.9 * top) / N * s.dur; let peak = 0;
+  for (let i = 5; i <= N && f[i].turn < 360; i++) peak = Math.max(peak, (f[i].tw - f[i - 5].tw) / 360 / (5 * s.dur / N));
+  const tag = D.code('TRA', e) + ' (open ' + open + ')';
+  check('half in: in the shape within 0.42 s: ' + tag, t <= 0.42, t.toFixed(2)); check('half in: at most 3.4 twists a second: ' + tag, peak <= 3.4, peak.toFixed(1));
+}));
+
 /* ---------- Outfits: front and back differ, and shorts never match the top ---------- */
 { const O = ctx.DDOutfit, tops = [0x7d2ae8, 0xd81b60, 0x1565c0, 0x00897b, 0xef6c00, 0x283593, 0xc62828, 0x2e7d32, 0x6a1b9a, 0x00838f, 0xad1457, 0x37474f], skins = [0xf1c7a6, 0xe0ac86, 0xc68863, 0x9a6544, 0x6f4430, 0xf5d5bd];
   let light = 99, short = 99, stripe = 99, used = {};
