@@ -603,6 +603,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       const n = { female: 0, male: 0 }; for (let s = 1; s <= 400; s++) n[v.randomLook(s).coach.sex]++; const same = JSON.stringify(v.randomLook(77).coach) === JSON.stringify(v.randomLook(77).coach);
       return [a === 'female' || a === 'male', b === '', n.female > 140 && n.male > 140, same].join(); });
     check('dd phone: a woman or man coach stands by the trampoline (left out on a slow phone)', coach === 'true,true,true,true', coach);
+    const where = await p.evaluate(async () => { const v = window.__ddViewer, d = v._detail, out = []; v._setDetail(3);
+      for (const k of ['DMT', 'TUM', 'TRA']) { document.querySelector('[data-disc="' + k + '"]').click(); await new Promise(r => setTimeout(r, 600)); out.push(k + (v._coach ? ' coach' : ' none')); } v._setDetail(d); return out.join(); });
+    check('dd phone: the coach is there on double mini and trampoline, not on tumbling', where === 'DMT coach,TUM none,TRA coach', where);
     const line = await p.evaluate(() => { document.getElementById('btnReveal').click(); return [...document.querySelectorAll('.dd-skill')].map(r => { const i = r.querySelector('.dd-inputs').getBoundingClientRect(), a = r.querySelector('.dd-ans').getBoundingClientRect();
       return a.height > 0 && a.top >= i.top - 1 && a.bottom <= i.bottom + 1 && a.left >= i.right && a.right <= innerWidth; }).filter(x => !x).length; });
     check('dd phone: answers show on the same line as the boxes', line === 0, line + ' rows not');
