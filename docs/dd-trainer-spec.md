@@ -395,8 +395,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Easier to judge from (22 Dec 2026, replaces the darker hall above): a plain mid grey-blue wall (`WALL`), with the crowd, stands and
   banners close to it in colour (`QUIET`), so light and dark outfits both stand out; a light from behind edges the athlete; true equipment
   colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
-- Skill lab lists (user, 22 Dec 2026): several codes play in a row (`labList`); "Twist check" plays `TWIST_CHECK` (40 to 44, 801, 802, 803, 805,
-  811, 813, 831, 821, 823), clean, with the DD code shown as each plays. For checking the twists, not for the quiz.
+- "Progression" (user, 22 Dec 2026): `PROGRESSION` builds up through 35 skills: 40, 41 (tuck, pike, straight), 42, 43, 44, 800, 801, 811, 802/,
+  803, 813, 820/, 821, 831, 822/, 823, 833, 825/, 844/. Lists keep the same height all through (`level`), so the last skills aren't rushed.
+- Skill lab lists: several typed codes play in a row (`labList`), clean, with the DD code shown as each plays. "Progression" replaced the
+  short-lived "Twist check" button (user, 22 Dec 2026). For checking the movement, not for the quiz.
 - New routine (user, 22 Dec 2026): the video and its controls come into view and no answer box is selected, because judges watch and
   write on paper first, then type.
 - Checked answers show on the same line as the boxes (user, 22 Dec 2026); only a repeat or a DD explanation adds a line.

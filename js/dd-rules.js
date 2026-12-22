@@ -953,12 +953,14 @@
   }
 
   /* Skill lab lists: several codes, feet to feet, played one after another. Forward or backward is worked out: odd half twists
-     forward, even backward. TWIST_CHECK is the ready-made list for checking how the twists look (owner's list, Dec 2026). */
-  var TWIST_CHECK = '40o 41o 42 43 44 801o 802o 803o 805o 811o 813o 831o 821o 823o';
+     forward, even backward. */
+  // PROGRESSION builds up from a plain somersault to a double-full in, double-full out (owner's order, Dec 2026). 802/ stands in for
+  // the straight 811 (811/ is given 802/), and 820/ (full in) leads into the 821s.
+  var PROGRESSION = '40o 40< 40/ 41o 41< 41/ 42 43 44 800o 800< 801o 801< 811o 811< 802/ 803o 803< 813o 813< 820/ 821o 821< 821/ 831o 831< 822/ 823o 823< 823/ 833o 833< 833/ 825/ 844/';
   function labList(text) {                                       // { els } or { bad: the code that can't be played }
     var words = String(text || '').trim().split(/[\s,]+/), els = [];
     for (var i = 0; i < words.length; i++) {
-      var p = parseCode(words[i]), el = p && { q: p.q, tw: p.tw, dir: halfTwists(p) % 2 ? 'F' : 'B', shape: p.shape, from: 'feet', to: 'feet' };
+      var p = parseCode(words[i]), el = p && { q: p.q, tw: p.tw, dir: halfTwists(p) % 2 ? 'F' : 'B', shape: p.shape, from: 'feet', to: 'feet', level: true };   // level: every skill flies as high, however long the list
       if (!el || p.q % 4 || !possible('TRA', el)) return { bad: words[i] };
       els.push(el);
     }
@@ -975,7 +977,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, TWIST_CHECK: TWIST_CHECK, parseCode: parseCode, officialTw: officialTw,
+    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, PROGRESSION: PROGRESSION, parseCode: parseCode, officialTw: officialTw,
     ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };

@@ -437,7 +437,7 @@
       b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });
     });
     $('labPlay').addEventListener('click', playLab);
-    $('labTwist').addEventListener('click', function () { playList(D.TWIST_CHECK); });
+    $('labProg').addEventListener('click', function () { playList(D.PROGRESSION); });
     $('labCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); playLab(); } });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -456,7 +456,7 @@
   }
   var LAB_TOO_MUCH = 'Nobody does that many somersaults or twists. Check the DD code.';
   // Skill lab: watch any code without changing the quiz.
-  // Several codes (or the ready-made Twist check) play one after another on the trampoline, clean, with each code shown as it plays.
+  // Several codes (or the ready-made Progression) play one after another on the trampoline, clean, with each code shown as it plays.
   var labCodes = null;
   function showVideo() { if (!slotShows()) $('viewerSlot').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function playList(text) {

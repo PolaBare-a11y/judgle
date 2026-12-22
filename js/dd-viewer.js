@@ -1035,7 +1035,7 @@
     elements.forEach(function (el) { if (el.from === 'feet' && el.to === 'feet' && el.q >= 4) base = Math.max(base, flightTime(el)); });
     var els = elements.map(function (el, i) {
       var c = {}; for (var k in el) c[k] = el[k];
-      var fade = 1 - 0.006 * i, low = el.from !== 'feet' || el.to !== 'feet';
+      var fade = el.level ? 1 : 1 - 0.006 * i, low = el.from !== 'feet' || el.to !== 'feet';
       var T = (low ? Math.min(flightTime(el), base * 0.75) : base) * fade;
       c.tScale = T / flightTime(el);
       return c;
