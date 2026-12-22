@@ -68,7 +68,7 @@
     '  if (uDesign > 0.5 && uDesign < 1.5) { float v = h - 0.42 - s * 1.7; front = mix(front, uStripe, within(0.0, 0.05, v)); front = mix(front, uBack, within(0.085, 0.135, v)); }',
     '  else if (uDesign > 1.5 && uDesign < 2.5) { float y = h - 0.72 + s * 0.5; front = mix(front, uStripe, within(0.0, 0.03, y)); }',
     '  else if (uDesign > 2.5 && uDesign < 3.5) { float d = h - 0.5 - p.z * 1.5; front = mix(front, uStripe, within(-0.05, 0.05, d)); }',
-    '  else if (uDesign > 3.5) front = mix(mix(uFront, uStripe, 0.5), uFront, smoothstep(0.05, 0.6, h));',
+    '  else if (uDesign > 3.5) front = mix(mix(uFront, uBack, 0.75), uFront, smoothstep(0.1, 0.62, h));',
     '  if (onArm > 0.5) front = uFront;',
     '  float side = -0.004 * onArm;',                             // the side line
     '  vec3 c = mix(uBack, front, edge(side, p.x));',
