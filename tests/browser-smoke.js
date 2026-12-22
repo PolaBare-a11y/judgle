@@ -542,6 +542,37 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await m.close();
   }
 
+  // 3h. Difficulty Trainer on a 360 px phone: fits in every theme, a row's play button shows the small video, and the 3D view
+  //     rests when paused (Dec 2026)
+  { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {} });
+    const p = await m.newPage(); watch(p);
+    for (const d of ['TRA', 'DMT', 'TUM']) for (const theme of ['dark', 'light', 'mono']) {
+      await p.goto(base + 'dd.html?d=' + d + '&seed=42&min=5&max=8'); await p.waitForTimeout(500);
+      const wide = await p.evaluate(t => { document.documentElement.setAttribute('data-theme', t); document.getElementById('optionsBox').open = true; document.getElementById('btnCheck').click();
+        return Math.max(innerWidth, document.documentElement.scrollWidth) - 360; }, theme);
+      check('dd phone (' + d + ', ' + theme + '): fits 360 px, answers shown', wide <= 0, wide + ' px too wide');
+    }
+    await p.goto(base + 'dd.html?d=TRA&seed=42&min=5&max=8'); await p.waitForTimeout(600);
+    const pin = await p.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), stage = document.getElementById('viewerStage'), b = document.querySelectorAll('[data-play]')[8];
+      b.scrollIntoView({ block: 'center' }); await wait(150); b.click(); await wait(400);
+      const s = stage.getBoundingClientRect(), row = b.closest('.dd-skill').getBoundingClientRect(), head = document.querySelector('.jg-header').getBoundingClientRect();
+      const o = { pinned: stage.classList.contains('dd-pinned'), below: s.top >= head.bottom - 1, seen: s.top >= 0 && s.bottom < innerHeight, clear: row.top >= s.bottom && row.bottom <= innerHeight };
+      window.scrollTo(0, 0); await wait(400); o.back = !stage.classList.contains('dd-pinned');
+      return o;
+    });
+    check('dd phone: playing a lower skill pins a small video clear of its row, and it goes back', Object.values(pin).every(Boolean), JSON.stringify(pin));
+    const draws = await p.evaluate(async () => {
+      window.__ddViewer.pause(); await new Promise(r => setTimeout(r, 1500));
+      const G = window.WebGL2RenderingContext.prototype, clear = G.clear; let n = 0; G.clear = function () { n++; return clear.apply(this, arguments); };
+      await new Promise(r => setTimeout(r, 1000)); const idle = n; n = 0; window.__ddViewer.playAll(); await new Promise(r => setTimeout(r, 1000)); G.clear = clear;
+      return { idle, playing: n };
+    });
+    check('dd phone: the 3D view rests while paused and draws while playing', draws.idle === 0 && draws.playing > 3, JSON.stringify(draws));
+    await m.close();
+  }
+
   // 3g. Difficulty Trainer travel (trampoline): landings stay on the bed, sometimes leave the box, and don't yo-yo
   //     from one end to the other (Dec 2026)
   { const m = await browser.newContext({ viewport: { width: 1100, height: 850 } });
