@@ -16,8 +16,8 @@
 
       // --- Step Completely Out of Landing Area Probability (DMT & TUM) ---
       // Note: Stepping completely out of the landing area is a 1.0 STABILITY deduction
-      // (a worse zone is assumed to have been crossed, so +0.2 applies unless the gymnast started in the worst zone).
-      completelyOutStepProb: 0.14,     // 14% chance on DMT/TUM of landing inside the mat and stepping COMPLETELY off (1.0 stability)
+      // (TUM: +0.2 as well from the landing zone; DMT: +0.2 only if another, worse zone is touched on the way. Newsletter 31).
+      completelyOutStepProb: 0.14,     // 14% chance on DMT/TUM of landing inside the mat and stepping off it (1.0 stability)
 
       // --- Clean Stick Override Probability ---
       perfectStickProb: 0.25,          // 25% chance of a clean 0.0 stick randomized across any zone
@@ -137,7 +137,7 @@
       },
       {
         label: 'DMT: Zone C → Completely Off Mat (1.0 +0.0 + 1.0 = 2.0)',
-        note: 'Stepping completely outside the 3.0m × 6.0m mat is a 1.0 Stability deduction. Starting in Zone C there is no worse zone to move into, so there is no zone change (+0.0).',
+        note: 'Stepping outside the 3.0m × 6.0m mat is a 1.0 Stability deduction. Starting in Zone C there is no worse zone to move into, so there is no zone change (+0.0).',
         bp: { d: 'DMT', f: -1, tx: 3.50, ty: 1.24, sx: 0.0, sy: 0.48, st: 'COMPLETELY_OUT_STABILITY' }
       },
       {
@@ -176,8 +176,8 @@
         bp: { d: 'TRP', f: 1, ob: true, obt: 'BODY_SHAPE_BREAK', tx: 2.05, ty: 0.0, sx: 0.0, sy: 0.0, st: 'STEPS_TO_HAND_TOUCH', sub: 'HAND_TOUCH' }
       },
       {
-        label: 'DMT: Zone A → Completely Off Mat (0.0 +0.2 + 1.0 = 1.2)',
-        note: 'Leaving the landing area from Zone A means a worse zone was crossed on the way out (+0.2 zone change), plus 1.0 stability for leaving the landing area.',
+        label: 'DMT: Zone A → Straight to the Floor (0.0 +0.0 + 1.0 = 1.0)',
+        note: 'Stepping from Zone A straight to the floor is 1.0 stability. On DMT there is no zone change (+0.0) unless the athlete touches another zone on the way (Newsletter 31).',
         bp: { d: 'DMT', f: -1, tx: 2.00, ty: 0.30, sx: 0.0, sy: 1.40, st: 'COMPLETELY_OUT_STABILITY' }
       }
     ];
@@ -1129,9 +1129,9 @@
           key: 'COMPLETELY_OUT_STABILITY',
           ded: 1.0,
           type: 'ONE_STEP_APART',
-          label: 'Stepped Completely Out (1.0)',
-          formula: 'Stability: 1.0 = Stepped Completely Out of Landing Area (1.0 Stability)',
-          desc: 'Stepping completely outside the 3.0m × 6.0m landing area is a 1.0 stability deduction. A worse zone is assumed to have been crossed on the way out (+0.2 zone change) unless the gymnast started in the worst zone.'
+          label: 'Stepped Out (1.0)',
+          formula: 'Stability: 1.0 = Touched Outside the Landing Area (1.0)',
+          desc: 'Leaving the 3.0m × 6.0m landing area, or touching outside it with any part of the body, is a 1.0 stability deduction.'
         }
       };
     }
@@ -1215,7 +1215,11 @@
 
         let officialStability = stab.ded;
         let trpEndDeckNote = '';
-        if (landedOnEndDeck) {
+        if (landedOnEndDeck && !hasOutbounce) {
+          // The 10th skill never landed on the bed, so it isn't counted and there is no landing to judge (TRA 15.1.6, 20.2.2)
+          officialStability = 0.0;
+          trpEndDeckNote = 'The 10th skill landed on the End Deck / frame pads, not the bed. It is not counted, so the exercise is interrupted at 9 skills and there is no landing deduction (0.0).';
+        } else if (landedOnEndDeck) {
           officialStability = 1.0;
           trpEndDeckNote = 'Landed directly on the End Deck / frame pads → automatic 1.0 landing deduction.';
         } else if (steppedToEndDeck) {
@@ -1344,13 +1348,23 @@
       } else {
         const clipPrefix = zoneEval.initZone.boundaryNote ? `${zoneEval.initZone.boundaryNote} ` : '';
         if (zoneEval.steppedCompletelyOut) {
-          zoneRuleNote = zoneEval.movedToWorseZone
-            ? `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}). Stepping completely out of the landing area means a worse zone was crossed on the way (+0.2 Moved to Worse Zone), plus 1.0 in Stability for leaving the landing area.`
-            : `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}). Already in the worst zone, so there is no zone change (+0.0); leaving the landing area is 1.0 in Stability.`;
+          const outStart = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}).`;
+          const outEnd = 'Leaving the landing area is 1.0 in Stability.';
+          if (disc === 'TUM') {
+            zoneRuleNote = zoneEval.movedToWorseZone
+              ? `${outStart} Stepping from the landing zone through the landing area to the floor is a zone change (+0.2). ${outEnd}`
+              : `${outStart} The +0.2 is only for leaving the landing zone, so there is no zone change (+0.0). ${outEnd}`;
+          } else {
+            zoneRuleNote = zoneEval.movedToWorseZone
+              ? `${outStart} Touched a worse zone on the way to the floor (+0.2 Moved to Worse Zone). ${outEnd}`
+              : `${outStart} Went straight to the floor without touching a worse zone, so there is no zone change on DMT (+0.0). ${outEnd}`;
+          }
         } else if (zoneEval.movedToWorseZone) {
           zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), then stepped/moved into worse ${zoneEval.worstSubsequent.name} (+0.2 Moved to Worse Zone).`;
         } else if (zoneEval.movedToBetterZone) {
           zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), stepped into better ${zoneEval.worstSubsequent.name} (+0.0 worse-zone change).`;
+        } else if (zoneEval.worstSubsequent.rank > zoneEval.initZone.rank) {
+          zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), then stepped into the ${zoneEval.worstSubsequent.name}. The +0.2 is only for leaving the landing zone, so there is no zone change (+0.0).`;
         } else {
           zoneRuleNote = `${clipPrefix}Landed and remained in ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}, +0.0 zone change).`;
         }
@@ -1425,7 +1439,8 @@
 
       if (isEndDeckIncident) {
         const goRight = Math.random() < 0.5;
-        if (Math.random() < 0.55) {
+        // Without an outbounce the 10th skill always lands on the bed (off it, the skill isn't counted), then steps off
+        if (!hasOutbounce || Math.random() < 0.55) {
           touchX = goRight ? 3.92 : 0.36;
           touchY = jitter(0.32);
           stepDir = goRight ? 1 : -1;
@@ -1562,9 +1577,10 @@
             rank: 3,
             ded: 1.0,
             isCompletelyOut: false,
+            isPartlyOut: true,
             name: 'Zone C (Blue)',
             overlapCm: ovCm,
-            boundaryNote: `Foot clipped ${ovCm}cm past outer mat edge → Zone C (1.0).`
+            boundaryNote: `Touched ${ovCm}cm past the outer mat edge.`
           };
         }
         return {
@@ -1573,9 +1589,10 @@
           rank: 3,
           ded: 1.0,
           isCompletelyOut: false,
+          isPartlyOut: true,
           name: 'Landing Area (Blue)',
           overlapCm: ovCm,
-          boundaryNote: `Foot clipped ${ovCm}cm past outer mat edge → Landing Area (1.0).`
+          boundaryNote: `Touched ${ovCm}cm past the outer mat edge.`
         };
       }
 
@@ -1661,26 +1678,23 @@
 
       const leadZone = evaluateFootprintZone(peakLeadX, peakLeadY + rightLatOffset, cfg);
       const trailZone = evaluateFootprintZone(peakTrailX, peakTrailY + leftLatOffset, cfg);
-      let worstSubsequent = leadZone.rank >= trailZone.rank ? leadZone : trailZone;
+      const contacts = [leadZone, trailZone];
+      if (handX !== null) contacts.push(evaluateFootprintZone(handX, handY, cfg));
+      if (backX !== null) contacts.push(evaluateFootprintZone(backX, backY, cfg));
+      const worstSubsequent = contacts.reduce((w, z) => (z.rank > w.rank ? z : w));
 
-      if (handX !== null) {
-        const handZone = evaluateFootprintZone(handX, handY, cfg);
-        if (handZone.rank > worstSubsequent.rank) worstSubsequent = handZone;
-      }
-
-      if (backX !== null) {
-        const backZone = evaluateFootprintZone(backX, backY, cfg);
-        if (backZone.rank > worstSubsequent.rank) worstSubsequent = backZone;
-      }
-
-      const steppedCompletelyOut = !initZone.isCompletelyOut && worstSubsequent.isCompletelyOut;
-      // Stepping completely out implies a worse zone was crossed, unless the gymnast started in the worst zone
-      const movedToWorseZone = (!worstSubsequent.isCompletelyOut && (worstSubsequent.rank > initZone.rank)) ||
-        (steppedCompletelyOut && JudgleRules.exitZoneChange(initZone.rank, 3) > 0);
+      // Any touch outside the landing area is 1.0 in stability (DMT / TUM 19.2.2.5), whole foot or not.
+      // A foot across the outer edge also touches the worst zone.
+      const steppedCompletelyOut = !initZone.isCompletelyOut && contacts.some(z => z.isCompletelyOut || z.isPartlyOut);
+      const touchedRank = contacts.reduce((w, z) => (z.isCompletelyOut ? w : Math.max(w, z.rank)), initZone.rank);
+      const disc = cfg.hasZoneA ? 'DMT' : 'TUM';
+      const zoneChangeDed = steppedCompletelyOut
+        ? JudgleRules.exitZoneChange(disc, initZone.rank, touchedRank)
+        : JudgleRules.zoneChange(disc, initZone.rank, touchedRank);
+      const movedToWorseZone = zoneChangeDed > 0;
       const movedToBetterZone = !worstSubsequent.isCompletelyOut && (worstSubsequent.rank < initZone.rank) &&
         (Math.hypot(peakLeadX - touchX, peakLeadY - touchY) > 0.04 || Math.hypot(peakTrailX - touchX, peakTrailY - touchY) > 0.04);
 
-      const zoneChangeDed = movedToWorseZone ? 0.2 : 0.0;
       const totalZoneDed = Number((initZone.ded + zoneChangeDed).toFixed(1));
 
       return {

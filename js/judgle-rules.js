@@ -9,16 +9,16 @@
   'use strict';
 
   var COP = {
-    edition: 'World Gymnastics Trampoline Code of Points 2025-2028, with Newsletters 31, 32 and 33',
+    edition: 'World Gymnastics Trampoline Code of Points 2025-2028 (2 June 2025 edition, posted 21 July 2025), with Newsletters 31, 32 and 33',
     status: 'verified',
     note: 'Newsletters take precedence over the Code of Points text. HD uses the scale in force from 1 Nov 2026.',
     references: {
       skillScale:   'TRA 20.1, TUM 19.1, DMT 19.1 (0.0 to 0.5 per element)',
       landingScale: 'TRA 20.2.2, TUM 19.2.2, DMT 19.2.2 (0.1-0.3, 0.5, 1.0)',
-      baseScore:    'Maximum mark for interrupted exercises, CJP duties (TRA, TUM 18.7, DMT 18.7)',
+      baseScore:    'Maximum mark for interrupted exercises (TRA 19.7, TUM 14.4, DMT 14.5)',
       greaterFault: 'TRA 20.2.2: a single deduction for the greater fault only',
       hd:           'TRA 22 and Newsletter 32 (0.1 / 0.3 / 0.5 from 1 Nov 2026)',
-      zoneChange:   'TUM 18.8.2, DMT 18.8.3 (+0.2 stepping into a worse zone)',
+      zoneChange:   'TUM 18.8.2, DMT 18.8.3 (+0.2 stepping into a worse zone); Newsletter 31 Q&A (stepping straight to the floor)',
       tumTrack:     'TUM 15.3 (0.4 CJP penalty when the last element is not landed in the landing area)',
       position:     'TRA 13.2 (Straight / Pike / Tuck use a 135 degree limit at the hip and knee)',
       stability:    'Newsletter 32 Q&A 1 (turning before totally stable: 0.2 TRA, 0.3 TUM/DMT)'
@@ -131,11 +131,19 @@
     return null;
   }
 
-  /* DMT / TUM: stepping completely out of the landing area means a worse zone was crossed,
-     unless the gymnast started in the worst zone already. */
+  /* DMT / TUM zone changes. Zone ranks: 1 best (DMT zone A, TUM landing zone), 2 (DMT zone B, TUM track), 3 worst.
+     Moving within the mat: DMT +0.2 for any worse zone (18.8.3); TUM +0.2 only for leaving the landing zone (18.8.2),
+     so track to landing area adds nothing (owner, Dec 2026).
+     Stepping out to the floor (Newsletter 31 Q&A): TUM +0.2 from the landing zone; DMT nothing, unless another
+     worse zone is touched on the way. The 1.0 for leaving the landing area is separate (E judges, 19.2.2.5). */
   var ZONE_CHANGE_PENALTY = 0.2;
   var TUM_TRACK_PENALTY = 0.4;
-  function exitZoneChange(initialZoneRank, worstZoneRank) { return initialZoneRank < worstZoneRank ? ZONE_CHANGE_PENALTY : 0.0; }
+  function zoneChange(disc, initialRank, touchedRank) {
+    if (touchedRank <= initialRank || (disc === 'TUM' && initialRank !== 1)) return 0.0;
+    return ZONE_CHANGE_PENALTY;
+  }
+  /* touchedRank: the worst zone touched on the way out (the starting zone's rank when none was) */
+  function exitZoneChange(disc, initialRank, touchedRank) { return zoneChange(disc, initialRank, disc === 'TUM' ? 3 : touchedRank); }
 
   /* Body positions, TRA 13.2 (angles at the joints, using the central point of each joint):
        hip  = angle between upper body and thighs;  knee = angle between thighs and lower legs
@@ -201,7 +209,7 @@
     baseScore: baseScore, computeRoutine: computeRoutine, severity: severity,
     POSITION_LIMIT: POSITION_LIMIT, classifyPosition: classifyPosition,
     trpLanding: trpLanding, HD_SCALE: HD_SCALE, hdZone: hdZone, hdDeduction: hdDeduction, HD_CELLS: HD_CELLS, HD_MAP_COLS: HD_MAP_COLS, HD_MAP_ROWS: HD_MAP_ROWS, hdCellByLabel: hdCellByLabel, hdCellsForValue: hdCellsForValue, hdCellFromTags: hdCellFromTags,
-    ZONE_CHANGE_PENALTY: ZONE_CHANGE_PENALTY, TUM_TRACK_PENALTY: TUM_TRACK_PENALTY, exitZoneChange: exitZoneChange,
+    ZONE_CHANGE_PENALTY: ZONE_CHANGE_PENALTY, TUM_TRACK_PENALTY: TUM_TRACK_PENALTY, zoneChange: zoneChange, exitZoneChange: exitZoneChange,
     digitValue: digitValue, swipeValue: swipeValue, multitouchValue: multitouchValue, keyboardValue: keyboardValue,
     formatDeduction: function (v) { return '-' + Number(v).toFixed(1); },
     formatScore: function (v) { return Number(v).toFixed(1); }
