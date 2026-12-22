@@ -309,7 +309,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       state.mode = 'COMBINED';
       const z = b => { state.discipline = b.d; const s = buildScenarioFromBlueprint(b); return [s.officialInitialZone, s.officialZoneChange, s.officialStability].join('/'); };
       const out = 'COMPLETELY_OUT_STABILITY', one = 'ONE_STEP_RETURN';
-      const a = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // A straight to the floor
+      const a = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // A to the floor
       const b = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.29, st: one });                    // A, foot half over the edge (touches C too)
       const c = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.0, sx: 0, sy: 0.8, st: one });                     // A to B
       const d = z({ d: 'TUM', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // landing zone to the floor
@@ -323,7 +323,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       return [a, b, c, d, e, f, g, h, deck].join(' ');
     });
     check('landings: rulings (DMT A to floor, half over, A to B; TUM zone to floor, track to area; TRP end deck)',
-      rul === '0/0/1 0/0.2/1 0/0.2/0.1 0/0.2/1 0.4/0/0.1 0/0 0/1 0/1 0', rul);
+      rul === '0/0.2/1 0/0.2/1 0/0.2/0.1 0/0.2/1 0.4/0/0.1 0/0 0/1 0/1 0', rul);
+    check('landings: a double mini exit explains the +0.2 (Newsletter 31)', await p.evaluate(() => { state.mode = 'COMBINED'; const s = tx => buildScenarioFromBlueprint({ d: 'DMT', f: -1, tx: 2, ty: tx, sx: 0, sy: 1.6 - tx, st: 'COMPLETELY_OUT_STABILITY' }).explanation; return /Newsletter 31/.test(s(0.2)) && !/Newsletter 31/.test(s(1.24)); }));
     check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
 
     // Readable text in every theme
