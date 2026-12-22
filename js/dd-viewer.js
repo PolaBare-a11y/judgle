@@ -240,19 +240,34 @@
     return g;
   }
 
-  /* A coach in the middle of the far side (owner, Dec 2026): a woman or a man, by routine number, in a tracksuit on the safety mat,
-     holding a throw-in mat that rests on the frame pads. On double mini the same coach stands on the far side of the spotter bed, hands ready and
-     no mat, as in the course clips; none on tumbling. In muted colours so the athlete stays the focus. Doesn't move. */
-  var COACH = { x: 0, z: -2.6, floor: -0.96, mat: { w: 1.5, len: 0.95, thick: 0.12, z0: -1.3, y0: 0.03, rise: 0.1 } };
+  /* A coach on the far side (owner, Dec 2026): a woman or a man, by routine number, in a tracksuit on the safety mat, holding a throw-in
+     mat that rests on the frame pads. In the middle of the trampoline, or beside the spotter bed on double mini; none on tumbling. In
+     muted colours so the athlete stays the focus. Doesn't move. */
+  var DMT = { floor: -0.7, bedX1: 1.25, halfW: 0.46, mount: -1.2, spot: 0.55, spotIn: 0.3, spotOut: 0.75, mat: -0.4 };
+  var MAT = { w: 1.5, len: 0.95, thick: 0.12 };
+  // x, z, floor: where the coach stands; z0, y0: the mat's edge on the pads; rise: how much higher the coach holds the other edge
+  var COACH = { TRA: { x: 0, z: -2.6, floor: -0.96, z0: -1.3, y0: 0.03, rise: 0.1 },
+    DMT: { x: DMT.spot, z: -1.77, floor: DMT.floor + 0.2, z0: -0.52, y0: 0.03, rise: 0.3 } };
   function buildCoach(scene) {
-    var by = { x: DMT.spot, z: -1.3, floor: DMT.floor + 0.2 }, at = 'TRA';      // beside the spotter bed, on the safety mat
-    var g = new THREE.Group(), M = COACH.mat, run = Math.sqrt(M.len * M.len - M.rise * M.rise), tilt = Math.atan2(M.rise, run), who = null, now = '';
+    var g = new THREE.Group(), at = COACH.TRA, who = null, now = '';
     // (written as plain colours: the viewer converts the equipment's colours with the rest of the trampoline)
     var cover = new THREE.MeshStandardMaterial({ color: 0x4a6a9c, roughness: 0.85 }), seam = new THREE.MeshStandardMaterial({ color: 0xaeb6c2, roughness: 0.85 });
-    var mat = new THREE.Group(); mat.position.set(COACH.x, M.y0, M.z0); mat.rotation.x = tilt;
-    var slab = new THREE.Mesh(new THREE.BoxGeometry(M.w, M.thick, M.len), cover); slab.position.set(0, M.thick / 2, -M.len / 2); slab.castShadow = slab.receiveShadow = true; mat.add(slab);
-    var line = new THREE.Mesh(new THREE.BoxGeometry(M.w + 0.004, 0.014, M.len + 0.004), seam); line.position.copy(slab.position); mat.add(line);
+    var mat = new THREE.Group();
+    var slab = new THREE.Mesh(new THREE.BoxGeometry(MAT.w, MAT.thick, MAT.len), cover); slab.position.set(0, MAT.thick / 2, -MAT.len / 2); slab.castShadow = true; mat.add(slab);
+    var line = new THREE.Mesh(new THREE.BoxGeometry(MAT.w + 0.004, 0.014, MAT.len + 0.004), seam); line.position.copy(slab.position); mat.add(line);
     g.add(mat); scene.add(g);
+    function stand() {
+      var run = Math.sqrt(MAT.len * MAT.len - at.rise * at.rise), tilt = Math.atan2(at.rise, run);
+      mat.position.set(at.x, at.y0, at.z0); mat.rotation.x = tilt;
+      slab.receiveShadow = at === COACH.TRA;                         // on the tilted mat the athlete's shadow would sit behind their legs
+      if (!who) return;
+      // the hands on the raised edge of the mat
+      var B = who.B, pose = Object.assign({}, P.stand, { spine: 6, head: -20, abd: 8, palm: 0, curl: 12 }), up = standHeight(who, pose);
+      var reach = armReach(B, (at.z0 - run) - at.z + 0.05, (at.y0 + at.rise + MAT.thick * Math.cos(tilt) + 0.045) - (at.floor + up - 0.07 + B.torso - 0.06));
+      pose.sh = reach[0]; pose.el = reach[1];
+      applyPose(who, pose);
+      who.root.position.set(at.x, at.floor + up, at.z); who.root.rotation.y = -Math.PI / 2;
+    }
     g.userData.set = function (l) {                                // l: { sex, skin, hair, hairStyle }
       var key = JSON.stringify(l); if (key === now) return; now = key;
       if (who) { g.remove(who.root); who.dispose(); }
@@ -261,21 +276,8 @@
       stand(); g.add(who.root);
       g.userData.sex = l.sex;
     };
-    function stand() {
-      mat.visible = at === 'TRA'; if (!who) return;
-      who.root.rotation.y = -Math.PI / 2;
-      if (at === 'DMT') {
-        var ready = Object.assign({}, P.stand, { spine: 8, head: 4, abd: 10, sh: 30, el: 62, palm: 0, curl: 12, hip: 6, knee: 8 });
-        applyPose(who, ready); who.root.position.set(by.x, by.floor + standHeight(who, ready), by.z); return;
-      }
-      // the hands on the raised edge of the mat
-      var B = who.B, pose = Object.assign({}, P.stand, { spine: 6, head: -20, abd: 8, palm: 0, curl: 12 }), up = standHeight(who, pose);
-      var reach = armReach(B, (M.z0 - run) - COACH.z + 0.05, (M.y0 + M.rise + M.thick + 0.045) - (COACH.floor + up - 0.07 + B.torso - 0.06));
-      pose.sh = reach[0]; pose.el = reach[1];
-      applyPose(who, pose);
-      who.root.position.set(COACH.x, COACH.floor + up, COACH.z);
-    }
-    g.userData.place = function (disc, apparatus) { if (disc !== at) { at = disc; apparatus.add(g); stand(); } };
+    g.userData.place = function (disc, apparatus) { if (COACH[disc] !== at) { at = COACH[disc]; apparatus.add(g); stand(); } };
+    stand();
     return g;
   }
 
@@ -602,7 +604,6 @@
      red end markers 13 cm and a 39 cm centre zone centred 90 cm from the mounting end. The mounting zone slopes up
      to the centre zone (about 15 degrees); the spotter zone is flat. Landing mat 600 x 300 x 30 cm behind a 30 cm
      wedge, Zone B 400 x 200 cm and Zone A 250 x 100 cm (70 cm in). Run-up 25 m. */
-  var DMT = { floor: -0.7, bedX1: 1.25, halfW: 0.46, mount: -1.2, spot: 0.55, spotIn: 0.3, spotOut: 0.75, mat: -0.4 };
   DMT.bedX0 = DMT.bedX1 - 2.85; DMT.slopeEnd = DMT.bedX0 + 0.9;
   DMT.red = [[DMT.bedX0, DMT.bedX0 + 0.13], [DMT.slopeEnd - 0.195, DMT.slopeEnd + 0.195], [DMT.bedX1 - 0.13, DMT.bedX1]];
   DMT.mat0 = DMT.bedX1 + 0.3; DMT.land = DMT.mat0 + 1.95;            // aim for the middle of Zone A
