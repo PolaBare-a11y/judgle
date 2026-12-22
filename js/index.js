@@ -42,7 +42,7 @@
                 group: "practice",
                 order: 3,
                 title: "Position Analyser",
-                description: "Straight, pike or tuck? Measure hip and knee angles on a photo or video frame, then quiz yourself",
+                description: "Straight, pike or tuck? Measure hip and knee angles, then quiz yourself",
                 url: "position.html",
                 icon: "fas fa-person-running",   // fallback; the card shows svg (a pike jump)
                 svg: PIKE_ICON,

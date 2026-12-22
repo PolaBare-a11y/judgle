@@ -11,7 +11,9 @@ assess-admin.html  Assessment Admin: exam packs with the panel's answers, course
 judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (Admin tools only)
 judge-history.html  Judge History: private record of who sat on which state, national and national clubs panels (editors only, Admin tools only)
 
-css/   theme.css (colour tokens: dark / light / mono) + components.css (shared UI) + one file per page
+css/   theme.css (colour tokens: dark / light / mono, header, footer, help) on every page
+       integrity.css (shared cards, buttons, tables: the admin tools)
+       components.css (full-screen app layout: jed and rtinput only) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
        judgle-storage.js    every localStorage key + safe helpers
        judgle-utils.js      escapeHtml, audio/haptic feedback, swipe classifier
