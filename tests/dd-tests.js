@@ -78,7 +78,20 @@ module.exports = function (D) {
   cm('DMT', el(4, [10], 'B', '/'), '4 10', true);
   cm('DMT', el(12, [0, 0, 0], 'B', '<'), '12---<', true);
   t('TRA code of full-in tuck is 820o', D.code('TRA', el(8, [2, 0], 'B', 'o')) === '820o');
-  t('DMT code of half out pike is 8-1<', D.code('DMT', el(8, [0, 1], 'F', '<')) === '8-1<');
+  t('DMT code of half out pike is 801< (0, not a dash)', D.code('DMT', el(8, [0, 1], 'F', '<')) === '801<');
+  cm('DMT', el(8, [0, 1], 'F', '<'), '8-1<', true);
+  // No shape written means tuck (Part II J)
+  cm('TRA', el(8, [0, 1], 'F', 'o'), '801', true); cm('DMT', el(8, [0, 1], 'F', 'o'), '801', true);
+  cm('TRA', el(4, [0], 'B', 'o'), '40', true); cm('TRA', el(12, [0, 0, 1], 'F', 'o'), '12001', true);
+  cm('TRA', el(8, [0, 1], 'F', '<'), '801', false); cm('TRA', el(8, [0, 1], 'F', '/'), '801', false);
+  // Twisting 1 3/4: two phases (§14.5.4), DD 0.9 in Part II J
+  t('710o is half in 1 3/4 back, DD 0.9', (function () { var e = D.parseCode('710o'); e.dir = 'B'; return e.tw.join() === '1,0' && D.ddTRA(e) === 9 && D.phases(7) === 2; })());
+  t('70o and 700o are the untwisted 1 3/4', D.parseCode('70o').tw.join() === '0' && D.parseCode('700o').tw.join() === '0');
+  // Straight full in and full out are different skills; 811/ is given 802/ (owner, Dec 2026)
+  t('820/ stays 820/', D.code('TRA', el(8, [2, 0], 'B', '/')) === '820/' && D.code('DMT', el(8, [2, 0], 'B', '/')) === '820/');
+  cm('TRA', el(8, [0, 2], 'B', '/'), '811/', true); cm('TRA', el(8, [0, 2], 'B', '/'), '820/', false);
+  cm('TRA', el(8, [2, 0], 'B', '/'), '802/', false); cm('TRA', el(8, [2, 0], 'B', '/'), '811/', false);
+  t('820/ is not used in made-up routines', ['TRA', 'DMT'].every(function (d) { return !D.library(d).some(function (e) { return D.code(d, e) === '820/'; }); }));
   t('DMT code of double full has no shape', D.code('DMT', el(4, [4], 'B', '/')) === '44');
 
   function pc(str, want) { var r = D.parseCode(str); t('parseCode "' + str + '"', JSON.stringify(r && [r.q, r.tw, r.shape]) === JSON.stringify(want), JSON.stringify(r)); }
@@ -101,6 +114,7 @@ module.exports = function (D) {
   cm('TRA', el(8, [2, 1], 'F', '/'), '803/', true);
   t('Official code: piked 811< stays 811<', D.code('TRA', el(8, [1, 1], 'B', '<')) === '811<');
   t('Repeat: 811/ then 802/', reps('TRA', [el(8, [1, 1], 'B', '/'), el(8, [0, 2], 'B', '/')]) === '01');
+  t('Not a repeat: 820/ then 802/ (TRA, DMT)', reps('TRA', [el(8, [2, 0], 'B', '/'), el(8, [0, 2], 'B', '/')]) === '00' && reps('DMT', [el(8, [2, 0], 'B', '/'), el(8, [0, 2], 'B', '/')]) === '00');
   t('Not a repeat: 811< then 802<', reps('TRA', [el(8, [1, 1], 'B', '<'), el(8, [0, 2], 'B', '<')]) === '00');
   // shape jumps
   ['o', '<', '^'].forEach(function (sh) {
@@ -320,6 +334,9 @@ module.exports = function (D) {
   // Tumbling (CoP Part II K / §16.1)
   var tumP = function (c) { return c.split(' ').map(D.parseTUM); };
   var tumEx = [['(', 1], ['F', 1], ['^', 2], ['-o', 5], ['--o', 20], ['--<', 22], ['--/', 24], ['---o', 45]];
+  t('Tumbling codes are shown with 0, dashes still read', D.codeTUM(D.parseTUM('--/')) === '00/' && D.codeTUM(D.parseTUM('.-o')) === '.0o' && D.codeMatches('TUM', D.parseTUM('00/'), '--/') && D.codeMatches('TUM', D.parseTUM('--/'), '00/'));
+  t('Tumbling: 20/ and 02/ differ, 11/ is given 02/', reps('TUM', [D.parseTUM('20/'), D.parseTUM('02/')]) === '00' && reps('TUM', [D.parseTUM('02/'), D.parseTUM('11/')]) === '01' &&
+    D.codeTUM(D.parseTUM('11/')) === '02/' && D.codeMatches('TUM', D.parseTUM('02/'), '11/') && !D.codeMatches('TUM', D.parseTUM('02/'), '20/'));
   var tumBad = tumEx.filter(function (e) { return D.ddTUM(D.parseTUM(e[0])) !== e[1]; });
   t('Tumbling element DDs match the CoP table', tumBad.length === 0, JSON.stringify(tumBad.map(function (e) { return e[0] + '=' + D.ddTUM(D.parseTUM(e[0])); })));
   var tumTot = [3.6, 4.7, 5.9, 5.7, 7.3, 8.3, 8.5, 9.3, 9.7, 9.0, 11.5, 11.2, 11.6, 11.4], tumOff = [];

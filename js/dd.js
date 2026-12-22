@@ -400,7 +400,7 @@
   function playLab() {
     if (state.disc === 'TUM') {
       var tp = D.parseTUM($('labCode').value);
-      if (!tp) { $('labInfo').textContent = 'Could not read that DD code. Try (, F, ^, 2., --/, 22/, 2--<.'; return; }
+      if (!tp) { $('labInfo').textContent = 'Could not read that DD code. Try (, F, ^, 2., 00/, 22/, 200<.'; return; }
       $('labInfo').textContent = D.codeTUM(tp) + ' · TUM DD ' + D.fmt(D.ddTUM(tp));
       $('vSkill').dataset.lab = '1';
       viewer.load([tp], state.round ? lookFor(state.round) : null, { disc: 'TUM' });

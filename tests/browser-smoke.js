@@ -304,6 +304,26 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(base + 'landings.html?s=' + links.junk); await p.waitForTimeout(200);
     check('landings: a link that is not a pass opens normal practice', await p.evaluate(() => state.sessionMode === 'RANDOM'));
     const kept = await p.evaluate(() => { const miss = []; ['DMT', 'TUM', 'TRP'].forEach(d => { state.discipline = d; for (let i = 0; i < 150; i++) { generateScenario(); const a = state.scenario, b = buildScenarioFromBlueprint(cleanBlueprint(decodePayload(encodePayload(a.blueprint)))); if (a.officialTotal !== b.officialTotal || a.telemetryStr !== b.telemetryStr) miss.push(d); } }); DELIBERATE_PRESETS.forEach(q => { if (buildScenarioFromBlueprint(q.bp).officialTotal !== buildScenarioFromBlueprint(cleanBlueprint(q.bp)).officialTotal) miss.push(q.label); }); return miss; });
+    // Rulings checked against Newsletter 31 and the Code (Dec 2026)
+    const rul = await p.evaluate(() => {
+      state.mode = 'COMBINED';
+      const z = b => { state.discipline = b.d; const s = buildScenarioFromBlueprint(b); return [s.officialInitialZone, s.officialZoneChange, s.officialStability].join('/'); };
+      const out = 'COMPLETELY_OUT_STABILITY', one = 'ONE_STEP_RETURN';
+      const a = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // A straight to the floor
+      const b = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.29, st: one });                    // A, foot half over the edge (touches C too)
+      const c = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.0, sx: 0, sy: 0.8, st: one });                     // A to B
+      const d = z({ d: 'TUM', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // landing zone to the floor
+      const e = z({ d: 'TUM', f: -1, tx: -0.4, ty: 0.7, sx: 0, sy: 0.45, st: one });                   // track to landing area
+      const t = o => { state.discipline = 'TRP'; const s = buildScenarioFromBlueprint(o); return [s.officialOutbounce, s.officialStability].join('/'); };
+      const f = t({ d: 'TRP', f: 1, ob: false, tx: 4.58, ty: 0, sx: 0, sy: 0, st: 'CLEAN_STICK' });    // 10th skill on the end deck
+      const g = t({ d: 'TRP', f: 1, ob: true, obt: 'CLEAN_STRAIGHT', tx: 4.58, ty: 0, sx: 0, sy: 0, st: 'CLEAN_STICK' });
+      const h = t({ d: 'TRP', f: 1, ob: false, tx: 3.92, ty: 0, sx: 0.56, sy: 0, st: one });           // steps onto the end deck
+      let deck = 0; state.discipline = 'TRP';
+      for (let i = 0; i < 3000; i++) { const s = generateTrampolineScenario(); if (s.landedOnEndDeck && !s.hasOutbounce) deck++; }
+      return [a, b, c, d, e, f, g, h, deck].join(' ');
+    });
+    check('landings: rulings (DMT A to floor, half over, A to B; TUM zone to floor, track to area; TRP end deck)',
+      rul === '0/0/1 0/0.2/1 0/0.2/0.1 0/0.2/1 0.4/0/0.1 0/0 0/1 0/1 0', rul);
     check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
 
     // Readable text in every theme
