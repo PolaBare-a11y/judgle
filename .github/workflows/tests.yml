@@ -28,10 +28,12 @@ jobs:
         run: node tests/alloc-run.js
       - name: Judge history tests
         run: node tests/judge-history-run.js
-      - name: DD Trainer tumbling model tests
+      - name: Difficulty Trainer movement (all apparatus)
         run: node tests/dd-viewer-run.js
       - name: Difficulty Trainer rules (DD codes and DD)
         run: node tests/dd-run.js
+      - name: Difficulty Trainer bulk check (thousands of routines and passes)
+        run: node tests/dd-bulk-run.js
       - name: Difficulty Trainer real routines reader
         run: node tests/dd-real-run.js
       - name: Results-book converter (Python, no PDFs needed)

@@ -1,5 +1,11 @@
 /* Difficulty Trainer (dd.html). Colours come from css/theme.css tokens only. */
 * { box-sizing: border-box; }
+/* Shades of the theme colours with enough contrast for small text: buttons a little darker, coloured text nearer the text colour. */
+:root { --dd-fill: var(--wgym-blue); --dd-teal: var(--wgym-teal); --dd-green: var(--wgym-green); --dd-orange: var(--wgym-orange); }
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root { --dd-fill: color-mix(in srgb, var(--wgym-blue) 76%, black); --dd-teal: color-mix(in srgb, var(--wgym-teal) 72%, var(--text-main));
+    --dd-green: color-mix(in srgb, var(--wgym-green) 72%, var(--text-main)); --dd-orange: color-mix(in srgb, var(--wgym-orange) 66%, var(--text-main)); }
+}
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-dark); color: var(--text-main);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 .hidden { display: none !important; }
@@ -11,11 +17,11 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
 .dd-row { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-bottom: 14px; }
 .dd-field { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
 .dd-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-sub); }
-.dd-note { font-size: 0.72rem; color: var(--text-muted); }
+.dd-note { font-size: 0.72rem; color: var(--text-sub); }
 
 .dd-seg { display: inline-flex; background: var(--surface-inset); border: 1px solid var(--border-col); border-radius: 10px; padding: 3px; width: max-content; }
 .dd-seg button { border: 0; background: transparent; color: var(--text-sub); font: inherit; font-size: 0.85rem; font-weight: 700; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
-.dd-seg button.on { background: var(--wgym-blue); color: var(--on-accent); }
+.dd-seg button.on { background: var(--dd-fill); color: var(--on-accent); }
 
 .dd-range { display: flex; align-items: center; gap: 8px; color: var(--text-sub); font-size: 0.85rem; }
 .dd-range input, .dd-seed input { width: 84px; }
@@ -36,7 +42,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 .dd-seed { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-sub); margin-left: auto; }
 .dd-btn { border: 1px solid transparent; font: inherit; font-weight: 700; font-size: 0.85rem; padding: 8px 14px; border-radius: 10px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 7px; }
-.dd-btn-primary { background: var(--wgym-blue); color: var(--on-accent); }
+.dd-btn-primary { background: var(--dd-fill); color: var(--on-accent); }
 .dd-btn-ghost { background: var(--surface-3); border-color: var(--border-col); color: var(--text-main); }
 .dd-btn.dd-btn-icon { width: 38px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .dd-btn:hover { filter: brightness(1.1); }
@@ -49,15 +55,15 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 .dd-viewer-fallback { padding: 18px; border: 1px dashed var(--border-col); border-radius: 12px; color: var(--text-sub); font-size: 0.85rem; }
 .dd-vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .dd-vbar .dd-btn { padding: 7px 11px; }
-.dd-vskill { min-width: 86px; text-align: center; font-weight: 800; font-size: 0.85rem; color: var(--wgym-teal); }
+.dd-vskill { min-width: 86px; text-align: center; font-weight: 800; font-size: 0.85rem; color: var(--dd-teal); }
 #vScrub { flex: 1; min-width: 140px; accent-color: var(--wgym-blue); }
 .dd-seg-sm button { font-size: 0.75rem; padding: 5px 9px; }
 .dd-check-sm { font-size: 0.8rem; }
 .dd-lab { padding: 8px 10px; background: var(--surface-deep); border: 1px solid var(--border-col); border-radius: 10px; }
 .dd-lab input { width: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; }
-.dd-play { border: 1px solid var(--border-col); background: var(--surface-3); color: var(--wgym-teal); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
+.dd-play { border: 1px solid var(--border-col); background: var(--surface-3); color: var(--dd-teal); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
 .dd-skill.now { background: var(--accent-soft-bg); border-radius: 8px; }
-.dd-pass { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--wgym-teal); margin: 14px 0 4px; }
+.dd-pass { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dd-teal); margin: 14px 0 4px; }
 
 .dd-skill { display: grid; grid-template-columns: 28px 30px 1fr auto; grid-template-areas: "num play desc inputs" ". . result result";
   gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-col); }
@@ -65,7 +71,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
   font-weight: 800; font-size: 0.8rem; color: var(--text-sub); }
 .dd-play { grid-area: play; }
 .dd-desc { grid-area: desc; font-size: 0.9rem; line-height: 1.35; }
-.dd-role { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.dd-role { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-sub); }
 .dd-inputs { grid-area: inputs; display: flex; gap: 6px; }
 .dd-code { width: 104px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .dd-dd { width: 62px; text-align: center; }
@@ -73,21 +79,26 @@ input.ok { border-color: var(--wgym-green); background: var(--wgym-green-bg); }
 input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
 .dd-result { grid-area: result; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; }
 .dd-result:empty { display: none; }
-.dd-ans { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--wgym-teal); }
-.dd-rep { color: var(--wgym-orange); font-weight: 600; }
+.dd-ans { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--dd-teal); }
+.dd-rep { color: var(--dd-orange); font-weight: 600; }
 .dd-why { color: var(--text-sub); }
 
 .dd-summary { margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--border-col); display: flex; flex-direction: column; gap: 8px; }
 .dd-score { display: flex; gap: 18px; font-size: 1rem; }
-.dd-score b { color: var(--wgym-green); }
+.dd-score b { color: var(--dd-green); }
 .dd-total { font-size: 0.95rem; }
-.dd-total b { color: var(--wgym-teal); font-size: 1.1rem; }
+.dd-total b { color: var(--dd-teal); font-size: 1.1rem; }
 
 .dd-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--surface-3); border: 1px solid var(--wgym-blue);
   color: var(--text-main); padding: 9px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; z-index: 50; max-width: 90vw; word-break: break-all; }
 
 @media (max-width: 640px) {
-  .dd-skill { grid-template-columns: 26px 30px 1fr; grid-template-areas: "num play desc" ". . inputs" ". . result"; }
+  .dd-skill { grid-template-columns: 26px 44px minmax(0, 1fr); grid-template-areas: "num play inputs" ". . result"; gap: 6px 10px; }
+  .dd-skill.dd-has-role { grid-template-areas: "desc desc desc" "num play inputs" ". . result"; }
+  .dd-desc:empty { display: none; }
+  .dd-inputs { min-width: 0; }
+  .dd-inputs .dd-code { flex: 1 1 0; min-width: 0; width: 0; }
+  .dd-inputs .dd-dd { width: 76px; }
   .dd-seed { margin-left: 0; }
   .dd-field { min-width: 0; width: 100%; }
 }
@@ -98,7 +109,7 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
 .dd-bar #btnGenerate { margin-left: auto; }
 .dd-stage { position: relative; }
 .dd-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%;
-  border: 0; background: var(--wgym-blue); color: var(--on-accent); font-size: 1.4rem; cursor: pointer; opacity: 0.9;
+  border: 0; background: var(--dd-fill); color: var(--on-accent); font-size: 1.4rem; cursor: pointer; opacity: 0.9;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); }
 .dd-big i { margin-left: 4px; }
 .dd-big:hover { opacity: 1; }
@@ -119,7 +130,7 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
   .dd-bar select { max-width: none; }
 }
 .dd-reqs-box { margin-top: 6px; }
-.dd-reqs-box > summary { cursor: pointer; font-weight: 700; color: var(--wgym-teal); font-size: 0.8rem; }
+.dd-reqs-box > summary { cursor: pointer; font-weight: 700; color: var(--dd-teal); font-size: 0.8rem; }
 .dd-big.dd-big-label { width: auto; height: auto; border-radius: 999px; padding: 14px 22px; font-size: 1.05rem; font-weight: 800; display: inline-flex; gap: 10px; align-items: center; }
 .dd-big.dd-big-label i { margin-left: 0; }
 
@@ -127,4 +138,34 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
 @media (pointer: coarse) {
   .dd-play { position: relative; }
   .dd-play::after { content: ""; position: absolute; inset: -7px; }
+}
+
+[data-theme="mono"] { --dd-fill: var(--wgym-blue); }   /* already strong contrast */
+
+/* The small pinned video (js/dd.js pinVideo): under the header while a row's skill plays */
+.dd-unpin { display: none; }
+.dd-stage.dd-pinned { position: fixed; left: 0; right: 0; z-index: 25; max-width: 640px; margin: 0 auto; padding: 6px 8px; background: var(--bg-dark);
+  border-bottom: 1px solid var(--border-col); box-shadow: var(--shadow-card); }
+.dd-stage.dd-pinned .dd-unpin { display: grid; place-items: center; position: absolute; top: 10px; right: 12px; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--border-col); background: var(--card-bg); color: var(--text-main); font-size: 1rem; cursor: pointer; }
+
+/* Phone: finger-sized controls, the player buttons in one even row */
+@media (max-width: 640px) {
+  .dd-btn, .dd-vbar .dd-btn, .dd-btn.dd-btn-icon { min-height: 44px; justify-content: center; }
+  .dd-btn.dd-btn-icon { width: 44px; }
+  .dd-seg { display: flex; width: 100%; }
+  .dd-seg button { flex: 1; min-height: 42px; padding: 6px 4px; }
+  .dd-lab .dd-seg { width: auto; flex: 1 1 100%; }
+  input[type=text], input[type=number], select { min-height: 44px; font-size: 16px; }
+  .dd-play { width: 44px; height: 44px; }
+  .dd-check { min-height: 44px; }
+  .dd-check input { width: 22px; height: 22px; flex: none; }
+  .dd-options > summary { min-height: 44px; }
+  .dd-reqs-box > summary { padding: 13px 0; }
+  .dd-reqs-box { margin-top: 0; }
+  #viewerBox .dd-vbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #viewerBox .dd-vbar .dd-btn { padding: 7px 0; }
+  #viewerBox #vPlayAll { grid-column: span 3; order: -2; }
+  #viewerBox .dd-vskill { grid-column: span 3; order: -1; }
+  #viewerBox #vScrub { grid-column: 1 / -1; height: 32px; width: 100%; min-width: 0; margin: 0; }
 }

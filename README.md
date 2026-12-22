@@ -285,7 +285,8 @@ and marked so search engines skip it.
 - `node tests/judge-history-run.js` - Judge History: reading state and national clubs panel sheets and panel PDFs, roles,
   apparatus, dates, name matching, merges, suggested merges, time since, filters and counts (made-up judges only).
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats, real routines (World Cup men's bonus).
-- `node tests/dd-viewer-run.js` - Difficulty Trainer figure: hands and feet stay put, nothing jumps between frames.
+- `node tests/dd-bulk-run.js` - Difficulty Trainer bulk check: thousands of routines and passes at every level and DD range. DDs, links between skills, level requirements, repeats, totals.
+- `node tests/dd-viewer-run.js` - Difficulty Trainer figure on all three apparatus: hands and feet stay put, nobody goes through the bed or track, nothing jumps between frames.
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events
   (shape, index.json, no full dates of birth, skill counts still match today's rules). No PDFs or pdfplumber needed.
 - `node tests/dd-real-run.js` - Difficulty Trainer real routines reader (tools/dd-real/gather.js): complete routines only, no names.
