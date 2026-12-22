@@ -92,6 +92,7 @@
     '    float cut = -0.215 + 0.075 * smoothstep(0.0, 0.05, s) + max(0.0, s - 0.04) * (p.x > 0.0 ? 1.2 : 0.75);',   // high-cut leg
     '    if (arm < 0.0 || off > 0.13) d = min(d, (p.y - cut) * 0.7);',
     '  }',
+    '  d = min(d, uDim.z + 0.04 - p.y);',                          // nothing on the head (the ears stick out as far as the collar)
     '  return d;',
     '}',
     // a simple face: eyes, brows, lips (q: from the centre of the head, as a share of the head size)
@@ -154,10 +155,34 @@
     ].join('\n') });
     m.side = THREE.DoubleSide; return m;
   }
+  // The coach's tracksuit: jacket and trousers standing off the body, a white stripe down the arms and legs, a zip, a collar, and shoes.
+  function tracksuitMaterial(THREE, look, fit) {
+    var u = uniforms(THREE, look, fit); u.uLegLen = { value: fit.B.thigh + fit.B.shin };
+    return patched(THREE, u, 'dd-tracksuit', { head: 'uniform vec4 uDim; uniform vec4 uDim2; uniform float uLegLen;', main: [
+      '\nvec2 sh = vec2(position.y - uDim.x, abs(position.z) - uDim.y); float aV = -sh.x * 0.642788 + sh.y * 0.766044, aO = length(vec2(position.x, sh.x * 0.766044 + sh.y * 0.642788));',
+      'float lV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648, onA = step(aO, 0.13) * step(0.0, aV);',
+      'float loose = mix(1.0 - smoothstep(uDim.z - 0.02, uDim.z + 0.05, position.y), 1.0 - smoothstep(uDim2.z + uDim2.w - 0.05, uDim2.z + uDim2.w, aV), onA);',
+      'loose *= mix(1.0 - smoothstep(uLegLen - 0.03, uLegLen + 0.005, lV), 1.0, onA);',
+      'transformed += objectNormal * loose * (position.y > -0.085 || onA > 0.5 ? 0.017 : 0.013);'].join('\n') },
+    { head: 'uniform float uLegLen;', main: [
+      'float arm = armAt(vStar), off = armOff(vStar), leg = legAt(vStar), onArm = step(off, 0.13) * step(0.0, arm), s = abs(vStar.z);',
+      'vec3 q = (vStar - vec3(0.0, uDim2.x, 0.0)) / uDim2.y, skin = q.y > -0.12 ? face(q, uSkin) : uSkin;',
+      'float jacket = onArm > 0.5 ? 1.0 : edge(-0.085, vStar.y);',
+      'vec3 c = mix(uBack, uFront, jacket);',
+      'float side = onArm > 0.5 ? within(-0.012, 0.012, vStar.x) : (vStar.y < -0.085 ? within(-0.014, 0.014, vStar.x) * step(uDim.w, s) : 0.0);',
+      'c = mix(c, uStripe, side);',
+      'if (onArm < 0.5 && vStar.x > 0.0 && vStar.y > -0.085) c = mix(c, uStripe * 0.7, within(-0.004, 0.004, vStar.z));',     // zip
+      'c *= mix(0.7, 1.0, smoothstep(0.0, 0.01, abs(vStar.y + 0.085) + onArm));',                                              // the jacket's hem
+      'float bare = onArm > 0.5 ? edge(uDim2.z + uDim2.w - 0.004, arm) : edge(uDim.z + 0.045, vStar.y);',
+      'c = mix(c, skin, bare); dRough = 0.8;',
+      'if (onArm < 0.5 && leg > uLegLen) c = mix(c, vec3(0.5), edge(uLegLen, leg));',                                         // shoes
+      'diffuseColor.rgb = c;'
+    ].join('\n') });
+  }
   function hairMaterial(THREE, look) {
     return patched(THREE, uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: 0.1, upper: 0, fore: 0 }, male: false, headY: 0 }), 'dd-hair', { head: '', main: '' }, { main:
       'float strand = 0.5 + 0.5 * sin(atan(vStar.z, vStar.y + 0.02) * 60.0 + 3.0 * sin(vStar.x * 40.0));\ndiffuseColor.rgb = uHair * (0.86 + 0.16 * strand); dRough = 0.55;' });
   }
 
-  root.DDOutfit = { choose: choose, shortsFor: shortsFor, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
+  root.DDOutfit = { choose: choose, shortsFor: shortsFor, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
 })(typeof window !== 'undefined' ? window : this);

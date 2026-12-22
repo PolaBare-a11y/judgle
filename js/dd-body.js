@@ -140,8 +140,8 @@
     function skinned(m, cast) {
       var o = new THREE.SkinnedMesh(shape(THREE, sex, 'body'), m); o.bind(skel, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = cast; rig.add(o); return o;
     }
-    var bodyM = skinned(O.material(THREE, look, fit), true);
-    if (look.sex === 'male' || look.shorts) skinned(O.shortsMaterial(THREE, look, fit), false);
+    var bodyM = skinned(look.tracksuit ? O.tracksuitMaterial(THREE, look, fit) : O.material(THREE, look, fit), !look.tracksuit);
+    if (!look.tracksuit && (look.sex === 'male' || look.shorts)) skinned(O.shortsMaterial(THREE, look, fit), false);
     // hair moves with the head; a ponytail hangs from its tie
     var hairM = O.hairMaterial(THREE, look), headY = B.headR + 0.09, hairName = sex === 'male' ? 'hairCap' : look.hairStyle === 'pony' ? 'hairPony' : 'hairBun', tail = null;
     var hair = new THREE.Mesh(shape(THREE, sex, hairName), hairM); hair.position.y = headY; hair.castShadow = true; sk.neck.add(hair);

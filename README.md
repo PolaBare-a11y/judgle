@@ -323,6 +323,7 @@ body shapes and the hair are in `data/dd-body.js` (about 580 KB, 350 KB to downl
 by the routine number and drawn by the 3D view itself (no picture files). Options has **Twist help** (light chest and dark back, with the
 execution faults left in) and **Slow twists** (normal speed, slowing only while the athlete twists).
 
+On trampoline a coach stands on the far side with a throw-in mat, as at a competition (he doesn't move).
 The Skill lab plays one DD code, a typed list of codes, or **Progression** (35 skills from
 40o to 844/). Each code shows as it plays.
 The player can loop one skill, step a frame at a time, and be swiped for the next or previous skill. The 3D view lowers its own detail on
