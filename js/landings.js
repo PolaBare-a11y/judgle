@@ -1023,12 +1023,17 @@
     // ============================================================================
     // STABILITY ARCHETYPES & WEIGHTED PICKER
     // ============================================================================
+    // Writes the first of the given labels that fits the space (the last one if none do), so nothing is cut off on a phone.
+    function fitText(labels, x, y, maxW) {
+      ctx.fillText(labels.find(l => ctx.measureText(l).width <= maxW) || labels[labels.length - 1], x, y);
+    }
+
     function getStabilityArchetypes(discipline = state.discipline, forcedSubType = null) {
       const isTRP = discipline === 'TRP';
       const unclosedDed = isTRP ? 0.2 : 0.3;
       const threeMoveDed = isTRP ? 0.2 : 0.3;
 
-      return {
+      const archetypes = {
         CLEAN_STICK: {
           key: 'CLEAN_STICK',
           ded: 0.0,
@@ -1134,6 +1139,11 @@
           desc: 'Leaving the 3.0m × 6.0m landing area, or touching outside it with any part of the body, is a 1.0 stability deduction.'
         }
       };
+      // Straight to a hand touch or fall: no steps to mention
+      const touch = archetypes.STEPS_TO_HAND_TOUCH, fall = archetypes.STEPS_TO_FALL;
+      if (touch.type === 'HAND_TOUCH') Object.assign(touch, { formula: 'Stability: 0.5 = Hand Touch (0.5)', desc: 'A hand touches down on landing, with no steps first.' });
+      if (fall.type === 'FALL_TO_BACK') Object.assign(fall, { formula: 'Stability: 1.0 = Fall to Back / Seat (1.0)', desc: 'Falls to back or seat on landing, with no steps first.' });
+      return archetypes;
     }
 
     function rollStabilityArchetype(discipline = state.discipline) {
@@ -2202,7 +2212,7 @@
 
       ctx.fillStyle = '#f8fafc';
       ctx.font = '700 8.5px Inter, sans-serif';
-      ctx.fillText(cfg.apparatusLabel, 6, sideMatTopY + 18);
+      fitText([cfg.apparatusLabel, cfg.apparatusLabel.split(' ')[1]], 6, sideMatTopY + 18, matLeftX - 14);
 
       // Outer floor beyond 6.0m
       ctx.fillStyle = SC.floor;
@@ -2242,6 +2252,8 @@
         ctx.fillStyle = 'rgba(255,255,255,0.5)';
         ctx.fillRect(tx - 0.5, splitY - 5, 1, 5);
         ctx.fillStyle = (m === 0.7 || m === 3.2) ? '#fca5a5' : '#cbd5e1';
+        // Zone A's edges (0.7m, 3.2m) matter most: on a narrow screen the whole metre beside them loses its number
+        if (cfg.hasZoneA && (m === 1 || m === 3) && 0.2 * pxPerM < 24) return;
         const label = Number.isInteger(m) ? `${m}m` : `${m.toFixed(1)}m`;
         ctx.fillText(label, tx, splitY - 7);
       });
@@ -2285,7 +2297,7 @@
 
         ctx.fillStyle = '#ffffff';
         ctx.font = '800 8px JetBrains Mono, monospace';
-        ctx.fillText('TRACK (0.4)', 5, planCenterY + 3);
+        fitText(['TRACK (0.4)', 'TRACK 0.4', 'TRACK'], 5, planCenterY + 3, matLeftX - 9);
       }
 
       // Outer Blue Zone (Zone C in DMT / Landing Area in TUM: 0.0m -> 6.0m, 3.0m wide)
@@ -2316,7 +2328,7 @@
         ctx.font = '700 8.5px JetBrains Mono, monospace';
         ctx.fillText('ZONE A (0.0)', aX + 5, planCenterY - aH / 2 + 11);
         ctx.fillStyle = '#0f172a';
-        ctx.fillText('ZONE B (0.6)', matLeftX + 5, planCenterY - bH / 2 + 11);
+        fitText(['ZONE B (0.6)', 'B (0.6)', 'B'], matLeftX + 5, planCenterY - bH / 2 + 11, 0.70 * pxPerM - 7);
         ctx.fillStyle = '#ffffff';
         ctx.fillText('ZONE C (1.0)', matLeftX + bW + 6, planTop + 11);
       } else {
@@ -2324,7 +2336,7 @@
         ctx.font = '800 8.5px JetBrains Mono, monospace';
         ctx.fillText('LANDING ZONE (0.0)', matLeftX + 6, planCenterY - bH / 2 + 11);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('LANDING AREA (1.0)', matLeftX + bW + 5, planTop + 11);
+        fitText(['LANDING AREA (1.0)', 'AREA (1.0)', 'AREA'], matLeftX + bW + 5, planTop + 11, 2 * pxPerM - 9);
       }
 
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
@@ -2828,9 +2840,9 @@
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '800 8px JetBrains Mono, monospace';
-      ctx.fillText('END DECK (1.0)', 6, bedRestY + 12);
+      fitText(['END DECK (1.0)', 'DECK (1.0)', 'DECK'], 6, bedRestY + 12, bedLeftX - padPxW - 10);
       ctx.textAlign = 'right';
-      ctx.fillText('END DECK (1.0)', W - 6, bedRestY + 12);
+      fitText(['END DECK (1.0)', 'DECK (1.0)', 'DECK'], W - 6, bedRestY + 12, bedLeftX - padPxW - 10);
       ctx.textAlign = 'left';
 
       ctx.fillStyle = '#1d4ed8';
@@ -2921,9 +2933,9 @@
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '800 8px JetBrains Mono, monospace';
-      ctx.fillText('END DECK (1.0)', 6, planCenterY + 3);
+      fitText(['END DECK (1.0)', 'DECK (1.0)', 'DECK'], 6, planCenterY + 3, bedLeftX - padPxW - 10);
       ctx.textAlign = 'right';
-      ctx.fillText('END DECK (1.0)', W - 6, planCenterY + 3);
+      fitText(['END DECK (1.0)', 'DECK (1.0)', 'DECK'], W - 6, planCenterY + 3, bedLeftX - padPxW - 10);
       ctx.textAlign = 'left';
 
       ctx.fillStyle = '#1d4ed8';

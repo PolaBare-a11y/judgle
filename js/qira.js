@@ -404,7 +404,8 @@
         beep(420 + escPressCount * 90, 0.05);
         document.getElementById("escHint").textContent = `ESC (${escPressCount}/3)`;
         document.getElementById("sbHint").textContent =
-          `ESC pressed (${escPressCount}/3) — press ESC ${3 - escPressCount} more time(s) for Recovery`;
+          escPressCount >= 3 ? "Data Recovery open"
+            : `ESC pressed (${escPressCount}/3) — press ESC ${escPressCount === 2 ? "once more" : "2 more times"} for Recovery`;
 
         if (escResetTimer) clearTimeout(escResetTimer);
         escResetTimer = setTimeout(() => {

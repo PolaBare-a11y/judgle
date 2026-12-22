@@ -183,7 +183,7 @@ main {
             }
             .card-content p {
                 font-size: 0.76rem;
-                -webkit-line-clamp: 1;
+                -webkit-line-clamp: 3;
             }
         }
 
