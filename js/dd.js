@@ -182,7 +182,7 @@
             '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DD code" aria-label="DD code for skill ' + n + '">' +
             '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
           '</div>' +
-          '<div class="dd-result"></div>' +
+          '<div class="dd-ans"></div><div class="dd-result"></div>' +
         '</div>';
       });
     });
@@ -200,7 +200,17 @@
         if (inputs[k + 1]) inputs[k + 1].focus(); else check(false);
       });
     });
-    if (inputs[0] && window.matchMedia('(pointer:fine)').matches) inputs[0].focus();
+  }
+
+  // A new routine: the video and its controls come into view. The cursor stays out of the answer boxes: judges watch and write on
+  // paper first, then type (owner, Dec 2026).
+  function newRoutine() {
+    build(newSeed());
+    var a = document.activeElement; if (a && /INPUT|SELECT/.test(a.tagName)) a.blur();
+    var head = headerBottom() + 8, box = $('viewerBox').getBoundingClientRect(), card = $('quiz').getBoundingClientRect();
+    if (box.top >= head && box.bottom <= window.innerHeight) return;                          // already all on screen
+    var top = box.bottom - card.top + head <= window.innerHeight ? card.top : box.top;           // with the title if it fits
+    window.scrollTo({ top: window.pageYOffset + top - head, behavior: 'smooth' });
   }
 
   /* ---------- Small video ----------
@@ -243,8 +253,9 @@
       var note = '';
       if (row.repeatOf) note = '<span class="dd-rep">Repeat of skill ' + row.repeatOf + ': DD not counted (would be ' + D.fmt(row.full) + ')</span>';
       else if (!revealOnly && cOk && !dOk) note = explainDD(row);
-      box.querySelector('.dd-result').innerHTML =
-        '<span class="dd-ans"><b>' + esc(row.code) + '</b> · DD ' + D.fmt(row.dd) + '</span>' + note;
+      // the answer sits on the same line as the boxes; only a repeat or a DD explanation takes a line of its own
+      box.querySelector('.dd-ans').innerHTML = '<b>' + esc(row.code) + '</b><span>DD ' + D.fmt(row.dd) + '</span>';
+      box.querySelector('.dd-result').innerHTML = note;
     });
     var sum = '', total = all.length;
     if (!revealOnly) sum += '<div class="dd-score"><span>DD codes <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
@@ -256,7 +267,7 @@
     sum += '<div class="dd-actions"><button type="button" class="dd-btn dd-btn-primary" id="btnNext"><i class="fas fa-shuffle"></i> Next routine</button></div>';
     $('summary').innerHTML = sum;
     $('summary').classList.remove('hidden');
-    $('btnNext').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: $('quiz').offsetTop - 70, behavior: 'smooth' }); });
+    $('btnNext').addEventListener('click', newRoutine);
   }
 
   // A short breakdown when the code was right but the DD was not (sums from js/dd-rules.js).
@@ -508,7 +519,7 @@
       b.addEventListener('click', function () {
         var d = b.getAttribute('data-disc'), changed = d !== state.disc;
         savePrefs(); setDisc(d); savePrefs();
-        if (changed && state.round) build(newSeed());        // a new routine on the apparatus just picked, so the 3D view matches
+        if (changed && state.round) newRoutine();        // a new routine on the apparatus just picked, so the 3D view matches
       });
     });
     document.querySelectorAll('[data-ath]').forEach(function (b) {
@@ -516,8 +527,8 @@
     });
     $('optPair').addEventListener('change', function () { syncRepeatOption(); savePrefs(); });
     ['optRepeats', 'ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
-    $('btnGenerate').addEventListener('click', function () { build(newSeed()); });
-    $('btnGenerate2').addEventListener('click', function () { build(newSeed()); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    $('btnGenerate').addEventListener('click', newRoutine);
+    $('btnGenerate2').addEventListener('click', newRoutine);
     $('btnLoadSeed').addEventListener('click', function () {
       var s = parseInt($('seedInput').value, 10);
       if (s > 0) build(s); else toast('Type a routine number first');
@@ -528,9 +539,9 @@
 
     $('ddLevel').addEventListener('change', function () {
       applyPick(this.value);
-      if (this.value === 'custom') $('ddMin').focus(); else build(newSeed());      // a level or preset starts a routine straight away
+      if (this.value === 'custom') $('ddMin').focus(); else newRoutine();      // a level or preset starts a routine straight away
     });
-    ['ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') build(newSeed()); }); });
+    ['ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') newRoutine(); }); });
 
     setupViewer();
     // A shared link rebuilds the same routine.

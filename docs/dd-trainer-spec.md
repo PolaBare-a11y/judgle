@@ -394,6 +394,9 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
 - Skill lab lists (user, 22 Dec 2026): several codes play in a row (`labList`); "Twist check" plays `TWIST_CHECK` (40 to 44, 801, 802, 803, 805,
   811, 813, 831, 821, 823), clean, with the DD code shown as each plays. For checking the twists, not for the quiz.
+- New routine (user, 22 Dec 2026): the video and its controls come into view and no answer box is selected, because judges watch and
+  write on paper first, then type.
+- Checked answers show on the same line as the boxes (user, 22 Dec 2026); only a repeat or a DD explanation adds a line.
 - Controls: loop one skill, one frame (1/30 s) back or forward (hold to keep going), swipe the video for the next or previous skill.
 - Smooth on slow phones: `DETAIL` steps (sharpness, shadow, crowd). Under about 45 pictures a second for 50 frames it drops a step; if
   that doesn't help (a phone held at 30 to save battery) it goes back and stops trying. Nothing is drawn while paused or off screen.
