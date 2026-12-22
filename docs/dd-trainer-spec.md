@@ -66,6 +66,15 @@ skill, and the page marks the answers.
 - Shaped twisting doubles (user): 802 holds the shape, then kicks out (nearly straight) to twist. Two twists
   or more backward in tuck/pike are 822o in a loose tuck, or all but the last half in (831); 822/ straight.
 - Switching apparatus starts a new routine on it, so the 3D view always matches.
+- Big twists out (user, 22 Dec 2026; replaces the old "always starts at 0.4 of the last somersault" for these): with 1 1/2
+  twists or more in the last somersault of a tucked or piked multiple, the twist starts early and the body opens as it
+  starts: 3 half twists from 10 o'clock, 5 from 9 (`BIG_OUT`, `bigOutStart`). It turns at a steady speed in time: 803o about 2.9
+  twists a second (was 3.8), 803< 3.1, 805o 3.6 (was 5.1), 825o 4.4 (was 6.0), 12003o 3.5 (was 4.7). Flight time and height are
+  unchanged. This opening is part of the skill, so the kick-out clock fault isn't applied to these. 803o and 805o always open
+  straight for the twist; 823o and 825o can still stay in the open tuck and kick late. 801 and 802 are unchanged.
+- Seeing the twist (user, 22 Dec 2026): outfits with a different front and back and a stripe down each side (`js/dd-outfit.js`,
+  drawn in the shader, five designs); "Twist help" (Easy mode's chest and back colours with the faults kept, off by default);
+  "Slow twists" (normal speed, a quarter speed only while twisting). No on-screen twist counter.
 - Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.7 + 0.035 per half
   twist in that somersault, max 0.9), so bigger twists finish later. Outside easy mode ~30% of skills finish a
   little late (seeded `late`).
@@ -310,7 +319,25 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   (`scissor`); the back bends at two points (lower and upper back, SPINE_MID 0.45, 0.3 each). Extra pose keys
   default to 0 (lerpPose works over the union of keys).
 - If the women/men routine bonus (§17.1.7) is in play, it follows the figure shown, so the answer key matches the athlete.
+- One smooth body (22 Dec 2026, replaces the separate limb pieces above): the shape is described as blended rounded forms in
+  `tools/dd-body/build.js`, turned into one closed skin (about 20,000 points) and stored as a half body in `data/dd-body.js`.
+  `js/dd-body.js` mirrors it and ties it to the bones, with part-way bones at the shoulders, elbows, hips and knees so deep bends curve.
+  Joint lengths are unchanged. New joints: wrists, fingers, toes, a two-step neck. New pose keys: `in` (forward arms come towards the
+  middle), `roll` (upper arms turn in: forearms lie across the chest in a twist), `palm`, `curl`, `toes`. Shorts are a second layer a few
+  millimetres off the body; the leotard, singlet and a simple face are drawn in the shader. Colours are now true (sRGB), so skin isn't washed out.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
+
+### Movement details (22 Dec 2026)
+- Checked against the owner's clips (Back Tuck, 30 fps; a 7.8 DD routine, 60 fps): arms are overhead at the lowest point of the bed; the knees
+  come up first and the arms follow about 0.06 s later to take the shins; the legs kick out near 12 o'clock and the hands slide down the body;
+  the body is straight with a slight arch and the head back, watching the bed; from about 4 o'clock the arms swing forward; hips
+  slightly piked at touchdown, and the arms carry on up through the bed.
+- `lerpParts` moves the arms at their own pace. `alive` (in `makeFlight`): the head turns ahead of a twist (up to 30 degrees) and spots the
+  bed on the way down when the athlete can see it (backward with whole twists, forward with a half). `balance`: small sways after the
+  last landing that die away. A ponytail streams out in the air.
+- Styles (`el.style`, own random stream, seed*97+23, so old routine numbers keep their skills and faults): arm lag, arch or hollow, head,
+  how close the arms are. 0.4 of the size in Easy mode.
+- `tests/dd-viewer-run.js` checks arms against the head, trunk, legs and each other (at most 2.5 cm into the flesh, where hands hold).
 
 ### Tumbling (built Dec 2026)
 - Built: `ddTUM`/`parseTUM`/`scoreTUM`/`generateTUM` in dd-rules.js (12 eight-slot pass templates, closest to
@@ -327,8 +354,8 @@ Add small faults that do not change the DD, so judges practise telling a fault f
     the arm swing and leave nearly upright.
   - Round-off: a lunge (feet down while the chest goes down to the hands), legs split through the quarter turns,
     then the same snap-down as the flic. Front handspring and whip use the same hand / snap model.
-  - Speed between skills (user: "too slow on the track"), from two elite NSW State 2026 passes (Alexsa Kachan,
-    Ethan McGuinness, 30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
+  - Speed between skills (user: "too slow on the track"), from two elite NSW State 2026 passes
+    (30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
     take about 0.45 s, whips about 0.4 s and fly high. Rebounds are now 0.08 s before a special and 0.1 s before a
     somersault, with a shallow sit; leans trimmed to about 30 degrees (landing) and 30 degrees (take-off) to fit.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
@@ -361,6 +388,15 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   shadows, follows the athlete on tumbling) and a warm fill from the judges' side. Hall colours are converted from
   sRGB because three.js r149 runs in legacy colour mode.
 - Possible next steps: reflections from the room (environment map), more detail on the walls.
+
+- Easier to judge from (22 Dec 2026, replaces the darker hall above): a plain mid grey-blue wall (`WALL`), with the crowd, stands and
+  banners close to it in colour (`QUIET`), so light and dark outfits both stand out; a light from behind edges the athlete; true equipment
+  colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
+- Skill lab lists (user, 22 Dec 2026): several codes play in a row (`labList`); "Twist check" plays `TWIST_CHECK` (40 to 44, 801, 802, 803, 805,
+  811, 813, 831, 821, 823), clean, with the DD code shown as each plays. For checking the twists, not for the quiz.
+- Controls: loop one skill, one frame (1/30 s) back or forward (hold to keep going), swipe the video for the next or previous skill.
+- Smooth on slow phones: `DETAIL` steps (sharpness, shadow, crowd). Under about 45 pictures a second for 50 frames it drops a step; if
+  that doesn't help (a phone held at 30 to save battery) it goes back and stops trying. Nothing is drawn while paused or off screen.
 
 ### Equipment to the Apparatus Norms (Dec 2026)
 Source: FIG/WGYM Apparatus Norms Parts I-III, edition 2026, TRA 1-3 (gymnastics.sport). Zone colours follow the

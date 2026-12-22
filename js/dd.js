@@ -275,6 +275,10 @@
     // Its own random stream, so the execution draws below stay the same for a routine number.
     var tr = D.rng(state.round.seed * 53 + 11), px = 0, pz = 0, vx = 0, vz = 0, amt = easy ? 0.8 : 1;
     function gauss() { return (tr() + tr() + tr() - 1.5) * 2; }   // about -1..1, bunched round 0
+    // The athlete's own style (its own random stream too): how far the arms follow the legs, arch or hollow, how much the head
+    // leads, how close the arms are carried. Smaller in easy mode.
+    var sr = D.rng(state.round.seed * 97 + 23), am = easy ? 0.4 : 1;
+    var style = { lag: 1 + 0.7 * am * (sr() * 2 - 1), arch: am * (sr() * 2 - 1), head: 1 + 0.4 * am * (sr() * 2 - 1), arms: 9 * am * (sr() * 2 - 1) };
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
       var c = {}; for (var k in el) c[k] = el[k];
       if (state.round.disc === 'TRA') {
@@ -287,6 +291,7 @@
         vx = nx - px; vz = nz - pz;
         c.travel = [vx, vz]; px = nx; pz = nz;
       }
+      c.style = style;
       c.open = easy ? 1 : 0.35 + 0.65 * r();
       var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
       var lt = r(); c.late = easy || lt > 0.3 ? 0 : 0.4 + 2 * lt;      // now and then the twist finishes late
@@ -306,6 +311,7 @@
     var sex = round.disc !== 'DMT' ? round.athlete : null;   // trampoline and tumbling: the athlete sets the bonus
     var l = viewer.randomLook(round.seed, sex);
     l.easy = $('optEasy').checked;
+    l.aid = $('optTwist').checked;                             // Twist help: Easy mode's chest and back colours, faults kept
     return l;
   }
   // Double mini: a backward first element is a spotter element (spotter jump first); forward is a mount.
@@ -327,6 +333,9 @@
     if (!viewer) { $('vBig').classList.add('hidden'); document.querySelectorAll('#viewerBox .dd-vbar, .dd-lab').forEach(function (e) { e.classList.add('hidden'); }); return; }
     var prefs = loadPrefs();
     if (prefs.easy === false) $('optEasy').checked = false;
+    $('optTwist').checked = !!prefs.twistHelp; $('optSlowTwist').checked = !!prefs.slowTwists;
+    function syncTwist() { $('optTwist').disabled = $('optEasy').checked; }   // Easy mode already has the colours
+    syncTwist(); viewer.setSlowTwists($('optSlowTwist').checked);
     var SPEEDS = [1, 0.5, 0.25], speed = prefs.speed || 0.5;
     function showSpeed() { $('vSpeed').innerHTML = { 1: '1&times;', 0.5: '&frac12;&times;', 0.25: '&frac14;&times;' }[speed]; }
     viewer.setSpeed(speed); showSpeed();
@@ -348,7 +357,7 @@
     });
     $('vUnpin').addEventListener('click', function () { viewer.pause(); unpinVideo(); });
     window.addEventListener('scroll', function () { if (pinned() && slotShows()) unpinVideo(); }, { passive: true });
-    $('vBig').addEventListener('click', function () { if (viewer.time <= 0.05 || viewer.time >= viewer.total - 0.05) { restoreRoutine(); viewer.playAll(); } else viewer.toggle(); });
+    $('vBig').addEventListener('click', function () { if ($('vSkill').dataset.lab === '1') viewer.toggle(); else if (viewer.time <= 0.05 || viewer.time >= viewer.total - 0.05) { restoreRoutine(); viewer.playAll(); } else viewer.toggle(); });
 
     viewer.on('time', function (t) { if (!scrubbing) $('vScrub').value = Math.round(1000 * t / (viewer.total || 1)); });
     viewer.on('state', function (playing) {
@@ -362,7 +371,7 @@
     });
     viewer.on('skill', function (k) {
       var lab = !state.round || $('vSkill').dataset.lab === '1';
-      $('vSkill').textContent = k >= 0 ? (lab ? 'Skill lab' : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
+      $('vSkill').textContent = k >= 0 ? (lab ? (labCodes ? labCodes[k] + ' \u00b7 ' + (k + 1) + '/' + labCodes.length : 'Skill lab') : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
       document.querySelectorAll('.dd-skill').forEach(function (row, i) { row.classList.toggle('now', !lab && i === k); });
     });
     var scrubbing = false;
@@ -371,27 +380,64 @@
     $('vPlayAll').addEventListener('click', function () { restoreRoutine(); viewer.playAll(); });
     $('vToggle').addEventListener('click', function () { viewer.toggle(); });
     $('vReplay').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill())); });
-    $('vPrev').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill() - 1)); });
-    $('vNext').addEventListener('click', function () { viewer.playSkill(Math.min(viewer.skills.length - 1, currentSkill() + 1)); });
+    $('vPrev').addEventListener('click', function () { skillBy(-1); });
+    $('vNext').addEventListener('click', function () { skillBy(1); });
+    // Loop one skill, and a frame at a time (hold the button to keep stepping)
+    $('vLoop').addEventListener('click', function () { viewer.setLoop(!viewer.loop, Math.max(0, currentSkill())); });
+    viewer.on('loop', function (on) { $('vLoop').setAttribute('aria-pressed', on ? 'true' : 'false'); $('vLoop').title = on ? 'Stop looping (L)' : 'Loop this skill (L)'; });
+    [['vBack', -1], ['vFwd', 1]].forEach(function (b) {
+      var el = $(b[0]), wait = null, again = null, held = false;
+      function stop() { clearTimeout(wait); clearInterval(again); }
+      el.addEventListener('pointerdown', function () { held = false; stop(); wait = setTimeout(function () { held = true; again = setInterval(function () { viewer.step(b[1]); }, 110); }, 400); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { el.addEventListener(n, stop); });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      el.addEventListener('click', function () { if (!held) viewer.step(b[1]); held = false; });
+    });
+    // Swipe the video: left for the next skill, right for the one before (up and down still scroll the page)
+    var trail = null, stage = $('viewerStage');
+    function spot(e) { var t = e.touches[0]; trail.push({ x: t.clientX, y: t.clientY }); }
+    stage.addEventListener('touchstart', function (e) { trail = e.touches.length === 1 ? [] : null; if (trail) spot(e); }, { passive: true });
+    stage.addEventListener('touchmove', function (e) { if (trail) spot(e); }, { passive: true });
+    stage.addEventListener('touchcancel', function () { trail = null; });
+    stage.addEventListener('touchend', function () {
+      var way = trail && trail.length > 1 && window.JudgleGestures.classifySwipe(trail), a = trail && trail[0], z = trail && trail[trail.length - 1]; trail = null;
+      if ((way !== 'left' && way !== 'right') || Math.abs(z.x - a.x) < 45) return;
+      skillBy(way === 'left' ? 1 : -1);
+    });
     document.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () { viewer.setView(b.getAttribute('data-view')); setSeg('data-view', b.getAttribute('data-view')); });
     });
     viewer.on('view', function () { setSeg('data-view', 'none'); });
     $('optEasy').addEventListener('change', function () {
-      var p = loadPrefs(); p.easy = this.checked; storePrefs(p);
+      var p = loadPrefs(); p.easy = this.checked; storePrefs(p); syncTwist();
       if (state.round && $('vSkill').dataset.lab !== '1') loadViewer(); else viewer.setEasy(this.checked);
+    });
+    $('optTwist').addEventListener('change', function () {
+      var p = loadPrefs(); p.twistHelp = this.checked; storePrefs(p); viewer.setAthlete({ aid: this.checked });
+    });
+    // Slow twists plays at normal speed and slows only while the athlete twists; the speed button still works
+    $('optSlowTwist').addEventListener('change', function () {
+      var p = loadPrefs(); p.slowTwists = this.checked;
+      viewer.setSlowTwists(this.checked);
+      if (this.checked) { speed = 1; viewer.setSpeed(1); showSpeed(); p.speed = 1; }
+      storePrefs(p);
     });
     document.querySelectorAll('[data-labdir]').forEach(function (b) {
       b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });
     });
     $('labPlay').addEventListener('click', playLab);
+    $('labTwist').addEventListener('click', function () { playList(D.TWIST_CHECK); });
     $('labCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); playLab(); } });
     document.addEventListener('keydown', function (e) {
       if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === ' ') { e.preventDefault(); viewer.toggle(); }
+      if (e.key === ',' || e.key === '.') viewer.step(e.key === '.' ? 1 : -1);
+      if (e.key === 'l' || e.key === 'L') $('vLoop').click();
       if (e.key === 'r' || e.key === 'R') viewer.playSkill(Math.max(0, currentSkill()));
     });
   }
+  // The next or previous skill; before the routine has started, "next" is the first one.
+  function skillBy(d) { var k = viewer.time < 0.05 && d > 0 ? 0 : currentSkill() + d; viewer.playSkill(Math.max(0, Math.min(viewer.skills.length - 1, k))); }
   function currentSkill() {
     var t = viewer.time, k = 0;
     viewer.skills.forEach(function (sk, i) { if (t >= sk.start - 0.01) k = i; });
@@ -399,14 +445,28 @@
   }
   var LAB_TOO_MUCH = 'Nobody does that many somersaults or twists. Check the DD code.';
   // Skill lab: watch any code without changing the quiz.
+  // Several codes (or the ready-made Twist check) play one after another on the trampoline, clean, with each code shown as it plays.
+  var labCodes = null;
+  function showVideo() { if (!slotShows()) $('viewerSlot').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  function playList(text) {
+    var l = D.labList(text);
+    if (l.bad != null) { $('labInfo').textContent = 'Could not play ' + l.bad + '. Lists take whole-somersault trampoline skills, e.g. 41 43 803o.'; return; }
+    labCodes = l.els.map(function (el) { return D.code('TRA', el); });
+    $('labInfo').textContent = l.els.length + ' skills. The DD code shows under the video as each one plays.';
+    $('vSkill').dataset.lab = '1';
+    viewer.load(l.els, state.round ? lookFor(state.round) : null, { disc: 'TRA' });
+    showVideo(); viewer.playAll();
+  }
   function playLab() {
+    if (state.disc !== 'TUM' && /\S[\s,]+\S/.test($('labCode').value) && !D.parseCode($('labCode').value)) { playList($('labCode').value); return; }
+    labCodes = null;
     if (state.disc === 'TUM') {
       var tp = D.parseTUM($('labCode').value);
       if (!tp) { $('labInfo').textContent = 'Could not read that DD code. Try (, F, ^, 2., 00/, 22/, 200<.'; return; }
       if (!D.possible('TUM', tp)) { $('labInfo').textContent = LAB_TOO_MUCH; return; }
       $('labInfo').textContent = D.codeTUM(tp) + ' · TUM DD ' + D.fmt(D.ddTUM(tp));
       $('vSkill').dataset.lab = '1';
-      viewer.load([tp], state.round ? lookFor(state.round) : null, { disc: 'TUM' });
+      showVideo(); viewer.load([tp], state.round ? lookFor(state.round) : null, { disc: 'TUM' });
       viewer.playAll();
       return;
     }
@@ -417,7 +477,7 @@
     if (!D.possible(state.disc, el)) { $('labInfo').textContent = LAB_TOO_MUCH; return; }
     $('labInfo').textContent = D.describe('TRA', el) + ' · TRA DD ' + D.fmt(D.dd('TRA', el)) + ' · DMT DD ' + D.fmt(D.dd('DMT', el));
     $('vSkill').dataset.lab = '1';
-    viewer.load([el], state.round ? lookFor(state.round) : null, { disc: state.disc });
+    showVideo(); viewer.load([el], state.round ? lookFor(state.round) : null, { disc: state.disc });
     viewer.playAll();
   }
   function restoreRoutine() {

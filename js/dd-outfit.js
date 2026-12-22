@@ -1,0 +1,163 @@
+/* ==========================================================================
+   DIFFICULTY TRAINER OUTFITS (dd.html, used by js/dd-viewer.js)
+   Competition leotards and singlets with a clearly different front and back and a stripe down each side, so a judge can see
+   the twist. The design is worked out for every point of the fabric in the shader (from where that point sits on the
+   standing body), so edges stay clean at any size and there are no picture files to download.
+   - choose(): the colours and design for a routine number. Shorts never match the top, front or back (owner's rule).
+   - material(), shortsMaterial(), hairMaterial(): three.js materials that draw the skin, face, fabric, shorts and hair.
+   No page needed: tests load this file in Node.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+  // Colours for the back (and the stripe), tried in a seeded order until one stands clear of the front, the shorts and the skin.
+  var BACKS = [0x111827, 0x0b1f4d, 0x3b0a45, 0x4a0d18, 0x06382f, 0xf4f4f0, 0xffc93c, 0x8fd3ff, 0xff9f7a, 0x9be8c4];
+  var STRIPES = [0xffffff, 0xffd166, 0xc9ced6, 0x0d1220];
+  var DESIGNS = 5;                                               // 0 plain panels, 1 chevron, 2 yoke, 3 sash, 4 lower fade
+
+  function rgb(hex) { return [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; }
+  function lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  // Lightness 0..100 and the two colour directions (CIE Lab), so "different" means different to the eye.
+  function lab(hex) {
+    var c = rgb(hex).map(lin), f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+    var x = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505), y = f(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function apart(a, b) { var p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+  function light(hex) { return lab(hex)[0]; }
+
+  // Shorts: white, navy or black (women black or white), never the colour of the top; a dark top always gets white. pick: 0..1.
+  function shortsFor(top, male, pick) {
+    var c = rgb(top), dark = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.2;
+    var s = male ? (pick < 0.4 ? 0xf2f2f2 : pick < 0.7 ? 0x1b1f2a : 0x111111) : (pick < 0.75 ? 0x111111 : 0xf2f2f2);
+    return dark || apart(top, s) < 35 ? 0xf2f2f2 : s;
+  }
+
+  // look: { leotard (the front), shorts, shortsColor, skin }; r: the routine's seeded random numbers.
+  function choose(look, r) {
+    var start = Math.floor(r() * BACKS.length), front = look.leotard, best = null, i, c;
+    for (i = 0; i < BACKS.length; i++) {
+      c = BACKS[(start + i) % BACKS.length];
+      var ok = Math.abs(light(c) - light(front)) >= 28 && (!look.shorts || apart(c, look.shortsColor) >= 25) && apart(c, look.skin) >= 38;
+      if (ok) { best = c; break; }
+    }
+    if (best == null) best = light(front) > 50 ? 0x3b0a45 : 0xffc93c;
+    // the stripe stands clear of both
+    var s0 = Math.floor(r() * 2), stripe = STRIPES[0], top = -1;
+    for (i = 0; i < STRIPES.length; i++) {
+      c = STRIPES[(s0 + i) % STRIPES.length]; var d = Math.min(apart(c, front), apart(c, best));
+      if (d > top + 8) { top = d; stripe = c; }
+    }
+    return { front: front, back: best, stripe: stripe, design: Math.floor(r() * DESIGNS) };
+  }
+
+  /* Points are in the star pose of js/dd-body.js: metres from the hip root, x forward, y up, z to the side. sArm runs along the
+     arm from the shoulder joint, sLeg down the leg from the hip joint. */
+  var GLSL = [
+    'uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uStripe; uniform vec3 uSkin; uniform vec3 uHair; uniform float uDesign; uniform float uAid; uniform float uMale; uniform float uSleeve;',
+    'uniform vec4 uDim; uniform vec4 uDim2;',                    // shoulder height, shoulder side, trunk top, hip side; head height, head size, upper arm, wrist
+    'float edge(float a, float x) { float w = max(fwidth(x), 0.0006); return smoothstep(a - w, a + w, x); }',
+    'float within(float a, float b, float x) { return edge(a, x) * (1.0 - edge(b, x)); }',
+    'float oval(vec2 p, vec2 r) { return length(p / r) - 1.0; }',
+    'float armAt(vec3 p) { return -(p.y - uDim.x) * 0.642788 + (abs(p.z) - uDim.y) * 0.766044; }',
+    'float armOff(vec3 p) { return length(vec2(p.x, (p.y - uDim.x) * 0.766044 + (abs(p.z) - uDim.y) * 0.642788)); }',
+    'float legAt(vec3 p) { return -(p.y + 0.07) * 0.984808 + (abs(p.z) - uDim.w) * 0.173648; }',
+    // the fabric colour: front and back panels, a stripe down each side, and the design on the chest
+    'vec3 suitColour(vec3 p, float arm) {',
+    '  float h = (p.y + 0.07) / (uDim.z + 0.07), s = abs(p.z), onArm = step(0.02, arm);',
+    '  vec3 front = uFront;',
+    '  if (uDesign > 0.5 && uDesign < 1.5) { float v = h - 0.42 - s * 1.7; front = mix(front, uStripe, within(0.0, 0.05, v)); front = mix(front, uBack, within(0.085, 0.135, v)); }',
+    '  else if (uDesign > 1.5 && uDesign < 2.5) { float y = h - 0.72 + s * 0.5; front = mix(front, uStripe, within(0.0, 0.03, y)); }',
+    '  else if (uDesign > 2.5 && uDesign < 3.5) { float d = h - 0.5 - p.z * 1.5; front = mix(front, uStripe, within(-0.05, 0.05, d)); }',
+    '  else if (uDesign > 3.5) front = mix(mix(uFront, uBack, 0.75), uFront, smoothstep(0.1, 0.62, h));',
+    '  if (onArm > 0.5) front = uFront;',
+    '  float side = -0.004 * onArm;',                             // the side line
+    '  vec3 c = mix(uBack, front, edge(side, p.x));',
+    '  c = mix(c, uStripe, within(side - mix(0.013, 0.008, onArm), side + mix(0.013, 0.008, onArm), p.x));',
+    // twist aid (Easy mode, Twist help): a pale chest and a near-black back on the trunk
+    '  if (uAid > 0.5 && onArm < 0.5) {',
+    '    float band = edge(0.16, h);',
+    '    c = mix(uFront, vec3(1.0, 0.86, 0.33), band * edge(0.022, p.x)); c = mix(c, vec3(0.004, 0.004, 0.009), band * (1.0 - edge(-0.022, p.x)));',
+    '  }',
+    '  return c;',
+    '}',
+    // how far inside the fabric a point is (metres; negative: bare skin)
+    'float suitCover(vec3 p, float arm, float off) {',
+    '  float s = abs(p.z), d = 1.0;',
+    '  float nw = mix(0.082, 0.098, uMale), nf = mix(0.1, 0.115, uMale), nb = mix(0.055, 0.045, uMale), ny = uDim.z + 0.03;',
+    '  float dy = ny - p.y, depth = p.x > 0.0 ? nf : nb;',
+    '  d = min(d, dy > 0.0 ? oval(vec2(s, dy), vec2(nw, depth)) * min(nw, depth) : s - nw);',
+    '  if (uMale > 0.5) { float c = off < 0.13 ? arm + 0.045 : -1.0; d = min(d, -c); d = min(d, p.y + 0.16); }',
+    '  else {',
+    '    d = min(d, (uSleeve > 0.5 ? uDim2.z + uDim2.w - 0.012 : 0.115) - (off < 0.12 || arm > 0.2 ? arm : -1.0));',
+    '    float cut = -0.215 + 0.075 * smoothstep(0.0, 0.05, s) + max(0.0, s - 0.04) * (p.x > 0.0 ? 1.2 : 0.75);',   // high-cut leg
+    '    if (arm < 0.0 || off > 0.13) d = min(d, (p.y - cut) * 0.7);',
+    '  }',
+    '  return d;',
+    '}',
+    // a simple face: eyes, brows, lips (q: from the centre of the head, as a share of the head size)
+    'vec3 face(vec3 q, vec3 skin) {',
+    '  vec3 c = skin; if (q.x < 0.03) return c;',
+    '  vec2 e = vec2(abs(q.z) - 0.031, q.y - 0.011);',
+    '  c = mix(c, skin * vec3(1.0, 0.72, 0.68), 0.35 * (1.0 - smoothstep(0.0, 0.026, length(vec2(abs(q.z) - 0.04, q.y + 0.026)))));',
+    '  c = mix(c, vec3(0.55, 0.53, 0.5), 1.0 - edge(0.0, oval(e, vec2(0.0125, 0.0052)) * 0.0052));',
+    '  c = mix(c, vec3(0.03, 0.018, 0.012), 1.0 - edge(0.0, oval(e, vec2(0.0062, 0.0066)) * 0.006));',
+    '  c = mix(c, uHair * 0.35, 1.0 - edge(0.0, oval(e - vec2(0.001, 0.0068), vec2(0.0155, 0.0022)) * 0.002));',
+    '  c = mix(c, uHair * 0.7, 0.9 * (1.0 - edge(0.0, oval(e - vec2(0.002, 0.0205 - 6.0 * e.x * e.x), vec2(0.0165, 0.0028)) * 0.0026)));',
+    '  c = mix(c, skin * vec3(0.72, 0.4, 0.4), 0.85 * (1.0 - edge(0.0, oval(vec2(q.z, q.y + 0.0535 - 7.0 * q.z * q.z), vec2(0.021, 0.006)) * 0.006)));',
+    '  return c;',
+    '}'
+  ].join('\n');
+
+  // fit (from js/dd-body.js): { B: joint lengths, male, headY: height of the head's centre }
+  function uniforms(THREE, look, fit) {
+    var o = look.outfit || { front: look.leotard, back: look.leotard, stripe: look.leotard, design: 0 }, B = fit.B;
+    function c(h) { return { value: new THREE.Color(h).convertSRGBToLinear() }; }
+    return { uFront: c(o.front), uBack: c(o.back), uStripe: c(o.stripe), uSkin: c(look.skin), uHair: c(look.hair), uDesign: { value: o.design }, uAid: { value: look.easy || look.aid ? 1 : 0 },
+      uMale: { value: fit.male ? 1 : 0 }, uSleeve: { value: look.sleeves === 'long' ? 1 : 0 }, uShorts: c(look.shortsColor != null ? look.shortsColor : 0x111111), uHem: { value: fit.male ? 0.2 : 0.12 }, uCovered: { value: fit.male || look.shorts ? 1 : 0 },
+      uDim: { value: new THREE.Vector4(B.torso - 0.13, B.shW + 0.02, B.torso - 0.07, B.hipW) }, uDim2: { value: new THREE.Vector4(fit.headY, B.headR / 0.1, B.upper, B.fore - 0.055) } };
+  }
+  function patched(THREE, u, key, vert, frag, rough) {
+    var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
+    m.onBeforeCompile = function (sh) {
+      for (var k in u) sh.uniforms[k] = u[k];
+      sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + '\nvoid main');
+      sh.fragmentShader = 'varying vec3 vStar; float dRough;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag.main)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;');
+    };
+    m.customProgramCacheKey = function () { return key; };
+    m.userData.uniforms = u;
+    return m;
+  }
+  // The body: skin with a face, and the leotard or singlet on it.
+  function material(THREE, look, fit) {
+    return patched(THREE, uniforms(THREE, look, fit), 'dd-body', { head: '', main: '' }, { head: 'uniform float uHem; uniform float uCovered;', main: [
+      'float arm = armAt(vStar), off = armOff(vStar), cover = suitCover(vStar, arm, off);',
+      'if (uCovered > 0.5 && vStar.y < 0.008 && legAt(vStar) < uHem - 0.075 && off > 0.1) discard;',          // under the shorts: nothing to poke through in a deep fold
+      'if (off > 0.13 && arm < 0.25) arm = 0.0;',
+      'vec3 skin = uSkin; vec3 q = (vStar - vec3(0.0, uDim2.x, 0.0)) / uDim2.y;',
+      'if (q.y > -0.12) skin = face(q, uSkin);',
+      'float on = edge(0.0, cover);',
+      'vec3 cloth = suitColour(vStar, arm) * mix(0.62, 1.0, smoothstep(0.0015, 0.004, cover));',      // a stitched edge
+      'skin *= mix(1.0, 0.8, on < 0.5 ? smoothstep(-0.006, 0.0, cover) : 0.0);',                        // and its little shadow
+      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.62, 0.38, on);'
+    ].join('\n') });
+  }
+  // Shorts: a layer standing a little off the body, looser towards the hem, cut clean at the waist and hems.
+  function shortsMaterial(THREE, look, fit) {
+    var m = patched(THREE, uniforms(THREE, look, fit), 'dd-shorts', {
+      head: 'uniform vec4 uDim; uniform float uHem;',
+      main: '\nfloat legV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648;\ntransformed += objectNormal * (0.0045 + 0.005 * smoothstep(0.03, uHem, legV));'
+    }, { head: 'uniform vec3 uShorts; uniform float uHem;', main: [
+      'float leg = legAt(vStar); if (vStar.y > 0.02 || leg > uHem || (armOff(vStar) < 0.1 && armAt(vStar) > 0.0)) discard;',
+      'float trim = max(smoothstep(uHem - 0.006, uHem - 0.004, leg), smoothstep(0.004, 0.006, vStar.y));',
+      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.72;'
+    ].join('\n') });
+    m.side = THREE.DoubleSide; return m;
+  }
+  function hairMaterial(THREE, look) {
+    return patched(THREE, uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: 0.1, upper: 0, fore: 0 }, male: false, headY: 0 }), 'dd-hair', { head: '', main: '' }, { main:
+      'float strand = 0.5 + 0.5 * sin(atan(vStar.z, vStar.y + 0.02) * 60.0 + 3.0 * sin(vStar.x * 40.0));\ndiffuseColor.rgb = uHair * (0.86 + 0.16 * strand); dRough = 0.55;' });
+  }
+
+  root.DDOutfit = { choose: choose, shortsFor: shortsFor, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
+})(typeof window !== 'undefined' ? window : this);

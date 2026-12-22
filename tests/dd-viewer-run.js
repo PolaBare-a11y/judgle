@@ -7,6 +7,8 @@ const root = path.join(__dirname, '..');
 const D = require('../js/dd-rules.js');
 const ctx = { console: console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'vendor/three/three.min.js'), 'utf8'), ctx);
+ctx.atob = atob;
+['js/dd-outfit.js', 'data/dd-body.js', 'js/dd-body.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx));
 vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-viewer.js'), 'utf8'), ctx);
 const THREE = ctx.THREE, T = ctx.DDViewer._tum, TR = T.track;
 let fail = 0, n = 0;
@@ -63,6 +65,8 @@ const runs = [['TRA', 'drops and seat skills', [E(3, [0], 'F', '/', 'feet', 'bac
   E(0, [0], 'N', '/', 'feet', 'seat'), E(0, [1], 'N', '/', 'seat', 'seat'), E(0, [1], 'N', '/', 'seat'), E(1, [0], 'B', '/', 'feet', 'back'), E(2, [1], 'F', '/', 'back', 'back'), E(1, [0], 'F', '/', 'back')]]];
 [['TRA', { min: 5, max: 8 }], ['TRA', { min: 13, max: 17 }], ['TRA', { level: 5, routine: 1 }], ['DMT', { min: 2.5, max: 4.5 }], ['DMT', { min: 7, max: 11 }], ['DMT', { level: 1 }], ['TUM', { min: 3.5, max: 6 }], ['TUM', { min: 9, max: 12.5 }]]
   .forEach(([d, o]) => { for (let seed = 1; seed <= 4; seed++) { const m = D.generate(Object.assign({ disc: d, seed: seed * 101 }, o)); runs.push([d, JSON.stringify(o) + ' #' + m.seed, m.passes[0]]); } });
+runs.push(['TRA', 'twist check', D.labList(D.TWIST_CHECK).els]);
+check('twist check: 14 skills; a list refuses what it cannot play', D.labList(D.TWIST_CHECK).els.length === 14 && D.labList('41 499').bad === '499' && D.labList('41 30o').bad === '30o' && D.labList('41, 803o').els.map(e => e.dir).join('') === 'FF');
 runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const p = body[sex], tag = d + ' ' + name + ' (' + sex + ')';
   const tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex);
@@ -90,5 +94,90 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('hands stay apart overhead: ' + tag, cross > 0.1, cross.toFixed(2) + ' m');
   check('kick-outs take time (over 0.05 s): ' + tag, quick > 0.05, quick.toFixed(3) + ' s');
 }));
+
+/* ---------- Twists: speed, start and finish ----------
+   Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
+   [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
+[['801o', 'F', 2.9, 11, 12, 1.5, 3], ['801<', 'F', 2.3, 11, 12, 1.5, 3], ['802o', 'B', 3.5, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.5, 3.6], ['803<', 'F', 3.4, 9.8, 11, 2.5, 3.6],
+  ['813o', 'B', 3.8, 9.8, 11, 2.5, 3.6], ['813<', 'B', 3.8, 9.8, 11, 2.5, 3.6], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.5, 3.6], ['823<', 'F', 3.9, 9.8, 11, 2.5, 3.6],
+  ['805o', 'F', 4, 8.8, 10.2, 3, 4.3], ['825o', 'F', 4.7, 8.8, 10.2, 3, 4.3], ['825<', 'F', 4.8, 8.8, 10.2, 3, 4.3], ['12001o', 'F', 3.7, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.5, 3.6], ['12003<', 'F', 4.1, 9.8, 11, 2.5, 3.6],
+  ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 4]]
+  .forEach(([code, dir, top, sa, sb, ea, eb]) => [1, 0.4].forEach(open => {
+    const c = D.parseCode(code), nS = c.q >= 8 ? c.q / 4 : 1, el = Object.assign(E(c.q, c.tw, dir, c.shape), { open, tight: open });
+    ['never', 11, 3].forEach(kick => {
+      const s = T.traTimeline([Object.assign({ exec: { kick } }, el)], 'female').segs[2], N = 1000, f = []; for (let i = 0; i <= N; i++) f.push(s.at(i / N));
+      const total = f[N].tw, last = 180 * c.tw[nS - 1], big = c.shape !== '/' && nS > 1 && c.tw[nS - 1] >= 3; let peak = 0, a = null, b = null, held = 0, loose = 0;
+      for (let i = 5; i <= N; i++) {
+        peak = Math.max(peak, Math.abs(f[i].tw - f[i - 5].tw) / 360 / (5 * s.dur / N));
+        const p = f[i].turn / 360 - (nS - 1);
+        if (a === null && f[i].tw > total - last + 0.03 * last) a = p; if (b === null && f[i].tw > total - 0.03 * last) b = p;
+        if (f[i].pose.hip > 80) held += s.dur / N;
+        if (a !== null && p > a + 0.12 && p < 0.9) loose = Math.max(loose, f[i].pose.hip);
+      }
+      const hour = p => { const h = 6 + 12 * p; return h > 12 ? h - 12 : h; }, tag = code + ' (open ' + open + ', kick ' + kick + ')';
+      check('twist speed at most ' + top + ' a second: ' + tag, peak <= top, peak.toFixed(2));
+      check('twist starts between ' + sa + " and " + sb + " o'clock: " + tag, 6 + 12 * a >= sa - 0.02 && 6 + 12 * a <= sb, hour(a).toFixed(2));
+      check('twist done between ' + ea + ' and ' + eb + " o'clock: " + tag, 6 + 12 * b - 12 >= ea && 6 + 12 * b - 12 <= eb, hour(b).toFixed(2));
+      if (c.shape !== '/' && nS > 1) check('the tuck or pike is held long enough to see: ' + tag, held >= 0.2, held.toFixed(2) + ' s');
+      if (big && !(open === 0.4 && c.shape === 'o' && c.tw[nS - 2] > 0)) check('straight while a big twist out turns, whatever the kick-out: ' + tag, loose < 30, loose.toFixed(0) + ' deg');
+    });
+  }));
+
+/* ---------- Outfits: front and back differ, and shorts never match the top ---------- */
+{ const O = ctx.DDOutfit, tops = [0x7d2ae8, 0xd81b60, 0x1565c0, 0x00897b, 0xef6c00, 0x283593, 0xc62828, 0x2e7d32, 0x6a1b9a, 0x00838f, 0xad1457, 0x37474f], skins = [0xf1c7a6, 0xe0ac86, 0xc68863, 0x9a6544, 0x6f4430, 0xf5d5bd];
+  let light = 99, short = 99, stripe = 99, used = {};
+  tops.forEach(leotard => skins.forEach(skin => [0.1, 0.5, 0.9].forEach(pick => [true, false].forEach(male => { for (let k = 0; k < 40; k++) {
+    const shortsColor = O.shortsFor(leotard, male, pick);
+    const o = O.choose({ leotard, skin, shortsColor, shorts: true }, D.rng(k * 97 + 5)); used[o.design] = 1;
+    light = Math.min(light, Math.abs(O.light(o.front) - O.light(o.back))); short = Math.min(short, O.apart(o.back, shortsColor), O.apart(o.front, shortsColor));
+    stripe = Math.min(stripe, O.apart(o.stripe, o.front), O.apart(o.stripe, o.back));
+  } }))));
+  check('outfits: the back is clearly lighter or darker than the front', light >= 28, light.toFixed(0));
+  check('outfits: shorts never match the front or the back', short >= 20, short.toFixed(0));
+  check('outfits: the side stripe shows against both', stripe >= 15, stripe.toFixed(0));
+  check('outfits: every design is used', Object.keys(used).length === O.DESIGNS, Object.keys(used).join());
+}
+
+/* ---------- Limbs don't pass through the body ----------
+   Points down each arm (elbow, mid forearm, wrist, knuckles) against the head, trunk, thighs and shins, and the other arm. in: how far
+   inside the flesh a point is allowed (the hands press on the shins in a tuck). */
+{ const inv = new THREE.Matrix4(), q = new THREE.Vector3(), seg = (a, b, c) => { const d = b.clone().sub(a), t = Math.max(0, Math.min(1, c.clone().sub(a).dot(d) / d.lengthSq())); return a.clone().addScaledVector(d, t).distanceTo(c); };
+  runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
+    const p = body[sex], tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex), worst = {}, k = sex === 'male' ? 1.12 : 1;
+    const at = (o, x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(o.matrixWorld), hit = (what, m, t) => { if (!(what in worst) || m > worst[what][0]) worst[what] = [m, t]; };
+    tl.segs.forEach(s => { for (let i = 0; i <= 40; i++) {
+      const f = s.at(i / 40), when = (s.t0 + s.dur * i / 40).toFixed(2); p.root.position.set(f.x || 0, f.y, f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); p.root.updateMatrixWorld(true);
+      const arm = p.arms.map(A => [at(A.el, 0, 0), at(A.el, 0, -p.B.fore * 0.4), at(A.hand, 0, 0), at(A.fingers, 0, 0)]), head = at(p.neck, 0, p.B.headR + 0.09);
+      arm.forEach((pts, j) => { const other = arm[1 - j]; pts.forEach((c, m) => {
+        hit('head', 0.078 - c.distanceTo(head), when);
+        q.copy(c).applyMatrix4(inv.copy(p.chest.matrixWorld).invert()); if (q.y > -0.1 && q.y < 0.2) hit('trunk', (1 - Math.hypot(q.x / (0.082 * k), q.z / (0.13 * k))) * 0.09, when);
+        p.legs.forEach(L => { const h = at(L.hip, 0, 0), kn = at(L.knee, 0, 0), an = at(L.ankle, 0, 0); hit('thigh', 0.055 * k - seg(h, kn, c), when); hit('shin', 0.038 * k - seg(kn, an, c), when); });
+        if (m) hit('other arm', 0.028 - seg(other[0], other[2], c), when); }); });
+      const a0 = at(p.legs[0].ankle, 0, 0), a1 = at(p.legs[1].ankle, 0, 0); hit('other foot', 0.05 - a0.distanceTo(a1), when);
+    } });
+    Object.keys(worst).forEach(w => check('arms stay out of the ' + w + ': ' + d + ' ' + name + ' (' + sex + ')', worst[w][0] < 0.025, (worst[w][0] * 100).toFixed(1) + ' cm in at ' + worst[w][1] + ' s'));
+  }));
+}
+
+/* ---------- The body: joint lengths, skin and shape angles ---------- */
+['female', 'male'].forEach(sex => {
+  const p = body[sex], g = p.mesh.geometry, pos = g.attributes.position, w = g.attributes.skinWeight, idx = g.index.array, P = ctx.DDViewer._poses, v = i => new THREE.Vector3().fromBufferAttribute(pos, i);
+  let bad = 0; for (let i = 0; i < pos.count; i++) { const s = w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i); if (!(Math.abs(s - 1) < 1e-4) || !isFinite(v(i).length())) bad++; }
+  check('every point of the skin is tied to the bones (' + sex + ')', bad === 0, bad);
+  // closed: no edge belongs to one triangle only, so there are no holes
+  const edges = {}; for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const x = idx[i + a], y = idx[i + b], k = Math.min(x, y) + '_' + Math.max(x, y); edges[k] = (edges[k] || 0) + 1; }
+  const open = Object.values(edges).filter(c => c === 1).length; check('the body has no gaps (' + sex + ')', open === 0, open + ' open edges');
+  // bent hard, the skin stays in one piece: no point pulled far from its neighbours
+  ['tuck', 'pike', 'takeoff', 'seat', 'twist', 'straddle', 'crouch', 'lieFront', 'hands'].forEach(name => {
+    p.root.position.set(0, 0, 0); p.root.quaternion.set(0, 0, 0, 1); F.applyPose(p, P[name]); p.root.updateMatrixWorld(true); p.skeleton.update();
+    const q = []; for (let i = 0; i < pos.count; i++) q.push(p.mesh.boneTransform(i, v(i)));
+    let far = 0; for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) far = Math.max(far, q[idx[i + a]].distanceTo(q[idx[i + b]]));
+    check('no torn or stretched skin: ' + name + ' (' + sex + ')', far < 0.115, far.toFixed(3) + ' m');
+  });
+});
+{ const P = ctx.DDViewer._poses, hip = (n, ok) => check('shape angle: ' + n, ok(P[n]), JSON.stringify(P[n]));   // hip angle = 180 less the bend
+  ['tuck', 'tuckLoose', 'tuckJump', 'tuckJumpLoose', 'twistTuck'].forEach(n => hip(n, p => 180 - p.hip <= 135 && 180 - p.knee <= 135));
+  ['pike', 'pikeLoose', 'pikeJump', 'pikeJumpLoose'].forEach(n => hip(n, p => 180 - p.hip <= 135 && 180 - p.knee > 135));
+  ['straight', 'twist'].forEach(n => hip(n, p => 180 - p.hip > 135)); }
 console.log(n - fail + '/' + n + ' movement tests passed');
 process.exit(fail ? 1 : 0);
