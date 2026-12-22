@@ -72,10 +72,13 @@ skill, and the page marks the answers.
   twists a second (was 3.8), 803< 3.1, 805o 3.6 (was 5.1), 825o 4.4 (was 6.0), 12003o 3.5 (was 4.7). Flight time and height are
   unchanged. This opening is part of the skill, so the kick-out clock fault isn't applied to these. 803o and 805o always open
   straight for the twist; 823o and 825o can still stay in the open tuck and kick late. 801 and 802 are unchanged.
+- Fine-tuned after the owner watched it (22 Dec 2026): twists finish about a quarter to half an hour earlier on the clock, as athletes don't
+  usually twist to the bed (803 done by about 2:50, was 3:10; 805 and 825 by 3:20, was 3:55). The shape is reached about 0.035 s sooner
+  (0.23 s after leaving the bed). The seeded late finish is smaller too (at most 0.05 of a somersault, was 0.08). Fastest twist now: 803o 3.0 a second, 803< 3.2, 805o 3.9, 825o 4.8. These replace the figures above.
 - Seeing the twist (user, 22 Dec 2026): outfits with a different front and back and a stripe down each side (`js/dd-outfit.js`,
   drawn in the shader, five designs); "Twist help" (Easy mode's chest and back colours with the faults kept, off by default);
   "Slow twists" (normal speed, a quarter speed only while twisting). No on-screen twist counter.
-- Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.7 + 0.035 per half
+- Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.695 + 0.026 per half
   twist in that somersault, max 0.9), so bigger twists finish later. Outside easy mode ~30% of skills finish a
   little late (seeded `late`).
 - Page layout (user: fewer options at the top): one row with apparatus, one Level / DD range dropdown (ALP
@@ -392,8 +395,10 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Easier to judge from (22 Dec 2026, replaces the darker hall above): a plain mid grey-blue wall (`WALL`), with the crowd, stands and
   banners close to it in colour (`QUIET`), so light and dark outfits both stand out; a light from behind edges the athlete; true equipment
   colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
-- Skill lab lists (user, 22 Dec 2026): several codes play in a row (`labList`); "Twist check" plays `TWIST_CHECK` (40 to 44, 801, 802, 803, 805,
-  811, 813, 831, 821, 823), clean, with the DD code shown as each plays. For checking the twists, not for the quiz.
+- "Progression" (user, 22 Dec 2026): `PROGRESSION` builds up through 35 skills: 40, 41 (tuck, pike, straight), 42, 43, 44, 800, 801, 811, 802/,
+  803, 813, 820/, 821, 831, 822/, 823, 833, 825/, 844/. Lists keep the same height all through (`level`), so the last skills aren't rushed.
+- Skill lab lists: several typed codes play in a row (`labList`), clean, with the DD code shown as each plays. "Progression" replaced the
+  short-lived "Twist check" button (user, 22 Dec 2026). For checking the movement, not for the quiz.
 - New routine (user, 22 Dec 2026): the video and its controls come into view and no answer box is selected, because judges watch and
   write on paper first, then type.
 - Checked answers show on the same line as the boxes (user, 22 Dec 2026); only a repeat or a DD explanation adds a line.
