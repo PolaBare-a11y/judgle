@@ -295,6 +295,9 @@ and marked so search engines skip it.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, reloading offline, and Judge Allocation's "Changed on another device"
   (two devices, Keep mine / Use theirs, against the real worker with a pretend KV store). Needs `npm i --no-save playwright`.
+  Add a group name to run one tool's tests only, e.g. `node tests/browser-smoke.js dd`.
+- `node tests/pick-tests.js` - chooses the browser test groups a change needs. A pull request runs only those, side by side;
+  `main` runs everything. `node tests/pick-run.js` tests it.
 - `node tests/webkit-smoke.js` - Safari (WebKit) on an iPhone-sized screen: each home-page tool loads without errors,
   help opens, no sideways scrolling, and the Difficulty Trainer shows its 3D view. Needs `npx playwright install webkit`.
 

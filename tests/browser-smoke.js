@@ -1,5 +1,6 @@
 /* Browser smoke tests for the whole suite (headless Chromium via Playwright).
    Run locally:  npm i --no-save playwright && npx playwright install chromium && node tests/browser-smoke.js
+   One tool only: add its group, e.g. node tests/browser-smoke.js dd (groups are listed in tests/pick-tests.js).
    Covers: every page loads without errors, footer + rules line, help sheet, themes, phone width, Position Analyser
    (shape rules, quiz, pose model), index groups, and offline reload. */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -109,6 +110,12 @@ const server = http.createServer((req, res) => {
 const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
 const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
+// Groups: every section below starts with want('<group>'). No names given: all of them run.
+// node tests/browser-smoke.js dd jed   runs just those two. tests/pick-tests.js chooses the groups a change needs.
+const { GROUPS } = require('./pick-tests.js');
+const only = process.argv.slice(2), unknown = only.filter(g => !GROUPS[g]);
+if (unknown.length) { console.log('No such group: ' + unknown.join(', ') + '. Groups: ' + Object.keys(GROUPS).join(', ')); process.exit(1); }
+const want = g => !only.length || only.includes(g);
 const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag|Permissions policy violation/.test(m);
 
 (async () => {
@@ -118,7 +125,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   const errors = []; const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errors.push(m.text()); }); };
 
   // 1. Every page: loads, footer with rules line and links, help sheet (fresh visitor sees it once)
-  for (const pg of PAGES) {
+  if (want('pages')) for (const pg of PAGES) {
     const p = await ctx.newPage(); watch(p);
     await p.goto(base + pg + '.html'); await p.waitForTimeout(500);
     const foot = await p.textContent('.jg-footer').catch(() => '');
@@ -135,7 +142,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   }
 
   // 2. Themes cycle and persist
-  { const p = await ctx.newPage(); watch(p); await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1 })); } catch (e) {} });
+  if (want('small')) { const p = await ctx.newPage(); watch(p); await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1 })); } catch (e) {} });
     await p.goto(base + 'index.html'); const seen = [];
     for (let i = 0; i < 3; i++) { seen.push(await p.evaluate(() => document.documentElement.getAttribute('data-theme'))); await p.click('#themeToggle'); }
     check('index: theme button cycles dark, light and mono', new Set(seen).size === 3, seen.join(','));
@@ -160,7 +167,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.close(); }
 
   // 2b. Resources page (split out of the Video Quiz)
-  { const p = await ctx.newPage(); watch(p);
+  if (want('small')) { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, resources: 1, judgle: 1 })); } catch (e) {} });
     await p.route(/youtube|ytimg/, r => r.abort());
     await p.goto(base + 'index.html');
@@ -187,7 +194,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.close(); }
 
   // 2c. Qira: video drawer comes from data/resources.js, audio setting is remembered
-  { const p = await ctx.newPage(); watch(p);
+  if (want('small')) { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ qira: 1 })); } catch (e) {} });
     await p.route(/youtube/, r => r.abort());
     await p.goto(base + 'qira.html'); await p.waitForTimeout(300);
@@ -202,7 +209,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.close(); }
 
   // 2d. Shared data-on-* actions (replaced the inline onclick / oninput attributes)
-  { const p = await ctx.newPage(); watch(p);
+  if (want('small')) { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ rtinput: 1, landings: 1, position: 1, judgle: 1, jed: 1 })); } catch (e) {} });
     await p.route(/youtube/, r => r.abort());
     for (const pg of ['jed', 'rtinput', 'landings', 'judgle', 'position', 'qira', 'dd', 'assess', 'assess-admin']) {
@@ -227,7 +234,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.close(); }
 
   // 2d-2. Go-live fixes (Dec 2026), on a phone with real touches
-  { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  if (want('small')) { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const p = await c.newPage(); watch(p); const cdp = await c.newCDPSession(p);
     let dialogs = 0, answer = true; p.on('dialog', d => { dialogs++; answer ? d.accept() : d.dismiss(); });
     const touch = async pts => {
@@ -344,7 +351,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await c.close(); }
 
   // 2d-3. Launch polish (Dec 2026)
-  { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  if (want('small')) { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const p = await c.newPage(); watch(p); await p.route(/youtube|ytimg/, r => r.abort());
     for (const pg of ['rtinput', 'jed', 'position', 'qira', 'landings', 'resources', 'about']) {
       await p.goto(base + pg + '.html'); await p.waitForTimeout(100);
@@ -371,7 +378,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await c.close(); }
 
   // 2e. JED: HD routines show an H-Score on the end card, other disciplines an E-Score
-  { const p = await ctx.newPage(); watch(p);
+  if (want('jed')) { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
     await p.goto(base + 'jed.html'); await p.waitForTimeout(200);
     const labels = await p.evaluate(() => {
@@ -393,7 +400,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.close(); }
 
   // 3. Phone width: no sideways scrolling on any page
-  { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (want('pages')) { const m = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ index: 1, jed: 1, rtinput: 1, judgle: 1, landings: 1, qira: 1, position: 1, integrity: 1, qualify: 1, athlete: 1, events: 1, resources: 1, assess: 1, assessAdmin: 1 })); } catch (e) {} });
     for (const pg of PAGES) { const p = await m.newPage(); await p.goto(base + pg + '.html'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -401,7 +408,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await m.close(); }
 
   // 3b. JED header on a small phone (360px): every button reachable on setup and while judging; light theme readable
-  { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
+  if (want('jed')) { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); localStorage.setItem('judgle_theme', 'light'); } catch (e) {} });
     const p = await m.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(400);
     const fits = () => p.evaluate(() => { const a = document.querySelector('.jg-header-actions'); const r = a.getBoundingClientRect();
@@ -423,14 +430,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3d. JED page code: styles in css/jed.css (only the header accent and JS-toggled display:none stay inline);
   //     settings saved through JudgleStorage
-  { const html = fs.readFileSync(path.join(__dirname, '..', 'jed.html'), 'utf8');
+  if (want('jed')) { const html = fs.readFileSync(path.join(__dirname, '..', 'jed.html'), 'utf8');
     const inline = (html.match(/\sstyle="[^"]*"/g) || []).filter(x => !/^\sstyle="(--jg-accent: var\(--wgym-\w+\)|display:none;)"$/.test(x));
     check('jed.html: no inline styles left (besides the header accent and display:none)', inline.length === 0, inline.slice(0, 3).join(' '));
     const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'jed.js'), 'utf8');
     check('jed.js: no direct localStorage (uses JudgleStorage)', !/localStorage\./.test(js)); }
 
   // 3c. JED setup layout: short on a phone, options folded, overlay colours kept apart from the page theme
-  { const m = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  if (want('jed')) { const m = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
     const p = await m.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(400);
     const h = await p.evaluate(() => document.getElementById('setupScreen').scrollHeight);
@@ -452,7 +459,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   // 3e. Judge Allocation: two devices change the allocations; the second save gets "Changed on another device".
   //     The real proxy worker runs here with a pretend KV store (made-up judges only), so the page talks to the same
   //     code as the live site.
-  { const vm = require('vm');
+  if (want('alloc')) { const vm = require('vm');
     const wsrc = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sporttech-proxy', 'worker.js'), 'utf8').replace('export default', 'var worker =');
     const wctx = vm.createContext({ Response, Headers, URL, Request, JSON, Date, Math, console, crypto, Uint8Array, Intl, TextEncoder, TextDecoder,
       fetch: async () => new Response('no upstream in this test', { status: 502 }) });
@@ -506,7 +513,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer
   //     and a phone, in the judges' and close views, without the camera panning up and down; scroll and pinch don't zoom
-  for (const [w, h, dev] of [[1100, 850, 'computer'], [390, 844, 'phone']]) {
+  if (want('dd-camera')) for (const [w, h, dev] of [[1100, 850, 'computer'], [390, 844, 'phone']]) {
     const m = await browser.newContext({ viewport: { width: w, height: h } });
     await m.addInitScript(() => {
       try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {}
@@ -545,7 +552,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3h. Difficulty Trainer on a 360 px phone: fits in every theme, a row's play button shows the small video, and the 3D view
   //     rests when paused (Dec 2026)
-  { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+  if (want('dd')) { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
     await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {} });
     const p = await m.newPage(); watch(p);
     for (const d of ['TRA', 'DMT', 'TUM']) for (const theme of ['dark', 'light', 'mono']) {
@@ -611,7 +618,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3g. Difficulty Trainer travel (trampoline): landings stay on the bed, sometimes leave the box, and don't yo-yo
   //     from one end to the other (Dec 2026)
-  { const m = await browser.newContext({ viewport: { width: 1100, height: 850 } });
+  if (want('dd-travel')) { const m = await browser.newContext({ viewport: { width: 1100, height: 850 } });
     await m.addInitScript(() => {
       try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {}
       window.__ddv = []; let real;
@@ -638,7 +645,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   }
 
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
-  { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  if (want('integrity')) { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
     const p = await ic.newPage(); watch(p); await p.goto(base + 'integrity.html'); await p.waitForSelector('.ig-event', { timeout: 5000 }).catch(() => {});
     const evs = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
@@ -692,7 +699,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await ic.close(); }
 
   // 3c. AGC Qualification: two fixture events from the address, athletes matched across them
-  { const qc = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+  if (want('events')) { const qc = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
     await qc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ qualify: 1 })); } catch (e) {} });
     const p = await qc.newPage(); watch(p);
     const qurl = base + 'qualify.html?events=aaaaaaaa-0000-4000-8000-000000002026,bbbbbbbb-0000-4000-8000-000000002027&year=2027';
@@ -892,7 +899,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await qc.close(); }
 
   // 3d. Athlete Dashboard: events chosen by an editor (shared), one athlete across three events
-  { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  if (want('events')) { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ac.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ athlete: 1, events: 1 })); } catch (e) {} });
     const p = await ac.newPage(); watch(p);
     await p.goto(base + 'athlete.html'); await p.waitForTimeout(600);
@@ -1194,7 +1201,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await m.close(); await ac.close(); }
 
   // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)
-  { const hdCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  if (want('jed')) { const hdCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await hdCtx.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
     const p = await hdCtx.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(500);
     const cards = await p.$$eval('#disciplineGroup .preset-card h4', e => e.map(x => x.textContent));
@@ -1287,7 +1294,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await hdCtx.close(); }
 
   // 3e. Judge assessment: GA admin builds an exam pack and a course, a judge sits it, the admin sees the results.
-  { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
+  if (want('assess')) { const ac = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true });
     await ac.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ assess: 1, assessAdmin: 1 })); } catch (e) {} });
     await ac.route(/drive\.google\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>video</p>' }));
     const p = await ac.newPage(); watch(p);
@@ -1507,7 +1514,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
 
   // 3f. Assessment pages' Content-Security-Policy: a ?proxy= link can't send the admin password to another server,
   //     and a sign-in kept by an older version (the password itself) is forgotten.
-  { const xc = await browser.newContext();
+  if (want('assess')) { const xc = await browser.newContext();
     await xc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ assessAdmin: 1 })); } catch (e) {} });
     const xp = await xc.newPage(); const blocked = [], leaked = [];
     xp.on('console', m => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text()); });
@@ -1521,6 +1528,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await xc.close(); }
 
   // 4. Position Analyser
+  if (want('position')) {
   const hush = () => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ position: 1 })); } catch (e) {} };
   const ctx2 = await browser.newContext({ viewport: { width: 1100, height: 850 } }); await ctx2.addInitScript(hush);
   const pos = await ctx2.newPage(); watch(pos); await pos.goto(base + 'position.html');
@@ -1553,9 +1561,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await pos.click('#nextQuizBtn'); await pos.waitForTimeout(60);
   }
   check('position: quiz marks the rule-correct answer right (' + counted + ' rounds)', wrong === 0 && counted > 10, wrong + ' wrong');
+    await ctx2.close(); }
 
   // 3f. Judge History: editor sign-in, import pasted rows (made-up judges only), merge two names, open the judge.
-  { const jc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (want('events')) { const jc = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await jc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ judgeHistory: 1 })); } catch (e) {} });
     const p = await jc.newPage(); watch(p);
     await p.goto(base + 'judge-history.html'); await p.waitForTimeout(300);
@@ -1633,6 +1642,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await jc.close(); }
 
   // 5. Offline: warm the cache, then reload every page with the network off
+  if (want('offline')) {
+  const ctx2 = await browser.newContext({ viewport: { width: 1100, height: 850 } });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ position: 1 })); } catch (e) {} });
   const warm = await ctx2.newPage(); await warm.goto(base + 'index.html'); await warm.evaluate(() => navigator.serviceWorker.ready); await warm.waitForTimeout(1500);
   for (const pg of PAGES) { await warm.goto(base + pg + '.html'); await warm.waitForTimeout(250); }
   await ctx2.setOffline(true);
@@ -1640,10 +1652,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     try { await p.goto(base + pg + '.html', { waitUntil: 'load', timeout: 15000 }); await p.waitForTimeout(400);
       check('offline: ' + pg + ' opens', (await p.title()).length > 0 && e.length === 0, e.join('|')); } catch (x) { check('offline: ' + pg + ' opens', false, x.message); }
     await p.close(); }
-  const off = await ctx2.newPage(); await off.goto(base + 'position.html'); ms = '';
+  const off = await ctx2.newPage(); await off.goto(base + 'position.html'); let ms = '';
   for (let i = 0; i < 60; i++) { ms = await off.textContent('#modelStatus'); if (!/Load|Init/i.test(ms)) break; await off.waitForTimeout(1000); }
   check('offline: position pose model still loads', /Ready/i.test(ms), ms);
+  }
 
+  // @every group
   check('no page errors anywhere', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close(); server.close();
   const failed = results.filter(r => !r).length; console.log(failed ? failed + ' browser test(s) failed' : results.length + ' browser tests passed');

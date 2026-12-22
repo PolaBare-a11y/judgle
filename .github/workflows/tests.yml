@@ -1,9 +1,31 @@
+# The checks run side by side. On a pull request, "pick" chooses which browser tests the change needs (tests/pick-tests.js);
+# on main everything runs. The rules tests and the Safari tests always run in full.
 name: Tests
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:   # run everything by hand from the Actions tab
+concurrency:           # a newer push to the same pull request stops the older check
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
-  test:
+  pick:
+    name: Choose browser tests
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.pick.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # a pull request is checked out merged into main, so its first parent is main
+      - name: Choose
+        id: pick
+        run: node tests/pick-tests.js ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }} | tee -a "$GITHUB_OUTPUT"
+  rules:
+    name: Rules tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,13 +64,38 @@ jobs:
         run: node tests/precache-check.js
       - name: Stylesheet bracket check
         run: node tests/css-check.js
+      - name: Browser test picker
+        run: node tests/pick-run.js
+  browser:
+    name: Browser (${{ matrix.groups }})
+    needs: pick
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false   # see every failure, not just the first
+      matrix:
+        groups: ${{ fromJSON(needs.pick.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - name: Install browser
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Browser tests
-        run: node tests/browser-smoke.js
+        run: node tests/browser-smoke.js ${{ matrix.groups }}
+  safari:
+    name: Safari (iPhone size)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - name: Install Safari's engine (WebKit)
-        run: npx playwright install --with-deps webkit
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps webkit
       - name: Safari tests (iPhone size)
         run: node tests/webkit-smoke.js
