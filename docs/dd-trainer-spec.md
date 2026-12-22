@@ -197,6 +197,8 @@ skill, and the page marks the answers.
     snap-down, cody or swivel would swing the feet through the surface (`keepFeetUp`).
   - Kick-out: takes about 0.2 s (`KICK_T`, less on short flights), still finishing at its place on the clock, and the
     somersault slows as the body opens.
+  - Bounces (user, Dec 2026: one bounce before and an outbounce at the end; no presenting): `buildTimeline(..., bounces)` for
+    trampoline routines only. The outbounce is in the air 0.68 as long as the last skill (`OUTBOUNCE`). Neither counts as a skill.
   - Landing zones (Dec 2026, user: some in each zone, some on the track for tumbling): `DDRules.landingSpot` picks the spot from the
     routine number and pass (own random stream, so passes and athletes are unchanged). DMT A 55%, B 27% (short, long, side), C 18% (long, side);
     TUM landing zone 60%, landing area 20%, track 20%. Both feet clear of the lines. Small skills never carry to the far end. A
@@ -313,7 +315,8 @@ Add small faults that do not change the DD, so judges practise telling a fault f
 - Uniforms (user, Dec 2026), all three apparatus, seeded by the routine number: women a leotard with long sleeves
   (60%) or short sleeves, and now and then (15%) shorts over it (black or white); men a singlet (bare arms) with
   shorts to mid-thigh (white, navy or black). Shorts are never the colour of the singlet or leotard (user); a dark top always gets white
-  shorts. A leotard is cut high on the leg (ends at the hip), so it never reads as matching shorts.
+  shorts. White foot covering on trampoline and double mini (user, Dec 2026: required there): low shoes or ankle socks by
+  routine number (`DDOutfit.footCover`); tumbling barefoot. A leotard is cut high on the leg (ends at the hip), so it never reads as matching shorts.
 - Figure shape (Dec 2026): smooth lathe-shaped limbs (thigh tapering to the knee, a calf, forearm and wrist),
   a torso narrower at the waist than the chest (broader for men), rounded shoulders and pelvis, shaped feet and
   hands. Joint lengths unchanged, so all movement is the same; tumbling hand height allows for the hand (handY).

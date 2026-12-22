@@ -32,6 +32,10 @@
     return dark || apart(top, s) < 35 ? 0xf2f2f2 : s;
   }
 
+  // White foot covering: a must on trampoline and double mini (dress rules); tumblers go barefoot. How far up the leg from the ankle
+  // joint it comes (metres), 0 for bare feet. pick: 0..1, about half low trampoline shoes and half ankle socks.
+  function footCover(disc, pick) { return disc === 'TUM' ? 0 : pick < 0.5 ? 0.045 : 0.095; }
+
   // look: { leotard (the front), shorts, shortsColor, skin }; r: the routine's seeded random numbers.
   function choose(look, r) {
     var start = Math.floor(r() * BACKS.length), front = look.leotard, best = null, i, c;
@@ -115,6 +119,7 @@
     function c(h) { return { value: new THREE.Color(h).convertSRGBToLinear() }; }
     return { uFront: c(o.front), uBack: c(o.back), uStripe: c(o.stripe), uSkin: c(look.skin), uHair: c(look.hair), uDesign: { value: o.design }, uAid: { value: look.easy || look.aid ? 1 : 0 },
       uMale: { value: fit.male ? 1 : 0 }, uSleeve: { value: look.sleeves === 'long' ? 1 : 0 }, uShorts: c(look.shortsColor != null ? look.shortsColor : 0x111111), uHem: { value: fit.male ? 0.2 : 0.12 }, uCovered: { value: fit.male || look.shorts ? 1 : 0 },
+      uSock: { value: look.footCover ? B.thigh + B.shin - look.footCover : 99 },
       uDim: { value: new THREE.Vector4(B.torso - 0.13, B.shW + 0.02, B.torso - 0.07, B.hipW) }, uDim2: { value: new THREE.Vector4(fit.headY, B.headR / 0.1, B.upper, B.fore - 0.055) } };
   }
   function patched(THREE, u, key, vert, frag, rough) {
@@ -131,7 +136,9 @@
   }
   // The body: skin with a face, and the leotard or singlet on it.
   function material(THREE, look, fit) {
-    return patched(THREE, uniforms(THREE, look, fit), 'dd-body', { head: '', main: '' }, { head: 'uniform float uHem; uniform float uCovered;', main: [
+    return patched(THREE, uniforms(THREE, look, fit), 'dd-body', { head: 'uniform vec4 uDim; uniform float uSock;',        // the sock or shoe stands 2 mm off the foot
+      main: '\nfloat legV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648;\ntransformed += objectNormal * 0.002 * smoothstep(uSock - 0.004, uSock + 0.004, legV);' },
+    { head: 'uniform float uHem; uniform float uCovered; uniform float uSock;', main: [
       'float arm = armAt(vStar), off = armOff(vStar), cover = suitCover(vStar, arm, off);',
       'if (uCovered > 0.5 && vStar.y < 0.008 && legAt(vStar) < uHem - 0.075 && off > 0.1) discard;',          // under the shorts: nothing to poke through in a deep fold
       'if (off > 0.13 && arm < 0.25) arm = 0.0;',
@@ -140,7 +147,11 @@
       'float on = edge(0.0, cover);',
       'vec3 cloth = suitColour(vStar, arm) * mix(0.62, 1.0, smoothstep(0.0015, 0.004, cover));',      // a stitched edge
       'skin *= mix(1.0, 0.8, on < 0.5 ? smoothstep(-0.006, 0.0, cover) : 0.0);',                        // and its little shadow
-      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.62, 0.38, on);'
+      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.62, 0.38, on);',
+      // white socks or trampoline shoes: a cuff at the top with a little shadow under it
+      'float leg = legAt(vStar), sock = off > 0.13 || arm < 0.02 ? edge(uSock, leg) : 0.0;',
+      'diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(uSock - 0.008, uSock, leg) * (1.0 - sock);',
+      'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.87, 0.88) * mix(1.0, 0.72, within(uSock + 0.012, uSock + 0.0145, leg)), sock); dRough = mix(dRough, 0.85, sock);'
     ].join('\n') });
   }
   // Shorts: a layer standing a little off the body, looser towards the hem, cut clean at the waist and hems.
@@ -184,5 +195,5 @@
       'float strand = 0.5 + 0.5 * sin(atan(vStar.z, vStar.y + 0.02) * 60.0 + 3.0 * sin(vStar.x * 40.0));\ndiffuseColor.rgb = uHair * (0.86 + 0.16 * strand); dRough = 0.55;' });
   }
 
-  root.DDOutfit = { choose: choose, shortsFor: shortsFor, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
+  root.DDOutfit = { choose: choose, shortsFor: shortsFor, footCover: footCover, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
 })(typeof window !== 'undefined' ? window : this);

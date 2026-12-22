@@ -1135,8 +1135,10 @@
 
   /* A trampoline routine starts at full height (the athlete has bounced up before skill 1) and loses height
      slowly: every skill from feet to feet flies about as long as the routine's biggest skill, less a little
-     each skill; drops and other low skills fly lower. */
-  function buildTimeline(elements, parts) {
+     each skill; drops and other low skills fly lower.
+     bounces: a routine starts with one straight bounce and finishes with a lower outbounce before the athlete stands still (owner, Dec 2026). */
+  var OUTBOUNCE = 0.68;                                        // its time in the air, as a share of the last skill's
+  function buildTimeline(elements, parts, bounces) {
     var segs = [], t = 0, yaw = 0, pose = P.landJump, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var base = 1.35;
@@ -1153,9 +1155,19 @@
       return c;
     });
     // coming down from the build-up bounce into skill 1
-    var T0 = els.length ? flightTime(els[0]) * (air ? 1.05 : 1) : 1.2, Hd = G * T0 * T0 / 8, hStand = standHeight(parts, P.landJump), q0 = orient(0, 0, 0);
+    // A straight bounce: the arms come down to the sides on the way up and stay there, then swing up once, through the bed.
+    function straightBounce(T) {
+      var f = makeFlight({ q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet', tScale: T / flightTime({ q: 0 }), style: els[0].style }, yaw, parts), a = f.at;
+      f.at = function (u) {
+        var o = a(u); if (u < 0.45) return o;
+        o.pose = Object.assign({}, o.pose, { sh: Math.min(o.pose.sh, lerp(P.straight.sh + 6, P.landJump.sh, range(u, 0.6, 1))) }); return o;
+      };
+      return f;
+    }
+    bounces = bounces && els.length > 0;
+    var T0 = bounces ? base * (air ? 1.05 : 1) : els.length ? flightTime(els[0]) * (air ? 1.05 : 1) : 1.2, Hd = G * T0 * T0 / 8, hStand = standHeight(parts, P.landJump), q0 = orient(0, 0, 0);
     push({ kind: 'flight', dur: T0 / 2, at: function (u) {
-      return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(P.open, P.landJump, range(u, 0.2, 1)), shapeAmount: 0, x: -footStep(parts, P.landJump, 0).x };
+      return { y: hStand + Hd * (1 - u * u), q: q0, pose: lerpPose(bounces ? P.straight : P.open, P.landJump, range(u, 0.2, 1)), shapeAmount: 0, x: -footStep(parts, P.landJump, 0).x };
     } });
     var vIn = G * T0 / 2, px = 0, pz = 0;
     // Travel: contacts stay where the athlete landed; each flight drifts to the next landing spot.
@@ -1171,6 +1183,12 @@
       }
       return seg;
     }
+    if (bounces) {                                             // the last bounce before skill 1
+      var b0 = straightBounce(T0);
+      push(at(makeContact(pose, 'feet', yaw, true, parts, 0.29, false, vIn, b0.v0), 0, 0, 0, 0, yaw, 'feet'));
+      push(at(b0, 0, 0, 0, 0, yaw, 'feet', yaw, 'feet')); keepToesUp(b0, parts.B);
+      pose = b0.endPose; vIn = b0.v1;
+    }
     els.forEach(function (el, i) {
       var f = makeFlight(el, yaw, parts), tv = el.travel || [0, 0];
       // time on the bed: 0.27-0.3 s off the feet whatever the height (elite and club routines, Dec 2026), longer only for low bounces and
@@ -1184,6 +1202,12 @@
       yaw = f.endYaw; pose = f.endPose; vIn = f.v1;
     });
     var last = elements.length ? elements[elements.length - 1].to : 'feet';
+    if (bounces && last === 'feet') {                            // the outbounce: lower, and drifting a little back towards the middle
+      var b1 = straightBounce(flightTime(els[els.length - 1]) * OUTBOUNCE), bx = px * 0.85, bz = pz * 0.85;
+      push(at(makeContact(pose, 'feet', yaw, true, parts, 0.31, false, vIn, b1.v0), px, pz, px, pz, yaw, 'feet'));
+      push(at(b1, px, pz, bx, bz, yaw, 'feet', yaw, 'feet')); keepToesUp(b1, parts.B);
+      px = bx; pz = bz; pose = b1.endPose; vIn = b1.v1;
+    }
     push(at(makeContact(pose, last, yaw, false, parts, last === 'feet' ? 1.0 : 0.9, true, vIn, 0), px, pz, px, pz, yaw, last));
     return { segs: segs, total: t, skills: skills };
   }
@@ -1351,7 +1375,7 @@
     });
     scene.add(sun.target);
     function makeTimeline() {
-      return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : mode.disc === 'TUM' ? buildTUMTimeline(elements, parts) : buildTimeline(elements, parts);
+      return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : mode.disc === 'TUM' ? buildTUMTimeline(elements, parts) : buildTimeline(elements, parts, mode.bounces);
     }
     function setApparatus() {
       var d = mode.disc === 'DMT', tu = mode.disc === 'TUM';
@@ -1402,6 +1426,7 @@
 
     function setAthlete(l) {
       for (var k in l) look[k] = l[k];
+      look.footCover = root.DDOutfit.footCover(mode.disc, look.footPick || 0);
       if (parts) { scene.remove(parts.root); parts.dispose(); }
       parts = buildAthlete(look);
       coach.userData.set(look.coach || { sex: 'male', skin: SKINS[2], hair: HAIR[1] });
@@ -1422,6 +1447,7 @@
       l.hairStyle = r() < 0.5 ? 'bun' : 'pony';                  // women: a bun or a ponytail
       l.outfit = root.DDOutfit.choose(l, r);                      // front, back, side stripe and design (drawn last, for the same reason)
       l.coach = { sex: r() < 0.5 ? 'female' : 'male', skin: SKINS[Math.floor(r() * SKINS.length)], hair: HAIR[Math.floor(r() * HAIR.length)], hairStyle: r() < 0.5 ? 'bun' : 'pony' };
+      l.footPick = r();                                           // white trampoline shoes or ankle socks (DDOutfit.footCover)
       return l;
     }
 
@@ -1548,9 +1574,9 @@
     var api = {
       load: function (els, lookOpts, m) {
         elements = els.slice();
-        mode = { disc: m && (m.disc === 'DMT' || m.disc === 'TUM') ? m.disc : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null };
+        mode = { disc: m && (m.disc === 'DMT' || m.disc === 'TUM') ? m.disc : 'TRA', passLens: m && m.passLens || null, spotters: m && m.spotters || null, bounces: !!(m && m.bounces) };
         setApparatus();
-        if (lookOpts) setAthlete(lookOpts); else if (!parts) setAthlete({});
+        setAthlete(lookOpts || {});                                 // always: the feet are covered or bare by discipline
         timeline = makeTimeline(); fitRoutine();
         state.t = 0; state.playing = false; state.stopAt = null; state.skill = -2; still = 0; if (state.loop) { state.loop = false; emit('loop', false); }
         frameAt(0); emit('time', 0); emit('state', false); render();
@@ -1624,6 +1650,6 @@
     _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
       handLocal: function (p, sex) { return handLocal(BODY[sex] || BODY.female, p); }, ankleLocal: function (p, sex) { return ankleLocal(BODY[sex] || BODY.female, p); },
       track: TUMT, dmt: DMT, specials: TUM_SP,
-      traTimeline: function (els, sex) { return buildTimeline(els, { B: BODY[sex] || BODY.female }); },
+      traTimeline: function (els, sex, bounces) { return buildTimeline(els, { B: BODY[sex] || BODY.female }, bounces); },
       dmtTimeline: function (els, sex, passLens, spotters) { return buildDMTTimeline(els, { B: BODY[sex] || BODY.female }, passLens || null, spotters || null); } } };
 })(this);
