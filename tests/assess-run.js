@@ -47,6 +47,9 @@ for (const disc of ['TRA', 'DMT']) {
 }
 const same = (d, a, b) => A.codesMatch(A.canonCode(d, a, D), A.canonCode(d, b, D));
 eq('DD codes: spacing, dashes and shape where it does not matter', [same('TRP', '42/', '4 2'), same('TRP', '801o', '8-1o'), same('TRP', '811/', '802/'), same('TRP', '<', '00<')], [true, true, true, true]);
+eq('DD codes: tumbling 0 and dash are the same, and match packs saved with dashes', [same('TUM', '00/', '--/'), A.canonCode('TUM', '00o', D), A.canonCode('TUM', '2.', D)], [true, '--o', '2.']);
+eq('DD codes: 820/ and 802/ differ, 811/ is 802/, no shape is tuck', [same('TRP', '820/', '802/'), same('TUM', '20/', '02/'), same('TUM', '11/', '02/'), same('TRP', '801', '801o')], [false, false, true, true]);
+eq('DD values: twisting 1 3/4 and straight full in / full out both count', A.ddValues('TRP', ['820/', '802/', '710'], D).dd.slice(0, 2), [15, 15]);
 eq('DD codes: different skills differ', [same('TRP', '41o', '41/'), same('TRP', '801<', '801o'), same('TUM', '22/', '22<'), same('TRP', '', '')], [false, false, false, false]);
 eq('DD codes: landing note optional when typed, must be right when given', [same('TRP', '01 (seat)', '01'), same('TRP', '01 (seat)', '01 (Seat)'), same('TRP', '01 (seat)', '01 (feet)')], [true, true, false]);
 eq('DD values fill in (repeat counts 0)', A.ddValues('TRP', ['40o', '42/', '40o', 'zz'], D), { dd: [5, 7, 0, null], total: null });

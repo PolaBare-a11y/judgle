@@ -86,9 +86,13 @@ function runRulesTests(R) {
   eq('HD best/worst 10 skills range 5.0 to 10.0', [10 - 10 * R.HD_SCALE.corner, 10 - 10 * R.HD_SCALE.centre], [5, 10]);
 
   // DMT / TUM zones
-  eq('exit from zone A (rank 1) crosses a worse zone', R.exitZoneChange(1, 3), 0.2);
-  eq('exit from zone B (rank 2) crosses a worse zone', R.exitZoneChange(2, 3), 0.2);
-  eq('exit from worst zone adds nothing', R.exitZoneChange(3, 3), 0);
+  eq('DMT: zone A or B straight to the floor, no zone change (NL31)', [R.exitZoneChange('DMT', 1, 1), R.exitZoneChange('DMT', 2, 2)], [0, 0]);
+  eq('DMT: zone A to the floor touching zone B or C', [R.exitZoneChange('DMT', 1, 2), R.exitZoneChange('DMT', 1, 3)], [0.2, 0.2]);
+  eq('DMT: zone C to the floor', R.exitZoneChange('DMT', 3, 3), 0);
+  eq('TUM: landing zone to the floor (NL31)', R.exitZoneChange('TUM', 1, 1), 0.2);
+  eq('TUM: track or landing area to the floor', [R.exitZoneChange('TUM', 2, 2), R.exitZoneChange('TUM', 3, 3)], [0, 0]);
+  eq('DMT zone changes A-B, A-C, B-C, B-A', [R.zoneChange('DMT', 1, 2), R.zoneChange('DMT', 1, 3), R.zoneChange('DMT', 2, 3), R.zoneChange('DMT', 2, 1)], [0.2, 0.2, 0.2, 0]);
+  eq('TUM zone changes: zone-track, zone-area, track-area', [R.zoneChange('TUM', 1, 2), R.zoneChange('TUM', 1, 3), R.zoneChange('TUM', 2, 3)], [0.2, 0.2, 0]);
   eq('TUM track penalty', R.TUM_TRACK_PENALTY, 0.4);
   eq('CoP status', R.COP.status, 'verified');
 

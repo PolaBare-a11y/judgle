@@ -509,6 +509,7 @@
   }
 
   function startRoutine(mode) {
+    document.querySelectorAll('.rt-notice').forEach(n => n.remove());
     if (mode) {
       currentInterface = mode;
     }
@@ -567,6 +568,10 @@
   }
 
   function finishRoutineEarly() {
+    if (phase === 'routine' && currentSkillIndex === 0) {
+      showNotice('No skills entered yet.', 'Back to Setup', resetToSetup, 5000);
+      return;
+    }
     triggerFeedback('tap');
     clearPendingRecognizerState();
 

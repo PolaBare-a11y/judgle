@@ -3,8 +3,8 @@
 Status (Dec 2026): built for trampoline, double mini and tumbling, with the 3D figure. Still hidden from the home
 page while in testing (open dd.html directly). Still to do: marking execution faults (they are shown, not marked).
 See Status below for details. Source of rules: WGYM Trampoline Gymnastics Code of Points 2025-2028
-(Part I TRA §13, §14, §17.1, §21.4; Part I DMT §3.2, §13, §16.1; Part I TUM §13, §16.1; Part II B-K). A newer WGYM
-text dated 21 July 2025 exists; check it for changes.
+(Part I TRA §13, §14, §17.1, §21.4; Part I DMT §3.2, §13, §16.1; Part I TUM §13, §16.1; Part II B-K). The WGYM
+text posted 21 July 2025 (cover: 2 June 2025) was checked in Dec 2026: no DD values changed.
 
 ## What it is
 A practice page for writing DD code notation and working out difficulty (DD). The user picks a discipline and a
@@ -46,8 +46,9 @@ skill, and the page marks the answers.
 - Twist timing: tucked/piked skills twist straight (multiples: in early, out late, shaped between; singles:
   shape then open). Straight twisting flows across somersaults. Outside easy mode each twisting skill gets
   a seeded "open to twist" amount (0.35-1), the start of execution variety.
-- Straight twisting doubles have one official code (no pause, so twist placement can't be seen):
-  811/ = 802/; 831/ and 804/ = 822/; 841/ = 823/; 824/ = 833/. Tucked/piked twisters keep their placement
+- Straight twisting doubles: Judgle shows one code per amount of twist (no pause, so twist placement can't be seen),
+  except one twist (user, Dec 2026): 820/ and 802/ are different skills, the pause is clear; 811/ is given 802/. Same in
+  tumbling (20/, 02/, 11/ = 02/). 820/ is read and marked but not used in made-up routines. Others: 831/ and 804/ = 822/; 841/ = 823/; 824/ = 833/. Tucked/piked twisters keep their placement
   (clear pause). 1 1/2 twists in straight: 803/ and 812/ = 821/ (user confirmed).
 - Trampoline: white bed with red cross and centre zone, blue end decks. The bed dips under the athlete:
   landing speed is slowed evenly to the bottom and thrown back at the next skill's take-off speed, so
@@ -196,7 +197,8 @@ skill, and the page marks the answers.
 
 ## DD code notation
 Quarter somersaults, then half twists in each somersault, then shape: `o` tuck, `<` pike, `/` straight.
-TRA writes no-twist as 0 (`801o`); DMT tables use a dash (`8-1o`). Accept both.
+No twist is shown as 0 on all apparatus (`801o`, tumbling `00/`), as in the 2025 tables. Dashes are accepted too. No shape
+written means tuck (Part II J). A twisting 1 3/4 has two twist digits (`710o`).
 Direction is NOT in the code: `801o` can be forward or backward.
 
 ## TRA difficulty (§17.1, Part II B)
@@ -340,8 +342,8 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   more, and the camera should track along the track (side-on judges' view plus an end view).
 - New movement models: round-off `(`, flic-flac `F`, whip `^`, front handspring `H`, cartwheel, plus
   somersaults (same shape rules as TRA/DMT). Transition skills (e.g. whip to flic linking) to look at later.
-- Notation differs from TRA/DMT: dashes for somersaults, `.` for forward, twist digits per somersault,
-  e.g. `--/` double back straight, `.1` barani, `2.` back full, `22/` full-in full-out straight.
+- Notation differs from TRA/DMT: a digit for each somersault (0 or - for no twist), `.` for forward, twist digits per somersault,
+  e.g. `00/` double back straight, `.1` barani, `2.` back full, `22/` full-in full-out straight.
   Symbols: CoP Part II K (p. 60).
 - DD (Part II D-G, TUM CoP §18.1): per somersault 0.5 (forward single 0.6) plus twist by table F; position bonus
   by table E; doubles and triples: element value x2 or x3. Examples: `--o` 2.0, `---o` 4.5, `24/` 4.8, `22/` 3.6.

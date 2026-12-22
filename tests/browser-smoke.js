@@ -304,6 +304,26 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(base + 'landings.html?s=' + links.junk); await p.waitForTimeout(200);
     check('landings: a link that is not a pass opens normal practice', await p.evaluate(() => state.sessionMode === 'RANDOM'));
     const kept = await p.evaluate(() => { const miss = []; ['DMT', 'TUM', 'TRP'].forEach(d => { state.discipline = d; for (let i = 0; i < 150; i++) { generateScenario(); const a = state.scenario, b = buildScenarioFromBlueprint(cleanBlueprint(decodePayload(encodePayload(a.blueprint)))); if (a.officialTotal !== b.officialTotal || a.telemetryStr !== b.telemetryStr) miss.push(d); } }); DELIBERATE_PRESETS.forEach(q => { if (buildScenarioFromBlueprint(q.bp).officialTotal !== buildScenarioFromBlueprint(cleanBlueprint(q.bp)).officialTotal) miss.push(q.label); }); return miss; });
+    // Rulings checked against Newsletter 31 and the Code (Dec 2026)
+    const rul = await p.evaluate(() => {
+      state.mode = 'COMBINED';
+      const z = b => { state.discipline = b.d; const s = buildScenarioFromBlueprint(b); return [s.officialInitialZone, s.officialZoneChange, s.officialStability].join('/'); };
+      const out = 'COMPLETELY_OUT_STABILITY', one = 'ONE_STEP_RETURN';
+      const a = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // A straight to the floor
+      const b = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.29, st: one });                    // A, foot half over the edge (touches C too)
+      const c = z({ d: 'DMT', f: -1, tx: 2.0, ty: 0.0, sx: 0, sy: 0.8, st: one });                     // A to B
+      const d = z({ d: 'TUM', f: -1, tx: 2.0, ty: 0.3, sx: 0, sy: 1.4, st: out });                     // landing zone to the floor
+      const e = z({ d: 'TUM', f: -1, tx: -0.4, ty: 0.7, sx: 0, sy: 0.45, st: one });                   // track to landing area
+      const t = o => { state.discipline = 'TRP'; const s = buildScenarioFromBlueprint(o); return [s.officialOutbounce, s.officialStability].join('/'); };
+      const f = t({ d: 'TRP', f: 1, ob: false, tx: 4.58, ty: 0, sx: 0, sy: 0, st: 'CLEAN_STICK' });    // 10th skill on the end deck
+      const g = t({ d: 'TRP', f: 1, ob: true, obt: 'CLEAN_STRAIGHT', tx: 4.58, ty: 0, sx: 0, sy: 0, st: 'CLEAN_STICK' });
+      const h = t({ d: 'TRP', f: 1, ob: false, tx: 3.92, ty: 0, sx: 0.56, sy: 0, st: one });           // steps onto the end deck
+      let deck = 0; state.discipline = 'TRP';
+      for (let i = 0; i < 3000; i++) { const s = generateTrampolineScenario(); if (s.landedOnEndDeck && !s.hasOutbounce) deck++; }
+      return [a, b, c, d, e, f, g, h, deck].join(' ');
+    });
+    check('landings: rulings (DMT A to floor, half over, A to B; TUM zone to floor, track to area; TRP end deck)',
+      rul === '0/0/1 0/0.2/1 0/0.2/0.1 0/0.2/1 0.4/0/0.1 0/0 0/1 0/1 0', rul);
     check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
 
     // Readable text in every theme
@@ -320,6 +340,33 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('qira ' + th + ': window buttons and menus are readable', q >= 4.5, q.toFixed(1));
     }
     check('qira: placeholder names only', !/last: "(?!ATHLETE")/.test(fs.readFileSync(path.join(root, 'js/qira.js'), 'utf8')));
+    await c.close(); }
+
+  // 2d-3. Launch polish (Dec 2026)
+  { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const p = await c.newPage(); watch(p); await p.route(/youtube|ytimg/, r => r.abort());
+    for (const pg of ['rtinput', 'jed', 'position', 'qira', 'landings', 'resources', 'about']) {
+      await p.goto(base + pg + '.html'); await p.waitForTimeout(100);
+      check(pg + ': title ends with Judgle and the page has a description', / - Judgle$/.test(await p.title()) && await p.evaluate(() => { const d = document.querySelector('meta[name=description]'); return !!d && d.content.length > 40 && d.content.length < 170; }));
+    }
+    await p.goto(base + 'index.html'); await p.waitForTimeout(500);
+    check('index phone: no tool description is cut off', await p.evaluate(() => [...document.querySelectorAll('.card-content p')].every(e => e.scrollHeight <= e.clientHeight + 1)));
+    await p.goto(base + 'rtinput.html'); await p.waitForTimeout(150);
+    await p.evaluate(() => startRoutine('grid')); await p.tap('#btnFinishRoutine');
+    check('rtinput: Finish with no skills does not make an empty routine', await p.evaluate(() => phase === 'routine' && !!document.querySelector('.rt-notice')));
+    await p.tap('.rt-notice button'); check('rtinput: its button goes back to Setup, nothing logged', await p.evaluate(() => phase === 'setup' && routineLogHistory.length === 0));
+    await p.goto(base + 'qira.html'); await p.waitForTimeout(150);
+    for (let i = 0; i < 3; i++) await p.tap('#keyEsc');
+    check('qira: three ESC presses open Recovery, with a sensible hint and a clear title bar', await p.evaluate(() => document.getElementById('recoveryModal').classList.contains('open') && !/ 0 more/.test(document.getElementById('sbHint').textContent) && getComputedStyle(document.querySelector('.jg-home')).visibility === 'hidden'));
+    await p.tap('#recCancelBtn'); check('qira: page buttons come back when Recovery closes', await p.evaluate(() => getComputedStyle(document.querySelector('.jg-home')).visibility === 'visible'));
+    await p.goto(base + 'landings.html'); await p.waitForTimeout(200);
+    const txt = await p.evaluate(() => { const out = {}; const real = ctx.fillText.bind(ctx);
+      for (const d of ['DMT', 'TUM', 'TRP']) { const got = []; state.discipline = d; generateScenario(); ctx.fillText = (t, x, y) => { const w = ctx.measureText(t).width; got.push([t, ctx.textAlign === 'center' ? x - w / 2 : ctx.textAlign === 'right' ? x - w : x, w, y]); real(t, x, y); }; drawScene(1, false); delete ctx.fillText;
+        const ruler = got.filter(g => /^[\d.]+m$/.test(g[0])).sort((a, b) => a[1] - b[1]);
+        out[d] = ruler.every((g, i) => !i || g[1] >= ruler[i - 1][1] + ruler[i - 1][2]); }
+      const cv = document.getElementById('simCanvas'); out.w = cv.clientWidth; return out; });
+    check('landings phone: ruler numbers never overlap', txt.DMT && txt.TUM && txt.TRP, JSON.stringify(txt));
+    check('landings: a direct hand touch or fall is not described as steps', await p.evaluate(() => { const a = getStabilityArchetypes('DMT', 'HAND_TOUCH').STEPS_TO_HAND_TOUCH, b = getStabilityArchetypes('DMT', 'STEPS_INTO_HAND_TOUCH').STEPS_TO_HAND_TOUCH, f = getStabilityArchetypes('TRP', 'FALL_TO_BACK').STEPS_TO_FALL; return !/Steps/.test(a.formula) && /Steps/.test(b.formula) && !/Steps/.test(f.formula) && a.ded === 0.5 && f.ded === 1; }));
     await c.close(); }
 
   // 2e. JED: HD routines show an H-Score on the end card, other disciplines an E-Score

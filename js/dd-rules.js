@@ -15,9 +15,9 @@
   /* ---------- An element ----------
      { q: quarter somersaults, tw: [half twists in each somersault phase], dir: 'F'|'B',
        shape: 'o'|'<'|'/', from: 'feet'|'back'|'front', to: 'feet'|'back'|'front' }
-     Twist phases: one digit for anything below a double (q < 8), otherwise one per completed somersault. */
+     Twist phases: one digit below 630° (q < 7), two for a twisting 1 3/4 (q 7), otherwise one per completed somersault. */
 
-  function phases(q) { return q < 8 ? 1 : Math.floor(q / 4); }
+  function phases(q) { return q === 7 ? 2 : q < 8 ? 1 : Math.floor(q / 4); }   // §14.5.4: 630° has two phases
   function halfTwists(el) { return el.tw.reduce(function (a, b) { return a + b; }, 0); }
 
   /* ---------- TRA difficulty (§17.1, Part II B) ---------- */
@@ -71,8 +71,9 @@
     return el.q > 5 ? 3 : 1;                          // §14.5.2 twist 360°+: needs more than 450°
   }
 
-  /* Straight twisting doubles have one official code for each amount of twist, because without a shape
-     there is no pause to show where the twist was. 811/ is 802/ (one twist: all in the 2nd). From two
+  /* Straight twisting doubles: Judgle shows one code for each amount of twist, because without a shape
+     there is no pause to show where the twist was (§14.5.4). One twist is the exception (owner, Dec 2026):
+     820/ and 802/ are different skills, as the pause is clear; 811/ is given 802/. From two
      twists up the twist is shared, any odd half in the 2nd: 831/ and 804/ are 822/, 841/ is 823/,
      824/ is 833/. Tucked and piked twisters pause in the shape, so their twist placement counts.
      1 1/2 twists (803/, 812/) is 821/. */
@@ -80,7 +81,7 @@
   function officialTw(el) {
     if (!oneCodeTwister(el)) return el.tw;
     var T = halfTwists(el);
-    if (T === 2) return [0, 2];   // 802/ (811/ is the same skill)
+    if (T === 2) return el.tw[0] === 2 ? [2, 0] : [0, 2];   // 820/, or 802/ (811/ is the same skill)
     if (T % 2) return [2, T - 2];  // forward: full in, the rest out: 821/, 823/, 825/ (803/, 812/ are 821/)
     return [Math.floor(T / 2), Math.ceil(T / 2)];
   }
@@ -99,9 +100,8 @@
     var note = el.q < 3 && el.from !== 'feet' ? ' (' + el.to + ')' : '';
     if (note) return el.q + el.tw.join('') + el.shape + note;
     if (disc === 'DMT') {
-      var shp = el.q === 4 && halfTwists(el) >= 2 ? '' : el.shape;   // DMT tables leave twisting singles blank
-      var tw = officialTw(el).map(function (t) { return t === 0 ? '-' : String(t); }).join('');
-      return el.q + tw + shp;
+      var shp = el.q === 4 && T >= 2 ? '' : el.shape;   // DMT tables leave twisting singles blank
+      return el.q + officialTw(el).join('') + shp;     // 0 for no twist, as in the 2025 tables (801o)
     }
     return el.q + officialTw(el).join('') + el.shape;   // TRA tables always show the shape (10o, 42/)
   }
@@ -123,9 +123,11 @@
     if (el.q === 0 && (t === '0' + c || t === '00' + c)) return true;
     if (oneCodeTwister(el)) {
       var p = parseCode(typed);
-      if (p && p.q === 8 && p.shape === '/' && p.tw[0] + p.tw[1] === halfTwists(el)) return true;
+      if (p && p.q === 8 && p.shape === '/' && p.tw[0] + p.tw[1] === halfTwists(el) &&
+        officialTw(p).join() === officialTw(el).join()) return true;
     }
     var bare = c.replace(/[o<\/]$/, '');
+    if (el.shape === 'o' && t === bare) return true;   // Part II J: no shape written means tuck (801 is 801o)
     if (positionsPossible(el) === 1 && (t === bare || t === bare + 'o' || t === bare + '<' || t === bare + '/')) return true;
     return false;
   }
@@ -140,8 +142,8 @@
   /* ---------- Tumbling (TUM CoP 2025-2028, Part I §13, §16.1; Part II D-H, K) ----------
      Elements: special elements { sp: '(' round-off, 'F' flic-flac, 'H' front handspring, '^' whipback } and
      somersaults { q: 4 x somersaults, tw: half twists in each somersault, shape, dir }. Symbols (Part II K):
-     '-' a somersault without twist, a digit the half twists in that somersault, '.' a forward element
-     (front: .-o, .1 barani, .2; back twisting singles: 1. 2. 3.), shape o < / (Y split legs, valued as /). */
+     '0' (or '-') a somersault without twist, a digit the half twists in that somersault, '.' a forward element
+     (front: .0o, .1 barani, .2; back twisting singles: 1. 2. 3.), shape o < / (Y split legs, valued as /). */
   function T_(sp) { return { sp: sp, q: 4, tw: [0], dir: sp === 'H' ? 'F' : 'B', shape: '', from: 'feet', to: 'feet' }; }
   function ddTUM(el) {
     if (el.sp) return el.sp === '^' ? 2 : 1;                                  // §16.1.2-3
@@ -158,20 +160,24 @@
     if (shape === '/') d += n === 2 ? 2 : 4;                                 // §16.1.6.2
     return d * n;                                                            // §16.1.6.3-6: doubled, tripled...
   }
-  function codeTUM(el) {
+  // Shown with 0 for a somersault without twist (2025 tables). tumKey is the same code with '-', used for comparing.
+  function codeTUM(el) { return tumKey(el).replace(/-/g, '0'); }
+  function tumKey(el) {
     if (el.sp) return el.sp;
     var n = Math.floor(el.q / 4), T = halfTwists(el), f = el.dir === 'F' ? '.' : '';
     if (n === 1 && T) return el.dir === 'F' ? '.' + T : T + '.';
-    return f + el.tw.map(function (t) { return t ? String(t) : '-'; }).join('') + el.shape;
+    var tw = n === 2 && T === 2 ? officialTw(el) : el.tw;                    // 11/ is given 02/; 20/ and 02/ differ
+    return f + tw.map(function (t) { return t ? String(t) : '-'; }).join('') + el.shape;
   }
   function normTUM(s) {
     return String(s || '').replace(/\s+/g, '').replace(/[–—−]/g, '-').replace(/0/g, '-').replace(/>/g, '<').replace(/\\/g, '/')
       .replace(/^[fh]$/, function (c) { return c.toUpperCase(); }).replace(/O$/, 'o').replace(/y$/, 'Y');
   }
   function codeMatchesTUM(el, typed) {
-    var t = normTUM(typed), c = codeTUM(el);
+    var t = normTUM(typed), c = tumKey(el);
     if (!t) return false;
     if (t === c) return true;
+    if (c === '-2/' && t === '11/' || c === '.-2/' && t === '.11/') return true;
     if (el.sp) return el.sp === 'F' && t === 'f' || el.sp === 'H' && t === 'h';
     var n = Math.floor(el.q / 4), T = halfTwists(el);
     if (n === 1 && T) {                                   // twisting singles: shape optional; back may drop the dot
@@ -182,7 +188,7 @@
     return false;
   }
   // §13.1: round-offs, flic-flacs, front handsprings and whipbacks may repeat; §13.1.1: up to 3 back fulls.
-  function repKeyTUM(el) { return el.sp ? null : codeTUM(el).replace(/Y$/, '/Y'); }
+  function repKeyTUM(el) { return el.sp ? null : tumKey(el).replace(/Y$/, '/Y'); }
   function scoreTUM(elements, opts) {
     opts = opts || {};
     var seen = {}, fulls = 0, rows = [], total = 0, big = 0, bonus = 0;
@@ -369,7 +375,7 @@
       if (T >= 4 && (a === 0 || b === 0)) common *= 0.25;   // two twists or more all in one somersault: rare
       if (T === 0) { L = L.concat(withShapes(8, [0, 0], 'B', 'feet', 'feet', 3), withShapes(8, [0, 0], 'F', 'feet', 'feet', 0.8)); continue; }
       var off = officialTw({ q: 8, tw: [a, b], shape: '/' });
-      var straightOk = T < 2 || (off[0] === a && off[1] === b);           // straight: official spread only
+      var straightOk = T < 2 || (off[0] === a && off[1] === b && !(a === 2 && b === 0));   // straight: the shown spread only; 820/ is read but not made up
       // Backward, tucked/piked, two twists or more: 831 (all but the last half in) and 813, or 822o / 833o
       // twisted in an open tuck (user, Dec 2026: nobody does 824o, 842o, 844o and the like).
       var shaped = T < 4 || T % 2 ? ['o', '<'] : (a === 3 && b === 1) || (a === 1 && b === 3) ? ['o', '<'] : (a === 2 && b === 2) || (a === 3 && b === 3) ? ['o'] : [];   // 813 and 833o are in senior routines
@@ -897,6 +903,7 @@
         return { q: q, tw: rest.split('').map(Number), shape: shape || 'o' };
       }
       if (len === 2) continue;
+      if (q === 7 && rest.length === 2) return { q: q, tw: rest === '00' ? [0] : rest.split('').map(Number), shape: shape || 'o' };   // 710o: half twist in the 1st somersault
       return { q: q, tw: [parseInt(rest, 10)], shape: shape || (parseInt(rest, 10) >= 2 ? '/' : 'o') };
     }
     return null;

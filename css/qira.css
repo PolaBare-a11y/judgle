@@ -1837,3 +1837,6 @@ body > .jg-header { margin: -10px -14px 0; }
 
 /* Touch sizes: only the surround (header, help) changes, through css/theme.css.
    The Windows-style Qira window keeps its authentic small controls on purpose. */
+
+/* Recovery window open: the fixed page buttons would cover its title bar on a phone */
+html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-toggle]) { visibility: hidden; }

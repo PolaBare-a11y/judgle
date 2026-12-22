@@ -108,7 +108,7 @@
         if (et) {
           var ct = D.codeTUM(et);
           if (et.q === 4 && et.tw[0]) ct = ct.replace(/[o<\/]$/, '');        // twisting singles: shape optional
-          return ct;
+          return ct.replace(/0/g, '-');      // compared with dashes, so exam packs saved before Dec 2026 still match
         }
       } else {
         var e = D.parseCode(s);

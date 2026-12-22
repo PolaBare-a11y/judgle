@@ -123,11 +123,11 @@ window.JUDGLE_HELP = {
       { heading: 'Typing codes', items: [
         ['Enter', 'Next box; on the last box, check answers'],
         ['Spaces, dashes', 'Ignored: 8-1o, 8 01 o and 801o all mean the same'],
-        ['Shape', 'o tuck, < pike, / straight. Leave it off only where shape cannot change the element (e.g. 42)'],
+        ['Shape', 'o tuck, < pike, / straight. No shape written means tuck (801 is 801o). Leave it off too where shape cannot change the element (e.g. 42)'],
         ['Seat and low skills', 'Start with 0: seat drop 00, half twist 01. Add (seat) or (feet) for where it lands, e.g. 10/ (feet); swivel hips is 01 (swivel)'],
         ['Shape jumps', 'o tuck jump, < pike jump, ^ straddle jump (0.1 each)'],
-        ['Straight twisting doubles', 'Use the official spread: 811/ is 802/, 803/ and 812/ are 821/, 834/ is 825/, 831/ and 804/ are 822/, 841/ is 823/, 824/ is 833/. Any spread of the same twist is marked right'],
-        ['Tumbling', '( round-off, F flic-flac, H front handspring, ^ whip. - is a somersault with no twist, a digit is half twists, . in front means forward (.1 barani). E.g. --/ double back straight, 22/ full-in full-out straight']
+        ['Straight twisting doubles', 'Judgle shows 811/ as 802/, 803/ and 812/ as 821/, 834/ as 825/, 831/ and 804/ as 822/, 841/ as 823/, 824/ as 833/. Either way of writing it is marked right. 820/ and 802/ are different skills: the pause is clear'],
+        ['Tumbling', '( round-off, F flic-flac, H front handspring, ^ whip. 0 (or -) is a somersault with no twist, any other digit is half twists, . in front means forward (.1 barani). E.g. 00/ double back straight, 22/ full-in full-out straight']
       ] },
       { heading: '3D view', items: [
         ['Play all / play button', 'Play the whole routine, or one skill'],
@@ -147,7 +147,7 @@ window.JUDGLE_HELP = {
     tips: [
       'The code doesn\'t say forward or backward, but the DD can: backward doubles and triples get a bonus on trampoline (§17.1.6.1). Twisting doubles get extra beyond 720°, triples beyond 360° (§17.1.6.2-3).',
       'DMT doubles and triples multiply the whole value, twist included, then add the shape bonus (§16.1.7).',
-      'Full in (820) and full out (802) are different elements, so neither repeats the other. Tucked and piked twisters pause in the shape, so where the twist goes still counts.',
+      'Full in (820) and full out (802) are different elements, so neither repeats the other, in any shape. Judgle takes it that tucked and piked twisters show a clear pause, so where the twist goes counts. With no clear pause the Code treats the same twist as a repeat (§14.5.4).',
       'Double mini: mounts are forward, usually twisting. Forward twisting is odd halves, backward even. Spotter passes are a straight jump (a half turn is a skill) then a backward spotter element on the spot.',
       'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men). The DD range includes the bonus.',
       'Up to half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones open with a forward somersault, then alternate forward and backward.',
@@ -180,8 +180,10 @@ window.JUDGLE_HELP = {
     ],
     tips: [
       'An exact result needs the initial zone, the zone change and the stability all to match.',
-      'Stepping completely off the landing area is 1.0 in stability. If you started in a better zone, a worse zone was crossed on the way out, so the +0.2 zone change applies too.',
-      'If a foot touches a worse zone line, the worse zone counts.',
+      'Leaving the landing area, or touching outside it with any part of a foot, is 1.0 in stability. Tumbling from the landing zone: add the +0.2 zone change. Double mini: add it only if the athlete touches a worse zone on the way; straight to the floor has no zone change.',
+      'Tumbling: the +0.2 is only for leaving the landing zone. Track, then landing area, stays at 0.4.',
+      'A line belongs to the better zone: its outer edge is the boundary. The worse zone counts only when part of the foot is past the line.',
+      'On TRP, landing or stepping onto the end deck after the 10th skill is 1.0.',
       'On TRP only the greater fault counts: a hand touch (0.5) or a fall (1.0) replaces the outbounce and movement deductions.',
       'Explanations follow the trainer\'s current rule set. Check them against the latest Code of Points.'
     ]
@@ -235,7 +237,7 @@ window.JUDGLE_HELP = {
       'Straight: hip angle greater than 135. Pike: hip 135 or less and knee greater than 135. Tuck: hip 135 or less and knee 135 or less.',
       'The angles are measured between the central points of the shoulder, hip, knee and ankle.',
       'Use a side-on photo or frame. A figure that is turned toward the camera gives misleading angles.',
-      'Bent knees do not change a straight or pike shape. They are an execution deduction instead (TRA 20.2.1.2).',
+      'Bent knees never change a straight shape. In a pike they are an execution deduction (TRA 20.2.1.2) until the knee angle reaches 135 or less: then the shape is a tuck.',
       'Difficulty judges use the least difficult shape in the middle phase of the element: tuck is the least difficult, straight the most (TRA 13.2.4).',
       'Photos and videos stay on your device. Joint detection downloads about 30 MB the first time, then works offline. If it can\'t load, place the markers by hand.'
     ]
