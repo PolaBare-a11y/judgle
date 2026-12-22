@@ -326,6 +326,9 @@ body shapes and the hair are in `data/dd-body.js` (about 580 KB, 350 KB to downl
 by the routine number and drawn by the 3D view itself (no picture files). Options has **Twist help** (light chest and dark back, with the
 execution faults left in) and **Slow twists** (normal speed, slowing only while the athlete twists).
 
+The trampoline and double mini beds move like real ones: the edge pulls in and the springs stretch as the athlete goes down, and the bed
+ripples after each take-off (`bedRing`, `edgePull`).
+
 Trampoline routines start with one straight bounce and end with a lower outbounce, then the athlete stands still (not in the Skill lab or Skill progression).
 
 Trampoline and double mini athletes wear white trampoline shoes or ankle socks, as the dress rules ask (`footCover`). Tumblers are barefoot.

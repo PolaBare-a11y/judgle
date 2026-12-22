@@ -197,6 +197,9 @@ skill, and the page marks the answers.
     snap-down, cody or swivel would swing the feet through the surface (`keepFeetUp`).
   - Kick-out: takes about 0.2 s (`KICK_T`, less on short flights), still finishing at its place on the clock, and the
     somersault slows as the body opens.
+  - Bed movement (user, Dec 2026): `edgePull` pulls the bed's edge in and down with the dip, so the springs (`springRow`) show from under
+    the pads; `bedRing` lets the bed overshoot and ripple after take-off, still again before the next landing. Looks only: the depth under
+    the feet and the timing are unchanged.
   - Bounces (user, Dec 2026: one bounce before and an outbounce at the end; no presenting): `buildTimeline(..., bounces)` for
     trampoline routines only. The outbounce is in the air 0.68 as long as the last skill (`OUTBOUNCE`). Neither counts as a skill.
   - Landing zones (Dec 2026, user: some in each zone, some on the track for tumbling): `DDRules.landingSpot` picks the spot from the
