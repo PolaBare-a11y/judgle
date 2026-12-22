@@ -570,6 +570,23 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       await new Promise(r => setTimeout(r, 1000)); const idle = n; n = 0; window.__ddViewer.playAll(); await new Promise(r => setTimeout(r, 1000)); G.clear = clear;
       return { idle, playing: n };
     });
+    // loop one skill, a frame at a time, swipe, and the detail that turns itself down
+    const o = await p.evaluate(async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), v = window.__ddViewer, $ = i => document.getElementById(i), o = {}; v.pause();
+      v.setSpeed(4); v.playSkill(2); await w(200); $('vLoop').click(); let back = 0, last = v.time; for (let i = 0; i < 50; i++) { await w(60); if (v.time < last) back++; last = v.time; }
+      o.loops = back > 1 && v.time >= v.skills[2].start - 0.01 && v.time <= v.skills[2].end + 0.31 && $('vLoop').getAttribute('aria-pressed') === 'true';
+      v.pause(); const t = v.time; $('vFwd').click(); const f = v.time - t; $('vBack').click(); $('vBack').click(); const b = v.time - t;
+      o.step = Math.abs(f - 1 / 30) < 1e-6 && Math.abs(b + 1 / 30) < 1e-6; v.playAll(); o.loopOff = !v.loop && $('vLoop').getAttribute('aria-pressed') === 'false'; v.pause();
+      const st = $('viewerStage'), touch = (n, x, on) => { const c = new Touch({ identifier: 1, target: st, clientX: x, clientY: 300 }); st.dispatchEvent(new TouchEvent(n, { touches: on ? [c] : [], changedTouches: [c], bubbles: true })); };
+      const swipe = (a, z) => { touch('touchstart', a, true); for (let i = 1; i <= 6; i++) touch('touchmove', a + (z - a) * i / 6, true); touch('touchend', z, false); }, at = () => v.skills.findIndex(k => Math.abs(k.start - v.time) < 0.6);
+      v.playSkill(3); v.pause(); swipe(300, 100); const n = at(); v.pause(); swipe(100, 300); o.swipe = n === 4 && at() === 3; v.pause();
+      return o;
+    });
+    check('dd phone: loop, frame step and swipe work', Object.values(o).every(Boolean), JSON.stringify(o));
+    await p.reload(); await p.waitForTimeout(500);
+    const det = await p.evaluate(() => { const v = window.__ddViewer, d = []; v.pause(); v._setDetail(3); for (let i = 0; i < 51; i++) v._watch(40); d.push(v._detail); for (let i = 0; i < 50; i++) v._watch(30); d.push(v._detail);
+      for (let i = 0; i < 400; i++) v._watch(33); d.push(v._detail); return d; });
+    check('dd phone: detail drops when slow, and comes back if that does not help', det[0] === 2 && det[1] === 1 && det[2] === 2, det.join());
     check('dd phone: the 3D view rests while paused and draws while playing', draws.idle === 0 && draws.playing > 3, JSON.stringify(draws));
     await m.close();
   }

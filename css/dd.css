@@ -57,6 +57,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 .dd-vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .dd-vbar .dd-btn { padding: 7px 11px; }
 .dd-vskill { min-width: 86px; text-align: center; font-weight: 800; font-size: 0.85rem; color: var(--dd-teal); }
+.dd-vtools { display: inline-flex; gap: 8px; }
 #vScrub { flex: 1; min-width: 140px; accent-color: var(--wgym-blue); }
 .dd-seg-sm button { font-size: 0.75rem; padding: 5px 9px; }
 .dd-check-sm { font-size: 0.8rem; }
@@ -164,9 +165,9 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
   .dd-options > summary { min-height: 44px; }
   .dd-reqs-box > summary { padding: 13px 0; }
   .dd-reqs-box { margin-top: 0; }
-  #viewerBox .dd-vbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #viewerBox .dd-vbar { display: grid; grid-template-columns: 1.35fr 0.6fr 1.2fr 0.6fr; }
   #viewerBox .dd-vbar .dd-btn { padding: 7px 0; }
-  #viewerBox #vPlayAll { grid-column: span 3; order: -2; }
-  #viewerBox .dd-vskill { grid-column: span 3; order: -1; }
+  #viewerBox .dd-vskill { min-width: 0; }
+  #viewerBox .dd-vtools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   #viewerBox #vScrub { grid-column: 1 / -1; height: 32px; width: 100%; min-width: 0; margin: 0; }
 }

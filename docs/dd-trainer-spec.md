@@ -389,6 +389,13 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   sRGB because three.js r149 runs in legacy colour mode.
 - Possible next steps: reflections from the room (environment map), more detail on the walls.
 
+- Easier to judge from (22 Dec 2026, replaces the darker hall above): a plain mid grey-blue wall (`WALL`), with the crowd, stands and
+  banners close to it in colour (`QUIET`), so light and dark outfits both stand out; a light from behind edges the athlete; true equipment
+  colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
+- Controls: loop one skill, one frame (1/30 s) back or forward (hold to keep going), swipe the video for the next or previous skill.
+- Smooth on slow phones: `DETAIL` steps (sharpness, shadow, crowd). Under about 45 pictures a second for 50 frames it drops a step; if
+  that doesn't help (a phone held at 30 to save battery) it goes back and stops trying. Nothing is drawn while paused or off screen.
+
 ### Equipment to the Apparatus Norms (Dec 2026)
 Source: FIG/WGYM Apparatus Norms Parts I-III, edition 2026, TRA 1-3 (gymnastics.sport). Zone colours follow the
 Landings tool (A red, B / landing zone yellow, C blue); the norms only ask for contrasting colours.

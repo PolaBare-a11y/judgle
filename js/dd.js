@@ -380,8 +380,30 @@
     $('vPlayAll').addEventListener('click', function () { restoreRoutine(); viewer.playAll(); });
     $('vToggle').addEventListener('click', function () { viewer.toggle(); });
     $('vReplay').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill())); });
-    $('vPrev').addEventListener('click', function () { viewer.playSkill(Math.max(0, currentSkill() - 1)); });
-    $('vNext').addEventListener('click', function () { viewer.playSkill(Math.min(viewer.skills.length - 1, currentSkill() + 1)); });
+    $('vPrev').addEventListener('click', function () { skillBy(-1); });
+    $('vNext').addEventListener('click', function () { skillBy(1); });
+    // Loop one skill, and a frame at a time (hold the button to keep stepping)
+    $('vLoop').addEventListener('click', function () { viewer.setLoop(!viewer.loop, Math.max(0, currentSkill())); });
+    viewer.on('loop', function (on) { $('vLoop').setAttribute('aria-pressed', on ? 'true' : 'false'); $('vLoop').title = on ? 'Stop looping (L)' : 'Loop this skill (L)'; });
+    [['vBack', -1], ['vFwd', 1]].forEach(function (b) {
+      var el = $(b[0]), wait = null, again = null, held = false;
+      function stop() { clearTimeout(wait); clearInterval(again); }
+      el.addEventListener('pointerdown', function () { held = false; stop(); wait = setTimeout(function () { held = true; again = setInterval(function () { viewer.step(b[1]); }, 110); }, 400); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { el.addEventListener(n, stop); });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      el.addEventListener('click', function () { if (!held) viewer.step(b[1]); held = false; });
+    });
+    // Swipe the video: left for the next skill, right for the one before (up and down still scroll the page)
+    var trail = null, stage = $('viewerStage');
+    function spot(e) { var t = e.touches[0]; trail.push({ x: t.clientX, y: t.clientY }); }
+    stage.addEventListener('touchstart', function (e) { trail = e.touches.length === 1 ? [] : null; if (trail) spot(e); }, { passive: true });
+    stage.addEventListener('touchmove', function (e) { if (trail) spot(e); }, { passive: true });
+    stage.addEventListener('touchcancel', function () { trail = null; });
+    stage.addEventListener('touchend', function () {
+      var way = trail && trail.length > 1 && window.JudgleGestures.classifySwipe(trail), a = trail && trail[0], z = trail && trail[trail.length - 1]; trail = null;
+      if ((way !== 'left' && way !== 'right') || Math.abs(z.x - a.x) < 45) return;
+      skillBy(way === 'left' ? 1 : -1);
+    });
     document.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () { viewer.setView(b.getAttribute('data-view')); setSeg('data-view', b.getAttribute('data-view')); });
     });
@@ -408,9 +430,13 @@
     document.addEventListener('keydown', function (e) {
       if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === ' ') { e.preventDefault(); viewer.toggle(); }
+      if (e.key === ',' || e.key === '.') viewer.step(e.key === '.' ? 1 : -1);
+      if (e.key === 'l' || e.key === 'L') $('vLoop').click();
       if (e.key === 'r' || e.key === 'R') viewer.playSkill(Math.max(0, currentSkill()));
     });
   }
+  // The next or previous skill; before the routine has started, "next" is the first one.
+  function skillBy(d) { var k = viewer.time < 0.05 && d > 0 ? 0 : currentSkill() + d; viewer.playSkill(Math.max(0, Math.min(viewer.skills.length - 1, k))); }
   function currentSkill() {
     var t = viewer.time, k = 0;
     viewer.skills.forEach(function (sk, i) { if (t >= sk.start - 0.01) k = i; });

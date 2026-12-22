@@ -59,13 +59,18 @@
           <button type="button" id="vUnpin" class="dd-unpin" aria-label="Close the small video"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>
         <div class="dd-vbar">
           <button type="button" id="vPlayAll" class="dd-btn dd-btn-primary" title="Play the whole routine"><i class="fas fa-play"></i> <span>Play all</span></button>
-          <button type="button" id="vToggle" class="dd-btn dd-btn-ghost" title="Pause or resume (space)"><i class="fas fa-pause"></i></button>
-          <button type="button" id="vPrev" class="dd-btn dd-btn-ghost" title="Previous skill"><i class="fas fa-backward-step"></i></button>
+          <button type="button" id="vPrev" class="dd-btn dd-btn-ghost" title="Previous skill" aria-label="Previous skill"><i class="fas fa-backward-step"></i></button>
           <span id="vSkill" class="dd-vskill">&ndash;</span>
-          <button type="button" id="vNext" class="dd-btn dd-btn-ghost" title="Next skill"><i class="fas fa-forward-step"></i></button>
-          <button type="button" id="vReplay" class="dd-btn dd-btn-ghost" title="Replay this skill (R)"><i class="fas fa-rotate-left"></i></button>
-          <button type="button" id="vSpeed" class="dd-btn dd-btn-ghost" title="Playback speed">&frac12;&times;</button>
-          <button type="button" id="vZoom" class="dd-btn dd-btn-ghost" title="Zoom in: the camera follows the athlete" aria-pressed="false"><i class="fas fa-magnifying-glass-plus"></i></button>
+          <button type="button" id="vNext" class="dd-btn dd-btn-ghost" title="Next skill" aria-label="Next skill"><i class="fas fa-forward-step"></i></button>
+          <span class="dd-vtools">
+            <button type="button" id="vBack" class="dd-btn dd-btn-ghost" title="Back a frame (,)" aria-label="Back a frame"><i class="fas fa-angle-left"></i></button>
+            <button type="button" id="vToggle" class="dd-btn dd-btn-ghost" title="Pause or resume (space)" aria-label="Pause or resume"><i class="fas fa-pause"></i></button>
+            <button type="button" id="vFwd" class="dd-btn dd-btn-ghost" title="Forward a frame (.)" aria-label="Forward a frame"><i class="fas fa-angle-right"></i></button>
+            <button type="button" id="vReplay" class="dd-btn dd-btn-ghost" title="Replay this skill (R)" aria-label="Replay this skill"><i class="fas fa-rotate-left"></i></button>
+            <button type="button" id="vLoop" class="dd-btn dd-btn-ghost" title="Loop this skill (L)" aria-label="Loop this skill" aria-pressed="false"><i class="fas fa-repeat"></i></button>
+            <button type="button" id="vSpeed" class="dd-btn dd-btn-ghost" title="Playback speed" aria-label="Playback speed">&frac12;&times;</button>
+            <button type="button" id="vZoom" class="dd-btn dd-btn-ghost" title="Zoom in: the camera follows the athlete" aria-label="Zoom" aria-pressed="false"><i class="fas fa-magnifying-glass-plus"></i></button>
+          </span>
           <input id="vScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
         </div>
       </div>

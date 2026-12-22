@@ -172,7 +172,7 @@
   function bedTexture() {
     var c = document.createElement('canvas'); c.width = 1024; c.height = 512;
     var x = c.getContext('2d'), sx = 1024 / 4.28, sz = 512 / 2.14;
-    x.fillStyle = '#eeeeec'; x.fillRect(0, 0, 1024, 512);
+    x.fillStyle = '#cfd1d0'; x.fillRect(0, 0, 1024, 512);       // off-white, so skin and white shorts show against it
     // Red markings (WGYM Apparatus Norms TRA 1): area A 215 x 108 cm, area B 108 x 108 cm in its middle,
     // a 70 cm centre cross; lines about 2 cm wide.
     x.strokeStyle = '#d32f2f'; x.lineWidth = 0.025 * sx;
@@ -571,7 +571,7 @@
     var g = new THREE.Group(), L = DMT.bedX1 - DMT.bedX0, mid = (DMT.bedX0 + DMT.bedX1) / 2;
     var geo = new THREE.PlaneGeometry(L, DMT.halfW * 2, 64, 10); geo.rotateX(-Math.PI / 2); geo.translate(mid, 0, 0);
     var pos = geo.attributes.position, base = new Float32Array(pos.count), col = [];
-    var white = new THREE.Color(0xeeeeec), red = new THREE.Color(0xd32f2f);
+    var white = new THREE.Color(0xcfd1d0).convertSRGBToLinear(), red = new THREE.Color(0xd32f2f).convertSRGBToLinear();
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i); base[i] = dmtBedY(x); pos.setY(i, base[i]);
       var c = DMT.red.some(function (r) { return x >= r[0] - 0.005 && x <= r[1] + 0.005; }) ? red : white; col.push(c.r, c.g, c.b);
@@ -1081,6 +1081,9 @@
      a timber floor with a blue competition area, a barrier of banners with stands and spectators behind it, roof
      trusses with light panels, and the judges' table at the front. Floor level is y 0 inside the group; the group is
      moved to each apparatus's floor. The judges' camera looks from +z towards the back wall at -z. */
+  // The wall is a plain mid grey-blue, so dark and light outfits, hair and skin all stand out against it; everything behind the
+  // athlete is close to it in colour and lightness (quiet()), so the hall stays quieter than the athlete.
+  var WALL = 0x64707f, QUIET = 0.62;
   var HALL = { x0: -28, x1: 46, z0: -15, z1: 15, h: 12, barrier: -8.5 };
   function canvasTex(w, h, draw, rx, ry) {
     var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -1098,7 +1101,7 @@
     // timber floor: planks 4 m to a tile
     var wood = canvasTex(512, 512, function (x, w, h) {
       for (var i = 0; i < 32; i++) {
-        var l = 0.62 + rnd() * 0.12;
+        var l = 0.44 + rnd() * 0.09;
         x.fillStyle = 'rgb(' + Math.round(196 * l + 30) + ',' + Math.round(142 * l + 22) + ',' + Math.round(88 * l + 14) + ')';
         x.fillRect(0, i * 16, w, 16);
         x.fillStyle = 'rgba(60,35,15,0.35)'; x.fillRect(0, i * 16, w, 1);
@@ -1111,14 +1114,14 @@
     var area = new THREE.Mesh(new THREE.PlaneGeometry(62, 11), mat(0x26354d, 0.95));
     area.rotation.x = -Math.PI / 2; area.position.set(9, 0.004, -0.5); area.receiveShadow = true; g.add(area);
     // walls (a light concrete colour), with a darker skirting band
-    var wallM = mat(0x3b4350, 0.95), bandM = mat(0x2a2f38, 0.9);
+    var wallM = mat(WALL, 1), bandM = mat(0x4b5563, 0.95);
     box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z0);
     box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z1);
     box(0.3, HALL.h, D, wallM, HALL.x0, HALL.h / 2, 0);
     box(0.3, HALL.h, D, wallM, HALL.x1, HALL.h / 2, 0);
     box(W, 1.2, 0.32, bandM, cx, 0.6, HALL.z0 + 0.01);
     // stands behind the barrier: stepped tiers with seated spectators
-    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x30353e, 0.9);
+    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x4a5361, 0.95);
     for (var t = 0; t < tiers; t++) box(W - 2, 0.45 * (t + 1), tierD, standM, cx, 0.225 * (t + 1), HALL.barrier - 0.6 - tierD * (t + 0.5));
     var people = [], shirts = [0x2b3550, 0x5a3036, 0x34483a, 0x8a8f96, 0x3a3f47, 0x6b4a32, 0x47395a, 0x2f4f56, 0x5d4a40, 0x22272e, 0x7a6a3a, 0x5a3048];   // muted, so the athlete stands out
     for (t = 0; t < tiers; t++) for (var px = HALL.x0 + 2; px < HALL.x1 - 2; px += 0.55) {
@@ -1128,20 +1131,21 @@
     var bodyG = new THREE.BoxGeometry(0.42, 0.62, 0.3), headG = new THREE.SphereGeometry(0.11, 8, 6);
     var bodies = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), people.length);
     var heads = new THREE.InstancedMesh(headG, new THREE.MeshStandardMaterial({ roughness: 0.8 }), people.length);
-    var m4 = new THREE.Matrix4(), col = new THREE.Color();
+    var m4 = new THREE.Matrix4(), col = new THREE.Color(), back = lin(0x4d5765);
+    function quiet(c) { return col.set(c).convertSRGBToLinear().lerp(back, QUIET); }
     people.forEach(function (p, i) {
-      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.31 * p.s, p.z); bodies.setMatrixAt(i, m4); bodies.setColorAt(i, col.set(p.c).convertSRGBToLinear());
-      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.74 * p.s, p.z); heads.setMatrixAt(i, m4); heads.setColorAt(i, col.set(SKINS[i % SKINS.length]).convertSRGBToLinear().multiplyScalar(0.6));
+      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.31 * p.s, p.z); bodies.setMatrixAt(i, m4); bodies.setColorAt(i, quiet(p.c));
+      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.74 * p.s, p.z); heads.setMatrixAt(i, m4); heads.setColorAt(i, quiet(SKINS[i % SKINS.length]));
     });
     g.add(bodies); g.add(heads);
     // the barrier: a row of event banners (navy with JUDGLE, blue with waves)
     var banA = canvasTex(1024, 128, function (x, w, h) {
-      x.fillStyle = '#1b2b5e'; x.fillRect(0, 0, w, h); x.fillStyle = '#3f7fd0'; x.fillRect(0, h - 14, w, 14);
-      x.fillStyle = '#ffffff'; x.font = 'bold 74px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JUDGLE', w / 2, h / 2 - 4);
+      x.fillStyle = '#36435f'; x.fillRect(0, 0, w, h); x.fillStyle = '#5b7194'; x.fillRect(0, h - 14, w, 14);
+      x.fillStyle = '#c3cbd8'; x.font = 'bold 74px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JUDGLE', w / 2, h / 2 - 4);
     });
     var banB = canvasTex(1024, 128, function (x, w, h) {
-      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#2f6fd0'); gr.addColorStop(1, '#5fb3f0'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 6;
+      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#4c6285'); gr.addColorStop(1, '#607796'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(255,255,255,0.22)'; x.lineWidth = 6;
       for (var k = 0; k < 3; k++) { x.beginPath(); for (var i = 0; i <= w; i += 16) x.lineTo(i, 40 + k * 26 + 10 * Math.sin(i / 60 + k)); x.stroke(); }
     });
     var banW = 4, banMs = [new THREE.MeshStandardMaterial({ map: banA, roughness: 0.8 }), new THREE.MeshStandardMaterial({ map: banB, roughness: 0.8 })];
@@ -1150,7 +1154,7 @@
       b.position.set(bx, 0.5, HALL.barrier); g.add(b);
     }
     // roof: steel trusses across the hall with rows of light panels between them
-    var steel = new THREE.MeshStandardMaterial({ color: lin(0x4a4f57), roughness: 0.6, metalness: 0.3 });
+    var steel = new THREE.MeshStandardMaterial({ color: lin(0x55606e), roughness: 0.8, metalness: 0.3 });
     var trussX = []; for (var tx = HALL.x0 + 4; tx < HALL.x1; tx += 7) trussX.push(tx);
     var chords = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, D), steel, trussX.length * 2);
     var webN = Math.floor(D / 1.2), webs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1.3, 0.06), steel, trussX.length * webN);
@@ -1180,7 +1184,7 @@
       var ps = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.005, 0.3), top); ps.position.set(sx + 0.35, 0.775, 0.05); judges.add(ps);
     }
     g.add(judges);
-    g.userData.judges = judges;
+    g.userData.judges = judges; g.userData.crowd = [bodies, heads, webs];
     scene.add(g);
     return g;
   }
@@ -1202,7 +1206,10 @@
     var wrap = document.createElement('div'); wrap.className = 'dd-viewer';
     container.appendChild(wrap);
     var renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    /* Detail, turned down by itself on a slow phone: 3 full, 2 fewer pixels, 1 also a small shadow and no crowd, 0 no shadow. */
+    var DETAIL = [{ px: 1, shadow: 0 }, { px: 1.25, shadow: 512 }, { px: 1.5, shadow: 1024, crowd: true }, { px: 2.5, shadow: 1024, crowd: true }];
+    var cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8, detail = cores <= 4 || mem <= 3 ? 2 : 3;
+    renderer.setPixelRatio(Math.min(DETAIL[detail].px, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;           // camera-like colour and contrast
@@ -1212,16 +1219,22 @@
     var scene = new THREE.Scene();
     // Arena lighting: soft light from the roof and a warm bounce off the timber floor, a main light from above
     // (casting the shadows, it follows the athlete), and a warm fill from the judges' side.
-    scene.background = new THREE.Color(0x2a303a);
-    scene.fog = new THREE.Fog(0x2a303a, 30, 85);
-    scene.add(new THREE.HemisphereLight(0xfff3e3, 0x6b5038, 0.55));
+    scene.background = new THREE.Color(WALL).convertSRGBToLinear();
+    scene.fog = new THREE.Fog(scene.background, 30, 85);
+    scene.add(new THREE.HemisphereLight(0xfff6ec, 0x7d6a58, 0.6));
+    // a light from behind and above puts a bright edge round the athlete, so the outline shows against the hall
+    var rim = new THREE.DirectionalLight(0xdfe9ff, 0.75); rim.position.set(-3, 6, -9); scene.add(rim);
     var fill = new THREE.DirectionalLight(0xffe2c2, 0.3); fill.position.set(-4, 5, 10); scene.add(fill);
-    var sun = new THREE.DirectionalLight(0xf2f6ff, 0.85);
-    sun.position.set(3, 9, 5); sun.castShadow = true;
+    var sun = new THREE.DirectionalLight(0xfffaf2, 0.95);
+    sun.position.set(2, 10, 5); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
     var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), hall = buildHall(scene), mode = { disc: 'TRA', passLens: null };
+    // true colours on the equipment too (this version of three.js brightens plain colours)
+    [tramp, dmt, tum].forEach(function (g) {
+      var seen = []; g.traverse(function (o) { if (o.isMesh && !o.material.map && !o.material.vertexColors && seen.indexOf(o.material) < 0) { seen.push(o.material); o.material.color.convertSRGBToLinear().multiplyScalar(0.8); } });
+    });
     scene.add(sun.target);
     function makeTimeline() {
       return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : mode.disc === 'TUM' ? buildTUMTimeline(elements, parts) : buildTimeline(elements, parts);
@@ -1230,7 +1243,7 @@
       var d = mode.disc === 'DMT', tu = mode.disc === 'TUM';
       tramp.visible = !d && !tu; dmt.visible = d; tum.visible = tu;
       var fy = d ? DMT.floor - 0.005 : tu ? TUMT.floor - 0.005 : -1.16;
-      if (!tu) { sun.position.x = 3; sun.target.position.x = 0; }
+      if (!tu) { sun.position.x = 2; sun.target.position.x = 0; }
       hall.position.y = fy;
       var ja = JUDGES_AT[mode.disc]; hall.userData.judges.position.set(ja[0], 0, ja[1]);
       if (!d) view.target.x = 0;
@@ -1303,9 +1316,9 @@
       parts.root.position.set(f.x || 0, f.y, f.z || 0);
       if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, f.dipX || 0); else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, f.footX != null ? f.footX : f.x || 0, f.footZ != null ? f.footZ : f.z || 0, f.span || 0);
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
-        sun.position.x = (f.x || 0) + 3; sun.target.position.x = f.x || 0;
+        sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
       }
-      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? 0.5 * (f.x || 0) : 0;   // trampoline zoom: half the travel
+      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
       if (parts.tail) {                                             // a ponytail hangs down, and streams out from the turning body in the air
@@ -1343,11 +1356,31 @@
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; if (onScreen) dirty = true; }).observe(wrap);
     function emit(name, v) { listeners.forEach(function (l) { if (l.name === name) l.fn(v); }); }
 
-    var last = 0;
+    function setDetail(d) {
+      detail = d; var q = DETAIL[d];
+      renderer.setPixelRatio(Math.min(q.px, window.devicePixelRatio || 1));
+      sun.castShadow = q.shadow > 0;
+      if (q.shadow && sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      hall.userData.crowd.forEach(function (o) { o.visible = !!q.crowd; });
+      resize();
+    }
+    // While playing, the time between pictures is watched: under about 45 a second for a second, the detail goes down a step. If
+    // that doesn't help (a phone saving battery can be held at 30), it goes back and is left alone.
+    var watch = { n: 0, sum: 0, before: 0, done: false };
+    function watchSpeed(ms) {
+      if (watch.done || ms > 250) return;                         // a pause (another app, a tab change) doesn't count
+      watch.n++; watch.sum += ms; if (watch.n < 50) return;
+      var avg = watch.sum / watch.n; watch.n = watch.sum = 0;
+      if (watch.before) { if (avg > watch.before * 0.92) { watch.done = true; setDetail(watch.from); return; } watch.before = 0; }
+      if (avg > 22 && detail > 0) { watch.before = avg; watch.from = detail; setDetail(detail - 1); }
+    }
+
+    var last = 0, still = 0;
     function loop(now) {
       requestAnimationFrame(loop);
-      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+      var gap = last ? now - last : 0, dt = Math.min(0.05, gap / 1000); last = now;
       if (state.playing && timeline) {
+        still = 0; if (onScreen) watchSpeed(gap);
         var tPrev = state.t;
         state.t += dt * pace(dt);
         var end = state.stopAt != null ? state.stopAt : timeline.total;
@@ -1357,10 +1390,11 @@
             state.t = b; state.playing = false; emit('state', false); emit('break', i + 2);
           }
         });
-        if (state.playing && state.t >= end) { state.t = end; state.playing = false; emit('state', false); }
+        if (state.playing && state.t >= end && state.loop && state.stopAt != null) state.t = state.from;   // loop one skill
+        else if (state.playing && state.t >= end) { state.t = end; state.playing = false; emit('state', false); }
         frameAt(state.t); emit('time', state.t);
         dirty = true;
-      } else if (timeline && view.follow) {                         // the camera may still be easing to its place
+      } else if (timeline && view.follow && still++ < 90) {                         // the camera may still be easing to its place
         var cx = view.target.x, cy = view.target.y; frameAt(state.t);
         if (Math.abs(view.target.x - cx) > 1e-4 || Math.abs(view.target.y - cy) > 1e-4) dirty = true;
       }
@@ -1369,8 +1403,10 @@
 
     function resize() {
       // the pinned video (dd-pinned, while a row's skill plays) is lower, to leave room for the answers
-      var w = wrap.clientWidth || 600, pinned = wrap.closest('.dd-pinned'), h = pinned ? 190 : Math.round(Math.min(window.innerHeight * 0.55, Math.max(260, w * 0.56)));
-      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); render();
+      var w = wrap.clientWidth || 600, pinned = wrap.closest('.dd-pinned'), h = pinned ? 190 : Math.round(Math.min(window.innerHeight * (w < 500 ? 0.46 : 0.55), Math.max(w < 500 ? w * 0.98 : 260, w * 0.56)));   // nearly square on a phone, so the athlete is bigger
+      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      hall.userData.judges.visible = camera.aspect > 1.3;          // on a phone the judges' table would sit across the bottom of the picture
+      render();
     }
     window.addEventListener('resize', resize);
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(wrap);
@@ -1397,25 +1433,36 @@
         setApparatus();
         if (lookOpts) setAthlete(lookOpts); else if (!parts) setAthlete({});
         timeline = makeTimeline(); fitRoutine();
-        state.t = 0; state.playing = false; state.stopAt = null; state.skill = -2;
+        state.t = 0; state.playing = false; state.stopAt = null; state.skill = -2; still = 0; if (state.loop) { state.loop = false; emit('loop', false); }
         frameAt(0); emit('time', 0); emit('state', false); render();
       },
       play: function () {
         if (!timeline) return;
-        if (state.stopAt != null && state.t >= state.stopAt - 1e-6) state.stopAt = null;
+        if (state.stopAt != null && state.t >= state.stopAt - 1e-6) { if (state.loop) state.t = state.from; else state.stopAt = null; }
         if (state.t >= timeline.total - 1e-6) state.t = 0;
         state.playing = true; emit('state', true);
       },
       pause: function () { state.playing = false; emit('state', false); },
       toggle: function () { if (state.playing) api.pause(); else api.play(); },
-      playAll: function () { state.t = 0; state.stopAt = null; api.play(); },
+      playAll: function () { if (state.loop) { state.loop = false; emit('loop', false); } state.t = 0; state.stopAt = null; api.play(); },
       playSkill: function (i) {
         var sk = timeline && timeline.skills[i]; if (!sk) return;
-        state.t = sk.start; state.stopAt = Math.min(timeline.total, sk.end + 0.3); state.playing = true; emit('state', true);
+        state.t = state.from = sk.start; state.stopAt = Math.min(timeline.total, sk.end + 0.3); state.playing = true; emit('state', true);
       },
-      seek: function (t) { state.t = Math.max(0, Math.min(timeline ? timeline.total : 0, t)); state.stopAt = null; for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); render(); },
+      // Loop one skill: on, it plays skill i over and over until it's turned off or the whole routine is played.
+      setLoop: function (on, i) { state.loop = !!on; if (on) api.playSkill(i); else if (state.stopAt != null) state.stopAt = null; emit('loop', state.loop); },
+      get loop() { return !!state.loop; },
+      // One frame (a 30th of a second, as in the videos) forward (1) or back (-1).
+      step: function (dir) {
+        if (!timeline) return;
+        if (state.playing) api.pause();
+        state.t = Math.max(0, Math.min(timeline.total, state.t + dir / 30)); still = 0;
+        for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); dirty = true;
+      },
+      seek: function (t) { state.t = Math.max(0, Math.min(timeline ? timeline.total : 0, t)); if (!state.loop) state.stopAt = null; for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); render(); },
       setSpeed: function (s) { state.speed = s; },
       setSlowTwists: function (on) { state.slowTwists = !!on; slowNow = 1; },
+      get _detail() { return detail; }, _setDetail: setDetail, _watch: watchSpeed,
       _twistSpeed: twistSpeed,                                   // for the tests
       setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
       get zoom() { return !!view.zoom; },

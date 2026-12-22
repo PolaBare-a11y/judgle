@@ -131,7 +131,10 @@ window.JUDGLE_HELP = {
       ] },
       { heading: '3D view', items: [
         ['Play all / play button', 'Play the whole routine, or one skill'],
-        ['Space', 'Pause or resume'], ['R', 'Replay the current skill'],
+        ['Swipe the video', 'Left for the next skill, right for the one before'],
+        ['Arrows either side of pause', 'One frame back or forward. Hold to keep going'],
+        ['Repeat button', 'Loops the current skill until you tap it again or play the routine'],
+        ['Space', 'Pause or resume'], ['R', 'Replay the current skill'], ['L', 'Loop the current skill'], [', and .', 'One frame back or forward'],
         ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view, standing still'],
         ['Magnifying glass', 'A closer camera that follows the athlete. Tap again for the still view']
       ] },
@@ -154,6 +157,8 @@ window.JUDGLE_HELP = {
       'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men). The DD range includes the bonus.',
       'Up to half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones open with a forward somersault, then alternate forward and backward.',
       'Some real routines are men\'s: they always show a male figure, so the men\'s triple bonus is right. One has a repeat, so watch for it.',
+      'To count twist, watch the front and back of the outfit and the stripe down each side. Each half twist swaps front for back.',
+      'On an older phone the picture turns its own detail down (sharpness, crowd, shadow) to stay smooth. The athlete\'s movement is the same.',
       'Values follow the 2025-2028 Code of Points. Check them against the latest newsletter.'
     ]
   },
