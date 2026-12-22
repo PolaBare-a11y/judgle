@@ -12,9 +12,9 @@ window.JUDGLE_HELP = {
     title: 'Welcome to Judgle',
     purpose: 'Practice tools for trampoline and gymnastics judges: learn the rules, sharpen your eye and build training material.',
     quick: [
-      'Tools are grouped by purpose: Learn, Practice, Live judging and Create. Every tool has its own ? help in the top-right corner.',
+      'Tools are grouped by purpose: Live judging, Practice, Create and Learn. Every tool has its own ? help in the top-right corner.',
       'Learn: Resources, with Code of Points sheets and the deduction video library.',
-      'Practice: the Judgle video quiz, the Landing Deductions Trainer, the Position Analyser and the Qira HD Simulator.',
+      'Practice: the Landing Deductions Trainer, the Position Analyser and the Qira HD Simulator.',
       'Live judging: the Electronic Judging Interface, to record execution deductions in real time.',
       'Create: the Judge Education Designer, to turn your own judging into overlay and training videos.'
     ],
@@ -62,14 +62,17 @@ window.JUDGLE_HELP = {
         ['Tap a zone', 'Skill values 0.0 to 0.5; landing 0.0, 0.1, 0.2, 0.3, 0.5, 1.0']
       ] },
       { heading: 'Any method', items: [
-        ['Two-finger double-tap', 'Undo the last entry (touch screens)'], ['Ctrl or Cmd + Z', 'Undo (keyboard)'],
-        ['Finish Routine', 'End early when fewer skills were performed']
+        ['Undo (top of the screen)', 'Take back the last entry. Tap again for the one before'],
+        ['Two-finger double-tap', 'Also undoes, in Swipe and Number Recognition'], ['Ctrl or Cmd + Z', 'Undo (keyboard)'],
+        ['Finish', 'End early when fewer skills were performed'],
+        ['Reset', 'Drop this routine and go back to Setup (it asks first)']
       ] }
     ],
     tips: [
       'The landing scale is different from the skill scale: 0.0, 0.1, 0.2, 0.3, 0.5, 1.0.',
       'Train the handwriting recogniser by tapping a digit under Number Recognition and drawing it your way.',
-      'If the routine ends early, tap Finish Routine, then set the number of skills on the Review screen.',
+      'If the routine ends early, tap Finish, then set the number of skills on the Review screen.',
+      'If the page closes mid-routine, open it again and tap Resume.',
       'The screen is kept awake while you judge, on browsers that allow it.'
     ]
   },
@@ -155,7 +158,7 @@ window.JUDGLE_HELP = {
 
   landings: {
     title: 'Landing & Outbounce Trainer',
-    purpose: 'Practise ruling DMT, TUM and TRP landings, then compare your ruling with the official one and a magnified footprint view.',
+    purpose: 'Practise ruling DMT, TUM and TRP landings, then compare your ruling with the panel ruling and a magnified footprint view.',
     quick: [
       'Choose DMT, TUM or TRP at the top.',
       'Watch the pass. Use Replay (1x) or Slow-Mo (0.5x) as often as you like.',

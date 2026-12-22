@@ -189,6 +189,7 @@ body {
     }
 
 .qira-app {
+      color-scheme: light;   /* always a light Windows window: keeps its buttons and menus dark-on-light in every theme */
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
       background: var(--win-bg);
       color: var(--win-text);
