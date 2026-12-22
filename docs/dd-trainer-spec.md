@@ -72,10 +72,13 @@ skill, and the page marks the answers.
   twists a second (was 3.8), 803< 3.1, 805o 3.6 (was 5.1), 825o 4.4 (was 6.0), 12003o 3.5 (was 4.7). Flight time and height are
   unchanged. This opening is part of the skill, so the kick-out clock fault isn't applied to these. 803o and 805o always open
   straight for the twist; 823o and 825o can still stay in the open tuck and kick late. 801 and 802 are unchanged.
+- Fine-tuned after the owner watched it (22 Dec 2026): twists finish about a quarter to half an hour earlier on the clock, as athletes don't
+  usually twist to the bed (803 done by about 2:50, was 3:10; 805 and 825 by 3:20, was 3:55). The shape is reached about 0.035 s sooner
+  (0.23 s after leaving the bed). The seeded late finish is smaller too (at most 0.05 of a somersault, was 0.08). Fastest twist now: 803o 3.0 a second, 803< 3.2, 805o 3.9, 825o 4.8. These replace the figures above.
 - Seeing the twist (user, 22 Dec 2026): outfits with a different front and back and a stripe down each side (`js/dd-outfit.js`,
   drawn in the shader, five designs); "Twist help" (Easy mode's chest and back colours with the faults kept, off by default);
   "Slow twists" (normal speed, a quarter speed only while twisting). No on-screen twist counter.
-- Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.7 + 0.035 per half
+- Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.695 + 0.026 per half
   twist in that somersault, max 0.9), so bigger twists finish later. Outside easy mode ~30% of skills finish a
   little late (seeded `late`).
 - Page layout (user: fewer options at the top): one row with apparatus, one Level / DD range dropdown (ALP

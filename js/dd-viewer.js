@@ -268,7 +268,7 @@
   var KICK_SHARE = 0.15;                                         // ...or this share of a short flight, so the shape is still held long enough to see
   /* A big twist out of a double or triple. Clock positions are for the last somersault: its progress is (hour - 6) / 12, so
      9 o'clock is 0.25, 10 is 0.33, 12 (upside down) 0.5 and 3 is 0.75. 1 1/2 twists start at 10, 2 1/2 at 9. */
-  var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 1.9, '<': 1.5 } };
+  var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 2.2, '<': 1.8 } };
   function bigOutStart(t) { return Math.max(0.2, 0.333 - 0.0415 * (t - 3)); }
   function makeFlight(el, yaw, parts) {
     var T = flightTime(el), H = G * T * T / 8, total = el.q * 90, sgn = el.dir === 'B' ? 1 : -1;
@@ -276,7 +276,7 @@
     var n = el.q >= 8 ? Math.floor(el.q / 4) : 1;
     var short = el.q < 4;
     var jump = el.q === 0;
-    var holdA = jump ? 0.38 : short ? 0.18 : 0.2, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
+    var holdA = jump ? 0.38 : short ? 0.18 : 0.175, relA = jump ? 0.56 : short ? 0.62 : 0.8, relB = jump ? 0.8 : short ? 0.82 : 0.93;
     // el.tight (0..1, default 1): how tight the shape is, from the loosest that still counts to fully closed.
     var tight = el.tight == null ? 1 : clamp01(el.tight);
     var shapeP = jump ? ({ o: lerpPose(P.tuckJumpLoose, P.tuckJump, tight), '<': lerpPose(P.pikeJumpLoose, P.pikeJump, tight),
@@ -322,8 +322,8 @@
     /* Twist windows, in each somersault's own progress (0..1). */
     // The twist is generally finished by 3 o'clock (about 3/4 through the last somersault); bigger twists
     // finish later, and el.late (0..1) lets an athlete finish late now and then.
-    var wins = [], late = (el.late || 0) * 0.08;
-    function twistEnd(t) { return Math.min(0.9, 0.7 + 0.035 * t + late); }
+    var wins = [], late = (el.late || 0) * 0.05;
+    function twistEnd(t) { return Math.min(0.9, 0.695 + 0.026 * t + late); }
     el.tw.forEach(function (t, k) {
       if (!(t > 0)) return;
       var prevTw = k > 0 && el.tw[k - 1] > 0, nextTw = k < n - 1 && el.tw[k + 1] > 0, a, b, rin = 0.12, rout = 0.12;
@@ -456,8 +456,8 @@
         if (byClock) {
           // the legs come up to the shape first and the arms, still overhead, follow and take hold (real clips); a twist that starts
           // straight away needs the arms in at once
-          var early = wins.length && wins[0].k === 0 && wins[0].a < 0.1, wait = early ? 0 : 0.035 * ST.lag;
-          mid = lerpParts(startP, mid, range(u, early ? 0 : 0.015, holdA), range(u, wait, holdA + wait));
+          var early = wins.length && wins[0].k === 0 && wins[0].a < 0.1, wait = early ? 0 : 0.028 * ST.lag;
+          mid = lerpParts(startP, mid, range(u, early ? 0 : 0.008, holdA), range(u, wait, holdA + wait));
           // while a big twist out is still turning, the arms stay wrapped: the opening pose (arms down) waits for its end
           // Tucked and piked somersaults open by the clock (CoP 20.2.1.3): straight (180 deg) at 12 o'clock is
           // on time; 1, 2 or 3 o'clock is late; never fully open is the worst. Then stay straight to 3 o'clock

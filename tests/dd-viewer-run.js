@@ -98,10 +98,10 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
 /* ---------- Twists: speed, start and finish ----------
    Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
    [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
-[['801o', 'F', 2.9, 11, 12, 1.5, 3], ['801<', 'F', 2.3, 11, 12, 1.5, 3], ['802o', 'B', 3.5, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.5, 3.6], ['803<', 'F', 3.4, 9.8, 11, 2.5, 3.6],
-  ['813o', 'B', 3.8, 9.8, 11, 2.5, 3.6], ['813<', 'B', 3.8, 9.8, 11, 2.5, 3.6], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.5, 3.6], ['823<', 'F', 3.9, 9.8, 11, 2.5, 3.6],
-  ['805o', 'F', 4, 8.8, 10.2, 3, 4.3], ['825o', 'F', 4.7, 8.8, 10.2, 3, 4.3], ['825<', 'F', 4.8, 8.8, 10.2, 3, 4.3], ['12001o', 'F', 3.7, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.5, 3.6], ['12003<', 'F', 4.1, 9.8, 11, 2.5, 3.6],
-  ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 4]]
+[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.3, 11, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.3, 3], ['803<', 'F', 3.4, 9.8, 11, 2.3, 3],
+  ['813o', 'B', 3.8, 9.8, 11, 2.3, 3], ['813<', 'B', 3.8, 9.8, 11, 2.3, 3], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.3, 3], ['823<', 'F', 4, 9.8, 11, 2.3, 3],
+  ['805o', 'F', 4, 8.8, 10.2, 3, 3.6], ['825o', 'F', 4.9, 8.8, 10.2, 3, 3.6], ['825<', 'F', 5, 8.8, 10.2, 3, 3.6], ['12001o', 'F', 3.9, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.3, 3], ['12003<', 'F', 4.1, 9.8, 11, 2.3, 3],
+  ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 3.3]]
   .forEach(([code, dir, top, sa, sb, ea, eb]) => [1, 0.4].forEach(open => {
     const c = D.parseCode(code), nS = c.q >= 8 ? c.q / 4 : 1, el = Object.assign(E(c.q, c.tw, dir, c.shape), { open, tight: open });
     ['never', 11, 3].forEach(kick => {
@@ -122,6 +122,12 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
       if (big && !(open === 0.4 && c.shape === 'o' && c.tw[nS - 2] > 0)) check('straight while a big twist out turns, whatever the kick-out: ' + tag, loose < 30, loose.toFixed(0) + ' deg');
     });
   }));
+
+// Into the shape without delay: the hips are folded within a quarter of a second of leaving the bed.
+[['800o', E(8, [0, 0], 'B', 'o')], ['800<', E(8, [0, 0], 'B', '<')], ['803o', E(8, [0, 3], 'F', 'o')], ['40o', E(4, [0], 'B', 'o')]].forEach(([name, el]) => {
+  const s = T.traTimeline([el], 'female').segs[2], hips = []; for (let i = 0; i <= 1000; i++) hips.push(s.at(i / 1000).pose.hip);
+  const top = Math.max(...hips), t = hips.findIndex(h => h >= 0.9 * top) / 1000 * s.dur; check('in the shape within 0.25 s: ' + name, t <= 0.25, t.toFixed(3) + ' s');
+});
 
 /* ---------- Outfits: front and back differ, and shorts never match the top ---------- */
 { const O = ctx.DDOutfit, tops = [0x7d2ae8, 0xd81b60, 0x1565c0, 0x00897b, 0xef6c00, 0x283593, 0xc62828, 0x2e7d32, 0x6a1b9a, 0x00838f, 0xad1457, 0x37474f], skins = [0xf1c7a6, 0xe0ac86, 0xc68863, 0x9a6544, 0x6f4430, 0xf5d5bd];
