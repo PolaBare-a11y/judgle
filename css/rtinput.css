@@ -1064,7 +1064,37 @@ input, textarea {
   .btn-step::after { content: ""; position: absolute; inset: -8px -3px; }
 }
 
-/* Phones: the judging screen already shows "Skill 7 / 10" in large type, so the header doesn't repeat it */
+/* Header on phones: only what is needed on each screen, so nothing is cut off at 360px.
+   Setup: tool name, Log, Fullscreen. Judging: skill, Undo, Finish, Reset. Review: Log, Fullscreen.
+   The skill number shows for Grid only: the other methods already show "Skill 7 / 10" in large type. */
 @media (max-width: 600px) {
-  .jg-header-app #skillCounter { display: none; }
+  .rt-wide { display: none; }
+  .jg-header-app #skillCounter { display: none; white-space: nowrap; }
+  html[data-rt-input="grid"]:has(#gridScreen:not(.hidden)) .jg-header-app #skillCounter { display: inline; font-size: 14px; font-weight: 800; }
+  html[data-rt-input="grid"]:has(#gridScreen:not(.hidden)) .jg-header-app #phaseBadge { display: none; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app #btnReset,
+  html:has(#reviewScreen:not(.hidden)) .jg-header-app #btnReset { display: none; }
+  html[data-rt-input]:has(#setupScreen.hidden):has(#reviewScreen.hidden) .jg-header-app #btnFullscreen { display: none; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app h1 { display: block; width: min-content; font-size: 12.5px; line-height: 1.15; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app #phaseBadge { display: none; }
+  html:has(#setupScreen:not(.hidden)) .jg-header-app .jg-header-title { flex-shrink: 1; }
+  .jg-header-app .jg-header-btn { flex-shrink: 0; }
 }
+
+/* Unfinished routine offered on Setup */
+.resume-card { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-color: var(--wgym-orange); }
+.resume-card:not(.hidden) { display: flex; }
+.resume-text { display: flex; flex-direction: column; gap: 2px; font-size: .9rem; color: var(--text-main); }
+.resume-text span { color: var(--text-sub); font-size: .85rem; }
+.resume-actions { display: flex; gap: 8px; }
+.resume-actions .btn-primary { min-height: 44px; padding: 8px 16px; font-size: .9rem; margin: 0; width: auto; }
+.resume-actions .resume-discard { background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border-col); }
+
+/* Message with a button (Undo a delete, storage full) */
+.rt-notice {
+  position: absolute; left: 12px; right: 12px; bottom: 16px; z-index: 120; max-width: 460px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px;
+  background: var(--surface-3); color: var(--text-main); border: 1px solid var(--border-col); border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .45); font-size: .88rem; font-weight: 600;
+}
+.rt-notice button { flex-shrink: 0; min-height: 40px; padding: 0 16px; border: 1px solid var(--wgym-blue); border-radius: 8px; background: none; color: var(--text-main); font: 700 .88rem var(--font-ui); cursor: pointer; }

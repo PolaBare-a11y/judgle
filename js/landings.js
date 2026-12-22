@@ -225,8 +225,8 @@
       const pkgParam = params.get('pkg');
 
       if (sharedParam) {
-        const bp = decodePayload(sharedParam);
-        if (bp && bp.d) {
+        const bp = cleanBlueprint(decodePayload(sharedParam));
+        if (bp) {
           startSharedScenarioSession(bp);
           return;
         }
@@ -234,11 +234,12 @@
 
       if (pkgParam) {
         const pkgData = decodePayload(pkgParam);
-        if (pkgData && Array.isArray(pkgData.items) && pkgData.items.length > 0) {
+        const pkgItems = pkgData && Array.isArray(pkgData.items) ? cleanPackageItems(pkgData.items) : [];
+        if (pkgItems.length > 0) {
           state.pkgBuilder = {
-            title: pkgData.title || 'Shared Training Package',
+            title: (typeof pkgData.title === 'string' && pkgData.title.slice(0, 120)) || 'Shared Training Package',
             delivery: pkgData.delivery === 'EXAM' ? 'EXAM' : 'GUIDED',
-            items: pkgData.items
+            items: pkgItems
           };
           document.getElementById('pkg-title-input').value = state.pkgBuilder.title;
           setPackageDelivery(state.pkgBuilder.delivery);
@@ -356,6 +357,30 @@
       }
     }
 
+    // --- SHARED LINKS: anyone can write one, so nothing in it is trusted ---
+    // Keeps only the known fields of a pass, with the right types. Returns null if it isn't a pass.
+    function cleanBlueprint(bp) {
+      if (!bp || typeof bp !== 'object' || !Object.prototype.hasOwnProperty.call(DISCIPLINE_CONFIG, bp.d)) return null;
+      const num = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(-10, Math.min(10, n)) : 0; };
+      const word = v => (typeof v === 'string' && /^[A-Z0-9_]{1,40}$/.test(v)) ? v : undefined;
+      const out = { d: bp.d, f: bp.f === 1 ? 1 : -1, tx: num(bp.tx), ty: num(bp.ty), sx: num(bp.sx), sy: num(bp.sy), st: word(bp.st) || 'CLEAN_STICK' };
+      if (word(bp.sub)) out.sub = word(bp.sub);
+      if (bp.d === 'TRP') { out.ob = !!bp.ob; out.obt = word(bp.obt) || (out.ob ? 'CLEAN_STRAIGHT' : 'NONE'); }
+      return out;
+    }
+
+    function cleanPackageItems(items) {
+      return items.slice(0, 200).map((it, i) => {
+        const bp = cleanBlueprint(it && it.bp);
+        return bp && {
+          id: 'item_' + i,
+          label: (typeof it.label === 'string' ? it.label : `Pass ${i + 1}`).slice(0, 300),
+          note: (typeof it.note === 'string' ? it.note : '').slice(0, 2000),
+          bp
+        };
+      }).filter(Boolean);
+    }
+
     function startSharedScenarioSession(bp) {
       state.sessionMode = 'SHARED';
       state.mode = 'COMBINED';
@@ -421,7 +446,7 @@
             state.pkgBuilder = {
               title: parsed.title || 'WGYM Judging Calibration Drill',
               delivery: parsed.delivery === 'EXAM' ? 'EXAM' : 'GUIDED',
-              items: parsed.items
+              items: cleanPackageItems(parsed.items)
             };
           }
         }
@@ -506,8 +531,8 @@
       if (!state.scenario || !state.scenario.blueprint) return;
       const sc = state.scenario;
       const label = sc.discipline === 'TRP'
-        ? `TRP: ${sc.outbounceInfo.label} + ${sc.stability.label} (Official ${sc.officialTotal.toFixed(1)})`
-        : `${sc.discipline}: ${sc.zoneEval.initZone.shortLabel}${sc.zoneEval.movedToWorseZone ? ' (+0.2)' : ''} + ${sc.stability.label} (Official ${sc.officialTotal.toFixed(1)})`;
+        ? `TRP: ${sc.outbounceInfo.label} + ${sc.stability.label} (Panel ${sc.officialTotal.toFixed(1)})`
+        : `${sc.discipline}: ${sc.zoneEval.initZone.shortLabel}${sc.zoneEval.movedToWorseZone ? ' (+0.2)' : ''} + ${sc.stability.label} (Panel ${sc.officialTotal.toFixed(1)})`;
 
       state.pkgBuilder.items.push({
         id: 'item_' + Date.now() + '_' + Math.floor(Math.random() * 999),
@@ -572,7 +597,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-wgym-blue text-white shrink-0">#${idx + 1}</span>
-              <span class="font-bold text-slate-100 truncate">${item.label}</span>
+              <span class="font-bold text-slate-100 truncate">${JudgleUtils.escapeHtml(item.label)}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-on-click='["movePackageItem", ${idx}, -1]' class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
@@ -580,7 +605,7 @@
               <button type="button" data-on-click='["removePackageItem", ${idx}]' class="px-1.5 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 font-mono text-[10px]" title="Remove" aria-label="Remove"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
           </div>
-          <input type="text" value="${(item.note || '').replace(/"/g, '&quot;')}" data-on-input='["updatePackageItemNote", ${idx}, "$value"]' placeholder="Optional coach prompt / debrief note..." class="w-full px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 focus:outline-none focus:border-sky-500" />
+          <input type="text" value="${JudgleUtils.escapeHtml(item.note)}" data-on-input='["updatePackageItemNote", ${idx}, "$value"]' placeholder="Optional coach prompt / debrief note..." class="w-full px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 focus:outline-none focus:border-sky-500" />
         `;
         list.appendChild(card);
       });
@@ -717,8 +742,8 @@
         }`;
         row.innerHTML = `
           <div class="min-w-0">
-            <div class="font-bold truncate">#${i + 1} • ${r.label}</div>
-            <div class="text-[11px] opacity-80">You: <span class="font-mono font-bold">${r.userTot.toFixed(1)}</span> &bull; Official: <span class="font-mono font-bold">${r.offTot.toFixed(1)}</span></div>
+            <div class="font-bold truncate">#${i + 1} • ${JudgleUtils.escapeHtml(r.label)}</div>
+            <div class="text-[11px] opacity-80">You: <span class="font-mono font-bold">${r.userTot.toFixed(1)}</span> &bull; Panel: <span class="font-mono font-bold">${r.offTot.toFixed(1)}</span></div>
           </div>
           <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded ${r.isExact ? 'bg-wgym-green text-white' : 'bg-wgym-red text-white'}">
             ${r.isExact ? '✓ EXACT' : '✕ DIFF'}
@@ -1219,7 +1244,7 @@
         const capPart = greaterFaultApplied
           ? ` <strong class="text-amber-300">TRP rule: a single deduction for the greater fault only. The ${officialStability.toFixed(1)} fault replaces the ${officialOutbounceRaw.toFixed(1)} outbounce deduction, so the total is ${officialTotal.toFixed(1)}.</strong>`
           : '';
-        const coachPrefix = customNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach Note: ${customNote}</span>` : '';
+        const coachPrefix = customNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach Note: ${JudgleUtils.escapeHtml(customNote)}</span>` : '';
 
         return {
           discipline: 'TRP',
@@ -1331,7 +1356,7 @@
         }
       }
 
-      const coachPrefix = customNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach Note: ${customNote}</span>` : '';
+      const coachPrefix = customNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach Note: ${JudgleUtils.escapeHtml(customNote)}</span>` : '';
       const fullExplanation = state.mode === 'PRIMARY'
         ? `${coachPrefix}${zoneRuleNote}`
         : `${coachPrefix}${zoneRuleNote} <strong class="text-white">${stab.formula}.</strong> ${stab.desc}`;
