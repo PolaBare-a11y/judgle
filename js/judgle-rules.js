@@ -18,7 +18,7 @@
       baseScore:    'Maximum mark for interrupted exercises (TRA 19.7, TUM 14.4, DMT 14.5)',
       greaterFault: 'TRA 20.2.2: a single deduction for the greater fault only',
       hd:           'TRA 22 and Newsletter 32 (0.1 / 0.3 / 0.5 from 1 Nov 2026)',
-      zoneChange:   'TUM 18.8.2, DMT 18.8.3 (+0.2 stepping into a worse zone); Newsletter 31 Q&A (stepping straight to the floor)',
+      zoneChange:   'TUM 18.8.2, DMT 18.8.3 (+0.2 stepping into a worse zone); Newsletter 31 Q&A (TUM landing zone to the floor)',
       tumTrack:     'TUM 15.3 (0.4 CJP penalty when the last element is not landed in the landing area)',
       position:     'TRA 13.2 (Straight / Pike / Tuck use a 135 degree limit at the hip and knee)',
       stability:    'Newsletter 32 Q&A 1 (turning before totally stable: 0.2 TRA, 0.3 TUM/DMT)'
@@ -134,16 +134,16 @@
   /* DMT / TUM zone changes. Zone ranks: 1 best (DMT zone A, TUM landing zone), 2 (DMT zone B, TUM track), 3 worst.
      Moving within the mat: DMT +0.2 for any worse zone (18.8.3); TUM +0.2 only for leaving the landing zone (18.8.2),
      so track to landing area adds nothing (owner, Dec 2026).
-     Stepping out to the floor (Newsletter 31 Q&A): TUM +0.2 from the landing zone; DMT nothing, unless another
-     worse zone is touched on the way. The 1.0 for leaving the landing area is separate (E judges, 19.2.2.5). */
+     Stepping out to the floor: a worse zone is taken to be crossed on the way, so +0.2 applies from DMT zones A and B and
+     from the TUM landing zone. (Newsletter 31 drops it on DMT when no other zone is touched, but the owner finds that
+     never happens in practice: Dec 2026.) The 1.0 for leaving the landing area is separate (E judges, 19.2.2.5). */
   var ZONE_CHANGE_PENALTY = 0.2;
   var TUM_TRACK_PENALTY = 0.4;
   function zoneChange(disc, initialRank, touchedRank) {
     if (touchedRank <= initialRank || (disc === 'TUM' && initialRank !== 1)) return 0.0;
     return ZONE_CHANGE_PENALTY;
   }
-  /* touchedRank: the worst zone touched on the way out (the starting zone's rank when none was) */
-  function exitZoneChange(disc, initialRank, touchedRank) { return zoneChange(disc, initialRank, disc === 'TUM' ? 3 : touchedRank); }
+  function exitZoneChange(disc, initialRank) { return zoneChange(disc, initialRank, 3); }
 
   /* Body positions, TRA 13.2 (angles at the joints, using the central point of each joint):
        hip  = angle between upper body and thighs;  knee = angle between thighs and lower legs
