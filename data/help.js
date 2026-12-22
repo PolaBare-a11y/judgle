@@ -130,7 +130,7 @@ window.JUDGLE_HELP = {
         ['Tumbling', '( round-off, F flic-flac, H front handspring, ^ whip. 0 (or -) is a somersault with no twist, any other digit is half twists, . in front means forward (.1 barani). E.g. 00/ double back straight, 22/ full-in full-out straight']
       ] },
       { heading: '3D view', items: [
-        ['Play all / play button', 'Play the whole routine, or one skill'],
+        ['Play all / play button', 'Play the whole routine, or one skill. Trampoline routines have one bounce before skill 1 and an outbounce after the last; neither counts as a skill'],
         ['Swipe the video', 'Left for the next skill, right for the one before'],
         ['Arrows either side of pause', 'One frame back or forward. Hold to keep going'],
         ['Repeat button', 'Loops the current skill until you tap it again or play the routine'],

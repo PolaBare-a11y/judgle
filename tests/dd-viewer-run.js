@@ -91,12 +91,20 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
   check('0.27 to 0.31 s on the bed off the feet', bed.every(x => x > 0.27 && x < 0.31), bed.map(x => x.toFixed(2)).join(' '));
   const fly = (a, b) => T.dmtTimeline([a, b], 'female', [2], [true]).segs.filter(s => s.kind === 'flight' && s.el).map(s => s.dur), j = fly(e(0, [0]), e(0, [0])).slice(-2), o = fly(e(4, [0]), e(4, [0])).slice(-2), d = fly(e(8, [0, 0]), e(8, [0, 0])).slice(-2);
   check('double mini: bigger skills fly longer', j[0] < 0.75 && j[1] < 0.85 && o[0] > 0.9 && o[0] < 1.05 && d[0] > 1.15 && d[1] < 1.35 && [j, o, d].every(x => x[1] > x[0]), [j, o, d].map(x => x.map(y => y.toFixed(2))).join(' | ')); }
+// one straight bounce in, then the ten skills, then a lower outbounce and a still finish on the feet
+runs.filter(r => r[0] === 'TRA' && /#/.test(r[1]) && r[2][0].from === 'feet').forEach(([d, name, els]) => { const air = D.airTime(D.score('TRA', els).total, 'female'), e = els.map(x => Object.assign({}, x, { air }));
+  const a = T.traTimeline(e, 'female'), b = T.traTimeline(e, 'female', true), f = b.segs.filter(s => s.kind === 'flight'), out = f[f.length - 1], end = b.segs[b.segs.length - 1], s0 = b.skills[0], n = els.length;
+  check('one bounce in and an outbounce: ' + name, f.length === n + 3 && b.segs.length === a.segs.length + 4 && b.skills.length === n && f[1].el.q === 0 && f[1].t1 <= s0.start + 1e-6 && out.t0 > b.skills[n - 1].end && end.kind === 'contact' && end.dur >= 1, f.length);
+  check('the outbounce is lower than the skills, the first bounce as high: ' + name, out.dur < 0.75 * Math.max(...f.slice(2, -1).map(s => s.dur)) && f[1].dur >= f[2].dur - 1e-6, [f[1].dur, f[2].dur, out.dur].map(x => x.toFixed(2)).join(' '));
+  [f[1], out].forEach((s, k) => { let up = 0, was = null; for (let u = 0.45; u <= 1; u += 0.01) { const sh = s.at(u).pose.sh; up = Math.max(up, sh); if (was !== null) check('no arm jump in a bounce: ' + name, Math.abs(sh - was) < 12, sh + ' ' + was); was = sh; }
+    check('arms stay down on the way down in a bounce: ' + name, up < 45, up.toFixed(0)); });
+  check('the skills themselves are the same with the bounces: ' + name, a.skills.every((s, i) => Math.abs((s.end - s.start) - (b.skills[i].end - b.skills[i].start)) < 0.06), ''); });
 check('a typed list refuses what it cannot play', D.labList('41 499').bad === '499' && D.labList('41 30o').bad === '30o' && D.labList('41, 803o').els.map(e => e.dir).join('') === 'FF');
 // the same trampoline routines at their real height (the page sets it from the DD)
 runs.filter(r => r[0] === 'TRA').forEach(([d, name, els]) => runs.push([d, name + ' at its real height', els.map(e => Object.assign({}, e, { air: D.airTime(D.score('TRA', els).total, 'female') }))]));
 runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const p = body[sex], tag = d + ' ' + name + ' (' + sex + ')';
-  const tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex);
+  const tl = d === 'TRA' ? T.traTimeline(els, sex, /real height/.test(name)) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex);
   let slide = 0, sunk = 0, through = 0, join = 0, joinAt = '', cross = 9, quick = 9, prev = null;
   tl.segs.forEach(s => {
     const N = Math.ceil(s.dur * 500), hips = []; let foot = null;
@@ -217,7 +225,7 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
    inside the flesh a point is allowed (the hands press on the shins in a tuck). */
 { const inv = new THREE.Matrix4(), q = new THREE.Vector3(), seg = (a, b, c) => { const d = b.clone().sub(a), t = Math.max(0, Math.min(1, c.clone().sub(a).dot(d) / d.lengthSq())); return a.clone().addScaledVector(d, t).distanceTo(c); };
   runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
-    const p = body[sex], tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex), worst = {}, k = sex === 'male' ? 1.12 : 1;
+    const p = body[sex], tl = d === 'TRA' ? T.traTimeline(els, sex, /real height/.test(name)) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex), worst = {}, k = sex === 'male' ? 1.12 : 1;
     const at = (o, x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(o.matrixWorld), hit = (what, m, t) => { if (!(what in worst) || m > worst[what][0]) worst[what] = [m, t]; };
     tl.segs.forEach(s => { for (let i = 0; i <= 40; i++) {
       const f = s.at(i / 40), when = (s.t0 + s.dur * i / 40).toFixed(2); p.root.position.set(f.x || 0, f.y, f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); p.root.updateMatrixWorld(true);

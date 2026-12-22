@@ -347,7 +347,7 @@
   function loadViewer() {
     if (!viewer) return;
     var r = state.round;
-    viewer.load(allElements(), lookFor(r), { disc: r.disc, passLens: r.passes.map(function (ps) { return ps.length; }), spotters: spotterPasses(r) });
+    viewer.load(allElements(), lookFor(r), { disc: r.disc, passLens: r.passes.map(function (ps) { return ps.length; }), spotters: spotterPasses(r), bounces: r.disc === 'TRA' && !r.progression });
     viewer.resize();
     $('vSkill').textContent = 'Ready';
   }
@@ -396,7 +396,7 @@
     });
     viewer.on('skill', function (k) {
       var lab = !state.round || $('vSkill').dataset.lab === '1';
-      $('vSkill').textContent = k >= 0 ? (!lab && state.round.progression ? rows()[k].code + ' \u00b7 ' + (k + 1) + '/' + viewer.skills.length : lab ? (labCodes ? labCodes[k] + ' \u00b7 ' + (k + 1) + '/' + labCodes.length : 'Skill lab') : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > 0.1 ? 'Landed' : 'Ready');
+      $('vSkill').textContent = k >= 0 ? (!lab && state.round.progression ? rows()[k].code + ' \u00b7 ' + (k + 1) + '/' + viewer.skills.length : lab ? (labCodes ? labCodes[k] + ' \u00b7 ' + (k + 1) + '/' + labCodes.length : 'Skill lab') : 'Skill ' + (k + 1) + ' of ' + viewer.skills.length) : (viewer.time > beforeFirst() ? (!lab && state.round.disc === 'TRA' ? 'Finished' : 'Landed') : 'Ready');
       document.querySelectorAll('.dd-skill').forEach(function (row, i) { row.classList.toggle('now', !lab && i === k); });
     });
     var scrubbing = false;
@@ -460,8 +460,9 @@
       if (e.key === 'r' || e.key === 'R') viewer.playSkill(Math.max(0, currentSkill()));
     });
   }
+  function beforeFirst() { return viewer.skills.length ? viewer.skills[0].start - 0.01 : 0.1; }   // the bounce or run-up before skill 1
   // The next or previous skill; before the routine has started, "next" is the first one.
-  function skillBy(d) { var k = viewer.time < 0.05 && d > 0 ? 0 : currentSkill() + d; viewer.playSkill(Math.max(0, Math.min(viewer.skills.length - 1, k))); }
+  function skillBy(d) { var k = viewer.time < beforeFirst() && d > 0 ? 0 : currentSkill() + d; viewer.playSkill(Math.max(0, Math.min(viewer.skills.length - 1, k))); }
   function currentSkill() {
     var t = viewer.time, k = 0;
     viewer.skills.forEach(function (sk, i) { if (t >= sk.start - 0.01) k = i; });
