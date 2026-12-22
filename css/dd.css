@@ -176,3 +176,9 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
   #viewerBox .dd-vtools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   #viewerBox #vScrub { grid-column: 1 / -1; height: 32px; width: 100%; min-width: 0; margin: 0; }
 }
+
+/* Skill progression: a list to watch, with the DD codes showing and nothing to fill in */
+.dd-prog .dd-quiz-only, .dd-prog .dd-inputs, .dd-prog .dd-sub:empty { display: none; }
+.dd-prog .dd-skill { grid-template-columns: 28px 44px 1fr; grid-template-areas: "num play ans"; padding: 6px 0; }
+.dd-prog .dd-ans { width: auto; flex-direction: row; gap: 0; font-size: 0.95rem; }
+.dd-prog .dd-ans b { width: 84px; }

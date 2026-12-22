@@ -552,7 +552,7 @@
     var turn = vIn < 0.5 || settle ? 0.5 : (1 / vIn) / (1 / vIn + 1 / vOut);   // when the bed is lowest
     // A very quick contact (double mini jump on): no time to swing the arms down and back, so they carry straight on up.
     // Otherwise the arms, forward as the feet touch, carry on up: they are nearly overhead by the time the bed is lowest (clips).
-    var low = Object.assign({}, P.bounce, dur < 0.15 && !lying ? { sh: lerp(fromPose.sh, P.takeoff.sh, 0.4), el: 15 } : { sh: lerp(fromPose.sh, P.takeoff.sh, 0.68), el: 14, palm: 45, curl: 6 });
+    var low = Object.assign({}, P.bounce, dur < 0.12 && !lying ? { sh: lerp(fromPose.sh, P.takeoff.sh, 0.4), el: 15 } : { sh: lerp(fromPose.sh, P.takeoff.sh, 0.68), el: 14, palm: 45, curl: 6 });
     return {
       kind: 'contact', dur: dur, pos: pos,
       at: function (s) {
@@ -676,6 +676,22 @@
     };
   }
   // A pass: jump on, (a straight spotter jump), each element (the last lands on the mat), then the landing.
+  /* Tilts a segment along the travel (degrees, + towards the landing mat) about the feet, so the body keeps moving over them on the
+     bed instead of stopping dead. In a flight only the two ends matter, so the correction runs evenly from one to the other. */
+  function leanSeg(seg, lean, parts) {
+    var at = seg.at, a = new THREE.Vector3(), b = new THREE.Vector3(), flight = seg.kind === 'flight', c0 = null, c1 = null;
+    function shift(f, q) { a.copy(ankleLocal(parts.B, f.pose)); b.copy(a).applyQuaternion(q); a.applyQuaternion(f.q); return { x: a.x - b.x, y: a.y - b.y }; }
+    function tilt(f, s) { return new THREE.Quaternion().setFromAxisAngle(AX_W, -lean(s) * DEG).multiply(f.q); }
+    if (flight) { var f0 = at(0), f1 = at(1); c0 = shift(f0, tilt(f0, 0)); c1 = shift(f1, tilt(f1, 1)); }
+    seg.at = function (s) {
+      var f = at(s), q = tilt(f, s), c = flight ? { x: lerp(c0.x, c1.x, s), y: lerp(c0.y, c1.y, s) } : shift(f, q);
+      f.x += c.x; f.y += c.y; f.q = q; return f;
+    };
+    return seg;
+  }
+  // Seconds on the double mini: straight off the jump on, and between the two skills (0.2 s in the clip, but it looked like a pause:
+  // owner, Dec 2026).
+  var DMT_BED = { on: 0.1, link: 0.15 };
   function buildDMTTimeline(elements, parts, passLens, spotters) {
     var segs = [], t = 0, skills = [], breaks = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
@@ -695,17 +711,23 @@
       // a backward spotter element is done on the spot in the spotter zone (no reverse travel); only the dismount travels
       var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? DMT.land : spot ? DMT.spotIn + 0.05 : DMT.spot }; });
       if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
+      var legs = parts.B.thigh + parts.B.shin + 0.07, vx = 0;          // vx: speed along the track (m/s) as the feet touch
+      function hopTime(h, i) { return flightTime(Object.assign({}, h.el, { tScale: !h.skill ? 0.7 : i === 0 ? 0.77 : 0.82 })); }
       hops.forEach(function (h, i) {
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
         var yb0 = dmtBedY(x), yb1 = lastEl ? DMT.mat : dmtBedY(x1);
         var fe = {}; for (var key in el) fe[key] = el[key];
         // Double mini: lower and quicker than trampoline. Timed from an elite triple-triple pass (NSW State 2026,
-        // 30 fps): the mount flies about 1.35 s, the dismount about 1.43 s; on the bed only about 0.1 s on the
-        // mounting zone (straight off the jump on) and about 0.2 s on the spotter zone.
+        // 30 fps): the mount flies about 1.35 s, the dismount about 1.43 s.
         fe.tScale = !h.skill ? 0.7 : i === 0 ? 0.77 : 0.82;
         var f = makeFlight(fe, yaw, parts);
         placeSeg(f, x, x1, yb0, yb1, x, parts, yaw, f.endYaw);
-        var c = push(placeSeg(makeContact(pose, 'feet', yaw, true, parts, i === 0 ? 0.1 : 0.2, false, vIn, f.v0), x, x, yb0, yb0, x, parts, yaw, yaw));
+        var bed = i === 0 ? DMT_BED.on : DMT_BED.link, c = placeSeg(makeContact(pose, 'feet', yaw, true, parts, bed, false, vIn, f.v0), x, x, yb0, yb0, x, parts, yaw, yaw);
+        // the hips carry on over the feet: behind them at touchdown, ahead at take-off, at the speed of the flights either side
+        var vNext = (x1 - x) / hopTime(h, i), tip = bed / 2 / legs / DEG, inA = -vx * tip, outA = vNext * tip, landA = lastEl ? 0 : -vNext * DMT_BED.link / 2 / legs / DEG;
+        leanSeg(c, (function (p0, p1, m0, m1) { return function (s) { return hermite({ x: p0, y: 0 }, { x: m0, y: 0 }, { x: p1, y: 0 }, { x: m1, y: 0 }, 1, s).x; }; })(inA, outA, -2 * inA, 2 * outA), parts);
+        leanSeg(f, (function (p0, p1) { return function (s) { return lerp(p0, p1, s); }; })(outA, landA), parts);
+        push(c); vx = vNext;
         push(f);
         if (h.skill) skills.push({ start: c.t0, end: f.t1, el: el });
         yaw = f.endYaw; pose = f.endPose; vIn = f.v1; x = x1; vLand = segVel(f, true);

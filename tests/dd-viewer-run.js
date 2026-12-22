@@ -69,6 +69,11 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
 { const l = D.labList(D.PROGRESSION), s = T.traTimeline(l.els, 'female').segs.filter(x => x.kind === 'flight' && x.el);
   check('progression: 35 skills, every one plays as written', l.els.length === 35 && l.els.map(e => D.code('TRA', e)).join(' ') === '40o 40< 40/ 41o 41< 41/ 42/ 43/ 44/ ' + D.PROGRESSION.split(' ').slice(9).join(' '), l.bad || l.els.map(e => D.code('TRA', e)).join(' '));
   check('progression: the last skill flies as high as the first', Math.abs(s[0].dur - s[34].dur) < 1e-6, s[0].dur + ' ' + s[34].dur); }
+{ const r = D.progressionRound(7), s = D.scoreRound(r)[0].rows;
+  check('progression: a round of 35 with no repeats, the same athlete for a number', s.length === 35 && s.every(x => !x.repeatOf && x.dd > 0) && D.progressionRound(7).athlete === r.athlete, s.filter(x => x.repeatOf).map(x => x.code).join()); }
+{ const e = (q, tw, dir) => ({ q, tw, dir, shape: 'o', from: 'feet', to: 'feet' });      // the link between two double mini skills is quick, and the body is ahead of the feet as it leaves
+  [[e(8, [0, 1], 'F'), 0], [e(8, [0, 0], 'B'), 1]].forEach(([a, sp]) => { const tl = T.dmtTimeline([a, e(8, [0, 0], 'B')], 'female', [2], [!!sp]), c = tl.segs.find(s => s.kind === 'contact' && Math.abs(s.t0 - tl.skills[0].end) < 1e-6), p = points(body.female, c.at(1));
+    check('double mini: a quick link that keeps travelling (' + (sp ? 'spotter' : 'mount') + ')', c.dur <= 0.16 && (p.head.x - p.ankle.x) > 0.05, c.dur + ' s, head ' + (p.head.x - p.ankle.x).toFixed(2) + ' m ahead'); }); }
 check('a typed list refuses what it cannot play', D.labList('41 499').bad === '499' && D.labList('41 30o').bad === '30o' && D.labList('41, 803o').els.map(e => e.dir).join('') === 'FF');
 runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const p = body[sex], tag = d + ' ' + name + ' (' + sex + ')';

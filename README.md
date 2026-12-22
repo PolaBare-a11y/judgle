@@ -324,8 +324,9 @@ by the routine number and drawn by the 3D view itself (no picture files). Option
 execution faults left in) and **Slow twists** (normal speed, slowing only while the athlete twists).
 
 On trampoline a coach stands on the far side with a throw-in mat, as at a competition (a woman or a man, who doesn't move).
-The Skill lab plays one DD code, a typed list of codes, or **Progression** (35 skills from
-40o to 844/). Each code shows as it plays.
+The Skill lab plays one DD code or a typed list of codes. Each code shows as it plays.
+**Skill progression** (trampoline, in the level drop-down) is for watching: 35 skills from 40o to 844/, each with its DD code and DD,
+and no answer boxes.
 The player can loop one skill, step a frame at a time, and be swiped for the next or previous skill. The 3D view lowers its own detail on
 slow phones and doesn't draw while paused or off screen.
 
