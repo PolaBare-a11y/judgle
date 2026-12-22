@@ -306,6 +306,7 @@
     var sex = round.disc !== 'DMT' ? round.athlete : null;   // trampoline and tumbling: the athlete sets the bonus
     var l = viewer.randomLook(round.seed, sex);
     l.easy = $('optEasy').checked;
+    l.aid = $('optTwist').checked;                             // Twist help: Easy mode's chest and back colours, faults kept
     return l;
   }
   // Double mini: a backward first element is a spotter element (spotter jump first); forward is a mount.
@@ -327,6 +328,9 @@
     if (!viewer) { $('vBig').classList.add('hidden'); document.querySelectorAll('#viewerBox .dd-vbar, .dd-lab').forEach(function (e) { e.classList.add('hidden'); }); return; }
     var prefs = loadPrefs();
     if (prefs.easy === false) $('optEasy').checked = false;
+    $('optTwist').checked = !!prefs.twistHelp; $('optSlowTwist').checked = !!prefs.slowTwists;
+    function syncTwist() { $('optTwist').disabled = $('optEasy').checked; }   // Easy mode already has the colours
+    syncTwist(); viewer.setSlowTwists($('optSlowTwist').checked);
     var SPEEDS = [1, 0.5, 0.25], speed = prefs.speed || 0.5;
     function showSpeed() { $('vSpeed').innerHTML = { 1: '1&times;', 0.5: '&frac12;&times;', 0.25: '&frac14;&times;' }[speed]; }
     viewer.setSpeed(speed); showSpeed();
@@ -378,8 +382,18 @@
     });
     viewer.on('view', function () { setSeg('data-view', 'none'); });
     $('optEasy').addEventListener('change', function () {
-      var p = loadPrefs(); p.easy = this.checked; storePrefs(p);
+      var p = loadPrefs(); p.easy = this.checked; storePrefs(p); syncTwist();
       if (state.round && $('vSkill').dataset.lab !== '1') loadViewer(); else viewer.setEasy(this.checked);
+    });
+    $('optTwist').addEventListener('change', function () {
+      var p = loadPrefs(); p.twistHelp = this.checked; storePrefs(p); viewer.setAthlete({ aid: this.checked });
+    });
+    // Slow twists plays at normal speed and slows only while the athlete twists; the speed button still works
+    $('optSlowTwist').addEventListener('change', function () {
+      var p = loadPrefs(); p.slowTwists = this.checked;
+      viewer.setSlowTwists(this.checked);
+      if (this.checked) { speed = 1; viewer.setSpeed(1); showSpeed(); p.speed = 1; }
+      storePrefs(p);
     });
     document.querySelectorAll('[data-labdir]').forEach(function (b) {
       b.addEventListener('click', function () { labDir = b.getAttribute('data-labdir'); setSeg('data-labdir', labDir); });

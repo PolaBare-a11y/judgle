@@ -79,7 +79,7 @@
   var SKINS = [0xf1c7a6, 0xe0ac86, 0xc68863, 0x9a6544, 0x6f4430, 0xf5d5bd];
   var HAIR = [0x2b1d14, 0x5a3a22, 0x8d6a3f, 0x1a1a1a, 0xc9a25e, 0x7a2e1a];
 
-  function mat(c, rough) { return new THREE.MeshStandardMaterial({ color: c, roughness: rough == null ? 0.65 : rough, metalness: 0.02 }); }
+  function mat(c, rough) { return new THREE.MeshStandardMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: rough == null ? 0.65 : rough, metalness: 0.02 }); }
   /* Smooth, shaped body parts (lathe profiles): a limb is a list of radii from its joint (top) to its far end,
      closed with rounded caps; it hangs down (-y) from the joint. */
   function lathe(len, radii, m, seg) {
@@ -97,13 +97,13 @@
 
   function buildAthlete(look) {
     var B = BODY[look.sex] || BODY.female;
-    var skin = mat(look.skin, 0.55), suit = mat(look.leotard, 0.42);
+    var skin = mat(look.skin, 0.55), suit = root.DDOutfit.material(THREE, look, [-0.07, B.torso - 0.07]);
     var male = look.sex === 'male', shortsOn = male || !!look.shorts;
     var shortsM = mat(look.shortsColor != null ? look.shortsColor : male ? 0x1b1f2a : 0x111111, 0.6);
     var sleeves = male ? 'none' : look.sleeves || 'long';
     var R = B.limbR, T = B.torsoR;
-    var root = new THREE.Group(), pelvis = new THREE.Group(), spine = new THREE.Group();
-    root.add(pelvis); pelvis.position.y = -0.07;
+    var rig = new THREE.Group(), pelvis = new THREE.Group(), spine = new THREE.Group();
+    rig.add(pelvis); pelvis.position.y = -0.07;
     pelvis.add(spine);
     // hips: a rounded pelvis in the shorts colour, or the leotard (cut high on the leg)
     var hips = blob(T * 0.8, T * (shortsOn ? 0.82 : 0.78), B.hipW + R * (shortsOn ? 1.2 : 1.3), shortsOn ? shortsM : suit);
@@ -123,7 +123,6 @@
       return T * rs[rs.length - 1];
     }
     var depth = 0.74, width = (B.shW + 0.02) / (T * 0.98 * chest);
-    var torsoM = look.easy ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.02 }) : suit;
     // two pieces that overlap at the middle of the back, so the torso can bend there
     function torsoPiece(y0, y1, base, top, parent, yOff) {
       var pts = [], n = 8, k;
@@ -131,17 +130,7 @@
       for (k = 0; k <= n; k++) { var y = lerp(y0, y1, k / n); pts.push(new THREE.Vector2(rAt(y) * (top ? 0.985 : 1), y - yOff)); }
       if (top) for (k = 1; k <= 5; k++) { var an = Math.PI / 2 * k / 5; pts.push(new THREE.Vector2(T * 0.86 * Math.cos(an) + 0.001, B.torso * 0.92 - yOff + T * 0.55 * Math.sin(an))); }
       var g = new THREE.LatheGeometry(pts, 32);
-      if (look.easy) {
-        // the easy-mode twist aid: the chest and the back coloured into the leotard itself (no panel sticking out)
-        var tpos = g.attributes.position, cols = [], cS = new THREE.Color(look.leotard), cF = new THREE.Color(0xfff3a0), cB = new THREE.Color(0x101018);
-        for (var vi = 0; vi < tpos.count; vi++) {
-          var vx = tpos.getX(vi), vy = tpos.getY(vi) + yOff, vz = tpos.getZ(vi), ang = Math.atan2(vz, vx), inY = vy > B.torso * 0.34 && vy < B.torso * 0.86;
-          var cc = inY && Math.abs(ang) < 0.8 ? cF : inY && Math.abs(ang) > Math.PI - 0.8 ? cB : cS;
-          cols.push(cc.r, cc.g, cc.b);
-        }
-        g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-      }
-      var m = new THREE.Mesh(g, torsoM); m.castShadow = true; m.scale.set(depth, 1, width); parent.add(m); return m;
+      var m = new THREE.Mesh(g, suit); m.castShadow = true; m.scale.set(depth, 1, width); parent.add(m); return m;
     }
     torsoPiece(0, mid + 0.04, true, false, spine, 0);
     torsoPiece(mid - 0.04, B.torso * 0.92, false, true, chestG, mid);
@@ -168,7 +157,7 @@
       var eye = blob(0.006, 0.009, 0.013, dark); eye.position.set(B.headR * 0.9, hy + B.headR * 0.12, s2 * B.headR * 0.36); neck.add(eye);
       var brow = blob(0.006, 0.005, 0.024, hairM); brow.position.set(B.headR * 0.9, hy + B.headR * 0.3, s2 * B.headR * 0.36); neck.add(brow);
     });
-    var parts = { root: root, spine: spine, chest: chestG, neck: neck, legs: [], arms: [] };
+    var parts = { root: rig, spine: spine, chest: chestG, neck: neck, legs: [], arms: [] };
     [-1, 1].forEach(function (side) {
       // legs: thigh tapering to the knee, a calf, slim ankle; shorts to about half way down the thigh
       var hip = joint(B.thigh); hip.position.set(0, 0, side * B.hipW); pelvis.add(hip);
@@ -203,6 +192,19 @@
       parts.arms.push({ sh: sh, el: el, side: side });
     });
     parts.B = B;
+    // where each point of the fabric sits on the standing body, for the outfit design (js/dd-outfit.js)
+    rig.updateMatrixWorld(true);
+    var v = new THREE.Vector3(), shY = B.torso - 0.13;
+    rig.traverse(function (o) {
+      if (!o.isMesh || o.material !== suit) return;
+      var onArm = parts.arms.some(function (A) { for (var q = o; q; q = q.parent) if (q === A.sh) return true; return false; });
+      var ps = o.geometry.attributes.position, fit = new Float32Array(ps.count * 4);
+      for (var i = 0; i < ps.count; i++) {
+        v.fromBufferAttribute(ps, i).applyMatrix4(o.matrixWorld);
+        fit[i * 4] = v.x; fit[i * 4 + 1] = v.y; fit[i * 4 + 2] = v.z; fit[i * 4 + 3] = onArm ? Math.max(0.01, shY - v.y) : 0;
+      }
+      o.geometry.setAttribute('aFit', new THREE.BufferAttribute(fit, 4));
+    });
     return parts;
   }
 
@@ -365,6 +367,10 @@
   var SHAPE_EASE = 0.1;                                          // how gradually the shape changes either side of a twist (share of a somersault)
   var KICK_T = 0.2;                                              // seconds from shape to straight at the kick-out...
   var KICK_SHARE = 0.15;                                         // ...or this share of a short flight, so the shape is still held long enough to see
+  /* A big twist out of a double or triple. Clock positions are for the last somersault: its progress is (hour - 6) / 12, so
+     9 o'clock is 0.25, 10 is 0.33, 12 (upside down) 0.5 and 3 is 0.75. 1 1/2 twists start at 10, 2 1/2 at 9. */
+  var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 1.9, '<': 1.5 } };
+  function bigOutStart(t) { return Math.max(0.2, 0.333 - 0.0415 * (t - 3)); }
   function makeFlight(el, yaw, parts) {
     var T = flightTime(el), H = G * T * T / 8, total = el.q * 90, sgn = el.dir === 'B' ? 1 : -1;
     var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0);
@@ -402,8 +408,13 @@
          stay closer to the shape: el.open under 0.6); with 3 or more halves out (823o, 825o) the tuck kicks to
          straight for the last part of the twist. */
     var contTuck = el.shape === 'o' && n >= 2 && el.dir === 'B' && el.tw.every(function (t) { return t >= 2; });
-    var fwdTuck = el.shape === 'o' && n >= 2 && el.dir === 'F' && halfs > 0 && openAmt < 0.6;
-    var tuckTwist = contTuck || fwdTuck, kickLate = tuckTwist && el.dir === 'F' && el.tw[n - 1] >= 3;
+    // Big twist out (user, Dec 2026): 1 1/2 twists or more in the last somersault of a tucked or piked multiple (803, 813,
+    // 823, 805, 825, 12003). The twist starts well before 12 o'clock, with the body opening as it starts, and turns at a
+    // steady speed. 803o and 805o always open straight for it; 823o and 825o keep the open tuck option above.
+    var bigOut = n >= 2 && !straightish && !contTuck && el.tw[n - 1] >= 3, noTwistIn = !(el.tw[n - 2] > 0);
+    var fwdTuck = el.shape === 'o' && n >= 2 && el.dir === 'F' && halfs > 0 && openAmt < 0.6 && !(bigOut && noTwistIn);
+    var tuckTwist = contTuck || fwdTuck, kickLate = fwdTuck && bigOut;
+    if (bigOut) compact = BIG_OUT.compact[el.shape] * (0.85 + 0.15 * tight);   // quicker in the shape, so there is time to twist straight
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
 
     /* Twist windows, in each somersault's own progress (0..1). */
@@ -419,6 +430,7 @@
         a = prevTw ? 0 : (k === 0 ? 0.05 : 0.1); b = nextTw ? 1 : (k === n - 1 ? twistEnd(t) : 0.85);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
       } else if (k === 0) { a = 0.02; b = Math.min(0.72, 0.4 + 0.09 * t); }   // bigger twist-ins (1 1/2 in) take longer, so they can be read
+      else if (bigOut && k === n - 1) { a = bigOutStart(t); b = twistEnd(t); rin = rout = BIG_OUT.ramp; }
       else if (k === n - 1) { a = 0.4; b = twistEnd(t); }
       else { a = 0.28; b = 0.72; }
       wins.push({ k: k, t: t, a: a, b: b, rin: rin, rout: rout });
@@ -439,12 +451,24 @@
       psi.push(psi[i] + 180 * d);
     }
     function twistAt(r) { var x = clamp01(r) * NS, k = Math.min(NS - 1, Math.floor(x)); return lerp(psi[k], psi[k + 1], x - k); }
+    // The big twist out turns at a steady speed in time (the somersault's own speed changes as the body opens), so it is
+    // worked out against time once the somersault is known: outPsi (below) takes over from its share of psi.
+    var outPsi = null, outK = n - 1;
+    function twistNow(u, r) { return outPsi ? twistAt(Math.min(r, outK / n)) + outPsi(u) : twistAt(r); }
     // How open-and-twisting the body is at r (0..1), with a little lead and lag for the shape change.
     function twisting(r) {
+      var k = Math.min(n - 1, Math.floor(clamp01(r) * n)), local = clamp01(r) * n - k, g = 0;
+      if (bigOut && clamp01(r) * n > n - 1.2) return Math.max(outOpen(clamp01(r) * n - (n - 1)), k === n - 1 ? 0 : twistIn(r));   // opens as the twist starts, then stays open
+      return twistIn(r);
+    }
+    function twistIn(r) {
       var k = Math.min(n - 1, Math.floor(clamp01(r) * n)), local = clamp01(r) * n - k, g = 0;
       wins.forEach(function (w) { if (w.k === k) g = Math.max(g, trap(w, local, SHAPE_EASE)); });
       return smooth(g);
     }
+
+    var outFrom = bigOut ? bigOutStart(el.tw[n - 1]) - BIG_OUT.lead : 0;       // where the opening starts (moved earlier below so it takes KICK_T)
+    function outOpen(local) { return range(local, outFrom, bigOutStart(el.tw[n - 1]) + BIG_OUT.open); }
 
     // Somersault progress: faster while the body is compact (a second pass uses the opened-up shape).
     var N = 200, cum, rot;
@@ -459,7 +483,7 @@
     function openFor(r) { return n > 1 && r * n >= n - 1 ? Math.max(openAmt, 0.9) : openAmt; }
     if (openToTwist) { var first = rot; rot = buildRot(function (u) { var r0 = first(u); return (tuckTwist ? 0.5 : openFor(r0)) * twisting(r0); }); }
     // the kick to straight late in the out twist (823o, 825o in an open tuck)
-    function kickAt(r) { return kickLate ? range(r * n - (n - 1), 0.5, 0.64) : 0; }
+    function kickAt(r) { return kickLate ? range(r * n - (n - 1), 0.44, 0.58) : 0; }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? (jump ? P.landJump : P.landSault) : LIE[el.to];
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
@@ -474,13 +498,28 @@
     // The kick-out takes KICK_T seconds from shape to straight. It still finishes at its place on the clock, so it starts as
     // early as it needs to, and the somersault slows as the body opens (long body, slow turn).
     var kickW = 0.13;
+    // A big twist out opens to twist, before the usual 12 o'clock kick-out. That is how the skill is done, not a fault, so the
+    // kick-out clock (early, late, never open) isn't used for it. 823o and 825o in an open tuck are straight by their late kick.
+    if (bigOut) { pOpen = kickLate ? 0.58 : bigOutStart(el.tw[n - 1]) + BIG_OUT.open; openMax = 1; kickW = BIG_OUT.lead + BIG_OUT.open; }
     function kicked(r) { return range(r * n - (n - 1), pOpen - kickW, pOpen) * openMax; }
-    if (byClock) {
-      var rotShape = openToTwist ? function (u) { var r0 = first(u); return (tuckTwist ? 0.5 : openFor(r0)) * twisting(r0); } : function () { return 0; };
+    if (bigOut) {
+      // once the body opens it stays long to the landing, so the somersault is slower from there
+      for (var pb = 0; pb < 10; pb++) {
+        var oEnd = whenRot((n - 1 + pOpen) / n), oStart = Math.max(0, oEnd - Math.min(KICK_T, KICK_SHARE * T) / T), from = rot(oStart) * n - (n - 1);
+        kickW = Math.max(0.1, pOpen - from); if (!kickLate) outFrom = pOpen - kickW;
+        rot = (function (was) { return buildRot(function (u) {
+          var r0 = was(u), tk = tuckTwist ? 0.5 * twisting(r0) : openFor(r0) * twisting(r0); return Math.max(tk, kicked(r0)); }); })(rot);
+      }
+      var ow = wins[wins.length - 1], NT = 400, acc = [0];
+      for (var it = 0; it < NT; it++) { var lo2 = rot((it + 0.5) / NT) * n - (n - 1); acc.push(acc[it] + (lo2 > 0 ? trap(ow, lo2, 0) : 0)); }
+      outPsi = function (u) { var x = clamp01(u) * NT, k = Math.min(NT - 1, Math.floor(x)); return 180 * ow.t * lerp(acc[k], acc[k + 1], x - k) / acc[NT]; };
+    } else if (byClock) {
       for (var pass = 0; pass < 8; pass++) {
         var was = rot, uEnd = whenRot((n - 1 + pOpen) / n), uStart = Math.max(0, uEnd - Math.min(KICK_T, KICK_SHARE * T) / T);
         kickW = Math.max(0.1, Math.min(pOpen - 0.02, pOpen - (rot(uStart) * n - (n - 1))));
-        rot = buildRot(function (u) { return Math.max(rotShape(u), kicked(was(u))); });
+        // (how open the body is goes by where the somersault has really got to: with a late kick-out it used to be out of step, and an
+        // 802 could spin at 7 twists a second)
+        rot = buildRot(function (u) { var r0 = was(u); return Math.max(openToTwist ? (tuckTwist ? 0.5 : openFor(r0)) * twisting(r0) : 0, kicked(r0)); });
       }
     }
     function whenRot(r) { var lo = 0, hi = 1; for (var i = 0; i < 24; i++) { var m = (lo + hi) / 2; if (rot(m) < r) lo = m; else hi = m; } return (lo + hi) / 2; }
@@ -490,7 +529,7 @@
       kind: 'flight', dur: T, el: el, endYaw: solveYaw(qEnd, el.to), endPose: landP, endH: h1,
       v0: (h1 - h0 + 4 * H) / T, v1: (4 * H - (h1 - h0)) / T,          // take-off and landing speeds (m/s)
       at: function (u) {
-        var r = rot(u), twAng = twistAt(r), e = env(u);
+        var r = rot(u), twAng = twistNow(u, r), e = env(u);
         var mid = shapeP;
         if (halfs && !short && tuckTwist) mid = lerpPose(lerpPose(shapeP, P.twistTuck, twisting(r)), P.twist, kickAt(r) * twisting(r));
         else if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openFor(r)));
@@ -498,13 +537,15 @@
         var pose;
         if (byClock) {
           mid = lerpPose(startP, mid, range(u, 0, holdA));
+          // while a big twist out is still turning, the arms stay wrapped: the opening pose (arms down) waits for its end
           // Tucked and piked somersaults open by the clock (CoP 20.2.1.3): straight (180 deg) at 12 o'clock is
           // on time; 1, 2 or 3 o'clock is late; never fully open is the worst. Then stay straight to 3 o'clock
           // (unless piking down, 20.2.1.5) and get ready to land.
           var Lp = r * n - (n - 1), openK = kicked(r);
+          if (bigOut) openK = range(Lp, lastWin.b - 0.06, lastWin.b + 0.04);
           pose = lerpPose(mid, openP, openK);
-          if (X.pikeDown) pose = pikeBy(pose, X.pikeDown * range(Lp, pOpen + 0.02, 0.76) * openK);
-          pose = lerpPose(pose, landP, range(Lp, Math.max(0.8, pOpen + 0.05), 1));
+          if (X.pikeDown) pose = pikeBy(pose, X.pikeDown * (bigOut ? range(Lp, lastWin.b, lastWin.b + 0.1) : range(Lp, pOpen + 0.02, 0.76)) * openK);
+          pose = lerpPose(pose, landP, range(Lp, bigOut ? lastWin.b : Math.max(0.8, pOpen + 0.05), 1));
         }
         else if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
         else if (u < (backDrop ? 0.3 : relA)) pose = mid;
@@ -522,7 +563,7 @@
         return {
           y: lerp(h0, h1, u) + 4 * H * u * (1 - u),
           q: orient(yaw, theta0 + sgn * total * r, twAng),
-          pose: pose, shapeAmount: e
+          pose: pose, shapeAmount: e, tw: twAng, turn: total * r
         };
       }
     };
@@ -930,7 +971,7 @@
     f.absX = true; f.endLean = lean1;
     f.at = function (u) {
       var a = at(u), bump = a.y - lerp(a0.y, a1.y, u);
-      return { x: lerp(r0.x, r1.x, u), y: lerp(r0.y, r1.y, u) + bump, q: lean(u).multiply(a.q), pose: a.pose, shapeAmount: a.shapeAmount, dip: 0 };
+      return { x: lerp(r0.x, r1.x, u), y: lerp(r0.y, r1.y, u) + bump, q: lean(u).multiply(a.q), pose: a.pose, shapeAmount: a.shapeAmount, dip: 0, tw: a.tw, turn: a.turn };
     };
     return f;
   }
@@ -1312,9 +1353,9 @@
       l.sleeves = r() < 0.6 ? 'long' : 'short';
       var sh = r(); l.shorts = l.sex === 'male' || sh < 0.15;
       // shorts are never the colour of the singlet or leotard: white, navy or black (women: black or white)
-      var sc = r(), c = new THREE.Color(l.leotard), dark = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.2;   // dark top: white shorts
-      l.shortsColor = dark ? 0xf2f2f2 : l.sex === 'male' ? (sc < 0.4 ? 0xf2f2f2 : sc < 0.7 ? 0x1b1f2a : 0x111111) : (sc < 0.75 ? 0x111111 : 0xf2f2f2);
+      l.shortsColor = root.DDOutfit.shortsFor(l.leotard, l.sex === 'male', r());
       l.hairStyle = r() < 0.5 ? 'bun' : 'pony';                  // women: a bun or a ponytail
+      l.outfit = root.DDOutfit.choose(l, r);                      // front, back, side stripe and design (drawn last, for the same reason)
       return l;
     }
 
@@ -1337,6 +1378,19 @@
       timeline.skills.forEach(function (sk, j) { if (t >= sk.start && t < sk.end) k = j; });
       if (k !== state.skill) { state.skill = k; emit('skill', k); }
     }
+    // Slow twists: normal speed, slowing only while the athlete is twisting (and just before, so the start isn't missed).
+    var SLOW_TWIST = 0.25, slowNow = 1;
+    function twistSpeed(t) {                                      // twists a second in the air at time t (0 on the bed or not twisting)
+      var segs = timeline.segs, s = null;
+      for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
+      if (!s || s.kind !== 'flight' || !s.el) return 0;
+      var u = (t - s.t0) / s.dur, d = 0.01 / s.dur, a = s.at(clamp01(u - d)), b = s.at(clamp01(u + d));
+      return a.tw == null ? 0 : Math.abs(b.tw - a.tw) / 360 / ((clamp01(u + d) - clamp01(u - d)) * s.dur);
+    }
+    function pace(dt) {
+      var want = state.slowTwists && Math.max(twistSpeed(state.t), twistSpeed(state.t + 0.05)) > 0.35 ? Math.min(1, SLOW_TWIST / state.speed) : 1;
+      slowNow += (want - slowNow) * Math.min(1, dt * 14); return state.speed * slowNow;
+    }
     function render() { placeCamera(); renderer.render(scene, camera); dirty = false; }
     // Paused, the picture is drawn again only when something has changed (saves the phone's battery).
     var dirty = true, onScreen = true;
@@ -1349,7 +1403,7 @@
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
       if (state.playing && timeline) {
         var tPrev = state.t;
-        state.t += dt * state.speed;
+        state.t += dt * pace(dt);
         var end = state.stopAt != null ? state.stopAt : timeline.total;
         // a double mini pair waits after each pass so the judge is ready for the next
         (timeline.breaks || []).forEach(function (b, i) {
@@ -1415,6 +1469,8 @@
       },
       seek: function (t) { state.t = Math.max(0, Math.min(timeline ? timeline.total : 0, t)); state.stopAt = null; for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); render(); },
       setSpeed: function (s) { state.speed = s; },
+      setSlowTwists: function (on) { state.slowTwists = !!on; slowNow = 1; },
+      _twistSpeed: twistSpeed,                                   // for the tests
       setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
       get zoom() { return !!view.zoom; },
       setView: function (name) { var v = VIEWS[name]; if (v) { view.az = v.az; view.el = v.el; view.dist = v.dist; dirty = true; } },

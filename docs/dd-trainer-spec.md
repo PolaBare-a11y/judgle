@@ -66,6 +66,15 @@ skill, and the page marks the answers.
 - Shaped twisting doubles (user): 802 holds the shape, then kicks out (nearly straight) to twist. Two twists
   or more backward in tuck/pike are 822o in a loose tuck, or all but the last half in (831); 822/ straight.
 - Switching apparatus starts a new routine on it, so the 3D view always matches.
+- Big twists out (user, 22 Dec 2026; replaces the old "always starts at 0.4 of the last somersault" for these): with 1 1/2
+  twists or more in the last somersault of a tucked or piked multiple, the twist starts early and the body opens as it
+  starts: 3 half twists from 10 o'clock, 5 from 9 (`BIG_OUT`, `bigOutStart`). It turns at a steady speed in time: 803o about 2.9
+  twists a second (was 3.8), 803< 3.1, 805o 3.6 (was 5.1), 825o 4.4 (was 6.0), 12003o 3.5 (was 4.7). Flight time and height are
+  unchanged. This opening is part of the skill, so the kick-out clock fault isn't applied to these. 803o and 805o always open
+  straight for the twist; 823o and 825o can still stay in the open tuck and kick late. 801 and 802 are unchanged.
+- Seeing the twist (user, 22 Dec 2026): outfits with a different front and back and a stripe down each side (`js/dd-outfit.js`,
+  drawn in the shader, five designs); "Twist help" (Easy mode's chest and back colours with the faults kept, off by default);
+  "Slow twists" (normal speed, a quarter speed only while twisting). No on-screen twist counter.
 - Twist timing (user): generally finished by 3 o'clock, about 3/4 through the last somersault (0.7 + 0.035 per half
   twist in that somersault, max 0.9), so bigger twists finish later. Outside easy mode ~30% of skills finish a
   little late (seeded `late`).
@@ -327,8 +336,8 @@ Add small faults that do not change the DD, so judges practise telling a fault f
     the arm swing and leave nearly upright.
   - Round-off: a lunge (feet down while the chest goes down to the hands), legs split through the quarter turns,
     then the same snap-down as the flic. Front handspring and whip use the same hand / snap model.
-  - Speed between skills (user: "too slow on the track"), from two elite NSW State 2026 passes (Alexsa Kachan,
-    Ethan McGuinness, 30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
+  - Speed between skills (user: "too slow on the track"), from two elite NSW State 2026 passes
+    (30 fps): the feet are on the track only 2-3 frames (about 0.08-0.1 s) between skills, flics
     take about 0.45 s, whips about 0.4 s and fly high. Rebounds are now 0.08 s before a special and 0.1 s before a
     somersault, with a shallow sit; leans trimmed to about 30 degrees (landing) and 30 degrees (take-off) to fit.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.

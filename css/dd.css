@@ -36,6 +36,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
   padding: 4px 9px; border-radius: 999px; cursor: pointer; }
 .dd-chip:hover { border-color: var(--border-hover); color: var(--text-main); }
 .dd-check { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; }
+.dd-check:has(input:disabled) { opacity: 0.55; cursor: default; }
 .dd-check input { width: 17px; height: 17px; accent-color: var(--wgym-blue); }
 
 .dd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }

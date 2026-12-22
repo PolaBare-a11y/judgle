@@ -7,6 +7,7 @@ const root = path.join(__dirname, '..');
 const D = require('../js/dd-rules.js');
 const ctx = { console: console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'vendor/three/three.min.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-outfit.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-viewer.js'), 'utf8'), ctx);
 const THREE = ctx.THREE, T = ctx.DDViewer._tum, TR = T.track;
 let fail = 0, n = 0;
@@ -90,5 +91,48 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('hands stay apart overhead: ' + tag, cross > 0.1, cross.toFixed(2) + ' m');
   check('kick-outs take time (over 0.05 s): ' + tag, quick > 0.05, quick.toFixed(3) + ' s');
 }));
+
+/* ---------- Twists: speed, start and finish ----------
+   Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
+   [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
+[['801o', 'F', 2.9, 11, 12, 1.5, 3], ['801<', 'F', 2.3, 11, 12, 1.5, 3], ['802o', 'B', 3.5, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.5, 3.6], ['803<', 'F', 3.4, 9.8, 11, 2.5, 3.6],
+  ['813o', 'B', 3.8, 9.8, 11, 2.5, 3.6], ['813<', 'B', 3.8, 9.8, 11, 2.5, 3.6], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.5, 3.6], ['823<', 'F', 3.9, 9.8, 11, 2.5, 3.6],
+  ['805o', 'F', 4, 8.8, 10.2, 3, 4.3], ['825o', 'F', 4.7, 8.8, 10.2, 3, 4.3], ['825<', 'F', 4.8, 8.8, 10.2, 3, 4.3], ['12001o', 'F', 3.7, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.5, 3.6], ['12003<', 'F', 4.1, 9.8, 11, 2.5, 3.6],
+  ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 4]]
+  .forEach(([code, dir, top, sa, sb, ea, eb]) => [1, 0.4].forEach(open => {
+    const c = D.parseCode(code), nS = c.q >= 8 ? c.q / 4 : 1, el = Object.assign(E(c.q, c.tw, dir, c.shape), { open, tight: open });
+    ['never', 11, 3].forEach(kick => {
+      const s = T.traTimeline([Object.assign({ exec: { kick } }, el)], 'female').segs[2], N = 1000, f = []; for (let i = 0; i <= N; i++) f.push(s.at(i / N));
+      const total = f[N].tw, last = 180 * c.tw[nS - 1], big = c.shape !== '/' && nS > 1 && c.tw[nS - 1] >= 3; let peak = 0, a = null, b = null, held = 0, loose = 0;
+      for (let i = 5; i <= N; i++) {
+        peak = Math.max(peak, Math.abs(f[i].tw - f[i - 5].tw) / 360 / (5 * s.dur / N));
+        const p = f[i].turn / 360 - (nS - 1);
+        if (a === null && f[i].tw > total - last + 0.03 * last) a = p; if (b === null && f[i].tw > total - 0.03 * last) b = p;
+        if (f[i].pose.hip > 80) held += s.dur / N;
+        if (a !== null && p > a + 0.12 && p < 0.9) loose = Math.max(loose, f[i].pose.hip);
+      }
+      const hour = p => { const h = 6 + 12 * p; return h > 12 ? h - 12 : h; }, tag = code + ' (open ' + open + ', kick ' + kick + ')';
+      check('twist speed at most ' + top + ' a second: ' + tag, peak <= top, peak.toFixed(2));
+      check('twist starts between ' + sa + " and " + sb + " o'clock: " + tag, 6 + 12 * a >= sa - 0.02 && 6 + 12 * a <= sb, hour(a).toFixed(2));
+      check('twist done between ' + ea + ' and ' + eb + " o'clock: " + tag, 6 + 12 * b - 12 >= ea && 6 + 12 * b - 12 <= eb, hour(b).toFixed(2));
+      if (c.shape !== '/' && nS > 1) check('the tuck or pike is held long enough to see: ' + tag, held >= 0.2, held.toFixed(2) + ' s');
+      if (big && !(open === 0.4 && c.shape === 'o' && c.tw[nS - 2] > 0)) check('straight while a big twist out turns, whatever the kick-out: ' + tag, loose < 30, loose.toFixed(0) + ' deg');
+    });
+  }));
+
+/* ---------- Outfits: front and back differ, and shorts never match the top ---------- */
+{ const O = ctx.DDOutfit, tops = [0x7d2ae8, 0xd81b60, 0x1565c0, 0x00897b, 0xef6c00, 0x283593, 0xc62828, 0x2e7d32, 0x6a1b9a, 0x00838f, 0xad1457, 0x37474f], skins = [0xf1c7a6, 0xe0ac86, 0xc68863, 0x9a6544, 0x6f4430, 0xf5d5bd];
+  let light = 99, short = 99, stripe = 99, used = {};
+  tops.forEach(leotard => skins.forEach(skin => [0.1, 0.5, 0.9].forEach(pick => [true, false].forEach(male => { for (let k = 0; k < 40; k++) {
+    const shortsColor = O.shortsFor(leotard, male, pick);
+    const o = O.choose({ leotard, skin, shortsColor, shorts: true }, D.rng(k * 97 + 5)); used[o.design] = 1;
+    light = Math.min(light, Math.abs(O.light(o.front) - O.light(o.back))); short = Math.min(short, O.apart(o.back, shortsColor), O.apart(o.front, shortsColor));
+    stripe = Math.min(stripe, O.apart(o.stripe, o.front), O.apart(o.stripe, o.back));
+  } }))));
+  check('outfits: the back is clearly lighter or darker than the front', light >= 28, light.toFixed(0));
+  check('outfits: shorts never match the front or the back', short >= 20, short.toFixed(0));
+  check('outfits: the side stripe shows against both', stripe >= 15, stripe.toFixed(0));
+  check('outfits: every design is used', Object.keys(used).length === O.DESIGNS, Object.keys(used).join());
+}
 console.log(n - fail + '/' + n + ' movement tests passed');
 process.exit(fail ? 1 : 0);
