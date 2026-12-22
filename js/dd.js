@@ -275,6 +275,10 @@
     // Its own random stream, so the execution draws below stay the same for a routine number.
     var tr = D.rng(state.round.seed * 53 + 11), px = 0, pz = 0, vx = 0, vz = 0, amt = easy ? 0.8 : 1;
     function gauss() { return (tr() + tr() + tr() - 1.5) * 2; }   // about -1..1, bunched round 0
+    // The athlete's own style (its own random stream too): how far the arms follow the legs, arch or hollow, how much the head
+    // leads, how close the arms are carried. Smaller in easy mode.
+    var sr = D.rng(state.round.seed * 97 + 23), am = easy ? 0.4 : 1;
+    var style = { lag: 1 + 0.7 * am * (sr() * 2 - 1), arch: am * (sr() * 2 - 1), head: 1 + 0.4 * am * (sr() * 2 - 1), arms: 9 * am * (sr() * 2 - 1) };
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el) {
       var c = {}; for (var k in el) c[k] = el[k];
       if (state.round.disc === 'TRA') {
@@ -287,6 +291,7 @@
         vx = nx - px; vz = nz - pz;
         c.travel = [vx, vz]; px = nx; pz = nz;
       }
+      c.style = style;
       c.open = easy ? 1 : 0.35 + 0.65 * r();
       var b = r(); c.bend = easy || b > 0.35 ? 0 : 0.35 + 1.85 * b;    // about a third of drops go in with bent legs
       var lt = r(); c.late = easy || lt > 0.3 ? 0 : 0.4 + 2 * lt;      // now and then the twist finishes late

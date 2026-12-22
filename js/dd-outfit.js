@@ -132,7 +132,7 @@
   function material(THREE, look, fit) {
     return patched(THREE, uniforms(THREE, look, fit), 'dd-body', { head: '', main: '' }, { head: 'uniform float uHem; uniform float uCovered;', main: [
       'float arm = armAt(vStar), off = armOff(vStar), cover = suitCover(vStar, arm, off);',
-      'if (uCovered > 0.5 && vStar.y < 0.008 && legAt(vStar) < uHem - 0.02 && off > 0.1) discard;',          // under the shorts: nothing to poke through in a deep fold
+      'if (uCovered > 0.5 && vStar.y < 0.008 && legAt(vStar) < uHem - 0.075 && off > 0.1) discard;',          // under the shorts: nothing to poke through in a deep fold
       'if (off > 0.13 && arm < 0.25) arm = 0.0;',
       'vec3 skin = uSkin; vec3 q = (vStar - vec3(0.0, uDim2.x, 0.0)) / uDim2.y;',
       'if (q.y > -0.12) skin = face(q, uSkin);',
@@ -146,7 +146,7 @@
   function shortsMaterial(THREE, look, fit) {
     var m = patched(THREE, uniforms(THREE, look, fit), 'dd-shorts', {
       head: 'uniform vec4 uDim; uniform float uHem;',
-      main: '\nfloat legV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648;\ntransformed += objectNormal * (0.0045 + 0.008 * smoothstep(0.03, uHem, legV));'
+      main: '\nfloat legV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648;\ntransformed += objectNormal * (0.0045 + 0.005 * smoothstep(0.03, uHem, legV));'
     }, { head: 'uniform vec3 uShorts; uniform float uHem;', main: [
       'float leg = legAt(vStar); if (vStar.y > 0.02 || leg > uHem || (armOff(vStar) < 0.1 && armAt(vStar) > 0.0)) discard;',
       'float trim = max(smoothstep(uHem - 0.006, uHem - 0.004, leg), smoothstep(0.004, 0.006, vStar.y));',

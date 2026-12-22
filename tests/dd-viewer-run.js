@@ -136,6 +136,27 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('outfits: every design is used', Object.keys(used).length === O.DESIGNS, Object.keys(used).join());
 }
 
+/* ---------- Limbs don't pass through the body ----------
+   Points down each arm (elbow, mid forearm, wrist, knuckles) against the head, trunk, thighs and shins, and the other arm. in: how far
+   inside the flesh a point is allowed (the hands press on the shins in a tuck). */
+{ const inv = new THREE.Matrix4(), q = new THREE.Vector3(), seg = (a, b, c) => { const d = b.clone().sub(a), t = Math.max(0, Math.min(1, c.clone().sub(a).dot(d) / d.lengthSq())); return a.clone().addScaledVector(d, t).distanceTo(c); };
+  runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
+    const p = body[sex], tl = d === 'TRA' ? T.traTimeline(els, sex) : d === 'DMT' ? T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']) : T.timeline(els, sex), worst = {}, k = sex === 'male' ? 1.12 : 1;
+    const at = (o, x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(o.matrixWorld), hit = (what, m, t) => { if (!(what in worst) || m > worst[what][0]) worst[what] = [m, t]; };
+    tl.segs.forEach(s => { for (let i = 0; i <= 40; i++) {
+      const f = s.at(i / 40), when = (s.t0 + s.dur * i / 40).toFixed(2); p.root.position.set(f.x || 0, f.y, f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); p.root.updateMatrixWorld(true);
+      const arm = p.arms.map(A => [at(A.el, 0, 0), at(A.el, 0, -p.B.fore * 0.4), at(A.hand, 0, 0), at(A.fingers, 0, 0)]), head = at(p.neck, 0, p.B.headR + 0.09);
+      arm.forEach((pts, j) => { const other = arm[1 - j]; pts.forEach((c, m) => {
+        hit('head', 0.078 - c.distanceTo(head), when);
+        q.copy(c).applyMatrix4(inv.copy(p.chest.matrixWorld).invert()); if (q.y > -0.1 && q.y < 0.2) hit('trunk', (1 - Math.hypot(q.x / (0.082 * k), q.z / (0.13 * k))) * 0.09, when);
+        p.legs.forEach(L => { const h = at(L.hip, 0, 0), kn = at(L.knee, 0, 0), an = at(L.ankle, 0, 0); hit('thigh', 0.055 * k - seg(h, kn, c), when); hit('shin', 0.038 * k - seg(kn, an, c), when); });
+        if (m) hit('other arm', 0.028 - seg(other[0], other[2], c), when); }); });
+      const a0 = at(p.legs[0].ankle, 0, 0), a1 = at(p.legs[1].ankle, 0, 0); hit('other foot', 0.05 - a0.distanceTo(a1), when);
+    } });
+    Object.keys(worst).forEach(w => check('arms stay out of the ' + w + ': ' + d + ' ' + name + ' (' + sex + ')', worst[w][0] < 0.025, (worst[w][0] * 100).toFixed(1) + ' cm in at ' + worst[w][1] + ' s'));
+  }));
+}
+
 /* ---------- The body: joint lengths, skin and shape angles ---------- */
 ['female', 'male'].forEach(sex => {
   const p = body[sex], g = p.mesh.geometry, pos = g.attributes.position, w = g.attributes.skinWeight, idx = g.index.array, P = ctx.DDViewer._poses, v = i => new THREE.Vector3().fromBufferAttribute(pos, i);

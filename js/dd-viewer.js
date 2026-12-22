@@ -23,11 +23,17 @@
   // arms, one high across the chest), head (chin in +, head back -), scissor (one leg leads, degrees), prone (upper arms
   // out to the sides and forearms folded in, flat on the bed: a front drop, 0-1), in (arms held forward come in towards the
   // middle, degrees), roll (upper arms turn in, so a bent forearm lies across the chest), palm (0 palms back, 90 facing each
-  // other), curl (fingers and wrist bend towards the palm; minus: bent back, as on the floor), toes.
+  // other), look (the head turns to the side), curl (fingers and wrist bend towards the palm; minus: bent back, as on the floor), toes.
   function lerpPose(a, b, t) {
     var o = {}, k;
     for (k in a) o[k] = lerp(a[k], b[k] || 0, t);
     for (k in b) if (!(k in a)) o[k] = lerp(0, b[k], t);
+    return o;
+  }
+  // As lerpPose, but the arms (and what the hands do) go at their own pace: ta.
+  var ARM_KEYS = { sh: 1, el: 1, abd: 1, grab: 1, asym: 1, in: 1, roll: 1, palm: 1, curl: 1 };
+  function lerpParts(a, b, t, ta) {
+    var o = lerpPose(a, b, t); for (var k in ARM_KEYS) if (k in a || k in b) o[k] = lerp(a[k] || 0, b[k] || 0, ta);
     return o;
   }
   function range(u, a, b) { return smooth((u - a) / (b - a)); }
@@ -50,7 +56,7 @@
     // somersault they hang by the sides once open, then lift for the landing; a rebound bends the knees only a little
     // while the arms swing back up (elbows bent).
     landJump:  { hip: 14, knee: 14, sh: 25,  el: 35,  abd: 8,  ankle: -30, spine: 2, hipAbd: 0, head: 4 },
-    landSault: { hip: 18, knee: 12, sh: 112, el: 10,  abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 8 },
+    landSault: { hip: 24, knee: 9, sh: 98, el: 10,  abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 8 },
     bounce:    { hip: 22, knee: 28, sh: 22,  el: 70,  abd: 8,  ankle: 6,   spine: 6, hipAbd: 0, head: 4 },
     lieBack:  { hip: 65,  knee: 18,  sh: 80,  el: 10,  abd: 20, ankle: -40, spine: 0, hipAbd: 0 },   // legs up, arms forward (clips)
     lieFront: { hip: -4,  knee: 14,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -6, hipAbd: 0, prone: 1, head: -12 },   // forearms flat on the bed in front of the face
@@ -99,7 +105,8 @@
     var B = parts.B, s = -p.spine * DEG * SPINE_K, scis = p.scissor || 0;
     parts.spine.rotation.z = s; parts.chest.rotation.z = s;
     var BD = root.DDBody, nod = -(p.head || 0) * DEG;
-    parts.neck.rotation.z = nod; parts.neckHalf.rotation.z = nod / 2;
+    var look = (p.look || 0) * DEG;
+    parts.neck.rotation.set(0, look, nod); parts.neckHalf.rotation.set(0, look / 2, nod / 2);
     parts.legs.forEach(function (L) {
       var rx = -L.side * p.hipAbd * DEG, rz = (p.hip + L.side * scis) * DEG;
       L.hip.rotation.set(rx, 0, rz); BD.partWay(L, BD.HIP, L.hipPart, rx, rz);
@@ -113,7 +120,7 @@
       var h = p.hip * DEG, kn = (p.hip - p.knee) * DEG, f = p.knee > 60 ? 0.45 : 0.6;
       var px = B.thigh * Math.sin(h) + f * B.shin * Math.sin(kn), py = -B.thigh * Math.cos(h) - f * B.shin * Math.cos(kn) + 0.02;
       var r1 = rotZ(px, py, -s / DEG), r2 = rotZ(r1[0], r1[1] - B.torso * SPINE_MID, -s / DEG);   // into the chest's frame
-      reach = armReach(B, r2[0] + 0.03, r2[1] - (B.torso - 0.06 - B.torso * SPINE_MID));
+      reach = armReach(B, r2[0] + 0.06, r2[1] - (B.torso - 0.06 - B.torso * SPINE_MID));
     }
     var asym = p.asym || 0;
     parts.arms.forEach(function (A) {
@@ -121,16 +128,17 @@
       if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 10, grab); }
       // twisting: one arm wraps high across the chest, the other lower and tighter
       if (asym) {
-        var wrap = asym * clamp01((el - 65) / 35);                  // only once the arms are folded in
-        if (A.side > 0) { sh += 18 * wrap; abd -= 6 * wrap; el -= 2 * wrap; } else { sh -= 6 * wrap; abd -= 4 * wrap; el -= 6 * wrap; }
+        var wrap = asym * clamp01((el - 35) / 40);                  // only once the arms are folded in
+        if (A.side > 0) { sh += 27 * wrap; abd -= 6 * wrap; el -= 2 * wrap; } else { sh -= 6 * wrap; abd -= 4 * wrap; el -= 6 * wrap; }
       }
       // abd always takes the hands outwards: an arm above the shoulder has to tilt the other way (or the hands cross overhead)
       var ax = -A.side * abd * Math.max(-1, Math.min(1, 4 * Math.cos(sh * DEG))) * DEG;
-      var ay = A.side * lerp(p.in || 0, 16, grab) * DEG;
+      var ay = A.side * lerp(p.in || 0, 6, grab) * DEG;
       A.sh.rotation.set(ax, ay, sh * DEG); BD.partWay(A, BD.SH, A.shPart, ax, sh * DEG, ay);
-      if (p.roll) {                                                 // the upper arm turns in about its own length
-        A.sh.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, A.side * p.roll * DEG));
-        A.shPart.forEach(function (o, i) { o.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, A.side * p.roll * BD.SH[i] * DEG)); });
+      if (p.roll) {                                                 // the upper arm turns in about its own length (the higher arm a little less)
+        var turnIn = A.side * p.roll * (A.side > 0 ? 0.8 : 1) * DEG;
+        A.sh.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, turnIn));
+        A.shPart.forEach(function (o, i) { o.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, turnIn * BD.SH[i])); });
       }
       A.el.rotation.set(0, 0, el * DEG); BD.partWay(A, BD.ELBOW, A.elPart, 0, el * DEG);
       var curl = lerp(p.curl || 0, 75, grab), palm = lerp(p.palm || 0, 80, grab);
@@ -306,6 +314,9 @@
     var fwdTuck = el.shape === 'o' && n >= 2 && el.dir === 'F' && halfs > 0 && openAmt < 0.6 && !(bigOut && noTwistIn);
     var tuckTwist = contTuck || fwdTuck, kickLate = fwdTuck && bigOut;
     if (bigOut) compact = BIG_OUT.compact[el.shape] * (0.85 + 0.15 * tight);   // quicker in the shape, so there is time to twist straight
+    // How this athlete moves (el.style, fixed by the routine number; js/dd.js): lag (how far the arms follow the legs), arch (how
+    // hollow or arched the straight body is), head (how much the head leads and spots), arms (how close they are carried).
+    var ST = Object.assign({ lag: 1, arch: 0, head: 1, arms: 0 }, el.style || {});
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
 
     /* Twist windows, in each somersault's own progress (0..1). */
@@ -416,6 +427,22 @@
     function whenRot(r) { var lo = 0, hi = 1; for (var i = 0; i < 24; i++) { var m = (lo + hi) / 2; if (rot(m) < r) lo = m; else hi = m; } return (lo + hi) / 2; }
     var openP = lerpPose(P.open, P.straight, 0.92);               // straight body, arms down by the sides
     var lastWin = wins.length ? wins[wins.length - 1] : null, rTwEnd = lastWin ? (lastWin.k + lastWin.b) / n : null;
+    // Does the athlete see the bed on the way down? Backward with whole twists, or forward with a half (barani, rudi, half out).
+    var sees = el.to === 'feet' && el.q >= 4 && (el.dir === 'B') === (halfs % 2 === 0);
+    // The living details in the air: the head turns ahead of the twist and then spots the bed, and the straight body is a little
+    // arched or hollow, the athlete's own way. All of it is gone again at take-off and landing.
+    function alive(pose, u, r) {
+      var o = Object.assign({}, pose), air = range(u, 0.02, 0.12) * (1 - range(u, 0.88, 1)), Lq = r * n - (n - 1), long = clamp01(1 - pose.hip / 40);
+      if (halfs) {
+        var du = 0.05 / T, turn = twistNow(Math.min(1, u + du), rot(Math.min(1, u + du))) - twistNow(Math.max(0, u - du), rot(Math.max(0, u - du)));
+        o.look = Math.min(30, 0.42 * turn) * ST.head * air;
+      }
+      var spot = sees ? range(Lq, 0.5, 0.66) * (1 - range(Lq, 0.82, 1)) : 0;
+      o.head = (o.head || 0) - 20 * spot * ST.head;
+      o.spine = pose.spine + (-5 * spot + 7 * ST.arch) * long * air; o.hip = pose.hip - 3 * spot * long;
+      if (!(pose.grab > 0.05)) o.abd = pose.abd + ST.arms * long * air * (pose.asym ? 0.3 : 1);
+      return o;
+    }
     return {
       kind: 'flight', dur: T, el: el, endYaw: solveYaw(qEnd, el.to), endPose: landP, endH: h1,
       v0: (h1 - h0 + 4 * H) / T, v1: (4 * H - (h1 - h0)) / T,          // take-off and landing speeds (m/s)
@@ -427,14 +454,19 @@
         if (X.knees && (el.shape === '<' || straightish) && !jump && !drop) mid = bendKnees(mid, X.knees * range(u, 0.05, 0.25));
         var pose;
         if (byClock) {
-          mid = lerpPose(startP, mid, range(u, 0, holdA));
+          // the legs come up to the shape first and the arms, still overhead, follow and take hold (real clips); a twist that starts
+          // straight away needs the arms in at once
+          var early = wins.length && wins[0].k === 0 && wins[0].a < 0.1, wait = early ? 0 : 0.035 * ST.lag;
+          mid = lerpParts(startP, mid, range(u, early ? 0 : 0.015, holdA), range(u, wait, holdA + wait));
           // while a big twist out is still turning, the arms stay wrapped: the opening pose (arms down) waits for its end
           // Tucked and piked somersaults open by the clock (CoP 20.2.1.3): straight (180 deg) at 12 o'clock is
           // on time; 1, 2 or 3 o'clock is late; never fully open is the worst. Then stay straight to 3 o'clock
           // (unless piking down, 20.2.1.5) and get ready to land.
           var Lp = r * n - (n - 1), openK = kicked(r);
           if (bigOut) openK = range(Lp, lastWin.b - 0.06, lastWin.b + 0.04);
-          pose = lerpPose(mid, openP, openK);
+          // the legs kick out and the hands slide off them down to the sides
+          var openArms = bigOut ? openK : Math.min(openK, range(Lp, pOpen - kickW * 0.8, pOpen + 0.07 * ST.lag) * openMax);
+          pose = lerpParts(mid, openP, openK, openArms);
           if (X.pikeDown) pose = pikeBy(pose, X.pikeDown * (bigOut ? range(Lp, lastWin.b, lastWin.b + 0.1) : range(Lp, pOpen + 0.02, 0.76)) * openK);
           pose = lerpPose(pose, landP, range(Lp, bigOut ? lastWin.b : Math.max(0.8, pOpen + 0.05), 1));
         }
@@ -451,6 +483,7 @@
           if (X.feet) pose = Object.assign({}, pose, { hipAbd: pose.hipAbd + 6 * legs });
           if (X.toes) pose = Object.assign({}, pose, { ankle: lerp(pose.ankle, Math.max(pose.ankle, -15), legs) });
         }
+        if (!drop && !jump) pose = alive(pose, u, r);
         return {
           y: lerp(h0, h1, u) + 4 * H * u * (1 - u),
           q: orient(yaw, theta0 + sgn * total * r, twAng),
@@ -476,18 +509,27 @@
     }
     var u = t - hIn; return D - vOut * u * u / (2 * hOut);
   }
+  /* Finding balance after the last landing: small sways that die away, with the arms helping. legs: the hips sway too (trampoline;
+     on a mat the legs are worked out from the hips). Everything is still by the end. */
+  function balance(pose, t, dur, legs) {
+    var w = range(t, 0.1, 0.35) * (1 - range(t, dur * 0.65, dur)), a = Math.sin(t * 10.5) * Math.exp(-1.6 * t) * w, b = Math.sin(t * 7.3 + 1) * Math.exp(-1.2 * t) * w;
+    var o = Object.assign({}, pose, { sh: pose.sh + 22 * w * Math.exp(-1.5 * t) + 16 * a, abd: pose.abd + 24 * w * Math.exp(-0.9 * t) + 8 * b, spine: pose.spine + 9 * a, head: (pose.head || 0) - 5 * a });
+    if (legs) { o.hip = pose.hip + 7 * a; o.knee = pose.knee + 7 * Math.abs(b); }
+    return o;
+  }
   function makeContact(fromPose, pos, yaw, toFeetTakeoff, parts, dur, settle, vIn, vOut) {
     var theta = POS_ANGLE[pos], q = orient(yaw, theta, 0), lying = pos !== 'feet';
     vIn = vIn || 0; vOut = vOut || 0;
     var turn = vIn < 0.5 || settle ? 0.5 : (1 / vIn) / (1 / vIn + 1 / vOut);   // when the bed is lowest
     // A very quick contact (double mini jump on): no time to swing the arms down and back, so they carry straight on up.
-    var low = dur < 0.15 && !lying ? Object.assign({}, P.bounce, { sh: lerp(fromPose.sh, P.takeoff.sh, 0.4), el: 15 }) : P.bounce;
+    // Otherwise the arms, forward as the feet touch, carry on up: they are nearly overhead by the time the bed is lowest (clips).
+    var low = Object.assign({}, P.bounce, dur < 0.15 && !lying ? { sh: lerp(fromPose.sh, P.takeoff.sh, 0.4), el: 15 } : { sh: lerp(fromPose.sh, P.takeoff.sh, 0.68), el: 14, palm: 45, curl: 6 });
     return {
       kind: 'contact', dur: dur, pos: pos,
       at: function (s) {
         var pose;
         if (lying) pose = lerpPose(fromPose, LIE[pos], range(s, 0, 0.5));
-        else if (settle) pose = s < 0.45 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.45)) : lerpPose(P.crouch, P.stand, range(s, 0.45, 1));
+        else if (settle) pose = balance(s < 0.4 ? lerpPose(fromPose, P.crouch, range(s, 0, 0.4)) : lerpPose(P.crouch, P.stand, range(s, 0.4, 0.85)), s * dur, dur, true);
         else pose = s < turn ? lerpPose(fromPose, low, range(s, 0, turn)) : lerpPose(low, P.takeoff, range(s, turn, 1));
         var dip = bedDip(clamp01(s) * dur, dur, vIn, vOut, settle);
         var y = (lying ? 0.14 : standHeight(parts, pose)) - dip;
@@ -891,6 +933,7 @@
         inv.copy(b.q).invert(); v.set(x - r.x, lerp(fy0, fy, range(s, 0, 0.2)) - r.y, 0).applyQuaternion(inv);
         var lr = legReach(B, v.x, v.y + 0.07);
         pose = Object.assign({}, pose, { hip: lr[0], knee: lr[1] });
+        if (seg.absorb) pose = balance(pose, s * dur, dur, false);
         return { x: r.x, y: r.y, q: b.q, pose: pose, shapeAmount: 0, dip: 0 };
       }
       var rr = rootFor(x, fy, ankleLocal(B, pose), b.q);
@@ -1265,6 +1308,10 @@
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(3, f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? 0.5 * (f.x || 0) : 0;   // trampoline zoom: half the travel
       parts.root.quaternion.copy(f.q);
       applyPose(parts, f.pose);
+      if (parts.tail) {                                             // a ponytail hangs down, and streams out from the turning body in the air
+        var spin = 0, tw = 0; for (var h = -2; h <= 2; h++) { spin += whirl(t + h * 0.04) / 5; tw += twistSpeed(t + h * 0.04) / 5; }
+        parts.tail.rotation.z = -lerp(0.35, 2.3, smooth(spin / 1.1)); parts.tail.rotation.x = -Math.min(0.7, tw * 0.25);
+      }
       // zoom: follow the hips, but never below standing height (the camera would look up under the bed)
       if (view.follow) view.target.y = view.zoom ? Math.max(f.y, ZOOM_FLOOR[mode.disc] || 1) : fit.y;
       var k = -1;
@@ -1279,6 +1326,12 @@
       if (!s || s.kind !== 'flight' || !s.el) return 0;
       var u = (t - s.t0) / s.dur, d = 0.01 / s.dur, a = s.at(clamp01(u - d)), b = s.at(clamp01(u + d));
       return a.tw == null ? 0 : Math.abs(b.tw - a.tw) / 360 / ((clamp01(u + d) - clamp01(u - d)) * s.dur);
+    }
+    function whirl(t) {                                           // somersaults a second in the air at time t
+      var segs = timeline.segs, s = null;
+      for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
+      if (!s || s.kind !== 'flight' || !s.el) return 0;
+      var a = s.at(0.3), b = s.at(0.7); return a.turn == null ? 0 : Math.abs(b.turn - a.turn) / 360 / (0.4 * s.dur);
     }
     function pace(dt) {
       var want = state.slowTwists && Math.max(twistSpeed(state.t), twistSpeed(state.t + 0.05)) > 0.35 ? Math.min(1, SLOW_TWIST / state.speed) : 1;

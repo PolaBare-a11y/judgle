@@ -327,6 +327,18 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   millimetres off the body; the leotard, singlet and a simple face are drawn in the shader. Colours are now true (sRGB), so skin isn't washed out.
 - Easy mode keeps the chest/back colour aid on top of the leotard (e.g. a contrasting panel), so twist counting stays readable.
 
+### Movement details (22 Dec 2026)
+- Checked against the owner's clips (Back Tuck, 30 fps; a 7.8 DD routine, 60 fps): arms are overhead at the lowest point of the bed; the knees
+  come up first and the arms follow about 0.06 s later to take the shins; the legs kick out near 12 o'clock and the hands slide down the body;
+  the body is straight with a slight arch and the head back, watching the bed; from about 4 o'clock the arms swing forward; hips
+  slightly piked at touchdown, and the arms carry on up through the bed.
+- `lerpParts` moves the arms at their own pace. `alive` (in `makeFlight`): the head turns ahead of a twist (up to 30 degrees) and spots the
+  bed on the way down when the athlete can see it (backward with whole twists, forward with a half). `balance`: small sways after the
+  last landing that die away. A ponytail streams out in the air.
+- Styles (`el.style`, own random stream, seed*97+23, so old routine numbers keep their skills and faults): arm lag, arch or hollow, head,
+  how close the arms are. 0.4 of the size in Easy mode.
+- `tests/dd-viewer-run.js` checks arms against the head, trunk, legs and each other (at most 2.5 cm into the flesh, where hands hold).
+
 ### Tumbling (built Dec 2026)
 - Built: `ddTUM`/`parseTUM`/`scoreTUM`/`generateTUM` in dd-rules.js (12 eight-slot pass templates, closest to
   the DD band), track, mat and handspring/round-off/whip models in dd-viewer.js. 14 real passes (REAL_TUM) from
