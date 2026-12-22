@@ -240,6 +240,33 @@
     return g;
   }
 
+  /* A coach in the middle of the far side (owner, Dec 2026): a woman or a man, by routine number, in a tracksuit on the safety mat,
+     holding a throw-in mat that rests on the frame pads. In muted colours so the athlete stays the focus. Doesn't move. */
+  var COACH = { x: 0, z: -2.6, floor: -0.96, mat: { w: 1.5, len: 0.95, thick: 0.12, z0: -1.3, y0: 0.03, rise: 0.1 } };
+  function buildCoach(scene) {
+    var g = new THREE.Group(), M = COACH.mat, run = Math.sqrt(M.len * M.len - M.rise * M.rise), tilt = Math.atan2(M.rise, run), who = null, now = '';
+    // (written as plain colours: the viewer converts the equipment's colours with the rest of the trampoline)
+    var cover = new THREE.MeshStandardMaterial({ color: 0x4a6a9c, roughness: 0.85 }), seam = new THREE.MeshStandardMaterial({ color: 0xaeb6c2, roughness: 0.85 });
+    var mat = new THREE.Group(); mat.position.set(COACH.x, M.y0, M.z0); mat.rotation.x = tilt;
+    var slab = new THREE.Mesh(new THREE.BoxGeometry(M.w, M.thick, M.len), cover); slab.position.set(0, M.thick / 2, -M.len / 2); slab.castShadow = slab.receiveShadow = true; mat.add(slab);
+    var line = new THREE.Mesh(new THREE.BoxGeometry(M.w + 0.004, 0.014, M.len + 0.004), seam); line.position.copy(slab.position); mat.add(line);
+    g.add(mat); scene.add(g);
+    g.userData.set = function (l) {                                // l: { sex, skin, hair, hairStyle }
+      var key = JSON.stringify(l); if (key === now) return; now = key;
+      if (who) { g.remove(who.root); who.dispose(); }
+      who = buildAthlete(Object.assign({ tracksuit: true, outfit: { front: 0x2f4468, back: 0x272d38, stripe: 0xc9ced6, design: 0 } }, l));
+      who.mesh.material.color.setScalar(0.8);
+      // the hands on the raised edge of the mat
+      var B = who.B, pose = Object.assign({}, P.stand, { spine: 6, head: -20, abd: 8, palm: 0, curl: 12 }), up = standHeight(who, pose);
+      var reach = armReach(B, (M.z0 - run) - COACH.z + 0.05, (M.y0 + M.rise + M.thick + 0.045) - (COACH.floor + up - 0.07 + B.torso - 0.06));
+      pose.sh = reach[0]; pose.el = reach[1];
+      applyPose(who, pose);
+      who.root.position.set(COACH.x, COACH.floor + up, COACH.z); who.root.rotation.y = -Math.PI / 2; g.add(who.root);
+      g.userData.sex = l.sex;
+    };
+    return g;
+  }
+
   /* ---------- Orientation ---------- */
   var AX_Z = new THREE.Vector3(0, 0, 1);
   function orient(yaw, theta, psi) {
@@ -1231,6 +1258,8 @@
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
     var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), hall = buildHall(scene), mode = { disc: 'TRA', passLens: null };
+    var coach = buildCoach(tramp);                                // after the crowd: it goes with the trampoline, and with the crowd on a slow phone
+    hall.userData.crowd.push(coach);
     // true colours on the equipment too (this version of three.js brightens plain colours)
     [tramp, dmt, tum].forEach(function (g) {
       var seen = []; g.traverse(function (o) { if (o.isMesh && !o.material.map && !o.material.vertexColors && seen.indexOf(o.material) < 0) { seen.push(o.material); o.material.color.convertSRGBToLinear().multiplyScalar(0.8); } });
@@ -1289,6 +1318,7 @@
       for (var k in l) look[k] = l[k];
       if (parts) { scene.remove(parts.root); parts.dispose(); }
       parts = buildAthlete(look);
+      coach.userData.set(look.coach || { sex: 'male', skin: SKINS[2], hair: HAIR[1] });
       scene.add(parts.root);
       if (elements.length) { timeline = makeTimeline(); fitRoutine(); }
       render();
@@ -1305,6 +1335,7 @@
       l.shortsColor = root.DDOutfit.shortsFor(l.leotard, l.sex === 'male', r());
       l.hairStyle = r() < 0.5 ? 'bun' : 'pony';                  // women: a bun or a ponytail
       l.outfit = root.DDOutfit.choose(l, r);                      // front, back, side stripe and design (drawn last, for the same reason)
+      l.coach = { sex: r() < 0.5 ? 'female' : 'male', skin: SKINS[Math.floor(r() * SKINS.length)], hair: HAIR[Math.floor(r() * HAIR.length)], hairStyle: r() < 0.5 ? 'bun' : 'pony' };
       return l;
     }
 
@@ -1463,6 +1494,7 @@
       setSpeed: function (s) { state.speed = s; },
       setSlowTwists: function (on) { state.slowTwists = !!on; slowNow = 1; },
       get _detail() { return detail; }, _setDetail: setDetail, _watch: watchSpeed,
+      get _coach() { return tramp.visible && coach.visible ? coach.userData.sex : ''; },
       _twistSpeed: twistSpeed,                                   // for the tests
       setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
       get zoom() { return !!view.zoom; },
