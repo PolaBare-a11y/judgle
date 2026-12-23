@@ -284,7 +284,7 @@ module.exports = function (D) {
     var els = D.realRoutine(i), sc = D.score('TRA', els, { athlete: 'male' });
     var reps = sc.rows.filter(function (rw) { return rw.repeatOf; }).length;
     if (els.length !== 10 || reps > (D.REAL_TRA[i] === D.REAL_TRA[D.REAL_TRA.length - 1] ? 1 : 0)) realBad.push(i + 1);   // the last (NZL) repeats 03<
-    var lastF = null; els.forEach(function (e) { if (e.q >= 4) { if (lastF === e.dir) realBad.push((i + 1) + ' alt'); lastF = e.dir; } });
+    var lastF = null; els.forEach(function (e) { if (e.q >= 4) { if (lastF === e.dir && !(e.dir === 'B' && D.REAL_TRA[i].indexOf(' b') > 0)) realBad.push((i + 1) + ' alt'); lastF = e.dir; } });
     if (els[0].dir !== 'F') realBad.push((i + 1) + ' start');
   });
   t('Real senior routines: 10 skills, no repeats (NZL has one), start forward, alternate', realBad.length === 0, realBad.join(' '));
@@ -299,8 +299,16 @@ module.exports = function (D) {
   // Spanish routine's DD as the owner added it (17.9)
   var wc = [], wcBad = [];
   D.REAL_TRA.forEach(function (_, i) { if (D.realMale(i)) wc.push(i); });
+  wc = wc.slice(2);   // the first two men's routines are from the judge course's execution videos, not the World Cup
   var wcBonus = [0.9, 0.3, 0.6, 0, 0.3, 0.6, 0, 0, 1.2, 0, 0, 0];
   wc.forEach(function (i, k) { var sc = D.score('TRA', D.realRoutine(i), { athlete: 'male' }); if (sc.bonus / 10 !== wcBonus[k]) wcBad.push((i + 1) + ': bonus ' + sc.bonus / 10); });
+  // Execution-video routines: read from the movement, so there is no on-screen DD to match: these pin the totals
+  var ex = [16.6, 14.9, 9.7, 15.1, 18.4], exBad = [], exAt = D.REAL_TRA.length - 17;
+  ex.forEach(function (w, k) { var tt = D.score('TRA', D.realRoutine(exAt + k), {}).total / 10; if (Math.abs(tt - w) > 1e-9) exBad.push((k + 1) + ': ' + tt); });
+  t('Execution-video routines: DD totals', exBad.length === 0, exBad.join('; '));
+  var bk = D.realRoutine(exAt + 2);
+  t('"b0/" reads as a backward single straight after a backward skill', bk[5].dir === 'B' && bk[6].dir === 'B' && D.code('TRA', bk[6]) === '40/' && bk[7].dir === 'F' && bk[8].dir === 'B');
+  t('No real routine or pass is listed twice', [D.REAL_TRA, D.REAL_TUM].every(function (l) { return l.every(function (x, i) { return l.indexOf(x) === i; }); }));
   var spn = D.score('TRA', D.realRoutine(wc[9]), { athlete: 'male' }).total / 10;
   if (Math.abs(spn - 17.9) > 1e-9) wcBad.push('SPN ' + spn);
   t('World Cup men\'s routines: 12, bonus as on the sheets, SPN 17.9', wc.length === 12 && wcBad.length === 0, wc.length + ' ' + wcBad.join('; '));
@@ -339,11 +347,11 @@ module.exports = function (D) {
     D.codeTUM(D.parseTUM('11/')) === '02/' && D.codeMatches('TUM', D.parseTUM('02/'), '11/') && !D.codeMatches('TUM', D.parseTUM('02/'), '20/'));
   var tumBad = tumEx.filter(function (e) { return D.ddTUM(D.parseTUM(e[0])) !== e[1]; });
   t('Tumbling element DDs match the CoP table', tumBad.length === 0, JSON.stringify(tumBad.map(function (e) { return e[0] + '=' + D.ddTUM(D.parseTUM(e[0])); })));
-  var tumTot = [3.6, 4.7, 5.9, 5.7, 7.3, 8.3, 8.5, 9.3, 9.7, 9.0, 11.5, 11.2, 11.6, 11.4], tumOff = [];
+  var tumTot = [3.6, 4.7, 5.9, 5.7, 7.3, 8.3, 8.5, 9.3, 9.7, 9.0, 11.5, 11.2, 11.6, 11.4, 3.2, 5.7, 6.5, 6.9, 9.3], tumOff = [];
   D.REAL_TUM.forEach(function (c, i) {
     var sc = D.score('TUM', tumP(c), {}); if (sc.total !== Math.round(tumTot[i] * 10)) tumOff.push(c + ' ' + sc.total + ' vs ' + tumTot[i]);
   });
-  t('Real tumbling passes match the JC24 video DDs', tumOff.length === 0, tumOff.join('; '));
+  t('Real tumbling passes: the 14 JC24 ones match the video DDs, the last 5 add up', tumOff.length === 0, tumOff.join('; '));
   var tumBand = 0;
   [[1.5, 3.5], [3.5, 6], [6, 9], [9, 12.5]].forEach(function (b) {
     for (var ts = 1; ts <= 20; ts++) {

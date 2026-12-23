@@ -192,7 +192,13 @@ skill, and the page marks the answers.
 - WGYM judge course 2024 difficulty videos (JC24-*-d-*, user's Drive): codes flash on screen, DDs follow, total on the
   last frame. 15 TRA routines (8.1-18.7) and 13 new DMT passes (incl. spotter pass 42 801o) added to REAL_TRA / REAL_DMT;
   every element DD matches the engine. tra-08 shows a total of 16.5 but its ten DDs add to 16.6. Tumbling (tum-d-1..15)
-  not added yet: the DD lists read cleanly but some short codes ( ( ^ F ) were hidden by busy backgrounds.
+  is in REAL_TUM (see Tumbling below).
+- WGYM judge course execution videos (TRA25-prac-exe-01..05, DMT25-exe-01..06, TUM25_exe_08/18/22/36/45, Dec 2026): no codes on
+  screen, so the skills were read from the movement (`.claude/skills/read-routine-videos/SKILL.md`): 5 trampoline routines (2 men's),
+  3 new double mini passes, 5 tumbling passes. Judgement calls: the third trampoline skill 10 has 3 twists with an early start,
+  taken as 33/; the tuck in TUM25_exe_36's last skill is open (22o); TUM25_exe_08's last has 2 twists in the first somersault
+  (42/, same DD as 33/). A backward skill can follow a backward skill: "b0/" in REAL_TRA. Not used: the CJP videos
+  (interrupted, or filmed from the front).
 - Skill rows show no written description or common name (user): the video and the code only; the answer code and DD
   appear on checking. Watch only and Show common names options removed. Shaped twist-ins take longer as the twist
   grows (first-somersault window ends at 0.4 + 0.09 per half twist, max 0.72), so 1 1/2 in (831) can be counted.
@@ -397,7 +403,7 @@ User: a thorough speed check of the model on all three apparatus.
 ### Tumbling (built Dec 2026)
 - Built: `ddTUM`/`parseTUM`/`scoreTUM`/`generateTUM` in dd-rules.js (12 eight-slot pass templates, closest to
   the DD band), track, mat and handspring/round-off/whip models in dd-viewer.js. 14 real passes (REAL_TUM) from
-  the JC24 tumbling videos, all totals verified. Presets: Novice 1.5-3.5, Intermediate 3.5-6, Advanced 6-9,
+  the JC24 tumbling videos, all totals verified, and 5 read from the 2025 execution videos. Presets: Novice 1.5-3.5, Intermediate 3.5-6, Advanced 6-9,
   Elite 9-12.5. No per-video picker on any discipline: real passes/routines are random, shared via the link.
 - Movement model rebuilt Dec 2026 from the owner's side-on video of a good pass (front salto, round-off, flic-flacs,
   full back; clip Good_Flics_1.MOV, 30 fps). What the video showed, and what the model now does:
