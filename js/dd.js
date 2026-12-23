@@ -175,12 +175,12 @@
     if (r.requirements) $('quizMeta').innerHTML = esc(meta) + '<details class="dd-reqs-box"><summary>Level ' + r.level + ' requirements (' + r.requirements.length + ')</summary><ul class="dd-reqs">' +
       r.requirements.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul></details>';
 
-    var html = '', n = 0, spots = spotterPasses(r) || [];
+    var html = '', n = 0;
     r.passes.forEach(function (pass, p) {
       if (r.disc === 'DMT') html += '<h3 class="dd-pass">' + (r.pair ? 'Pass ' + (p + 1) : 'Pass') + '</h3>';
       pass.forEach(function (el, i) {
         n++;
-        var role = r.disc === 'DMT' ? (i === 0 ? (spots[p] ? 'Spotter element (after a straight spotter jump)' : 'Mounting element') : 'Dismount') : '';
+        var role = r.disc === 'DMT' ? 'Skill ' + (i + 1) : '';      // the numbered title only: which part of the pass it is, is for the judge to see
         html += '<div class="dd-skill' + (role ? ' dd-has-role' : '') + '" data-i="' + (n - 1) + '">' +
           '<div class="dd-num">' + (r.disc === 'TRA' ? n : (i + 1)) + '</div>' +
           '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +

@@ -728,7 +728,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       const got = await mp.evaluate(() => { const v = window.__ddViewer, was = v.randomLook; let sex; v.randomLook = function (s, x) { sex = x; return was.apply(this, arguments); }; document.getElementById('optEasy').click(); v.randomLook = was; return sex + ' ' + (document.body.innerText.match(/\b(female|male) athlete/) || [])[1]; });
       if (got !== ath + ' ' + ath) wrong.push(seed + ' ' + ath + ': ' + got);
     }
-    check('dd phone: double mini levels show the athlete they name', !wrong.length, wrong.join('; ')); await mp.close();
+    check('dd phone: double mini levels show the athlete they name', !wrong.length, wrong.join('; '));
+    const titles = await mp.evaluate(() => [...document.querySelectorAll('.dd-skill')].map(r => r.querySelector('.dd-desc').textContent + (r.querySelector('.dd-num').offsetParent ? ' and a number' : '')).join());
+    check('dd phone: double mini skills are titled Skill 1 and Skill 2, nothing more', titles === 'Skill 1,Skill 2,Skill 1,Skill 2', titles); await mp.close();
     // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     await lp.selectOption('#ddLevel', 'L3-2'); await lp.waitForTimeout(900);
