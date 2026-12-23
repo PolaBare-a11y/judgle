@@ -57,7 +57,7 @@
   /* Points are in the star pose of js/dd-body.js: metres from the hip root, x forward, y up, z to the side. sArm runs along the
      arm from the shoulder joint, sLeg down the leg from the hip joint. */
   var GLSL = [
-    'uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uStripe; uniform vec3 uSkin; uniform vec3 uHair; uniform float uDesign; uniform float uAid; uniform float uMale; uniform float uSleeve;',
+    'uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uStripe; uniform vec3 uSkin; uniform vec3 uHair; uniform float uDesign; uniform float uAid; uniform float uMale; uniform float uKnee; uniform float uSleeve;',
     'uniform vec4 uDim; uniform vec4 uDim2;',                    // shoulder height, shoulder side, trunk top, hip side; head height, head size, upper arm, wrist
     'float edge(float a, float x) { float w = max(fwidth(x), 0.0006); return smoothstep(a - w, a + w, x); }',
     'float within(float a, float b, float x) { return edge(a, x) * (1.0 - edge(b, x)); }',
@@ -113,17 +113,96 @@
     '  else red = 1.0 - smoothstep(0.02, 0.07, abs(legAt(p) - legJoint));',
     '  return uSkin * (1.0 + 0.16 * n) * mix(vec3(1.0), vec3(1.02, 0.92, 0.9), clamp(red * 0.8 + n * 0.5, 0.0, 1.0));',
     '}',
-    // a simple face: eyes, brows, lips (q: from the centre of the head, as a share of the head size)
+    'float bump(float x, float w) { return exp(-(x * x) / (w * w)); }',
+    // where the hair stops, as a height for each distance forward (the same curve as LINE in tools/dd-body/build.js)
+    'float seg(float a, float b, float x) { return clamp((x - a) / (b - a), 0.0, 1.0); }',
+    'float hairline(float x) {',
+    '  if (uMale > 0.5) return -0.06 + 0.008 * seg(-0.12, -0.075, x) + 0.032 * seg(-0.075, -0.045, x) + 0.042 * seg(-0.045, -0.02, x) + 0.004 * seg(-0.02, 0.002, x) - 0.032 * seg(0.002, 0.018, x) + 0.01 * seg(0.018, 0.032, x) + 0.032 * seg(0.032, 0.044, x) + 0.016 * seg(0.044, 0.062, x) + 0.016 * seg(0.062, 0.084, x);',
+    '  return -0.05 + 0.004 * seg(-0.12, -0.08, x) + 0.034 * seg(-0.08, -0.045, x) + 0.034 * seg(-0.045, -0.02, x) + 0.006 * seg(-0.02, 0.01, x) + 0.002 * seg(0.01, 0.032, x) + 0.02 * seg(0.032, 0.048, x) + 0.018 * seg(0.048, 0.066, x) + 0.011 * seg(0.066, 0.082, x);',
+    '}',
+    // the face: eyes with lids and lashes, brows, nostrils, lips, and fine hair at the hairline
+    // (q: from the centre of the head, as a share of the head size)
     'vec3 face(vec3 q, vec3 skin) {',
-    '  vec3 c = skin; if (q.x < 0.03) return c;',
-    '  vec2 e = vec2(abs(q.z) - 0.031, q.y - 0.011);',
-    '  c = mix(c, skin * vec3(1.0, 0.72, 0.68), 0.35 * (1.0 - smoothstep(0.0, 0.026, length(vec2(abs(q.z) - 0.04, q.y + 0.026)))));',
-    '  c = mix(c, vec3(0.55, 0.53, 0.5), 1.0 - edge(0.0, oval(e, vec2(0.0125, 0.0052)) * 0.0052));',
-    '  c = mix(c, vec3(0.03, 0.018, 0.012), 1.0 - edge(0.0, oval(e, vec2(0.0062, 0.0066)) * 0.006));',
-    '  c = mix(c, uHair * 0.35, 1.0 - edge(0.0, oval(e - vec2(0.001, 0.0068), vec2(0.0155, 0.0022)) * 0.002));',
-    '  c = mix(c, uHair * 0.7, 0.9 * (1.0 - edge(0.0, oval(e - vec2(0.002, 0.0205 - 6.0 * e.x * e.x), vec2(0.0165, 0.0028)) * 0.0026)));',
-    '  c = mix(c, skin * vec3(0.72, 0.4, 0.4), 0.85 * (1.0 - edge(0.0, oval(vec2(q.z, q.y + 0.0535 - 7.0 * q.z * q.z), vec2(0.021, 0.006)) * 0.006)));',
+    '  vec3 c = skin; float z = abs(q.z);',
+    '  float n = patches(vec3(q.x * 90.0, q.y * 90.0, q.z * 90.0)), edgeY = q.y - hairline(q.x);',
+    '  bool ear = length(vec2((q.x + 0.006) / 0.02, (q.y + 0.006) / 0.033)) < 1.0 && z > 0.066;',
+    '  if (!ear) c = mix(c, uHair * 0.9, smoothstep(-0.011, 0.003, edgeY + (n - 0.5) * 0.011) * (uMale > 0.5 ? 0.92 : 0.8));',
+    '  if (ear) c *= mix(vec3(0.72, 0.55, 0.52), vec3(1.0, 0.93, 0.91), smoothstep(0.4, 1.0, length(vec2((q.x - 0.001) / 0.0095, (q.y + 0.003) / 0.017))));',
+    '  if (q.x < 0.03) return c;',
+    '  vec2 e = vec2(z - 0.031, q.y - 0.0085); float lid = 1.0 - 0.2 * smoothstep(0.0, 0.013, abs(e.x));',
+    '  c = mix(c, skin * vec3(1.02, 0.8, 0.77), 0.2 * (1.0 - smoothstep(0.0, 0.026, length(vec2(z - 0.043, q.y + 0.022)))));',               // cheeks
+    '  c = mix(c, skin * vec3(0.76, 0.64, 0.61), 0.32 * (1.0 - smoothstep(0.75, 1.7, length(e / vec2(0.0165, 0.0095)))));',                     // round the eye
+    '  vec2 a = vec2(e.x, e.y - 0.0012 + 26.0 * e.x * e.x * sign(e.y));',                                                                      // the eye's opening
+    '  float open = 1.0 - edge(0.0, oval(a, vec2(0.0135, 0.0056)) * 0.0056);',
+    '  vec3 iris = mix(vec3(0.075, 0.032, 0.014), vec3(0.09, 0.16, 0.2), step(0.32, uHair.r)); float ir = length(e - vec2(0.0, 0.0008));',
+    '  vec3 eye = mix(vec3(0.62, 0.58, 0.55), iris, 1.0 - edge(0.0054, ir)); eye = mix(eye, vec3(0.008), 1.0 - edge(0.0024, ir));',
+    '  eye *= 0.62 + 0.38 * smoothstep(0.0055, -0.001, e.y); eye += 0.75 * (1.0 - edge(0.0011, length(e - vec2(0.002, 0.0032))));',
+    '  c = mix(c, eye, open);',
+    '  c = mix(c, uHair * 0.18 + 0.004, 0.9 * lid * (1.0 - edge(0.0, oval(e - vec2(0.0005, 0.0062 - 24.0 * e.x * e.x), vec2(0.0158, 0.0013)) * 0.0013)));',    // lashes
+    '  c = mix(c, uHair * 0.6 + skin * 0.06, 0.82 * (0.75 + 0.5 * n) * (1.0 - smoothstep(-0.25, 0.35, oval(e - vec2(0.002, 0.0205 - 9.0 * (e.x - 0.003) * (e.x - 0.003)), vec2(0.0185, uMale > 0.5 ? 0.0036 : 0.0026)))));',
+    '  c *= 1.0 - 0.6 * (1.0 - smoothstep(0.4, 1.1, length(vec2((z - 0.0075) / 0.0042, (q.y + 0.0315) / 0.0026)))) * step(0.082, q.x);',       // nostrils
+    '  float my = q.y + 0.0517 - 5.0 * z * z, w = 0.0215 - 0.0;',
+    '  float lips = 1.0 - smoothstep(0.75, 1.15, length(vec2(z / w, (my + 0.0008) / (my > 0.0 ? 0.0068 - 0.002 * bump(z, 0.003) : 0.0086))));',
+    '  c = mix(c, skin * (uMale > 0.5 ? vec3(0.82, 0.58, 0.56) : vec3(0.84, 0.46, 0.46)), 0.85 * lips);',
+    '  c *= 1.0 - 0.55 * bump(my, 0.0011) * (1.0 - smoothstep(0.018, 0.024, z));',                                                             // between the lips
+    '  if (uMale > 0.5) c = mix(c, uHair * 0.5 + skin * 0.35, 0.16 * smoothstep(-0.03, -0.055, q.y) * smoothstep(-0.13, -0.1, q.y) * (1.0 - lips) * (0.5 + n));',   // shaved
     '  return c;',
+    '}',
+    /* Muscle and bone under the skin, as a height in metres at each point of the star pose. Drawn as light and shade only, so
+       the outline and the movement don't change, and it costs no download. */
+    'float relief(vec3 p, float arm, float off) {',
+    '  float s = abs(p.z), h = 0.0, str = mix(0.6, 1.0, uMale), top = uDim.z;',
+    '  if (off < 0.13 && arm > 0.03) {',
+    '    float a = (p.y - uDim.x) * 0.766044 + (s - uDim.y) * 0.642788, U = uDim2.z;',
+    '    h -= 0.0022 * bump(p.x + 0.004, 0.007) * smoothstep(0.08, 0.13, arm) * (1.0 - smoothstep(U - 0.09, U - 0.04, arm));',                  // between biceps and triceps
+    '    h -= 0.0024 * bump(arm - 0.115 - 0.9 * abs(p.x), 0.012) * smoothstep(-0.01, 0.02, a);',                                               // the end of the shoulder muscle
+    '    h -= 0.0016 * bump(a + 0.004, 0.006) * step(0.0, p.x) * smoothstep(U + 0.01, U + 0.05, arm) * (1.0 - smoothstep(U + 0.12, U + 0.18, arm));',
+    '    float k = arm - U - uDim2.w; if (k > 0.05) h -= 0.0016 * smoothstep(0.35, 0.9, abs(fract(a / 0.0185) - 0.5) * 2.0) * smoothstep(0.055, 0.075, k);',   // fingers
+    '    return h * mix(0.75, 1.0, uMale);',
+    '  }',
+    '  if (p.y > -0.07 && p.y < top + 0.05) {',
+    '    if (p.x > 0.0) {',
+    '      float belly = smoothstep(-0.03, 0.02, p.y) * (1.0 - smoothstep(top * 0.5, top * 0.62, p.y));',
+    '      h -= 0.0026 * bump(s, 0.007) * smoothstep(0.0, 0.04, p.y) * (1.0 - smoothstep(top * 0.86, top * 0.95, p.y));',                      // middle line
+    '      h -= 0.0028 * bump(s - 0.066 - 0.12 * max(0.0, p.y - 0.08), 0.012) * belly;',                                                       // sides of the stomach
+    '      float rows = bump(p.y - 0.075, 0.007) + bump(p.y - 0.125, 0.007) + bump(p.y - 0.175, 0.008);',
+    '      h -= 0.0014 * rows * (1.0 - smoothstep(0.045, 0.065, s));',
+    '      if (uMale > 0.5) h -= 0.002 * bump(p.y - 0.25 - 1.5 * (s - 0.075) * (s - 0.075) - 0.25 * max(0.0, s - 0.1), 0.011) * smoothstep(0.012, 0.035, s) * (1.0 - smoothstep(0.15, 0.17, s));',    // under the chest
+    '      h += 0.0034 * bump(p.y - uDim.x - 0.012 - 0.12 * s, 0.0075) * smoothstep(0.012, 0.035, s) * (1.0 - smoothstep(uDim.y - 0.05, uDim.y - 0.02, s));',   // collarbone
+    '    } else {',
+    '      h -= 0.0052 * bump(s, 0.011) * smoothstep(-0.03, 0.03, p.y) * (1.0 - smoothstep(top * 0.9, top, p.y));',                             // spine
+    '      h += 0.0022 * bump(s - 0.034, 0.014) * (1.0 - smoothstep(top * 0.45, top * 0.75, p.y));',
+    '      h -= 0.003 * bump(s - 0.062 - 0.35 * (top * 0.72 - p.y), 0.011) * smoothstep(top * 0.42, top * 0.55, p.y) * (1.0 - smoothstep(top * 0.78, top * 0.9, p.y));',  // shoulder blades
+    '    }',
+    '    return h * str;',
+    '  }',
+    '  float l = legAt(p), a = (p.y + 0.07) * 0.173648 + (s - uDim.w) * 0.984808, K = uKnee;',
+    '  if (l > 0.03 && l < K + 0.4) {',
+    '    float th = smoothstep(0.08, 0.16, l) * (1.0 - smoothstep(K - 0.07, K - 0.03, l));',
+    '    if (p.x > 0.0) {',
+    '      h -= 0.0026 * bump(a - 0.026 + 0.03 * (l - 0.2), 0.009) * th; h -= 0.0022 * bump(a + 0.024 - 0.05 * (l - 0.2), 0.009) * smoothstep(K - 0.22, K - 0.12, l) * (1.0 - smoothstep(K - 0.06, K - 0.03, l));',
+    '      h -= 0.0013 * bump(length(vec2(a, (l - K) * 0.8)) - 0.024, 0.007); h += 0.0014 * bump(a + 0.006, 0.006) * smoothstep(K + 0.06, K + 0.1, l) * (1.0 - smoothstep(K + 0.28, K + 0.34, l));',   // kneecap, shin
+    '    } else {',
+    '      h -= 0.002 * bump(a, 0.01) * th;',
+    '      h -= 0.0024 * bump(a, 0.007) * smoothstep(K + 0.05, K + 0.09, l) * (1.0 - smoothstep(K + 0.17, K + 0.21, l));',                     // the two halves of the calf
+    '      h -= 0.0012 * bump(l - K - 0.205 + 0.9 * abs(a + 0.008), 0.02); h += 0.002 * bump(a, 0.008) * smoothstep(K + 0.24, K + 0.3, l);',   // its lower edge, and the tendon
+    '    }',
+    '    h -= 0.003 * bump(p.x + 0.004, 0.009) * th * 0.6;',
+    '  }',
+    '  return h * str;',
+    '}',
+    // small folds where the fabric bends: waist, hips and armpits
+    'float folds(vec3 p) {',
+    '  float w = bump(p.y - 0.01, 0.045) + 0.8 * bump(p.y + 0.1, 0.05) * step(0.0, p.x);',
+    '  return 0.0022 * w * (patches(vec3(p.x * 9.0 + 3.0, p.y * 75.0 + 14.0 * p.z, p.z * 9.0)) - 0.5);',
+    '}',
+    // strands along the hair: slicked back to the bun or ponytail (women), from the crown outwards (men)
+    'float strands(vec3 p) {',
+    '  vec2 d; float along;',
+    '  if (uMale > 0.5) { vec3 c = p - vec3(-0.045, 0.0, 0.0); d = normalize(c.xz + 1e-4); along = length(c.xz) * 60.0 + c.y * 60.0; }',
+    '  else if (p.x > -0.05 && abs(p.z) < 0.045 && p.y < 0.01) { d = normalize(p.xz + vec2(0.02, 0.0) + 1e-4); along = p.y * 14.0; }',
+    '  else { vec3 c = p - vec3(-0.1, 0.056, 0.0); d = normalize(c.zy - vec2(0.0, 0.35) * c.x + 1e-4); along = length(c) * 16.0; }',
+    '  return 0.6 * patches(vec3(d * 26.0, along)) + 0.4 * patches(vec3(d * 62.0 + 7.0, along * 1.7));',
     '}'
   ].join('\n');
 
@@ -136,6 +215,15 @@
       uKnee: { value: B.thigh }, uSock: { value: look.footCover ? B.thigh + B.shin - look.footCover : 99 },
       uDim: { value: new THREE.Vector4(B.torso - 0.13, B.shW + 0.02, B.torso - 0.07, B.hipW) }, uDim2: { value: new THREE.Vector4(fit.headY, B.headR / 0.1, B.upper, B.fore - 0.055) } };
   }
+  // Turns the normal by the slope of dHeight (metres), and lets go of it where a pixel is too big to show it.
+  var RELIEF = [
+    '{',
+    '  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dFdx(dHeight), hy = dFdy(dHeight), size = max(length(px), length(py));',
+    '  vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1) * (gl_FrontFacing ? 1.0 : -1.0);',
+    '  vec3 g = sign(det) * (hx * r1 + hy * r2) * (1.0 - smoothstep(0.005, 0.016, size));',
+    '  if (abs(det) > 1e-12 && abs(hx) + abs(hy) < 0.004) normal = normalize(abs(det) * normal - g);',
+    '}'
+  ].join('\n');
   // How light behaves on the athlete (added to three.js's own lighting). dSkin: 1 on skin, 0 on fabric.
   // Skin: light soaks in and comes out warm where the light side turns to shade. Fabric: a soft sheen where it curves away.
   var SURFACE = [
@@ -155,8 +243,9 @@
     m.onBeforeCompile = function (sh) {
       for (var k in u) sh.uniforms[k] = u[k];
       sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + '\nvoid main');
-      sh.fragmentShader = 'varying vec3 vStar; float dRough; float dSkin = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag.main)
+      sh.fragmentShader = 'varying vec3 vStar; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag.main)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SURFACE);
     };
     m.customProgramCacheKey = function () { return key; };
@@ -167,7 +256,7 @@
   function material(THREE, look, fit) {
     return patched(THREE, uniforms(THREE, look, fit), 'dd-body', { head: 'uniform vec4 uDim; uniform float uSock;',        // the sock or shoe stands 2 mm off the foot
       main: '\nfloat legV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648;\ntransformed += objectNormal * 0.002 * smoothstep(uSock - 0.004, uSock + 0.004, legV);' },
-    { head: 'uniform float uHem; uniform float uCovered; uniform float uSock; uniform float uKnee;', main: [
+    { head: 'uniform float uHem; uniform float uCovered; uniform float uSock;', main: [
       'float arm = armAt(vStar), off = armOff(vStar), cover = suitCover(vStar, arm, off);',
       'if (uCovered > 0.5 && vStar.y < 0.008 && legAt(vStar) < uHem - 0.075 && off > 0.1) discard;',          // under the shorts: nothing to poke through in a deep fold
       'if (off > 0.13 && arm < 0.25) arm = 0.0;',
@@ -177,10 +266,11 @@
       'vec3 cloth = suitColour(vStar, arm) * mix(0.62, 1.0, smoothstep(0.0015, 0.004, cover));',      // a stitched edge
       'skin *= mix(1.0, 0.8, on < 0.5 ? smoothstep(-0.006, 0.0, cover) : 0.0);',                        // and its little shadow
       'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.5, 0.36, on); dSkin = 1.0 - on;',
+      'if (q.y < -0.12) { float hh = relief(vStar, arm, off); dHeight = hh * mix(1.0, 0.75, on) + folds(vStar) * on; diffuseColor.rgb *= clamp(1.0 + 45.0 * hh, 0.78, 1.06); }',
       // white socks or trampoline shoes: a cuff at the top with a little shadow under it
       'float leg = legAt(vStar), sock = off > 0.13 || arm < 0.02 ? edge(uSock, leg) : 0.0;',
       'diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(uSock - 0.008, uSock, leg) * (1.0 - sock);',
-      'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.87, 0.88) * mix(1.0, 0.72, within(uSock + 0.012, uSock + 0.0145, leg)), sock); dRough = mix(dRough, 0.85, sock); dSkin *= 1.0 - sock;'
+      'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.87, 0.88) * mix(1.0, 0.72, within(uSock + 0.012, uSock + 0.0145, leg)), sock); dRough = mix(dRough, 0.85, sock); dSkin *= 1.0 - sock; dHeight *= 1.0 - sock;'
     ].join('\n') });
   }
   // Shorts: a layer standing a little off the body, looser towards the hem, cut clean at the waist and hems.
@@ -191,7 +281,8 @@
     }, { head: 'uniform vec3 uShorts; uniform float uHem;', main: [
       'float leg = legAt(vStar); if (vStar.y > 0.02 || leg > uHem || (armOff(vStar) < 0.1 && armAt(vStar) > 0.0)) discard;',
       'float trim = max(smoothstep(uHem - 0.006, uHem - 0.004, leg), smoothstep(0.004, 0.006, vStar.y));',
-      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.6;'
+      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.6;',
+      'dHeight = 0.005 * (patches(vec3(vStar.x * 14.0, vStar.y * 34.0 + 22.0 * abs(vStar.z), vStar.z * 14.0)) - 0.5) + 0.0012 * trim;'
     ].join('\n') });
     m.side = THREE.DoubleSide; return m;
   }
@@ -220,8 +311,12 @@
     ].join('\n') });
   }
   function hairMaterial(THREE, look) {
-    return patched(THREE, uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: 0.1, upper: 0, fore: 0 }, male: false, headY: 0 }), 'dd-hair', { head: '', main: '' }, { main:
-      'float strand = 0.5 + 0.5 * sin(atan(vStar.z, vStar.y + 0.02) * 60.0 + 3.0 * sin(vStar.x * 40.0));\ndiffuseColor.rgb = uHair * (0.86 + 0.16 * strand); dRough = 0.55;' });
+    var male = look.sex === 'male';
+    return patched(THREE, uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: 0.1, upper: 0, fore: 0, thigh: 0, shin: 0 }, male: male, headY: 0 }), 'dd-hair', { head: '', main: '' }, { main: [
+      'float st = strands(vStar), root0 = patches(vStar * 30.0);',
+      'diffuseColor.rgb = uHair * (0.55 + 0.8 * st) * (0.88 + 0.24 * root0); dRough = mix(0.62, 0.4, st);',
+      'dHeight = (uMale > 0.5 ? 0.0013 : 0.0007) * st;'
+    ].join('\n') });
   }
 
   root.DDOutfit = { choose: choose, shortsFor: shortsFor, footCover: footCover, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };

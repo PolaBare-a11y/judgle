@@ -77,6 +77,10 @@ skill, and the page marks the answers.
   (0.23 s after leaving the bed). The seeded late finish is smaller too (at most 0.05 of a somersault, was 0.08). Fastest twist now: 803o 3.0 a second, 803< 3.2, 805o 3.9, 825o 4.8. These replace the figures above.
 - Half in (user, 22 Dec 2026: the old half twist in was too drawn out): in 811, 813, 815 (and triples starting with a half) the half twist is
   done by about 9:30 on the first somersault's clock (was 11:15), and the tuck or pike is reached in about 0.4 s (was 0.55 s).
+- 802/ (user, 23 Dec 2026): done almost as 8 (0.5) (1.5): the twist starts just after half way round the first somersault, is a quarter turn
+  round when that somersault ends, and flows on without a pause (`soft02` in `makeFlight`). The code and DD are unchanged.
+- Look (user, 23 Dec 2026): dark neutral hall, tumbling run-up as narrow and red as the double mini's, athlete larger in the picture on a
+  phone (taller picture, tighter fit) but still no panning.
 - Seeing the twist (user, 22 Dec 2026): outfits with a different front and back and a stripe down each side (`js/dd-outfit.js`,
   drawn in the shader, five designs); "Twist help" (Easy mode's chest and back colours with the faults kept, off by default);
   "Slow twists" (normal speed, a quarter speed only while twisting). No on-screen twist counter.
