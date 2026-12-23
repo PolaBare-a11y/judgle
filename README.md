@@ -333,6 +333,9 @@ motion slows them too. The same moment always looks the same, however you get to
 
 `js/dd-look.js` makes the hall look real: soft light and reflections (a small picture of the hall's lights, worked out when the page
 opens), the woven bed, vinyl pads and mats, the drape behind the stands, and the seated spectators. It is all drawn by code, with no picture files.
+**If a computer stops the 3D** (too much work for its graphics), the viewer comes back by itself in a simpler version and starts that way
+for the next 30 days on that device. `dd.html?simple=1` starts it on purpose. Drawing code must not measure (`fwidth`, `dFdx`) inside an `if`
+or a function: Windows gets very slow with it. Materials are kept and used again for the next athlete (`patched` in `js/dd-outfit.js`).
 How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
 the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
 

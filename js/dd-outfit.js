@@ -59,7 +59,9 @@
   var GLSL = [
     'uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uStripe; uniform vec3 uSkin; uniform vec3 uHair; uniform float uDesign; uniform float uAid; uniform float uMale; uniform float uKnee; uniform float uSleeve; uniform float uPart; uniform vec2 uTie; uniform float uBuzz; uniform float uBeard;',
     'uniform vec4 uDim; uniform vec4 uDim2;',                    // shoulder height, shoulder side, trunk top, hip side; head height, head size, upper arm, wrist
-    'float edge(float a, float x) { float w = max(fwidth(x), 0.0006); return smoothstep(a - w, a + w, x); }',
+    // dPix: the size of a dot on the athlete in metres, measured once at the start. Never measure (fwidth, dFdx) inside an if or a
+    // function: Windows then works through every branch, and the page can take so long to start that the browser stops the 3D.
+    'float edge(float a, float x) { float w = max(dPix, 0.0006); return smoothstep(a - w, a + w, x); }',
     'float within(float a, float b, float x) { return edge(a, x) * (1.0 - edge(b, x)); }',
     'float oval(vec2 p, vec2 r) { return length(p / r) - 1.0; }',
     'float armAt(vec3 p) { return -(p.y - uDim.x) * 0.642788 + (abs(p.z) - uDim.y) * 0.766044; }',
@@ -100,12 +102,13 @@
     '  return d;',
     '}',
     // soft patches, for skin that isn't one flat colour
-    'float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }',
-    'float patches(vec3 p) {',
-    '  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
-    '  return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),',
-    '    mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);',
-    '}',
+    // (looked up in a small block of random numbers, noise() below: working them out for each dot was too much for some PCs)
+    '#ifdef NOISE',
+    'uniform highp sampler3D uNoise;',
+    'float patches(vec3 p) { vec3 i = floor(p), f = p - i; return textureLod(uNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 32.0, 0.0).r; }',
+    '#else',
+    'float patches(vec3 p) { return 0.5; }',
+    '#endif',
     // skin tone at a point: slightly uneven, a little redder at the knees, elbows and hands
     'vec3 skinTone(vec3 p, float arm, float off, float legJoint) {',
     '  float n = patches(p * 23.0) * 0.6 + patches(p * 61.0) * 0.4 - 0.5, red = 0.0;',
@@ -275,14 +278,33 @@
     '  #endif',
     '}'
   ].join('\n');
-  function patched(THREE, u, key, vert, frag, rough) {
-    var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
-    m.onBeforeCompile = function (sh) {
+  var noiseTex = null;
+  function noise(THREE) {
+    if (noiseTex) return noiseTex;
+    var d = new Uint8Array(32 * 32 * 32), n = 12345; for (var i = 0; i < d.length; i++) { n = (n * 1103515245 + 12345) % 2147483648; d[i] = n / 8388608; }
+    var t = noiseTex = new THREE.Data3DTexture(d, 32, 32, 32); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+  }
+  /* Materials are used again for the next athlete instead of thrown away: getting one ready is slow (seconds on some PCs).
+     simple: no fine detail, for a computer whose 3D stopped once (js/dd-viewer.js). */
+  var spare = {}, simple = false;
+  function patched(THREE, u, key, vert, frag) {
+    if (simple) key += '-simple';
+    var list = spare[key] || (spare[key] = []), m = list.pop(), plain = simple;
+    if (m) {
+      var old = m.userData.uniforms; for (var n in u) old[n].value = u[n].value;
+      m.color.setRGB(1, 1, 1); m.userData.spare = false; return m;
+    }
+    u.uNoise = { value: noise(THREE) };
+    m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
+    m.dispose = function () { if (!m.userData.spare) { m.userData.spare = true; list.push(m); } };
+    m.onBeforeCompile = function (sh, renderer) {
+      var fine = !plain && renderer.capabilities.isWebGL2;
       for (var k in u) sh.uniforms[k] = u[k];
       sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + '\nvoid main');
-      sh.fragmentShader = 'varying vec3 vStar; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag.main)
+      sh.fragmentShader = (fine ? '#define NOISE\n' : '') + 'varying vec3 vStar; float dPix; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndPix = max(length(dFdx(vStar)), length(dFdy(vStar)));\n' + frag.main)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (fine ? RELIEF : ''))
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SURFACE);
     };
     m.customProgramCacheKey = function () { return key; };
@@ -371,5 +393,5 @@
     ].join('\n') });
   }
 
-  root.DDOutfit = { choose: choose, shortsFor: shortsFor, footCover: footCover, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
+  root.DDOutfit = { setSimple: function (on) { simple = !!on; }, choose: choose, shortsFor: shortsFor, footCover: footCover, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
 })(typeof window !== 'undefined' ? window : this);

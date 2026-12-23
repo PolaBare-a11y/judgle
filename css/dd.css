@@ -54,6 +54,7 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 .dd-viewer-box { margin: 12px 0 6px; display: flex; flex-direction: column; gap: 8px; }
 .dd-viewer canvas { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border-col); cursor: grab; }
 .dd-viewer-fallback { padding: 18px; border: 1px dashed var(--border-col); border-radius: 12px; color: var(--text-sub); font-size: 0.85rem; }
+.dd-viewer-note { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 3; margin: 0; background: var(--card-bg); color: var(--text-main); }
 .dd-vbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .dd-vbar .dd-btn { padding: 7px 11px; }
 .dd-vskill { min-width: 86px; text-align: center; font-weight: 800; font-size: 0.85rem; color: var(--dd-teal); }

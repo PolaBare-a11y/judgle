@@ -91,6 +91,10 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
   check('0.27 to 0.31 s on the bed off the feet', bed.every(x => x > 0.27 && x < 0.31), bed.map(x => x.toFixed(2)).join(' '));
   const fly = (a, b) => T.dmtTimeline([a, b], 'female', [2], [true]).segs.filter(s => s.kind === 'flight' && s.el).map(s => s.dur), j = fly(e(0, [0]), e(0, [0])).slice(-2), o = fly(e(4, [0]), e(4, [0])).slice(-2), d = fly(e(8, [0, 0]), e(8, [0, 0])).slice(-2);
   check('double mini: bigger skills fly longer', j[0] < 0.75 && j[1] < 0.85 && o[0] > 0.9 && o[0] < 1.05 && d[0] > 1.15 && d[1] < 1.35 && [j, o, d].every(x => x[1] > x[0]), [j, o, d].map(x => x.map(y => y.toFixed(2))).join(' | ')); }
+// Windows gets very slow with measuring (fwidth, dFdx) inside an if or a function, and a PC browser then stops the 3D (Dec 2026).
+{ const code = ctx.DDOutfit.GLSL.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'), src = fs.readFileSync(path.join(root, 'js/dd-outfit.js'), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  check('athlete drawing code: nothing measured inside a function or an if', !/fwidth|dFd[xy]/.test(code) && !/fwidth/.test(src) && (src.match(/dFd[xy]/g) || []).length === 6, (src.match(/dFd[xy]/g) || []).length);
+  check('athlete drawing code: random speckle is looked up, not worked out', /textureLod\(uNoise/.test(code) && !/hash3/.test(code)); }
 // Drops (seat, front, back): the height eases down into them and back up (owner, Dec 2026; Level 3, routine 1, #449205).
 { const steps = (els, sex) => { const f = T.traTimeline(els, sex).segs.filter(s => s.kind === 'flight' && s.el).map(s => { let m = 0; for (let i = 0; i <= 100; i++) m = Math.max(m, s.at(i / 100).y); return m; }); let w = 1; f.forEach((y, i) => { if (i) w = Math.max(w, y / f[i - 1], f[i - 1] / y); }); return { w, f }; };
   const real = []; [1, 2, 3, 4, 5, 6].forEach(level => [1, 2].forEach(routine => [449205, 11, 5021].forEach(seed => { const r = D.generate({ disc: 'TRA', seed, level, routine, athlete: seed % 2 ? 'male' : 'female' }), air = D.airTime(D.score('TRA', r.passes[0]).total, r.athlete);
