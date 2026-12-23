@@ -256,6 +256,20 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const e = E(8, [0, 1], 'F', 'o'); check('landing zones: the same spot for the same number, none on trampoline', JSON.stringify(D.landingSpot('DMT', 77, 1, e)) === JSON.stringify(D.landingSpot('DMT', 77, 1, e)) && D.landingSpot('TRA', 77, 0, e) === null);
   console.log('landings', JSON.stringify(seen)); }
 
+/* ---------- One smooth turn into a forward skill, and a round-off that drives over the hands (owner, 24 Dec 2026) ---------- */
+['female', 'male'].forEach(sex => {
+  const tip = f => { const v = new THREE.Vector3(0, 1, 0).applyQuaternion(f.q); return Math.atan2(v.x, v.y) * 180 / Math.PI; };
+  [['821o', E(8, [0, 1], 'F', 'o'), 0.72], ['821<', E(8, [0, 1], 'F', '<'), 0.72], ['12001o', E(12, [0, 0, 1], 'F', 'o'), 0.72], ['41/', E(4, [1], 'F', '/'), 0.65]].forEach(([name, el, least]) => {
+    const tl = T.traTimeline([E(4, [0], 'B', '/'), el], sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start), c = tl.segs[tl.segs.indexOf(f) - 1];
+    let peak = 0, drop = 1, was = null; const dt = 0.01;
+    for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.4; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (was !== null) { let v = a - was; while (v < -180) v += 360; v /= dt; peak = Math.max(peak, v); if (peak > 150) drop = Math.min(drop, v / peak); } was = a; }
+    check('forward take-off: the turn never pauses between the bed and the shape: ' + name + ' (' + sex + ')', drop > least, drop.toFixed(2));
+  });
+  const ro = T.timeline('( F F 22/'.split(' ').map(D.parseTUM), sex).segs.find(s => s.sp), on = (ro.sp.off - ro.sp.on) * ro.dur; let lo = 99, hi = -99, p = null;
+  for (let u = 0; u <= 1.0001; u += 0.02) { const x = ro.at(Math.min(1, u)).x; if (p !== null) { const v = (x - p) / (0.02 * ro.dur); lo = Math.min(lo, v); hi = Math.max(hi, v); } p = x; }
+  check('round-off: a quick punch off the hands, the hips always driving forward (' + sex + ')', on > 0.09 && on < 0.14 && lo > 2 && hi < 8.5, on.toFixed(2) + ' s, ' + lo.toFixed(1) + ' to ' + hi.toFixed(1) + ' m/s');
+});
+
 /* ---------- The tumbling track and the landing mats give under the feet and hands ---------- */
 { const W = ctx.DDViewer._give, C = code => code.split(' ').map(D.parseTUM), near = (a, b, m) => Math.abs(a - b) < m;
   [['tumbling', T.timeline(C('( F F ^ F 22/'), 'female')], ['double mini', T.dmtTimeline([E(8, [0, 0], 'B', 'o'), E(8, [0, 1], 'F', '<')], 'male', [2], [true])], ['Level 3', T.timeline(D.alpPass(3, 1), 'female')]].forEach(([name, tl]) => {
