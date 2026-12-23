@@ -146,6 +146,10 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-grp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; border-top: 1px solid var(--border-col); padding: 6px 0; }
 .al-mail { border: 1px solid var(--border-col); border-radius: 8px; background: #ffffff; color: #141414; padding: 14px; overflow-x: auto; color-scheme: light; }
 
+.al-why { display: block; width: 100%; margin-top: 5px; padding: 4px 0; border: 0; background: none; color: var(--text-sub); font: 600 .74rem var(--font-ui); text-align: left; cursor: pointer; }
+.al-why.on { font-weight: 400; font-style: italic; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.al-tagset { display: flex; flex-wrap: wrap; gap: 0 18px; }
+
 /* Judge form */
 .al-dialog.al-jform { width: min(560px, calc(100vw - 24px)); }
 .al-jform .ig-label { margin: 10px 0 4px; }
@@ -194,6 +198,7 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
   .al-chip .ef, .al-chip .nt { white-space: normal; }
   .al-nb { opacity: .8; }
   .al-add { min-height: 40px; }
+  .al-why { min-height: 32px; }
   .al-mvbar { flex-wrap: wrap; }
   .al-mvbar .al-x { order: -1; margin-left: auto; }
   .al-mvbar span { order: -2; flex: 1 0 calc(100% - 56px); }
