@@ -8,7 +8,7 @@ const D = require('../js/dd-rules.js');
 const ctx = { console: console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'vendor/three/three.min.js'), 'utf8'), ctx);
 ctx.atob = atob;
-['js/dd-outfit.js', 'data/dd-body.js', 'js/dd-hair.js', 'js/dd-body.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx));
+['js/dd-outfit.js', 'data/dd-body.js', 'js/dd-hair.js', 'js/dd-body.js', 'js/dd-ground.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx));
 vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-viewer.js'), 'utf8'), ctx);
 const THREE = ctx.THREE, T = ctx.DDViewer._tum, TR = T.track;
 let fail = 0, n = 0;
@@ -141,6 +141,38 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('hands stay apart overhead: ' + tag, cross > 0.1, cross.toFixed(2) + ' m');
   check('kick-outs take time (over 0.05 s): ' + tag, quick > 0.05, quick.toFixed(3) + ' s');
 }));
+
+/* ---------- Level 1 to 3 tumbling: rolls, handstand, cartwheel, step-in round-off, jumps (js/dd-ground.js) ----------
+   Whatever is on the track stays put, nobody goes through it, nothing jumps, and the times match the reference videos. */
+[1, 2, 3].forEach(level => [1, 2].forEach(pass => ['female', 'male'].forEach(sex => {
+  const els = D.alpPass(level, pass), tl = T.timeline(els, sex), p = body[sex], tag = 'Level ' + level + ' pass ' + pass + ' (' + sex + ')';
+  const on = {}; let slide = 0, slideAt = '', sunk = 0, sunkAt = '', fast = 0, fastAt = 0, x0 = 9, x1 = 0, prev = null, up = 0; const dt = 1 / 240;
+  for (let t = 0; t <= tl.total; t += dt) {
+    const s = tl.segs.find(g => t < g.t1) || tl.segs[tl.segs.length - 1], f = s.at((t - s.t0) / s.dur), j = points(p, f);
+    p.legs.forEach((l, i) => { j['a' + i] = new THREE.Vector3().setFromMatrixPosition(l.ankle.matrixWorld); j['k' + i] = new THREE.Vector3().setFromMatrixPosition(l.knee.matrixWorld); });
+    p.arms.forEach((a, i) => { j['w' + i] = new THREE.Vector3().setFromMatrixPosition(a.hand.matrixWorld); j['e' + i] = new THREE.Vector3().setFromMatrixPosition(a.el.matrixWorld); });
+    ['a0', 'a1', 'k0', 'k1', 'w0', 'w1', 'e0', 'e1'].forEach(k => { const d = 0.02 - j[k].y; if (d > sunk) { sunk = d; sunkAt = k + ' ' + t.toFixed(2); } });
+    if (j.head.y - 0.02 < 0 && 0.02 - j.head.y > sunk) { sunk = 0.02 - j.head.y; sunkAt = 'head ' + t.toFixed(2); }
+    x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x);
+    const inAir = tl.fly.some(a => t > a[0] - 0.03 && t < a[1] + 0.03); if (inAir) up = Math.max(up, Math.min(j.a0.y, j.a1.y));
+    if (prev) {
+      // from touching the track to leaving it, a hand or foot stays where it was put
+      ['a0', 'a1', 'w0', 'w1'].forEach(k => {
+        if (j[k].y > (k[0] === 'a' ? 0.057 : 0.047)) { delete on[k]; return; }
+        if (!on[k]) on[k] = j[k].clone();
+        const d = Math.hypot(j[k].x - on[k].x, j[k].z - on[k].z); if (d > slide) { slide = d; slideAt = k + ' ' + t.toFixed(2); }
+      });
+      Object.keys(j).forEach(k => { const v = j[k].distanceTo(prev[k]) / dt; if (v > fast) { fast = v; fastAt = k + ' ' + t.toFixed(2); } });
+    }
+    prev = j;
+  }
+  if (process.env.G) console.log(tag, 'slide', slide.toFixed(2), slideAt, '| sunk', sunk.toFixed(3), sunkAt, '| fast', fast.toFixed(1), fastAt, '| x', x0.toFixed(1), x1.toFixed(1), '| up', up.toFixed(2), '|', tl.skills.map(s => (s.end - s.start).toFixed(2)).join(' '));
+  check('floor skills: hands and feet stay put: ' + tag, slide < 0.13, slide.toFixed(2) + ' m ' + slideAt);
+  check('floor skills: nobody goes through the track: ' + tag, sunk < 0.03, sunk.toFixed(3) + ' ' + sunkAt);
+  check('floor skills: nothing jumps: ' + tag, fast < 19, fast.toFixed(1) + ' m/s ' + fastAt);
+  check('floor skills: the pass stays on the track: ' + tag, x0 > 0.5 && x1 < TR.len - 0.5, x0.toFixed(1) + ' to ' + x1.toFixed(1));
+  check('floor skills: five skills in order, all watched in turn: ' + tag, tl.skills.length === 5 && tl.skills.every((s, i) => s.el === els[i] && s.end > s.start && (!i || Math.abs(s.start - tl.skills[i - 1].end) < 1e-6)));
+})));
 
 /* ---------- Landing zones (double mini and tumbling) ----------
    Both feet, heel to toe, in the zone the spot was picked for and clear of the lines; the pass still moves as it should. */

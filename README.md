@@ -358,6 +358,11 @@ Trampoline and double mini athletes wear white trampoline shoes or ankle socks, 
 
 On trampoline a coach stands on the far side with a throw-in mat, as at a competition (a woman or a man, who doesn't move).
 On double mini the coach stands beside the spotter bed with the mat. There is no coach on tumbling.
+
+**Tumbling Levels 1 to 3** are the set ALP passes (rolls, handstand, cartwheels, round-offs, jumps). They are answered by name ("forward roll" or FR)
+and most have no DD. `js/dd-ground.js` moves the athlete for them: the positions of each skill over time are in `MOVES`, and whatever is
+on the track (hands, feet, back) stays put while the body rolls over it. The passes and the names accepted are `ALP_TUM` and `GROUND` in `js/dd-rules.js`.
+
 Double mini passes land about 55% in Zone A, 27% in B and 18% in C; tumbling about 60% in the landing zone, 20% in the landing area
 outside it and 20% on the track. The routine number picks the spot (`LANDINGS` and `landingSpot` in `js/dd-rules.js`). It changes no DD.
 The Skill lab plays one DD code or a typed list of codes. Each code shows as it plays.

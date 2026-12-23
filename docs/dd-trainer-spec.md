@@ -173,8 +173,12 @@ skill, and the page marks the answers.
   about 0.1 s on the mounting zone; mount flight about 1.35 s (tScale 0.77); about 0.2 s on the spotter zone;
   dismount about 1.43 s (tScale 0.82). Doubles scale the same way.
 - Double mini pairs pause after pass 1 (athlete standing on the mat) with a Pass 2 button, so the judge is ready.
-- ALP tumbling, for when it is built: also combined DD of 2 passes per level (short/long track variants);
-  minimums start L1 0.0, L2 0.2, L3 0.5, L4 1.9 ... read them from the ALP when building tumbling.
+- ALP tumbling Levels 1-3 (Dec 2026): the set passes from the GA TRP ALP 2025 V1 (`ALP_TUM` in `js/dd-rules.js`), combined DD
+  0.0 / 0.2 / 0.5. Rolls, cartwheels, handstands and jumps are `{ g: 'FR' }` elements: no DD, answered by name. Movement is
+  `js/dd-ground.js`: positions and times read by eye from the owner's level videos (footage never in the repo): forward roll
+  1.35 s, backward roll 1.75 s, handstand roll 2.4 s, cartwheel 1.5 s, step-in round-off 0.86 s, flic 0.84 s.
+- ALP tumbling Level 4 up, not built: combined DD of 2 different passes, 5 or 8 skills, last skill a somersault;
+  minimums L4 1.9, L5 2.4 (8 skills 3.0), L6 3.6 (4.2) ... read the rest from the ALP.
 - ALP vs CoP: the ALP DD table gives some triples different values from the CoP (e.g. Rudi-out triffis 1.9;
   CoP 12003o is 2.1). The trainer follows the CoP.
 - WGYM judge course 2024 difficulty videos (JC24-*-d-*, user's Drive): codes flash on screen, DDs follow, total on the

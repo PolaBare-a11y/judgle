@@ -354,6 +354,26 @@ module.exports = function (D) {
   t('Generated tumbling passes have 8 elements and land in the preset band', tumBand === 0, tumBand + ' bad');
   var ff = tumP('( F --/ ^ ^ F --< F'), wB = D.score('TUM', ff, { athlete: 'female' }).total, mB = D.score('TUM', ff, { athlete: 'male' }).total;
   t('Tumbling bonus: women +1.0 for a 2nd element of DD >= 2.0, not men below 4.4', wB - mB === 10, wB + ' vs ' + mB);
+  // ALP tumbling Levels 1-3: the set passes, no difficulty for the floor skills, plain names taken as answers
+  var lv = {}, lvOk = [1, 2, 3].every(function (l) {
+    lv[l] = [1, 2].map(function (r) { var g = D.generate({ disc: 'TUM', level: l, routine: r, seed: 7, min: 9, max: 12, repeats: true, pair: true }); return g.passes.length === 1 && g.passes[0].length === 5 && g.fixed && g.level === l && g.routine === r ? g : null; });
+    return lv[l][0] && lv[l][1];
+  });
+  t('Tumbling Levels 1-3 are the set ALP passes, 5 skills each', lvOk);
+  t('Tumbling Levels 1-3 add up to the ALP combined DD (0.0, 0.2, 0.5)', [0, 2, 5].every(function (want, i) {
+    return lv[i + 1].reduce(function (a, g) { return a + D.score('TUM', g.passes[0], { athlete: g.athlete }).total; }, 0) === want; }));
+  t('Tumbling Level 1 pass 1 in order', lv[1][0].passes[0].map(D.codeTUM).join(', ') === 'Forward roll, Forward roll, Jump half turn, Backward roll, Straight jump', lv[1][0].passes[0].map(D.codeTUM).join(', '));
+  t('Tumbling Levels: two rolls are not a repeat', reps('TUM', lv[1][0].passes[0]) === '00000' && reps('TUM', lv[3][1].passes[0]) === '00000');
+  var says = { FR: ['forward roll', 'FR', 'fwd roll'], BR: ['Backward Roll', 'br', 'back roll'], CW: ['cartwheel', 'CW', 'cart'], HR: ['handstand forward roll', 'HS roll', 'handstand to forward roll', 'handstand', 'kick to handstand forward roll'],
+    JS: ['straight jump', 'jump', 'sj'], JT: ['jump 1/2 turn', 'half turn', 'jump half twist'], JO: ['jump half turn step out', '1/2 turn step-out', 'half turn'] }, sayBad = [];
+  Object.keys(says).forEach(function (g) {
+    says[g].forEach(function (s) { if (!D.codeMatches('TUM', { g: g }, s)) sayBad.push(g + ': ' + s); });
+    Object.keys(says).forEach(function (o) { if (o !== g && !(/^J[TO]$/.test(g) && /^J[TO]$/.test(o)) && D.codeMatches('TUM', { g: o }, says[g][0])) sayBad.push(says[g][0] + ' taken as ' + o); });
+    if (D.codeMatches('TUM', { g: g }, '') || D.codeMatches('TUM', { g: g }, '(')) sayBad.push(g + ' takes a blank or (');
+  });
+  ['ro', 'Round off', 'round-off', '('].forEach(function (s) { if (!D.codeMatches('TUM', { sp: '(' }, s)) sayBad.push('( ' + s); });
+  ['flic', 'flip', 'flic-flac', 'F'].forEach(function (s) { if (!D.codeMatches('TUM', { sp: 'F' }, s)) sayBad.push('F ' + s); });
+  t('Tumbling Levels: plain skill names are marked right, and only for their own skill', !sayBad.length, sayBad.join('; '));
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;

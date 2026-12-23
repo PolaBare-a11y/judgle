@@ -145,7 +145,25 @@
      '0' (or '-') a somersault without twist, a digit the half twists in that somersault, '.' a forward element
      (front: .0o, .1 barani, .2; back twisting singles: 1. 2. 3.), shape o < / (Y split legs, valued as /). */
   function T_(sp) { return { sp: sp, q: 4, tw: [0], dir: sp === 'H' ? 'F' : 'B', shape: '', from: 'feet', to: 'feet' }; }
+  /* Floor skills in the ALP Level 1-3 passes: no DD code and no difficulty value (ALP, Degree of Difficulty Table - Tumbling).
+     yes: what a judge can type for them, once spaces, dashes and "1/2" are tidied (normGround). Drawn by js/dd-ground.js. */
+  var GROUND = {
+    FR: { name: 'Forward roll', yes: /^(fr|fwdroll|f(or)?wardroll|froll)$/ },
+    HR: { name: 'Handstand forward roll', yes: /^(kickto)?(hs|handstand)((to)?(fr|f(or)?wardroll|fwdroll|roll))?$|^hr$/ },
+    BR: { name: 'Backward roll', yes: /^(br|backwardsroll|backwardroll|backroll|bwdroll)$/ },
+    CW: { name: 'Cartwheel', yes: /^(cw|cart|cartwheel)$/ },
+    JS: { name: 'Straight jump', yes: /^(sj|js|straight|straightjump|jump)$/ },
+    JT: { name: 'Jump half turn', yes: /^(jump)?half((turn|twist)(jump)?|jump)?$|^(jt|ht)$/ },
+    JO: { name: 'Jump half turn step out', yes: /^(jump)?half((turn|twist)(jump)?|jump)?(stepout)?$|^(jo|hso|ht|hto)$/ }
+  };
+  var SAY_SP = { '(': /^(ro|roundoff)$/, F: /^(flic|flick|flip|flicflac|flickflack|backhandspring|bhs)$/ };
+  function normGround(s) { return String(s || '').toLowerCase().replace(/1\/2|½/g, 'half').replace(/[^a-z]/g, ''); }
+  // [pass 1, pass 2] for each level (GA TRP ALP 2025, Version 1, pages 36-37)
+  var ALP_TUM = { 1: ['FR FR JT BR JS', 'HR JT BR JO CW'], 2: ['HR CW CW ( JS', 'CW CW CW ( JS'], 3: ['( JO CW ( JS', '( JO ( F JS'] };
+  function G_(g) { return { g: g, q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }; }
+  function alpPass(level, pass) { return ALP_TUM[level][pass - 1].split(' ').map(function (c) { return GROUND[c] ? G_(c) : T_(c); }); }
   function ddTUM(el) {
+    if (el.g) return 0;
     if (el.sp) return el.sp === '^' ? 2 : 1;                                  // §16.1.2-3
     var n = Math.floor(el.q / 4), T = halfTwists(el), front = el.dir === 'F', d, i;
     var shape = el.shape === 'Y' ? '/' : el.shape;
@@ -161,8 +179,9 @@
     return d * n;                                                            // §16.1.6.3-6: doubled, tripled...
   }
   // Shown with 0 for a somersault without twist (2025 tables). tumKey is the same code with '-', used for comparing.
-  function codeTUM(el) { return tumKey(el).replace(/-/g, '0'); }
+  function codeTUM(el) { return el.g ? tumKey(el) : tumKey(el).replace(/-/g, '0'); }
   function tumKey(el) {
+    if (el.g) return GROUND[el.g].name;
     if (el.sp) return el.sp;
     var n = Math.floor(el.q / 4), T = halfTwists(el), f = el.dir === 'F' ? '.' : '';
     if (n === 1 && T) return el.dir === 'F' ? '.' + T : T + '.';
@@ -174,6 +193,8 @@
       .replace(/^[fh]$/, function (c) { return c.toUpperCase(); }).replace(/O$/, 'o').replace(/y$/, 'Y');
   }
   function codeMatchesTUM(el, typed) {
+    if (el.g) return GROUND[el.g].yes.test(normGround(typed));
+    if (SAY_SP[el.sp] && SAY_SP[el.sp].test(normGround(typed))) return true;
     var t = normTUM(typed), c = tumKey(el);
     if (!t) return false;
     if (t === c) return true;
@@ -188,7 +209,7 @@
     return false;
   }
   // §13.1: round-offs, flic-flacs, front handsprings and whipbacks may repeat; §13.1.1: up to 3 back fulls.
-  function repKeyTUM(el) { return el.sp ? null : tumKey(el).replace(/Y$/, '/Y'); }
+  function repKeyTUM(el) { return el.sp || el.g ? null : tumKey(el).replace(/Y$/, '/Y'); }
   function scoreTUM(elements, opts) {
     opts = opts || {};
     var seen = {}, fulls = 0, rows = [], total = 0, big = 0, bonus = 0;
@@ -698,6 +719,12 @@
     var level = opts.level ? +opts.level : 0, routine = opts.routine === 1 ? 1 : 2, req = null;
     var meta = { disc: disc, seed: seed, athlete: athlete, level: level, routine: level ? routine : 0, repeats: !!opts.repeats };
     if (disc === 'TUM') {
+      if (ALP_TUM[level]) {                                           // Levels 1-3: set passes
+        var ap = alpPass(level, routine).map(function (e) { e.dd = ddTUM(e); return e; });
+        meta.passes = [ap]; meta.inRange = true; meta.min = meta.max = scoreTUM(ap, { athlete: athlete }).total / 10; meta.fixed = true; meta.repeats = false; meta.pair = false;
+        return meta;
+      }
+      meta.level = 0; meta.routine = 0;
       if (opts.real) {                                                // a real pass, picked by the routine number
         var ti = Math.floor(r() * REAL_TUM.length), tp = realTUM(ti).map(function (e) { e.dd = ddTUM(e); return e; });
         meta.passes = [tp]; meta.inRange = true; meta.min = meta.max = scoreTUM(tp, { athlete: athlete }).total / 10; meta.fixed = true; meta.real = ti + 1; meta.repeats = false; meta.pair = false;
@@ -917,6 +944,7 @@
     function add(name, v) { if (v) bits.push(name + ' ' + fmt(v)); }
     function done(ref) { return bits.join(' + ') + (bits.length > 1 || / × /.test(bits[0]) ? ' = ' + fmt(total) : '') + ref; }
     if (disc === 'TUM') {
+      if (el.g) return 'No difficulty value (ALP tumbling table)';
       if (el.sp) return ({ '(': 'round-off', F: 'flic-flac', H: 'front handspring', '^': 'whipback' })[el.sp] + ' ' + fmt(total) + ' (§16.1)';
       var plain = { q: el.q, tw: el.tw.map(function () { return 0; }), dir: 'B', shape: 'o' }, base = 5 * n, front = el.dir === 'F' ? n : 0;
       var bonus = !T || n > 1 ? (ddTUM({ q: el.q, tw: plain.tw, dir: 'B', shape: shape }) - ddTUM(plain)) / n : 0;
@@ -1006,7 +1034,7 @@
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, landingSpot: landingSpot, LANDINGS: LANDINGS, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
-    ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
+    ALP_TUM: ALP_TUM, GROUND: GROUND, alpPass: alpPass, ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
