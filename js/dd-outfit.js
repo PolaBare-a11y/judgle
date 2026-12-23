@@ -67,7 +67,7 @@
     'float legAt(vec3 p) { return -(p.y + 0.07) * 0.984808 + (abs(p.z) - uDim.w) * 0.173648; }',
     // the fabric colour: front and back panels, a stripe down each side, and the design on the chest
     'vec3 suitColour(vec3 p, float arm) {',
-    '  float h = (p.y + 0.07) / (uDim.z + 0.07), s = abs(p.z), onArm = step(0.02, arm);',
+    '  float h = (p.y + 0.07) / (uDim.z + 0.07), s = abs(p.z), onArm = step(0.02, arm) * step(uDim.y - 0.03, s);',      // the sleeve starts at the armhole, not on the ribs
     '  vec3 front = uFront;',
     '  if (uDesign > 0.5 && uDesign < 1.5) { float v = h - 0.42 - s * 1.7; front = mix(front, uStripe, within(0.0, 0.05, v)); front = mix(front, uBack, within(0.085, 0.135, v)); }',
     '  else if (uDesign > 1.5 && uDesign < 2.5) { float y = h - 0.72 + s * 0.5; front = mix(front, uStripe, within(0.0, 0.03, y)); }',
@@ -99,6 +99,20 @@
     '  d = min(d, uDim.z + 0.04 - p.y);',                          // nothing on the head (the ears stick out as far as the collar)
     '  return d;',
     '}',
+    // soft patches, for skin that isn't one flat colour
+    'float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }',
+    'float patches(vec3 p) {',
+    '  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),',
+    '    mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);',
+    '}',
+    // skin tone at a point: slightly uneven, a little redder at the knees, elbows and hands
+    'vec3 skinTone(vec3 p, float arm, float off, float legJoint) {',
+    '  float n = patches(p * 23.0) * 0.6 + patches(p * 61.0) * 0.4 - 0.5, red = 0.0;',
+    '  if (off < 0.13 && arm > 0.0) red = (1.0 - smoothstep(0.02, 0.06, abs(arm - uDim2.z))) * 0.6 + smoothstep(uDim2.z + uDim2.w - 0.02, uDim2.z + uDim2.w + 0.05, arm);',
+    '  else red = 1.0 - smoothstep(0.02, 0.07, abs(legAt(p) - legJoint));',
+    '  return uSkin * (1.0 + 0.16 * n) * mix(vec3(1.0), vec3(1.02, 0.92, 0.9), clamp(red * 0.8 + n * 0.5, 0.0, 1.0));',
+    '}',
     // a simple face: eyes, brows, lips (q: from the centre of the head, as a share of the head size)
     'vec3 face(vec3 q, vec3 skin) {',
     '  vec3 c = skin; if (q.x < 0.03) return c;',
@@ -119,16 +133,31 @@
     function c(h) { return { value: new THREE.Color(h).convertSRGBToLinear() }; }
     return { uFront: c(o.front), uBack: c(o.back), uStripe: c(o.stripe), uSkin: c(look.skin), uHair: c(look.hair), uDesign: { value: o.design }, uAid: { value: look.easy || look.aid ? 1 : 0 },
       uMale: { value: fit.male ? 1 : 0 }, uSleeve: { value: look.sleeves === 'long' ? 1 : 0 }, uShorts: c(look.shortsColor != null ? look.shortsColor : 0x111111), uHem: { value: fit.male ? 0.2 : 0.12 }, uCovered: { value: fit.male || look.shorts ? 1 : 0 },
-      uSock: { value: look.footCover ? B.thigh + B.shin - look.footCover : 99 },
+      uKnee: { value: B.thigh }, uSock: { value: look.footCover ? B.thigh + B.shin - look.footCover : 99 },
       uDim: { value: new THREE.Vector4(B.torso - 0.13, B.shW + 0.02, B.torso - 0.07, B.hipW) }, uDim2: { value: new THREE.Vector4(fit.headY, B.headR / 0.1, B.upper, B.fore - 0.055) } };
   }
+  // How light behaves on the athlete (added to three.js's own lighting). dSkin: 1 on skin, 0 on fabric.
+  // Skin: light soaks in and comes out warm where the light side turns to shade. Fabric: a soft sheen where it curves away.
+  var SURFACE = [
+    '{',
+    '  float rimF = pow(1.0 - saturate(dot(normal, geometry.viewDir)), 3.0);',
+    '  reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.8 + 0.03) * rimF * mix(0.55, 0.2, dSkin);',
+    '  #if NUM_DIR_LIGHTS > 0',
+    '  for (int i = 0; i < NUM_DIR_LIGHTS; i++) {',
+    '    float nl = dot(normal, directionalLights[i].direction), wrapped = max(0.0, (nl + 0.4) / 1.4) - max(0.0, nl);',
+    '    reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.36, 0.2) * directionalLights[i].color * max(0.0, wrapped) * 0.28 * dSkin;',
+    '  }',
+    '  #endif',
+    '}'
+  ].join('\n');
   function patched(THREE, u, key, vert, frag, rough) {
     var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
     m.onBeforeCompile = function (sh) {
       for (var k in u) sh.uniforms[k] = u[k];
       sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + '\nvoid main');
-      sh.fragmentShader = 'varying vec3 vStar; float dRough;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag.main)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;');
+      sh.fragmentShader = 'varying vec3 vStar; float dRough; float dSkin = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag.main)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SURFACE);
     };
     m.customProgramCacheKey = function () { return key; };
     m.userData.uniforms = u;
@@ -138,20 +167,20 @@
   function material(THREE, look, fit) {
     return patched(THREE, uniforms(THREE, look, fit), 'dd-body', { head: 'uniform vec4 uDim; uniform float uSock;',        // the sock or shoe stands 2 mm off the foot
       main: '\nfloat legV = -(position.y + 0.07) * 0.984808 + (abs(position.z) - uDim.w) * 0.173648;\ntransformed += objectNormal * 0.002 * smoothstep(uSock - 0.004, uSock + 0.004, legV);' },
-    { head: 'uniform float uHem; uniform float uCovered; uniform float uSock;', main: [
+    { head: 'uniform float uHem; uniform float uCovered; uniform float uSock; uniform float uKnee;', main: [
       'float arm = armAt(vStar), off = armOff(vStar), cover = suitCover(vStar, arm, off);',
       'if (uCovered > 0.5 && vStar.y < 0.008 && legAt(vStar) < uHem - 0.075 && off > 0.1) discard;',          // under the shorts: nothing to poke through in a deep fold
       'if (off > 0.13 && arm < 0.25) arm = 0.0;',
-      'vec3 skin = uSkin; vec3 q = (vStar - vec3(0.0, uDim2.x, 0.0)) / uDim2.y;',
-      'if (q.y > -0.12) skin = face(q, uSkin);',
+      'vec3 skin = skinTone(vStar, arm, off, uKnee); vec3 q = (vStar - vec3(0.0, uDim2.x, 0.0)) / uDim2.y;',
+      'if (q.y > -0.12) skin = face(q, skin);',
       'float on = edge(0.0, cover);',
       'vec3 cloth = suitColour(vStar, arm) * mix(0.62, 1.0, smoothstep(0.0015, 0.004, cover));',      // a stitched edge
       'skin *= mix(1.0, 0.8, on < 0.5 ? smoothstep(-0.006, 0.0, cover) : 0.0);',                        // and its little shadow
-      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.62, 0.38, on);',
+      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.5, 0.36, on); dSkin = 1.0 - on;',
       // white socks or trampoline shoes: a cuff at the top with a little shadow under it
       'float leg = legAt(vStar), sock = off > 0.13 || arm < 0.02 ? edge(uSock, leg) : 0.0;',
       'diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(uSock - 0.008, uSock, leg) * (1.0 - sock);',
-      'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.87, 0.88) * mix(1.0, 0.72, within(uSock + 0.012, uSock + 0.0145, leg)), sock); dRough = mix(dRough, 0.85, sock);'
+      'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.87, 0.88) * mix(1.0, 0.72, within(uSock + 0.012, uSock + 0.0145, leg)), sock); dRough = mix(dRough, 0.85, sock); dSkin *= 1.0 - sock;'
     ].join('\n') });
   }
   // Shorts: a layer standing a little off the body, looser towards the hem, cut clean at the waist and hems.
@@ -162,7 +191,7 @@
     }, { head: 'uniform vec3 uShorts; uniform float uHem;', main: [
       'float leg = legAt(vStar); if (vStar.y > 0.02 || leg > uHem || (armOff(vStar) < 0.1 && armAt(vStar) > 0.0)) discard;',
       'float trim = max(smoothstep(uHem - 0.006, uHem - 0.004, leg), smoothstep(0.004, 0.006, vStar.y));',
-      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.72;'
+      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.6;'
     ].join('\n') });
     m.side = THREE.DoubleSide; return m;
   }
@@ -185,7 +214,7 @@
       'if (onArm < 0.5 && vStar.x > 0.0 && vStar.y > -0.085) c = mix(c, uStripe * 0.7, within(-0.004, 0.004, vStar.z));',     // zip
       'c *= mix(0.7, 1.0, smoothstep(0.0, 0.01, abs(vStar.y + 0.085) + onArm));',                                              // the jacket's hem
       'float bare = onArm > 0.5 ? edge(uDim2.z + uDim2.w - 0.004, arm) : edge(uDim.z + 0.045, vStar.y);',
-      'c = mix(c, skin, bare); dRough = 0.8;',
+      'c = mix(c, skin, bare); dRough = mix(0.8, 0.55, bare); dSkin = bare;',
       'if (onArm < 0.5 && leg > uLegLen) c = mix(c, vec3(0.5), edge(uLegLen, leg));',                                         // shoes
       'diffuseColor.rgb = c;'
     ].join('\n') });
