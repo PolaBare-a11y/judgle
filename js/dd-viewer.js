@@ -60,7 +60,7 @@
     landSault: { hip: 24, knee: 9, sh: 98, el: 10,  abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 8 },
     // From elite trampoline, double mini and tumbling (STS, Dec 2026): an athlete who can see the bed meets it folded at the hips, chest well
     // forward over straight legs, arms hanging in front. Hip angles here are for a fold of 0: foldPose adds the trunk's lean.
-    landFold:  { hip: 5, knee: 9, sh: 72, el: 8,  abd: 8,  ankle: -20, spine: 10, hipAbd: 0, head: 0 },
+    landFold:  { hip: 5, knee: 9, sh: 72, el: 8,  abd: 8,  ankle: -20, spine: 10, hipAbd: 0, head: 8 },
     bounce:    { hip: 22, knee: 28, sh: 22,  el: 70,  abd: 8,  ankle: 6,   spine: 6, hipAbd: 0, head: 4 },
     lieBack:  { hip: 65,  knee: 18,  sh: 80,  el: 10,  abd: 20, ankle: -40, spine: 0, hipAbd: 0 },   // legs up, arms forward (clips)
     lieFront: { hip: -4,  knee: 14,  sh: 115, el: 70,  abd: 35, ankle: -60, spine: -6, hipAbd: 0, prone: 1, head: -12 },   // forearms flat on the bed in front of the face
@@ -383,8 +383,8 @@
   /* Folding at the hips to land and to leave (degrees the trunk leans forward; the legs stay under it). Read by eye from five elite trampoline
      routines, four double mini passes and tumbling passes (STS, Dec 2026): 40-60 at touchdown when the athlete sees the bed; leaving the bed 45-75 for a
      forward skill that goes straight into its shape, 30-45 for one that twists first; none for a backward skill. A little under the middle of each, so
-     every shape and landing stays easy to read. el.fold: { off, land }, set by each apparatus. */
-  var FOLD = { land: 42, off: 48, offTwist: 32, tum: 48, vary: 5 };
+     every shape and landing stays easy to read. bed: trampoline landings, only a little forward (owner, 24 Dec 2026: 42 looked too far down). el.fold: { off, land }, set by each apparatus. */
+  var FOLD = { bed: 10, land: 42, off: 48, offTwist: 32, tum: 48, vary: 5 };
   function foldPose(p, k) { return Object.assign({}, p, { hip: p.hip + k }); }
   // The trunk's lean through a flight: folded as the feet leave (gone by a quarter of the way), folded again as they come down.
   function foldLean(f, yaw) {
@@ -525,7 +525,7 @@
     // folds (FOLD): each athlete's own amount, and only where they can see the bed to fold towards it
     var fold = el.fold && el.q >= 4 && el.from === 'feet' ? el.fold : {}, twistFirst = wins.length > 0 && wins[0].k === 0 && wins[0].a < 0.15;
     var foldLand = fold.land && sees ? fold.land + FOLD.vary * ST.arch : 0, foldOff = fold.off && el.dir === 'F' ? (twistFirst ? FOLD.offTwist : FOLD.off) + FOLD.vary * ST.arch : 0;
-    if (foldLand) landP = foldPose(P.landFold, foldLand - (fold.ahead || 0));
+    if (foldLand) landP = Object.assign(foldPose(P.landFold, foldLand - (fold.ahead || 0)), { sh: P.landFold.sh + 0.6 * Math.max(0, FOLD.land - foldLand), spine: foldLand < 25 ? 4 : P.landFold.spine });   // the more upright, the higher the arms
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     if (foldOff) startP = Object.assign(foldPose(P.takeoff, foldOff + 4), { sh: twistFirst ? 160 : 122, spine: 6, head: 4 });
     var h0 = el.from === 'feet' ? standHeight(parts, startP) : 0.14, h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
@@ -803,22 +803,25 @@
      up in front, and the finish on the mat: chest down with the arms forward, then up with the arms overhead, and held. */
   P.hurdleOff = { hip: 22, scissor: 44, knee: 34, kd: 26, sh: 28, el: 35, abd: 12, ankle: -60, spine: 4, hipAbd: 0, head: 0 };
   P.hurdle    = { hip: 44, scissor: 14, knee: 36, kd: 6, sh: 62, el: 20, abd: 12, ankle: -45, spine: 8, hipAbd: 0, head: 4 };
+  P.hurdleLand = { hip: 50, knee: 34, sh: 118, el: 10, abd: 12, ankle: 0, spine: 6, hipAbd: 0, head: 6 };   // onto the bed sitting back, feet well ahead of the hips
   P.matCrouch = { hip: 58, knee: 66, sh: 92, el: 6, abd: 8, ankle: 18, spine: 12, hipAbd: 0, head: 6 };
   var MAT_LEAN = 34;                                             // how far forward the trunk still is half way through the landing on the mat
   P.matFold   = Object.assign({}, P.matCrouch, { sh: 126 });      // the same out of a fold: the trunk is lower, the arms still point ahead
   P.finish    = { hip: 0, knee: 0, sh: 166, el: 0, abd: 9, ankle: 0, spine: -2, hipAbd: 0, head: -4 };
   // Jump on: off one foot at the end of the run-up, up and forward, and down onto the mounting zone with both feet.
+  // Low, long and quick, with the speed of the run: 0.35-0.4 s in elite passes (STS), about 5.5 m/s.
+  var HURDLE = { rise: 0.06, len: 2.3 };
   function makeJumpOn(parts, yaw1) {
     var B = parts.B, o = P.hurdleOff, back = (o.hip - o.scissor) * DEG, bk = back - (o.knee - o.kd) * DEG;
     var y0 = DMT.floor + 0.14 + 0.07 + B.thigh * Math.cos(back) + B.shin * Math.cos(bk);       // the pushing foot's toes just leaving the run-up
-    var y1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), top = Math.max(y0, y1) + 0.2, tu = Math.sqrt(2 * (top - y0) / G), td = Math.sqrt(2 * (top - y1) / G), dur = tu + td;
-    var xEnd = DMT.mount - footStep(parts, P.landFeet, yaw1).x;
+    var y1 = standHeight(parts, P.hurdleLand) + dmtBedY(DMT.mount), top = Math.max(y0, y1) + HURDLE.rise, tu = Math.sqrt(2 * (top - y0) / G), td = Math.sqrt(2 * (top - y1) / G), dur = tu + td;
+    var xEnd = DMT.mount - footStep(parts, P.hurdleLand, yaw1).x;
     return {
       kind: 'flight', dur: dur, v1: G * td,
       at: function (u) {
         var t = u * dur - tu;
-        return { y: top - G * t * t / 2, q: orient(lerp(0, yaw1, smooth(u)), 0, 0), pose: poseAt([[0, P.hurdleOff], [0.55, P.hurdle], [1, P.landFeet]], u),
-          shapeAmount: 0, x: lerp(xEnd - 2.1, xEnd, u), dip: 0 };
+        return { y: top - G * t * t / 2, q: orient(lerp(0, yaw1, smooth(u)), 0, 0), pose: poseAt([[0, P.hurdleOff], [0.55, P.hurdle], [1, P.hurdleLand]], u),
+          shapeAmount: 0, x: lerp(xEnd - HURDLE.len, xEnd, u), dip: 0 };
       }
     };
   }
@@ -875,13 +878,15 @@
       // a straight spotter jump (no turn: on double mini a half turn is a skill) into the spotter zone comes first.
       // Travel is always along the track; the facing comes only from the skills' own twists.
       var spot = pass[0].dir !== 'F', yaw = 0;      // backward or a jump: spotter element
-      var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, vLand, pose = P.landFeet, x = DMT.mount;
+      var j = push(makeJumpOn(parts, yaw)), vIn = j.v1, vLand, pose = P.hurdleLand, x = DMT.mount;
       // where it lands (DDRules.landingSpot), the middle of Zone A if it isn't given; a landing off to the side starts to drift on the bed
       var spotAt = pass[pass.length - 1].land, landX = spotAt ? DMT.mat0 + spotAt.x : DMT.land, landZ = spotAt ? spotAt.z : 0, z = 0;
       // a backward spotter element is done on the spot in the spotter zone (no reverse travel); only the dismount travels
       var hops = pass.map(function (el, i) { return { el: el, skill: true, x1: i === pass.length - 1 ? landX : spot ? DMT.spotIn + 0.05 : DMT.spot }; });
       if (spot) hops.unshift({ el: { q: 0, tw: [0], dir: 'N', shape: '', from: 'feet', to: 'feet' }, skill: false, x1: DMT.spotIn });
       var foldIn = 0, legs = parts.B.thigh + parts.B.shin + 0.07, vx = 0;          // vx: speed along the track (m/s) as the feet touch
+      vx = HURDLE.len / j.dur;                                 // the run carries on over the feet: they land ahead of the hips
+      leanSeg(j, (function (p) { return function (s) { return p * s; }; })(-vx * DMT_BED.on / 2 / legs / DEG), parts);
       function hopTime(h, i) { return flightTime(Object.assign({}, h.el, { tScale: dmtScale(h, i, hops) })); }
       hops.forEach(function (h, i) {
         var el = h.el, lastEl = i === hops.length - 1, x1 = h.x1;
@@ -935,8 +940,9 @@
   // line, all 5 cm; landing mat 600 x 300 cm level with the track, landing zone 400 x 200 cm; run-up 10 m.
   var TUMT = { len: 25, halfW: 1.0, lineHalf: 0.75, mat0: 25, mat1: 31, matH: 0, floor: -0.3, footY: 0.045, handY: 0.085 };   // handY: wrist height with the palm flat on the track
   P.hands     = { hip: -12, knee: 0,  sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -26, hipAbd: 0, head: -25 };   // arched over the hands
-  P.flicOff   = { hip: -11, knee: 0,  sh: 168, el: 0,  abd: 8,  ankle: -70, spine: -22, hipAbd: 0, head: -15 };   // toe-off: laid back, arched
-  P.flicReach = { hip: -22, knee: 4,  sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -36, hipAbd: 0, head: -35 };   // reaching back for the track
+  P.flicOff   = { hip: -18, knee: 8,  sh: 172, el: 0,  abd: 8,  ankle: -70, spine: -32, hipAbd: 0, head: -15 };   // toe-off: laid back, arched
+  P.flicOn    = { hip: -30, knee: 34, sh: 182, el: 0,  abd: 6,  ankle: -70, spine: -38, hipAbd: 0, head: -30 };   // hands down in a big arch, knees soft and trailing (clips)
+  P.flicReach = { hip: -30, knee: 26, sh: 180, el: 0,  abd: 8,  ankle: -65, spine: -46, hipAbd: 0, head: -35 };   // reaching back for the track
   P.flicSit   = { hip: 38, knee: 42,  sh: 132, el: 8,  abd: 8,  ankle: 0,   spine: 4,   hipAbd: 0, head: 8 };   // a quick sit back before a flic
   P.push      = { hip: 38, knee: 2,  sh: 170, el: 0,  abd: 6,  ankle: -60, spine: -10, hipAbd: 0, head: -10 };   // shoulders push off the track
   P.snap      = { hip: 70, knee: 8,  sh: 150, el: 0,  abd: 8,  ankle: -30, spine: 16,  hipAbd: 0, head: 18 };   // snap-down: piked, legs driven under
@@ -947,7 +953,7 @@
   P.whip      = { hip: -28, knee: 6, sh: 92,  el: 10, abd: 14, ankle: -60, spine: -36, hipAbd: 0, head: -30 };
   P.reachFwd  = { hip: 46, knee: 10, sh: 176, el: 0,  abd: 6,  ankle: -40, spine: 8,   hipAbd: 0, head: -10 };   // reaching forward for the track
   P.archLand  = { hip: 8,  knee: 18, sh: 172, el: 0,  abd: 8,  ankle: 0,   spine: -14, hipAbd: 0, head: -12 };   // front handspring lands arched, arms up
-  [P.hands, P.push].forEach(function (p) { p.curl = -95; }); P.flicReach.curl = -70; P.reachFwd.curl = -60;   // palms on the track, fingers back
+  [P.hands, P.push, P.flicOn].forEach(function (p) { p.curl = -95; }); P.flicReach.curl = -70; P.reachFwd.curl = -60;   // palms on the track, fingers back
   [P.snapLand, P.block, P.flicSit, P.whip, P.whipSnap, P.whipLand].forEach(function (p) { p.palm = 55; p.curl = 10; });
   var LEAN = { salto: { off: 12, land: -22 }, last: -14 };
 
@@ -1033,10 +1039,10 @@
      landing lean at the end); hand / land: where the hands and feet come down, metres along from the take-off;
      the hands are on the track from u = on to u = off. */
   var TUM_SP = {
-    F: { dur: 0.4, on: 0.28, off: 0.73, hand: 1.42, land: 2.75, off0: 44, land0: -42,
+    F: { dur: 0.37, on: 0.28, off: 0.73, hand: 1.28, land: 2.45, off0: 44, land0: -42,
       rot: [[0, 44], [0.14, 94], [0.28, 134], [0.5, 168], [0.73, 206], [1, 318]],
-      poses: function () { return [[0, P.flicOff], [0.19, P.flicReach], [0.28, P.hands], [0.56, P.hands], [0.76, P.push], [0.88, P.snap], [1, P.snapLand]]; } },
-    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.6, off0: 40, land0: -42,
+      poses: function () { return [[0, P.flicOff], [0.19, P.flicReach], [0.28, P.flicOn], [0.38, P.flicOn], [0.6, P.hands], [0.76, P.push], [0.88, P.snap], [1, P.snapLand]]; } },
+    '(': { dur: 0.5, on: 0.3, off: 0.68, hand: 1.0, lunge: true, land: 2.25, off0: 40, land0: -42,
       rot: [[0, 40], [0.3, 118], [0.5, 180], [0.68, 228], [1, 318]],
       poses: function () { return [[0, P.reachFwd], [0.3, P.hands], [0.52, P.hands], [0.68, P.push], [0.82, P.snap], [1, P.snapLand]]; } },
     H: { dur: 0.46, on: 0.22, off: 0.54, hand: 1.45, land: 2.75, off0: 22, land0: -26,
@@ -1321,7 +1327,7 @@
       var c = {}; for (var k in el) c[k] = el[k];
       var T = times[i];
       c.tScale = T / flightTime(el);
-      if (!el.club && !(el.exec && el.exec.low)) c.fold = { off: true, land: FOLD.land };   // Levels 1 to 3 land as in their own clips
+      if (!el.club && !(el.exec && el.exec.low)) c.fold = { off: true, land: FOLD.bed };   // Levels 1 to 3 land as in their own clips
       return c;
     });
     // coming down from the build-up bounce into skill 1
