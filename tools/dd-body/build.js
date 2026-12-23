@@ -73,18 +73,18 @@ function figure(sex) {
     let d = ell(x, y, z, [-0.012, 0.024, 0], [0.097, 0.09, 0.076]);
     d = smin(d, ell(x, y, z, [0.034, 0.04, 0], [0.052, 0.05, 0.06]), 0.03);                             // forehead
     d = smin(d, ell(x, y, z, [0.033, -0.028, 0], [0.051, 0.062, M ? 0.057 : 0.054]), 0.03);                           // middle of the face
-    d = smin(d, ell(x, y, z, [M ? 0.028 : 0.025, -0.062, 0], [0.05, M ? 0.042 : 0.039, M ? 0.05 : 0.04]), 0.025);              // jaw
-    d = smin(d, cone(x, y, z, [-0.008, M ? -0.045 : -0.04, M ? 0.05 : 0.046], [M ? 0.055 : 0.05, M ? -0.094 : -0.088, 0.012], M ? 0.0155 : 0.0105, M ? 0.013 : 0.011), 0.024);
-    d = smin(d, ell(x, y, z, [M ? 0.066 : 0.062, M ? -0.093 : -0.088, 0], [0.02, 0.0155, M ? 0.022 : 0.0145]), 0.018);            // chin
-    d = smin(d, ell(x, y, z, [0.041, -0.018, 0.036], [0.028, 0.026, 0.021]), 0.034);                       // cheekbone
-    d = smin(d, cone(x, y, z, [0.078, 0.029, 0.01], [0.064, 0.03, 0.042], M ? 0.0095 : 0.006, M ? 0.0085 : 0.0065), 0.016);   // brow
+    d = smin(d, ell(x, y, z, [M ? 0.028 : 0.025, -0.062, 0], [M ? 0.05 : 0.047, M ? 0.042 : 0.036, M ? 0.05 : 0.038]), 0.025);              // jaw
+    d = smin(d, cone(x, y, z, [-0.008, M ? -0.045 : -0.036, M ? 0.05 : 0.044], [M ? 0.055 : 0.05, M ? -0.094 : -0.083, 0.01], M ? 0.0155 : 0.01, M ? 0.013 : 0.011), M ? 0.024 : 0.03);
+    d = smin(d, ell(x, y, z, [M ? 0.066 : 0.0615, M ? -0.093 : -0.084, 0], [M ? 0.02 : 0.018, M ? 0.0155 : 0.014, M ? 0.022 : 0.0145]), 0.018);            // chin
+    d = smin(d, ell(x, y, z, M ? [0.041, -0.018, 0.036] : [0.044, -0.024, 0.032], M ? [0.028, 0.026, 0.021] : [0.03, 0.029, 0.022]), 0.034);                       // cheekbone
+    d = smin(d, cone(x, y, z, [0.078, 0.029, 0.01], [0.064, 0.03, 0.042], M ? 0.0095 : 0.0045, M ? 0.0085 : 0.005), M ? 0.016 : 0.02);   // brow
     d = smax(d, -ell(x, y, z, [0.099, 0.009, 0.031], [0.022, 0.0125, 0.02]), 0.013);                    // eye socket
     d = smin(d, ell(x, y, z, [0.0655, 0.0085, 0.031], [0.0145, 0.0125, 0.0155]), 0.005);                // eye and lids
-    d = smin(d, cone(x, y, z, [0.08, 0.017, 0], [M ? 0.1 : 0.0975, -0.02, 0], 0.0055, M ? 0.0088 : 0.0072), 0.012);         // nose
-    d = smin(d, ell(x, y, z, [0.088, -0.0245, M ? 0.009 : 0.0078], [0.0105, 0.0066, 0.0056]), 0.008);
+    d = smin(d, cone(x, y, z, [0.08, 0.017, 0], [M ? 0.1 : 0.0955, M ? -0.02 : -0.0175, 0], M ? 0.0055 : 0.0046, M ? 0.0088 : 0.0063), 0.012);         // nose
+    d = smin(d, ell(x, y, z, [M ? 0.088 : 0.086, M ? -0.0245 : -0.0225, M ? 0.009 : 0.0066], M ? [0.0105, 0.0066, 0.0056] : [0.0092, 0.0056, 0.0046]), 0.008);
     d = smin(d, ell(x, y, z, [0.066, -0.052, 0], [0.021, 0.02, 0.028]), 0.014);                         // mouth
-    d = smin(d, ell(x, y, z, [0.0845, -0.0475, 0], [M ? 0.0062 : 0.0068, 0.0047, 0.0185]), 0.005);
-    d = smin(d, ell(x, y, z, [0.0835, -0.0563, 0], [M ? 0.007 : 0.008, 0.0058, 0.0165]), 0.004);
+    d = smin(d, ell(x, y, z, [0.0845, -0.0475, 0], [M ? 0.0062 : 0.0072, M ? 0.0047 : 0.0052, M ? 0.0185 : 0.0165]), 0.005);
+    d = smin(d, ell(x, y, z, [0.0835, -0.0563, 0], [M ? 0.007 : 0.0088, M ? 0.0058 : 0.0066, M ? 0.0165 : 0.0145]), 0.004);
     d = smin(d, ell(x, y, z, [-0.006, -0.006, 0.075], [0.0175, 0.03, 0.0095]), 0.006);                  // ear
     d = smax(d, -ell(x, y, z, [0.0, -0.003, 0.0865], [0.0085, 0.016, 0.0055]), 0.005);
     return d * hR;
@@ -125,11 +125,19 @@ function figure(sex) {
     const full = M ? 0.0028 + up * up * (3 - 2 * up) * (0.0115 + 0.0028 * lump + 0.0065 * Math.max(0, Math.min(1, (X - 0.01) / 0.05))) : 0.0085;
     return smax(skull - Math.min(full, 0.0016 + (M ? 0.5 : 0.32) * Math.max(0, over)), -over, 0.003);
   }
-  const bun = (x, y, z) => { const c = [-0.098 * hR, 0.07 * hR, 0], r = Math.hypot(x - c[0], y - c[1], z), a = Math.atan2(z, y - c[1]); return (r - 0.04 - 0.0022 * Math.sin(a * 3 + r * 160)) * 0.8; };
-  const tie = (x, y, z) => ell(x, y, z, [-0.1 * hR, 0.056 * hR, 0], [0.022, 0.02, 0.022]);
-  // the ponytail hangs down from its tie (its own origin, so it can swing)
-  const tail = (x, y, z) => { const L = loft([[-0.004, 0.012, 0.012, 0.012, 0], [0.03, 0.022, 0.024, 0.026, -0.012], [0.09, 0.022, 0.024, 0.029, -0.022], [0.15, 0.016, 0.017, 0.022, -0.02], [0.2, 0.006, 0.006, 0.008, -0.012]]); return L(-y, x, z); };
-  return { body, hairCap: (x, y, z) => hairCap(x, y, z), hairBun: (x, y, z) => smin(hairCap(x, y, z), bun(x, y, z), 0.008), hairPony: (x, y, z) => smin(hairCap(x, y, z), tie(x, y, z), 0.012), tail,
+  // men: tight curls, close at the sides and fuller on top
+  function hairCurls(x, y, z) {
+    const X = x / hR, Y = y / hR, Z = Math.abs(z) / hR, over = Math.max(0, (Y - hairline(X)) * hR), up = Math.max(0, Math.min(1, (Y - 0.01) / 0.08));
+    const curl = Math.sin(X * 210 + 1.5 * Math.sin(Z * 90)) * Math.sin(Y * 200 + 1.2 * Math.sin(X * 80)) * Math.sin(Z * 215 + 0.6);
+    return hairCap(x, y, z) - Math.min(1, over / 0.012) * (0.001 + 0.0075 * up + (0.0012 + 0.003 * up) * curl);
+  }
+  // Each has its own origin: the bun its middle; the ponytail and the plait where they are tied, hanging straight down (js/dd-hair.js bends them).
+  const bun = (x, y, z) => { const r = Math.hypot(x * 1.12, y, z), a = Math.atan2(z, y); return (r - 0.039 - 0.002 * Math.sin(a * 3 + r * 160)) * 0.8; };
+  const pony = loft([[-0.012, 0.01, 0.01, 0.01, 0], [0, 0.015, 0.015, 0.015, 0], [0.012, 0.015, 0.015, 0.016, 0], [0.045, 0.023, 0.023, 0.027, 0], [0.11, 0.025, 0.025, 0.031, 0], [0.18, 0.02, 0.02, 0.026, 0], [0.235, 0.012, 0.012, 0.016, 0], [0.27, 0.004, 0.004, 0.006, 0]]);
+  const rope = loft([[-0.012, 0.01, 0.01, 0.01, 0], [0, 0.014, 0.014, 0.015, 0], [0.03, 0.014, 0.014, 0.02, 0], [0.15, 0.012, 0.012, 0.0175, 0], [0.212, 0.009, 0.009, 0.013, 0], [0.222, 0.0065, 0.0065, 0.008, 0], [0.245, 0.0095, 0.0095, 0.012, 0], [0.275, 0.004, 0.004, 0.005, 0]]);
+  const tail = (x, y, z) => pony(-y, x, z);
+  const plait = (x, y, z) => { const s = -y, on = Math.max(0, Math.min(1, (s - 0.012) / 0.01)) * Math.max(0, Math.min(1, (0.216 - s) / 0.01)); return (rope(s, x, z) - on * 0.0042 * (Math.abs(Math.sin(Math.PI * (s + Math.abs(z) * 0.9) / 0.024)) - 0.55)) * 0.8; };
+  return { body, hairCap, hairCurls, bun, tail, plait,
     hc, W, sy, sz, U, height: B.thigh + B.shin };
 }
 
@@ -183,8 +191,12 @@ const out = {};
   const zs = zline(handZ + 0.22, z => z > handZ ? 0.0062 : z < 0.05 ? 0.0066 : z < 0.09 ? 0.0085 : 0.0115), xs = lines(-0.2, 0.24, x => x > 0.055 && x < 0.112 ? 0.0056 : Math.abs(x) < 0.03 ? 0.0082 : 0.0105);
   const o = { body: pack(nets(G.body, xs, ys, zs)) };
   const hx = lines(-0.2, 0.14, () => 0.0068), hy = lines(-0.14, 0.15, () => 0.0068), hz = zline(0.13, () => 0.0068);
-  (sex === 'male' ? ['hairCap'] : ['hairBun', 'hairPony']).forEach(h => { o[h] = pack(nets(G[h], hx, hy, hz)); });
-  if (sex === 'female') o.tail = pack(nets(G.tail, lines(-0.07, 0.05, () => 0.008), lines(-0.22, 0.03, () => 0.012), zline(0.05, () => 0.008)));
+  (sex === 'male' ? ['hairCap', 'hairCurls'] : ['hairCap']).forEach(h => { o[h] = pack(nets(G[h], hx, hy, hz)); });
+  if (sex === 'female') {
+    const w = 0.0068, t = 0.0062; o.bun = pack(nets(G.bun, lines(-0.055, 0.055, () => w), lines(-0.06, 0.06, () => w), zline(0.06, () => w)));
+    o.tail = pack(nets(G.tail, lines(-0.04, 0.04, () => t), lines(-0.29, 0.03, () => 0.009), zline(0.045, () => t)));
+    o.plait = pack(nets(G.plait, lines(-0.03, 0.03, () => 0.0045), lines(-0.29, 0.03, () => 0.0045), zline(0.035, () => 0.0045)));
+  }
   Object.keys(o).forEach(k => console.log(sex, k, o[k].n * 2, 'points,', o[k].t * 2, 'triangles'));
   out[sex] = o;
 });

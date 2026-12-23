@@ -8,7 +8,7 @@ const D = require('../js/dd-rules.js');
 const ctx = { console: console }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'vendor/three/three.min.js'), 'utf8'), ctx);
 ctx.atob = atob;
-['js/dd-outfit.js', 'data/dd-body.js', 'js/dd-body.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx));
+['js/dd-outfit.js', 'data/dd-body.js', 'js/dd-hair.js', 'js/dd-body.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx));
 vm.runInContext(fs.readFileSync(path.join(root, 'js/dd-viewer.js'), 'utf8'), ctx);
 const THREE = ctx.THREE, T = ctx.DDViewer._tum, TR = T.track;
 let fail = 0, n = 0;
@@ -91,6 +91,14 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
   check('0.27 to 0.31 s on the bed off the feet', bed.every(x => x > 0.27 && x < 0.31), bed.map(x => x.toFixed(2)).join(' '));
   const fly = (a, b) => T.dmtTimeline([a, b], 'female', [2], [true]).segs.filter(s => s.kind === 'flight' && s.el).map(s => s.dur), j = fly(e(0, [0]), e(0, [0])).slice(-2), o = fly(e(4, [0]), e(4, [0])).slice(-2), d = fly(e(8, [0, 0]), e(8, [0, 0])).slice(-2);
   check('double mini: bigger skills fly longer', j[0] < 0.75 && j[1] < 0.85 && o[0] > 0.9 && o[0] < 1.05 && d[0] > 1.15 && d[1] < 1.35 && [j, o, d].every(x => x[1] > x[0]), [j, o, d].map(x => x.map(y => y.toFixed(2))).join(' | ')); }
+// Drops (seat, front, back): the height eases down into them and back up (owner, Dec 2026; Level 3, routine 1, #449205).
+{ const steps = (els, sex) => { const f = T.traTimeline(els, sex).segs.filter(s => s.kind === 'flight' && s.el).map(s => { let m = 0; for (let i = 0; i <= 100; i++) m = Math.max(m, s.at(i / 100).y); return m; }); let w = 1; f.forEach((y, i) => { if (i) w = Math.max(w, y / f[i - 1], f[i - 1] / y); }); return { w, f }; };
+  const real = []; [1, 2, 3, 4, 5, 6].forEach(level => [1, 2].forEach(routine => [449205, 11, 5021].forEach(seed => { const r = D.generate({ disc: 'TRA', seed, level, routine, athlete: seed % 2 ? 'male' : 'female' }), air = D.airTime(D.score('TRA', r.passes[0]).total, r.athlete);
+    real.push([level + '/' + routine + '/' + seed, steps(r.passes[0].map(e => Object.assign({}, e, { air })), r.athlete)]); })));
+  const bad = real.filter(x => x[1].w > 1.3); check('no big jumps in height between skills on the lower levels', !bad.length, bad.map(x => x[0] + ' ' + x[1].f.map(y => y.toFixed(1)).join(' ')).join(' | '));
+  // measured between the legs themselves, hip to ankle (the raised legs used to be only about 30 degrees apart)
+  const F = ctx.DDViewer._fig, apart = pose => { const p = F.build({ sex: 'female' }); F.applyPose(p, pose); p.root.updateMatrixWorld(true); const v = p.legs.map(L => L.ankle.getWorldPosition(new THREE.Vector3()).sub(L.hip.getWorldPosition(new THREE.Vector3()))); return v[0].angleTo(v[1]) * 180 / Math.PI; };
+  const st = ctx.DDViewer._poses, open = [apart(st.straddleLoose), apart(st.straddle), apart(st.pikeJump)]; check('a straddle is clearly open, 85 degrees at least, and a pike is not', open[0] >= 85 && open[1] >= 110 && open[2] < 12, open.map(Math.round).join(' ')); if (process.env.T) console.log('straddle', open.map(Math.round).join(' ')); }
 // one straight bounce in, then the ten skills, then a lower outbounce and a still finish on the feet
 runs.filter(r => r[0] === 'TRA' && /#/.test(r[1]) && r[2][0].from === 'feet').forEach(([d, name, els]) => { const air = D.airTime(D.score('TRA', els).total, 'female'), e = els.map(x => Object.assign({}, x, { air }));
   const a = T.traTimeline(e, 'female'), b = T.traTimeline(e, 'female', true), f = b.segs.filter(s => s.kind === 'flight'), out = f[f.length - 1], end = b.segs[b.segs.length - 1], s0 = b.skills[0], n = els.length;
@@ -203,6 +211,35 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('802/ is a quarter turn round after one somersault (' + sex + ')', Math.abs(at(360) - 90) < 6, at(360).toFixed(0));
   check('802/ flows on without a pause, at most 2.4 twists a second (' + sex + ')', slow > 0.8 && peak <= 2.4, slow.toFixed(2) + ' ' + peak.toFixed(2));
   check('802/ finishes by about 3 o\'clock with one whole twist (' + sex + ')', done < 0.78 && Math.abs(f[N].tw - 360) < 0.5, done.toFixed(2));
+});
+
+// A ponytail or plait moves by itself (js/dd-hair.js): down at rest, up as the athlete drops, whipped down by the bed.
+['pony', 'ponyHigh', 'plait'].forEach(style => {
+  const F = ctx.DDViewer._fig, H = ctx.DDHair, tl = T.traTimeline([E(4, [0], 'B', '/'), E(8, [2, 2], 'B', '/')], 'female'), scene = new THREE.Scene();
+  const make = () => { const p = F.build({ sex: 'female', hairStyle: style, skin: 0, hair: 0 }); scene.add(p.root); return p; };
+  const play = p => t => { let s = tl.segs[tl.segs.length - 1]; for (const q of tl.segs) if (t < q.t1) { s = q; break; } const f = s.at(Math.max(0, Math.min(1, (t - s.t0) / s.dur))); p.root.position.set(f.x || 0, f.y, f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); };
+  const show = (p, t) => { p.tail.update(t, play(p)); play(p)(t); p.root.updateMatrixWorld(true); return p.tail.points.map(q => p.neck.localToWorld(q.clone())); };
+  const a = make(), b = make(), seg = 0.27 / H.PIECES; let len = 0, inside = 9, far = 0, jumpAt = 0, jump = 0, prev = null, up = -9, down = 9, bad = 0;
+  const flight = tl.segs.filter(s => s.kind === 'flight' && s.el)[0], bed = tl.segs[tl.segs.indexOf(flight) + 1], t0 = Date.now(); let frames = 0;
+  for (let t = 0; t < tl.total; t += 1 / 60) {
+    const w = show(a, t); frames++; if (w.some(q => !(Math.abs(q.x) + Math.abs(q.y) + Math.abs(q.z) < 99))) bad++;
+    for (let i = 1; i < w.length; i++) len = Math.max(len, Math.abs(w[i].distanceTo(w[i - 1]) - seg));
+    const c = a.neck.localToWorld(new THREE.Vector3(-0.012, 0.21, 0)); w.slice(2).forEach(q => { inside = Math.min(inside, q.distanceTo(c)); });
+    const local = a.tail.points[5].clone(); if (prev && local.distanceTo(prev) > jump) { jump = local.distanceTo(prev); jumpAt = t; } prev = local;
+    if (Math.round(t * 60) % 9 === 4) { const d = show(b, t)[5].distanceTo(w[5]); far = Math.max(far, d); }
+    if (t > flight.t1 - 0.12 && t < flight.t1) up = Math.max(up, w[5].y - w[0].y);
+    if (t > bed.t0 && t < bed.t1) down = Math.min(down, w[5].y - w[0].y);
+  }
+  const cost = (Date.now() - t0) / frames;
+  const c = make(); c.tail.settle(); c.root.updateMatrixWorld(true); const r = c.tail.points.map(q => c.neck.localToWorld(q.clone()));
+  check(style + ': hangs down when standing still', r[5].y < r[0].y - 0.1, (r[5].y - r[0].y).toFixed(3));
+  check(style + ': streams up as the athlete drops to the bed', up > 0.08, up.toFixed(3));
+  check(style + ': whipped down by the bed', down < -0.12, down.toFixed(3));
+  check(style + ': keeps its length and never breaks', len < 0.002 && !bad, len.toFixed(4) + ' ' + bad);
+  check(style + ': stays outside the head', inside > 0.09, inside.toFixed(3));
+  check(style + ': no quicker than the whip off the bed (about 10 m/s)', jump < 0.18, jump.toFixed(3));
+  check(style + ': the same after a jump to that moment as when played', far < 0.03, far.toFixed(3));
+  if (process.env.T) console.log(tl.segs.map(s => s.kind[0] + s.t0.toFixed(2)).join(' '), jumpAt.toFixed(2), style, 'up', up.toFixed(2), 'down', down.toFixed(2), 'rest', (r[5].y - r[0].y).toFixed(2), 'jump', jump.toFixed(3), 'far', far.toFixed(3), 'inside', inside.toFixed(3), cost.toFixed(2) + ' ms a picture');
 });
 
 // Into the shape without delay: the hips are folded within a quarter of a second of leaving the bed.

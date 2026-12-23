@@ -81,6 +81,8 @@ skill, and the page marks the answers.
   round when that somersault ends, and flows on without a pause (`soft02` in `makeFlight`). The code and DD are unchanged.
 - Look (user, 23 Dec 2026): dark neutral hall, tumbling run-up as narrow and red as the double mini's, athlete larger in the picture on a
   phone (taller picture, tighter fit) but still no panning.
+- Variety (user, 23 Dec 2026): softer women's faces; face shape, build, hair style and beard drawn last from the routine number (`person`), so
+  old numbers keep their clothes. Joint lengths and movement are the same for everyone.
 - Seeing the twist (user, 22 Dec 2026): outfits with a different front and back and a stripe down each side (`js/dd-outfit.js`,
   drawn in the shader, five designs); "Twist help" (Easy mode's chest and back colours with the faults kept, off by default);
   "Slow twists" (normal speed, a quarter speed only while twisting). No on-screen twist counter.
@@ -354,7 +356,7 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   slightly piked at touchdown, and the arms carry on up through the bed.
 - `lerpParts` moves the arms at their own pace. `alive` (in `makeFlight`): the head turns ahead of a twist (up to 30 degrees) and spots the
   bed on the way down when the athlete can see it (backward with whole twists, forward with a half). `balance`: small sways after the
-  last landing that die away. A ponytail streams out in the air.
+  last landing that die away. Ponytails and plaits swing by themselves (`js/dd-hair.js`; user, 23 Dec 2026: the old one "stayed put").
 - Styles (`el.style`, own random stream, seed*97+23, so old routine numbers keep their skills and faults): arm lag, arch or hollow, head,
   how close the arms are. 0.4 of the size in Easy mode.
 - `tests/dd-viewer-run.js` checks arms against the head, trunk, legs and each other (at most 2.5 cm into the flesh, where hands hold).
@@ -366,7 +368,12 @@ User: a thorough speed check of the model on all three apparatus.
   routine timed on video fits it (13.7 s). Before, every routine without a triple flew 1.6 s a skill.
 - Four routines timed bounce by bounce lose 4-12% of their height from skill 1 to 10; ours loses about 10%. The bounce before skill 1 is a little higher.
 - On the bed: 0.28-0.30 s off the feet at DD 8.5 and in a second routine, 0.27-0.3 s for elite; ours is now 0.29 s at any normal height.
-- The Skill lab and Skill progression keep one full height (1.6 s).
+- Routines with seat, front or back landings (user, 23 Dec 2026; Level 3, routine 1, #449205): the drops reach about 77-88% of the jumps'
+  highest point, so the height eases down and back up. Before, a jump rose 1.7 m and the drop after it 0.6 m. The total time in the air
+  is halfway between the old total and `airTime` x 10; no skill is higher than the jumps were.
+- Straddle: `open` turns the raised legs out round the body's upright axis (92 to 119 degrees between the legs). `hipAbd` alone does
+  almost nothing once the legs are lifted to the front.
+- The Skill lab and Skill progression keep one full height (1.6 s) unless they have drops, which are a little lower.
 - Double mini, from ten passes (six from the older course packs at 50 pictures a second): jumps 0.6-0.75 s, singles 0.93-1.0 s, doubles 1.13-1.33 s (`DMT_AIR`). Before, singles and
   jumps flew as long as doubles. Feet on the bed between the two skills 0.18-0.25 s, mostly 0.22 s; ours stays at 0.15 s because the owner found
   0.2 s a pause.

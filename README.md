@@ -318,11 +318,16 @@ The Difficulty Trainer uses it to make routines that look like real ones at each
 ## Difficulty Trainer athlete
 
 The athlete is one smooth body that bends (`js/dd-body.js`), with the outfit, face and shorts drawn on it by `js/dd-outfit.js`. The two
-body shapes and the hair are in `data/dd-body.js` (about 700 KB, 220 KB to download), made by our own tool: change
+body shapes and the hair are in `data/dd-body.js` (about 750 KB, 235 KB to download), made by our own tool: change
 `tools/dd-body/build.js` and run `node tools/dd-body/build.js`. Muscle, the face, folds and hair strands are drawn on top by the shader
 (`relief`, `face`, `folds`, `strands` in `js/dd-outfit.js`). The hairline is in both files: change them together.
 Skin and fabric are kept matt (the owner found shiny ones doll-like). The boards round the hall carry the real logo (`DDLook.logo`). No bought or downloaded models. Joint lengths are `BODY` in
 `js/dd-body.js`; the movement depends on them.
+**No two athletes alike:** face shape, build, hair style and beard come from the routine number (`person` in `js/dd-viewer.js`), so a shared
+link shows the same athlete. The faces are the same two shapes nudged on the graphics chip (`WARP` in `js/dd-outfit.js`). Hair styles are the
+`HAIR` list in `js/dd-body.js`: high or low bun, ponytail, high ponytail and plait; crop, buzz cut and curls.
+**Ponytails and plaits move by themselves** (`js/dd-hair.js`): gravity, air and the pull of the head, in the routine's own time, so slow
+motion slows them too. The same moment always looks the same, however you get to it.
 
 ## Difficulty Trainer arena look
 
