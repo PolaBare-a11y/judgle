@@ -300,6 +300,8 @@
     // leads, how close the arms are carried. Smaller in easy mode.
     var sr = D.rng(state.round.seed * 97 + 23), am = easy ? 0.4 : 1;
     var style = { lag: 1 + 0.7 * am * (sr() * 2 - 1), arch: am * (sr() * 2 - 1), head: 1 + 0.4 * am * (sr() * 2 - 1), arms: 9 * am * (sr() * 2 - 1) };
+    // arms in a twist, by the sides or on the chest (armsDown in js/dd-viewer.js); easy mode does what most athletes do
+    var tq = sr(); style.twist = easy ? 0.5 : tq;
     var air = state.round.disc === 'TRA' ? D.airTime(state.scored[0].total, state.round.athlete) : 0;      // easier routines are lower, as in real life
     var lands = [];                                            // double mini and tumbling: where the last skill of each pass lands
     state.round.passes.forEach(function (p, pi) { p.forEach(function (el, i) { lands.push(i === p.length - 1 ? D.landingSpot(state.round.disc, state.round.seed, pi, el) : null); }); });
