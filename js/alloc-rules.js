@@ -40,16 +40,22 @@
   ];
   var PAST_YEARS = [2025, 2026];      // the cycle's years before the plan's events (past events on a judge's form)
   var NOTE_MAX = 200;                 // characters in a note on one appointment
+  var WHY_MAX = 1000;                 // characters in the reason on one event
+  // Tags for the owner's plan for the cycle: [id, name]. Which judge has which is kept with the judges, never here.
+  var TAGS = [['oly', 'Olympic selection'], ['fig1', 'Cat 1 next cycle'], ['dev', 'Development'], ['keep', 'Maintain accreditation'], ['cat3', 'Reach Cat 3']];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   // res: appointments that are reserves, as { 'event|disc|judge': 1 }.
+  // why: the reason for an event's choices, as { event: text }, for the plan by event.
   // rep: replies heard, as { 'event|disc|judge': 'yes' or 'no' }. No entry: not heard yet.
-  function defaultSet() { return { groups: {}, slots: {}, res: {}, rep: {}, rules: clone(DEF_RULES), nomOnly: true, link: true }; }
+  function defaultSet() { return { groups: {}, slots: {}, res: {}, rep: {}, why: {}, rules: clone(DEF_RULES), nomOnly: true, link: true }; }
   function dates(e) {
     var a = e.s.split('-').map(Number), b = e.e.split('-').map(Number);
     return a[1] === b[1] ? a[2] + '–' + b[2] + ' ' + MON[a[1] - 1] : a[2] + ' ' + MON[a[1] - 1] + ' – ' + b[2] + ' ' + MON[b[1] - 1];
   }
+  function cleanTags(a) { return TAGS.map(function (t) { return t[0]; }).filter(function (t) { return (a || []).indexOf(t) > -1; }); }
+  function tagName(id) { var t = TAGS.filter(function (x) { return x[0] === id; })[0]; return t ? t[1] : id; }
   function key(e, d) { return e + '|' + d; }
   function short(c, r) { return { t: Math.max(0, r.t - c.t), g13: Math.max(0, r.g13 - c.g13), g12: Math.max(0, r.g12 - c.g12) }; }
   function met(s) { return !s.t && !s.g13 && !s.g12; }
@@ -327,6 +333,56 @@
     return { text: T.join('\n'), html: H.join('') };
   }
 
+  /* ---------- Plan by event: { text, html } ----------
+     For each event: who nominated, who was selected (with the note on each), and the reason. Laid out like the owner's
+     yearly plan emails. Replies are only mentioned with withReplies. */
+  function planSummary(m, dateText, withReplies) {
+    var T = [], H = [], st = m.st, why = st.set.why || {}, grey = 'color:#666666', used = {};
+    T.push('2027 Australian WGYM judge plan (' + dateText + ')', '');
+    H.push('<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#141414"><h2 style="font-size:20px;margin:0 0 4px">2027 Australian WGYM judge plan</h2><p style="margin:0 0 12px;' + grey + '">' + esc(dateText) + '</p>');
+    function row(label, text, html) {
+      T.push(label + ': ' + text);
+      H.push('<p style="margin:4px 0"><b>' + esc(label) + ':</b> ' + (html || esc(text)) + '</p>');
+    }
+    EVENTS.forEach(function (e) {
+      var place = e.p.split(' · ')[0], head = e.n + ' (' + dates(e) + ', ' + place + ')';
+      T.push(e.n.toUpperCase() + head.slice(e.n.length));
+      H.push('<h3 style="font-size:16px;margin:18px 0 4px;border-bottom:1px solid #dddddd;padding-bottom:3px">' + esc(e.n) + ' <span style="font-weight:400;font-size:13px;' + grey + '">' + dates(e) + ', ' + esc(place) + '</span></h3>');
+      var nom = m.J.map(function (j) {
+        var n = (st.noms[j.id] || {})[e.id] || [];
+        if (!n.length) return '';
+        return j.n + (n.indexOf('*') > -1 ? '' : ' (' + e.d.filter(function (d) { return n.indexOf(d) > -1; }).join(', ') + ')');
+      }).filter(Boolean);
+      row('Nominated', m.hasNoms() ? nom.join(', ') || 'no one' : 'nominations not in yet');
+      e.d.forEach(function (d) {
+        var k = key(e.id, d), all = st.alloc[k] || [], main = m.mains(k), res = m.active(k).filter(function (j) { return main.indexOf(j) < 0; });
+        var no = withReplies ? all.filter(function (j) { return m.reply(e.id, d, j) === 'no'; }) : [];
+        var lines = main.map(function (j) { return [j, '']; }).concat(res.map(function (j) { return [j, 'reserve']; })).concat(no.map(function (j) { return [j, 'declined']; })).map(function (x) {
+          var j = x[0], tags = [x[1], x[1] !== 'declined' && withReplies && m.reply(e.id, d, j) === 'yes' ? 'accepted' : '', x[1] !== 'declined' && m.hasNoms() && !m.nomFor(j, e.id, d) ? 'did not nominate' : ''].filter(Boolean).join(', ');
+          if (x[1] !== 'declined') used[j] = 1;
+          var note = m.noteFor(e.id, d, j);
+          return { t: m.JM[j].n + (tags ? ' (' + tags + ')' : '') + (note ? ' - ' + note : ''), h: '<b>' + esc(m.JM[j].n) + '</b>' + (tags ? ' <span style="' + grey + '">(' + esc(tags) + ')</span>' : '') + (note ? ' - ' + esc(note) : '') };
+        });
+        if (!main.length) lines.unshift({ t: 'no one selected', h: '<span style="color:#b3261e">no one selected</span>' });
+        row(d, lines.map(function (x) { return x.t; }).join('; '), lines.map(function (x) { return x.h; }).join('<br>'));
+      });
+      if (why[e.id]) row('Reason', why[e.id], esc(why[e.id]).replace(/\n/g, '<br>'));
+      T.push('');
+    });
+    var left = m.J.filter(function (j) { return st.noms[j.id] && !used[j.id]; });
+    if (left.length) {
+      T.push('NOMINATED BUT NOT SELECTED FOR ANY EVENT');
+      H.push('<h3 style="font-size:16px;margin:18px 0 4px;border-bottom:1px solid #dddddd;padding-bottom:3px">Nominated but not selected for any event</h3><ul style="margin:0;padding-left:20px">');
+      left.forEach(function (j) {
+        var ev = EVENTS.filter(function (e) { return (st.noms[j.id][e.id] || []).length; }).map(function (e) { return e.sh; }).join(', ');
+        T.push('  - ' + j.n + ' (' + ev + ')'); H.push('<li>' + esc(j.n) + ' <span style="' + grey + '">(' + esc(ev) + ')</span></li>');
+      });
+      H.push('</ul>');
+    }
+    H.push('</div>');
+    return { text: T.join('\n').trim() + '\n', html: H.join('') };
+  }
+
   /* ---------- Nominations spreadsheet ---------- */
   function evMatch(t) {
     t = String(t || '').toLowerCase();
@@ -469,6 +525,7 @@
       DISCS.forEach(function (d) { var a = (o.b || {})[d] || 0, b = (j.b || {})[d] || 0; if (a !== b) c.push(d + ' ' + (a ? 'Cat ' + a : 'none') + ' → ' + (b ? 'Cat ' + b : 'none')); });
       if (!!o.away !== !!j.away) c.push(j.away ? 'not available' : 'available again');
       if (!!o.up !== !!j.up) c.push(j.up ? 'upgrade used' : 'upgrade not used');
+      if (!same(cleanTags(o.tags), cleanTags(j.tags))) c.push('plan tags ' + (cleanTags(j.tags).map(tagName).join(', ') || 'none'));
       if (!same(o.em || [], j.em || [])) c.push('email');
       if ((o.note || '') !== (j.note || '')) c.push('note');
       var past = function (r) { return (r.hist || []).filter(function (h) { return h.j === j.id; }).map(function (h) { return [h.ev, h.y, h.d, h.g].join('|'); }).sort(); };
@@ -509,6 +566,10 @@
     nomChanges(nr.judges, was.noms || {}, now.noms || {}).forEach(function (x) {
       if (x.add.length) L.push(nm(x.j) + ' nominated for ' + x.add.join(', '));
       if (x.drop.length) L.push(nm(x.j) + ' nomination removed: ' + x.drop.join(', '));
+    });
+    EVENTS.forEach(function (e) {
+      var a = (ws.why && ws.why[e.id]) || '', b = (ns.why && ns.why[e.id]) || '';
+      if (a !== b) L.push(b ? 'Reason for ' + e.sh + ': "' + (b.length > 200 ? b.slice(0, 199) + '…' : b) + '"' : 'Reason removed for ' + e.sh);
     });
     (ns.rules || []).forEach(function (r) {
       var o = (ws.rules || []).filter(function (x) { return x.id === r.id; })[0], c = [];
@@ -600,7 +661,7 @@
     }
     // Other first names already known for matching nominations (Rob for Robert) are kept.
     if (squash(old.n) !== n) { old.f = uniq([t[0]].concat(old.f || [])).slice(0, 8); old.l = t[t.length - 1]; }
-    old.n = n; old.em = em; old.b = b; old.up = !!form.up; old.away = !!form.away; old.note = String(form.note || '').trim().slice(0, 300);
+    old.n = n; old.em = em; old.b = b; old.up = !!form.up; old.away = !!form.away; old.tags = cleanTags(form.tags || old.tags); old.note = String(form.note || '').trim().slice(0, 300);
     hist.forEach(function (h) { h.j = id; });
     reg.hist = (reg.hist || []).filter(function (h) { return h.j !== id; }).concat(hist);
     return { register: reg, id: id };
@@ -624,7 +685,7 @@
       var b = j.b || {};
       return { id: j.id.slice(0, 40), n: j.n.slice(0, 80), f: (j.f || []).map(String).slice(0, 8), l: String(j.l || '').toLowerCase(),
         em: (j.em || []).map(function (x) { return String(x).toLowerCase(); }).slice(0, 5),
-        b: { TRP: +b.TRP || 0, DMT: +b.DMT || 0, TUM: +b.TUM || 0 }, up: !!j.up, away: !!j.away, note: String(j.note || '').slice(0, 300) };
+        b: { TRP: +b.TRP || 0, DMT: +b.DMT || 0, TUM: +b.TUM || 0 }, up: !!j.up, away: !!j.away, tags: cleanTags(j.tags), note: String(j.note || '').slice(0, 300) };
     });
     var ids = {}; judges.forEach(function (j) { ids[j.id] = 1; });
     var hist = (reg.hist || []).filter(function (h) { return h && ids[h.j] && DISCS.indexOf(h.d) > -1; }).map(function (h) {
@@ -650,6 +711,7 @@
       plan: !!o.alloc, alloc: cleanAlloc(o.alloc), noms: o.noms && typeof o.noms === 'object' ? o.noms : {}, set: set, notes: notes };
   }
 
+  /* A patch can also set a judge's plan tags: { op: 'tag', judge: '<name or id>', tags: ['fig1'] } (replaces the ones they have). */
   /* A patch: small fixes to judges' 2025-26 events without replacing the whole register.
      { kind: 'judgle-alloc-patch', changes: [ { op: 'copy' | 'move', judge: '<name or id>', event: '<event and year, as on the card>',
        from: 'TRP', to: 'DMT' } ] }
@@ -666,11 +728,19 @@
     var done = [], errs = [];
     o.changes.forEach(function (c, i) {
       var n = i + 1, op = c && c.op, from = c && String(c.from || '').toUpperCase(), to = c && String(c.to || '').toUpperCase();
-      if (op !== 'copy' && op !== 'move') { errs.push('Change ' + n + ': op must be copy or move.'); return; }
-      if (DISCS.indexOf(from) < 0 || DISCS.indexOf(to) < 0 || from === to) { errs.push('Change ' + n + ': from and to must be two of TRP, DMT, TUM.'); return; }
+      if (op !== 'copy' && op !== 'move' && op !== 'tag') { errs.push('Change ' + n + ': op must be copy, move or tag.'); return; }
+      if (op !== 'tag' && (DISCS.indexOf(from) < 0 || DISCS.indexOf(to) < 0 || from === to)) { errs.push('Change ' + n + ': from and to must be two of TRP, DMT, TUM.'); return; }
       var js = reg.judges.filter(function (j) { return j.id === c.judge || norm(j.n) === norm(c.judge); });
+      if (!js.length && op === 'tag') { var by = matchJudge(reg.judges, c.judge, ''); js = reg.judges.filter(function (j) { return j.id === by; }); }      // Jen for Jennifer, as for nominations
       if (js.length !== 1) { errs.push('Change ' + n + ': ' + (js.length ? 'more than one judge' : 'no judge') + ' called "' + c.judge + '".'); return; }
       var j = js[0];
+      if (op === 'tag') {
+        var bad = (c.tags || []).filter(function (t) { return cleanTags([t]).length === 0; });
+        if (!Array.isArray(c.tags) || bad.length) { errs.push('Change ' + n + ': unknown tag ' + bad.join(', ') + '.'); return; }
+        j.tags = cleanTags(c.tags);
+        done.push(j.n + ': ' + (j.tags.map(tagName).join(', ') || 'no tags'));
+        return;
+      }
       var hs = reg.hist.filter(function (h) { return h.j === j.id && h.d === from && norm(label(h)) === norm(c.event); });
       if (hs.length !== 1) { errs.push('Change ' + n + ': ' + j.n + ' has no ' + from + ' event "' + c.event + '".'); return; }
       var h = hs[0];
@@ -691,7 +761,7 @@
 
   var API = {
     DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON, NOTE_MAX: NOTE_MAX, PAST_YEARS: PAST_YEARS,
-    defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary, tidy: tidy,
+    WHY_MAX: WHY_MAX, TAGS: TAGS, tagName: tagName, cleanTags: cleanTags, planSummary: planSummary, defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary, tidy: tidy,
     evMatch: evMatch, discs: discs, multi: multi, parseCSV: parseCSV, matchJudge: matchJudge, readSheet: readSheet,
     readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport, readPatch: readPatch,
     describeChanges: describeChanges, nomBoxes: nomBoxes, nomsFromBoxes: nomsFromBoxes, nomChanges: nomChanges, eventRows: eventRows, saveJudge: saveJudge, dropJudge: dropJudge

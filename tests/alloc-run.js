@@ -232,5 +232,35 @@ eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+
     ['Ann Alpha nominated for Baku WC TRP', 'Pick list, World Cups, trampoline: added Ann Alpha', 'USA Tour now counts as Group 4']);
 }
 
+// Plan by event
+{
+  const s = fresh(); s.noms = { ann: { baku: ['TRP'] }, bob: { baku: ['TRP', 'DMT'], usa: ['*'] }, cat: { baku: ['TUM'] } };
+  s.alloc = { 'baku|TRP': ['ann', 'bob'], 'baku|DMT': ['bob'], 'metz|TRP': ['eve'] };
+  s.notes = { 'baku|TRP|ann': 'Events for next cycle <1>' }; s.set.res = { 'baku|TRP|bob': 1 }; s.set.rep = { 'baku|TRP|ann': 'yes', 'baku|DMT|bob': 'no' };
+  s.set.why = { baku: 'Line one\nLine two' };
+  const m1 = R.model(reg, s), p1 = R.planSummary(m1, 'today', true), sec = p1.text.split('\n\n').find(x => /^BAKU/.test(x));
+  eq('plan: one event', sec, 'BAKU WORLD CUP (28–30 May, Azerbaijan)\nNominated: Ann Alpha (TRP), Bob Beta (TRP, DMT), Cat Gamma (TUM)\nTRP: Ann Alpha (accepted) - Events for next cycle <1>; Bob Beta (reserve)\nDMT: no one selected; Bob Beta (declined)\nTUM: no one selected\nReason: Line one\nLine two');
+  eq('plan: did not nominate', /TRP: Eve Beta \(did not nominate\)/.test(p1.text), true);
+  eq('plan: a nomination for any discipline, and no one', [/Nominated: Bob Beta\n/.test(p1.text), /Nominated: no one/.test(p1.text)], [true, true]);
+  eq('plan: nominated but not selected', /NOT SELECTED FOR ANY EVENT\n  - Cat Gamma \(Baku WC\)\n$/.test(p1.text), true);
+  eq('plan: html is escaped', /&lt;1&gt;/.test(p1.html) && !/<1>/.test(p1.html) && /Line one<br>Line two/.test(p1.html), true);
+  eq('plan: replies left out', /accepted|declined/.test(R.planSummary(m1, 'today', false).text), false);
+  eq('plan: before nominations', /Nominated: nominations not in yet/.test(R.planSummary(R.model(reg, fresh()), 'today', true).text), true);
+}
+// Plan tags
+{
+  const one = c => JSON.stringify({ kind: 'judgle-alloc-patch', changes: [c] });
+  const t1 = R.readPatch(one({ op: 'tag', judge: 'ann alpha', tags: ['fig1', 'oly'] }), reg);
+  eq('tags: set by a patch, in order', [t1.register.judges[0].tags, t1.done], [['oly', 'fig1'], ['Ann Alpha: Olympic selection, Cat 1 next cycle']]);
+  eq('tags: a short first name is matched as for nominations', R.readPatch(one({ op: 'tag', judge: 'Robert Beta', tags: ['dev'] }), reg).done, ['Bob Beta: Development']);
+  eq('tags: unknown tag stops the patch', (() => { try { R.readPatch(one({ op: 'tag', judge: 'ann', tags: ['zzz'] }), reg); return 'ok'; } catch (e) { return e.message; } })(), 'Change 1: unknown tag zzz.');
+  const j = t1.register.judges[0];
+  eq('tags: kept when a judge is edited, changed on the form', [undefined, ['dev']].map(tags => R.saveJudge(t1.register, 'ann', { n: j.n, b: j.b, rows: [], tags }).register.judges[0].tags), [['oly', 'fig1'], ['dev']]);
+  eq('tags: come back from a backup', R.readImport(JSON.stringify({ kind: 'judgle-alloc-import', register: t1.register })).register.judges[0].tags, ['oly', 'fig1']);
+  const q = r => ({ register: r, alloc: {}, noms: {}, set: R.defaultSet(), notes: {} });
+  eq('history: tags and reasons', [R.describeChanges(q(reg), q(t1.register)), R.describeChanges(q(reg), Object.assign(q(reg), { set: Object.assign(R.defaultSet(), { why: { baku: 'Because' } }) }))],
+    [['Ann Alpha edited: plan tags Olympic selection, Cat 1 next cycle'], ['Reason for Baku WC: "Because"']]);
+}
+
 console.log(pass + ' allocation tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
