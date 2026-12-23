@@ -18,7 +18,7 @@ const passes = D.REAL_TUM.concat(['( F F F F F F 2/', '( ^ ^ F 22/', 'H H .1', '
 ['female', 'male'].forEach(sex => passes.forEach(code => {
   const els = code.split(' ').map(D.parseTUM), tl = T.timeline(els, sex);
   let handDrift = 0, handLift = 0, footDrift = 0, minHip = 9, maxStep = 0, maxTurn = 0, prev = null, whereS = '', whereT = '';
-  const world = (f, local) => local.clone().applyQuaternion(f.q).add(new THREE.Vector3(f.x, f.y, 0));
+  const world = (f, local) => local.clone().applyQuaternion(f.q).add(new THREE.Vector3(f.x, f.y + (f.give || 0), 0));   // from the surface, which gives a little
   tl.segs.forEach(s => {
     const N = Math.max(20, Math.round(s.dur * 1000));
     let hand0 = null, foot0 = null;
@@ -55,7 +55,7 @@ const passes = D.REAL_TUM.concat(['( F F F F F F 2/', '( ^ ^ F 22/', 'H H .1', '
 const F = ctx.DDViewer._fig, body = {};
 ['female', 'male'].forEach(sex => { body[sex] = F.build({ sex, skin: 1, leotard: 2, hair: 3, sleeves: 'long' }); });
 function points(p, f) {
-  p.root.position.set(f.x || 0, f.y, f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); p.root.updateMatrixWorld(true);
+  p.root.position.set(f.x || 0, f.y + (f.give || 0), f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); p.root.updateMatrixWorld(true);   // give: how far the track or mat is down here
   const at = (o, x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(o.matrixWorld);
   return { head: at(p.neck, 0, p.B.headR + 0.09), knee: at(p.legs[0].knee, 0, 0), ankle: at(p.legs[0].ankle, 0, 0), heel: at(p.legs[0].ankle, -0.03, -0.03),
     hand: at(p.arms[0].el, 0, -p.B.fore), hand2: at(p.arms[1].el, 0, -p.B.fore) };
@@ -255,6 +255,41 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('landing zones: some in every zone, most in the best one', ['DMT A', 'DMT B', 'DMT C', 'TUM zone', 'TUM area', 'TUM track'].every(k => seen[k] >= 15) && seen['DMT A'] > 60 && seen['TUM zone'] > 70, JSON.stringify(seen));
   const e = E(8, [0, 1], 'F', 'o'); check('landing zones: the same spot for the same number, none on trampoline', JSON.stringify(D.landingSpot('DMT', 77, 1, e)) === JSON.stringify(D.landingSpot('DMT', 77, 1, e)) && D.landingSpot('TRA', 77, 0, e) === null);
   console.log('landings', JSON.stringify(seen)); }
+
+/* ---------- One smooth turn into a forward skill, and a round-off that drives over the hands (owner, 24 Dec 2026) ---------- */
+['female', 'male'].forEach(sex => {
+  const tip = f => { const v = new THREE.Vector3(0, 1, 0).applyQuaternion(f.q); return Math.atan2(v.x, v.y) * 180 / Math.PI; };
+  [['821o', E(8, [0, 1], 'F', 'o'), 0.72], ['821<', E(8, [0, 1], 'F', '<'), 0.72], ['12001o', E(12, [0, 0, 1], 'F', 'o'), 0.72], ['41/', E(4, [1], 'F', '/'), 0.65]].forEach(([name, el, least]) => {
+    const tl = T.traTimeline([E(4, [0], 'B', '/'), el], sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start), c = tl.segs[tl.segs.indexOf(f) - 1];
+    let peak = 0, drop = 1, was = null; const dt = 0.01;
+    for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.4; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (was !== null) { let v = a - was; while (v < -180) v += 360; v /= dt; peak = Math.max(peak, v); if (peak > 150) drop = Math.min(drop, v / peak); } was = a; }
+    check('forward take-off: the turn never pauses between the bed and the shape: ' + name + ' (' + sex + ')', drop > least, drop.toFixed(2));
+  });
+  const ro = T.timeline('( F F 22/'.split(' ').map(D.parseTUM), sex).segs.find(s => s.sp), on = (ro.sp.off - ro.sp.on) * ro.dur; let lo = 99, hi = -99, p = null;
+  for (let u = 0; u <= 1.0001; u += 0.02) { const x = ro.at(Math.min(1, u)).x; if (p !== null) { const v = (x - p) / (0.02 * ro.dur); lo = Math.min(lo, v); hi = Math.max(hi, v); } p = x; }
+  check('round-off: a quick punch off the hands, the hips always driving forward (' + sex + ')', on > 0.09 && on < 0.14 && lo > 2 && hi < 8.5, on.toFixed(2) + ' s, ' + lo.toFixed(1) + ' to ' + hi.toFixed(1) + ' m/s');
+});
+
+/* ---------- The tumbling track and the landing mats give under the feet and hands ---------- */
+{ const W = ctx.DDViewer._give, C = code => code.split(' ').map(D.parseTUM), near = (a, b, m) => Math.abs(a - b) < m;
+  [['tumbling', T.timeline(C('( F F ^ F 22/'), 'female')], ['double mini', T.dmtTimeline([E(8, [0, 0], 'B', 'o'), E(8, [0, 1], 'F', '<')], 'male', [2], [true])], ['Level 3', T.timeline(D.alpPass(3, 1), 'female')]].forEach(([name, tl]) => {
+    let miss = 0, kink = 0, on = 0, deep = 0, prev = null, vy = null; const dt = 1 / 500;
+    for (let t = 0; t < tl.total; t += dt) {
+      const s = tl.segs.find(g => t < g.t1), f = s.at((t - s.t0) / s.dur), g = f.give || 0;
+      // the drawn surface at the touch is as far down as the body was moved
+      const k = tl.touches.find(q => t >= q.t0 && t <= q.t1); if (k) { on++; const down = tl.touches.filter(q => !!q.mat === !!k.mat).reduce((a, q) => a + W.at(q, t) * W.shape(k.x - q.x, k.z - q.z, !!k.mat), 0); miss = Math.max(miss, Math.abs(down - g)); }
+      if (prev !== null) { const v = (g - prev) / dt; if (vy !== null) kink = Math.max(kink, Math.abs(v - vy)); vy = v; } prev = g; deep = Math.max(deep, g);
+    }
+    check('give: the surface goes down with the feet and hands (' + name + ')', on > 50 && miss < 0.004, miss.toFixed(4));
+    check('give: comes and goes smoothly (' + name + ')', kink < 0.12, kink.toFixed(3) + ' m/s');
+    check('give: small on the track, deeper on the mat (' + name + ')', name === 'Level 3' ? deep > 0.01 && deep < 0.03 : deep > 0.08 && deep < 0.12, deep.toFixed(3));
+  });
+  const tu = T.timeline(C('( F F ^ F 22/'), 'female'); check('give: one for every landing of feet or hands', tu.touches.length === 6 + 4 + 1 && tu.touches.filter(k => k.mat).length === 1, tu.touches.length);
+  const short = C('( F 22/'); short[2] = Object.assign({}, short[2], { land: { x: -0.5, z: 0 } }); check('give: short of the mat, the track gives instead', !T.timeline(short, 'male').touches.some(k => k.mat));
+  // the drawn surface: down under the feet, untouched further away, level again afterwards
+  const geo = new THREE.BoxGeometry(6, 0.3, 2, 60, 1, 14), P0 = geo.attributes.position, up = i => P0.array[i * 3 + 1], soft = W.soft([geo], false), k = [{ x: 0, z: 0, t0: 1, t1: 1.13, d: 0.04 }]; let mid = 0, far = 0;
+  for (let i = 0; i < P0.count; i++) if (P0.getY(i) > 0) { if (Math.hypot(P0.getX(i), P0.getZ(i)) < 0.11) mid = i; if (near(P0.getX(i), 3, 0.01)) far = i; }
+  soft(k, 1.065); const d1 = up(mid), d2 = up(far); soft(k, 3); check('give: the drawn track dips under the feet only, and is level again', near(d1, 0.11, 0.002) && near(d2, 0.15, 0.0005) && near(up(mid), 0.15, 1e-6), [d1, d2, up(mid)].join()); }
 
 /* ---------- The bed: springs and ripple ---------- */
 { let top = 0, end = 0, start = 0, chase = -9; [2, 4, 6, 8].forEach(v => { const T0 = 2 * v / 9.81; for (let t = 0; t <= T0; t += 0.002) { const r = F.ring(t, T0 - t, v), h = Math.abs(r.a) + Math.abs(r.b); top = Math.max(top, h);

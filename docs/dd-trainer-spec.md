@@ -123,6 +123,15 @@ skill, and the page marks the answers.
 - Tumbling (owner, 24 Dec 2026: round-offs and flics travelled too far, flics need more arch): round-off 2.25 m foot to foot (was 2.6), flic 2.45 m
   (was 2.75) in 0.37 s (was 0.40). The flic leaves more arched and meets the track in a big arch with the knees soft and trailing (`P.flicOn`),
   straight again by the handstand, as in the 2025 execution videos.
+- Forward take-offs, trampoline (owner, 24 Dec 2026: they looked like they paused to lean, then slowed): the chest used to fold down at about 490 degrees a
+  second on the bed, drop to 150 after take-off, then speed up again. Now one turn: the fold (42) is still growing as the feet leave, at the speed
+  the somersault starts with, and comes out later in the flight (`ROLL`, `rollLean`, `rise`). Double mini keeps its own (owner: looks good).
+- Round-off (owner, 24 Dec 2026: the hands looked stuck to the track; more power): hands on for 0.12 s (was 0.19), 0.43 s in all (was 0.5), 2.4 m. The body is long
+  and straight over the hands (`P.roundOn`) and the hips cross at a steady speed; before, they nearly stopped, shot forward, then drifted back.
+- The floor gives (owner, 24 Dec 2026): the tumbling track dips under every landing (`GIVE`: 4 cm before a somersault, 2.8 cm between flics and
+  whips, 2.4 cm under the hands, 1.8 cm for Level 1-3 jumps), springs back as the feet leave and shivers for about 0.3 s. The landing mats, tumbling and
+  double mini, dent 10 cm and stay pressed in 5.5 cm while the athlete stands. Depths are chosen by eye, not measured. The body moves down with the surface (`giveSeg`), so
+  timings, shapes and planted feet don't change. Only the points near a touch are moved (`softTop`), to stay quick on phones.
 - Levels 1 to 3, trampoline (Dec 2026): `DDRules.levelFaults` replaces the faults above. The athlete's size is seeded (`levelForm`: small 35%,
   medium 40%, large 25%) and each skill is a bit better or worse. Read by eye from the STS execution examples (marked 0 to 5) and SA, QLD, TAS
   and NSW club routines: after opening the hips fold again, the chest is low at touchdown with the legs under it (up to about 25 degrees of
