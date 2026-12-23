@@ -599,6 +599,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       const rows = [...document.querySelectorAll('.dd-ans')], first = rows[0].textContent, r = $('viewerStage').getBoundingClientRect(), inView = r.top >= 0 && r.bottom <= innerHeight; document.querySelector('[data-play="34"]').click(); await w(300); const t = $('vSkill').textContent, q = location.search; v.pause();
       pick(was); await w(500); return [n, rows.length, first, t, clean, inView, /prog=1/.test(q), v.skills.length, shown('btnCheck'), document.querySelector('.dd-ans').textContent === ''].join('|'); });
     check('dd phone: Skill progression in the drop-down shows 35 skills with codes, then back to a routine', prog === '35|35|40oDD 0.5|844/ \u00b7 35/35|true|true|true|10|true|true', prog);
+    // the progression's own link: opened fresh, it is the progression again
+    { const q = await browser.newPage({ viewport: { width: 390, height: 780 } }); await q.goto(p.url().split('?')[0] + '?d=TRA&prog=1&seed=77&ath=female'); await q.waitForFunction(() => window.__ddViewer && __ddViewer.total > 0);
+      const link = await q.evaluate(() => [document.getElementById('quizTitle').textContent, document.getElementById('ddLevel').value, __ddViewer.skills.length, document.getElementById('btnShare').getBoundingClientRect().height > 0, location.search].join('|')); await q.close();
+      check('dd phone: a Skill progression link opens the progression', link === 'Skill progression|G|35|true|?d=TRA&prog=1&seed=77&ath=female', link); }
+    const people = await p.evaluate(() => { const v = window.__ddViewer, n = {}, faces = new Set(); for (let s = 1; s <= 300; s++) { const l = v.randomLook(s); n[l.hairStyle] = (n[l.hairStyle] || 0) + 1; faces.add(l.face.map(x => x.toFixed(2)).join()); }
+      return [Object.keys(n).sort().join(), Math.min(...Object.values(n)) >= 12, faces.size > 290, JSON.stringify(v.randomLook(77)) === JSON.stringify(v.randomLook(77))].join('|'); });
+    check('dd phone: athletes vary in hair and face, and a routine number keeps its athlete', people === 'bun,bunLow,buzz,crop,curls,plait,pony,ponyHigh|true|true|true', people);
     const coach = await p.evaluate(() => { const v = window.__ddViewer, d = v._detail; v._setDetail(3); const a = v._coach; v._setDetail(1); const b = v._coach; v._setDetail(d); 
       const n = { female: 0, male: 0 }; for (let s = 1; s <= 400; s++) n[v.randomLook(s).coach.sex]++; const same = JSON.stringify(v.randomLook(77).coach) === JSON.stringify(v.randomLook(77).coach);
       return [a === 'female' || a === 'male', b === '', n.female > 140 && n.male > 140, same].join(); });

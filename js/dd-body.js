@@ -139,6 +139,16 @@
     cache[key] = g; return g;
   }
 
+  /* Hair styles. tie: where the hair is drawn back to; bun: the bun's middle; out: the way a tail leaves the head (all from the
+     head's centre, as a share of the head size). A buzz cut has no shape of its own: it is drawn on the skin (js/dd-outfit.js). */
+  var HAIR = {
+    bun: { male: false, cap: 'hairCap', tie: [-0.098, 0.07], bun: [-0.1, 0.074] },
+    bunLow: { male: false, cap: 'hairCap', tie: [-0.113, 0.02], bun: [-0.119, 0.018] },
+    pony: { male: false, cap: 'hairCap', tie: [-0.114, 0.045], tail: 'tail', out: [-1, 0.1] },
+    ponyHigh: { male: false, cap: 'hairCap', tie: [-0.086, 0.09], tail: 'tail', out: [-0.8, 0.6] },
+    plait: { male: false, cap: 'hairCap', tie: [-0.113, 0.008], tail: 'plait', out: [-0.8, -0.7] },
+    crop: { male: true, cap: 'hairCap', tie: [0, 0] }, curls: { male: true, cap: 'hairCurls', part: 4, tie: [0, 0] }, buzz: { male: true, cap: null, tie: [0, 0] }
+  };
   function build(THREE, look) {
     var sex = look.sex === 'male' ? 'male' : 'female', B = BODY[sex], sk = skeleton(THREE, B), rig = new THREE.Group(), O = root.DDOutfit;
     rig.add(sk.pelvis); bindPose(sk); rig.updateMatrixWorld(true);
@@ -149,15 +159,20 @@
     }
     var bodyM = skinned(look.tracksuit ? O.tracksuitMaterial(THREE, look, fit) : O.material(THREE, look, fit), !look.tracksuit);
     if (!look.tracksuit && (look.sex === 'male' || look.shorts)) skinned(O.shortsMaterial(THREE, look, fit), false);
-    // hair moves with the head; a ponytail hangs from its tie
-    var hairM = O.hairMaterial(THREE, look), headY = B.headR + 0.09, hairName = sex === 'male' ? 'hairCap' : look.hairStyle === 'pony' ? 'hairPony' : 'hairBun', tail = null;
-    var hair = new THREE.Mesh(shape(THREE, sex, hairName), hairM); hair.position.y = headY; hair.castShadow = true; sk.neck.add(hair);
-    if (sex === 'female' && look.hairStyle === 'pony') {
-      tail = new THREE.Group(); tail.position.set(-0.112 * B.headR / 0.1, headY + 0.05 * B.headR / 0.1, 0); tail.rotation.z = -0.35;
-      var tm = new THREE.Mesh(shape(THREE, sex, 'tail'), hairM); tm.castShadow = true; tail.add(tm); sk.neck.add(tail);
+    // hair moves with the head; a ponytail or plait swings from its tie (js/dd-hair.js)
+    var hr = B.headR / 0.1, headY = B.headR + 0.09, style = HAIR[look.hairStyle] && (HAIR[look.hairStyle].male === (sex === 'male')) ? look.hairStyle : sex === 'male' ? 'crop' : 'bun', h = HAIR[style], tail = null;
+    function put(name, part, at) {
+      var m = new THREE.Mesh(shape(THREE, sex, name), O.hairMaterial(THREE, look, part, h.tie)); m.position.set(at ? at[0] * hr : 0, headY + (at ? at[1] * hr : 0), 0); m.castShadow = true; sk.neck.add(m);
+    }
+    if (h.cap) put(h.cap, h.part || 0);
+    if (h.bun) put('bun', 1, h.bun);
+    if (h.tail) {
+      var n = new THREE.Vector3(h.out[0], h.out[1], 0).normalize();
+      tail = root.DDHair.tail(THREE, shape(THREE, sex, h.tail), O.hairMaterial(THREE, look, h.tail === 'plait' ? 3 : 2, h.tie), { neck: sk.neck, chest: sk.chest, tie: new THREE.Vector3(h.tie[0] * hr, headY + h.tie[1] * hr, 0), out: n,
+        len: 0.27, stiff: h.tail === 'plait' ? 110 : 330, bend: h.tail === 'plait' ? 110 : 70, head: { x: -0.012 * hr, y: headY + 0.02 * hr, r: 0.112 * hr }, back: { y: B.torso * (1 - SPINE_MID) - 0.09, z: B.shW * 0.6, r: 0.1 } });
     }
     return { root: rig, pelvis: sk.pelvis, spine: sk.spine, chest: sk.chest, neck: sk.neck, neckHalf: sk.neckHalf, arms: sk.arms, legs: sk.legs, tail: tail, B: B, mesh: bodyM, skeleton: skel,
-      dispose: function () { rig.traverse(function (o) { if (o.isMesh) o.material.dispose(); }); skel.dispose(); } };
+      dispose: function () { rig.traverse(function (o) { if (o.isMesh) o.material.dispose(); }); skel.dispose(); if (tail) tail.dispose(); } };
   }
   // Turns the part-way bones once the real joints are set. rx out, rz forward, ry across the body, in radians; elbow, knee: radians.
   function partWay(A, frs, list, rx, rz, ry) { for (var i = 0; i < frs.length; i++) list[i].rotation.set(rx * frs[i], (ry || 0) * frs[i], rz * frs[i]); }
@@ -172,7 +187,7 @@
     return box;
   }
 
-  var api = { BODY: BODY, BIND: BIND, SPINE_MID: SPINE_MID, SH: SH, HIP: HIP, KNEE: KNEE, ELBOW: ELBOW, build: build, partWay: partWay, extent: extent, weights: weights };
+  var api = { BODY: BODY, HAIR: HAIR, BIND: BIND, SPINE_MID: SPINE_MID, SH: SH, HIP: HIP, KNEE: KNEE, ELBOW: ELBOW, build: build, partWay: partWay, extent: extent, weights: weights };
   root.DDBody = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : this);

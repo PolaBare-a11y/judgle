@@ -65,13 +65,13 @@
     pikeLoose: { hip: 98, knee: 0,  sh: 60,  el: 10,  abd: 14, ankle: -70, spine: 6,  hipAbd: 0, grab: 0.6, head: 14 },
     tuckJumpLoose: { hip: 80, knee: 90, sh: 60, el: 25, abd: 12, ankle: -60, spine: 4, hipAbd: 0, grab: 0.6, head: 10 },
     pikeJumpLoose: { hip: 68, knee: 0,  sh: 75, el: 0,  abd: 8,  ankle: -70, spine: 8, hipAbd: 0, grab: 0.6, head: 12 },
-    straddleLoose: { hip: 66, knee: 0,  sh: 80, el: 0,  abd: 30, ankle: -70, spine: 8, hipAbd: 30 },
+    straddleLoose: { hip: 72, knee: 0,  sh: 80, el: 0,  abd: 40, ankle: -70, spine: 8, hipAbd: 8, open: 46, in: -26 },
     dropBent: { hip: 28,  knee: 50,  sh: 30,  el: 20,  abd: 30, ankle: -45, spine: 2, hipAbd: 0 },   // poor form: legs bent into a drop
     seat:     { hip: 90,  knee: 0,   sh: -50, el: 4,   abd: 12, ankle: -60, spine: 4, hipAbd: 0 },
     // shape jumps: up, shape at the top, out of it to land
     tuckJump: { hip: 118, knee: 135, sh: 45,  el: 40,  abd: 10, ankle: -70, spine: 10, hipAbd: 0, grab: 1, head: 15 },
     pikeJump: { hip: 100, knee: 0,   sh: 85,  el: 0,   abd: 6,  ankle: -80, spine: 18, hipAbd: 0, grab: 1, head: 18 },
-    straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 40, ankle: -80, spine: 16, hipAbd: 42 },
+    straddle: { hip: 95,  knee: 0,   sh: 88,  el: 0,   abd: 50, ankle: -80, spine: 16, hipAbd: 0, open: 60, in: -34 },
     // twisting in an open tuck: hips and knees about 90-100 degrees, arms pulled in across the chest
     twistTuck: { hip: 96, knee: 104, sh: 14, el: 112, abd: 0, ankle: -75, spine: 12, hipAbd: 0, asym: 0.8, head: 12 }
   };
@@ -109,7 +109,8 @@
     parts.neck.rotation.set(0, look, nod); parts.neckHalf.rotation.set(0, look / 2, nod / 2);
     parts.legs.forEach(function (L) {
       var rx = -L.side * p.hipAbd * DEG, rz = (p.hip + L.side * scis) * DEG;
-      L.hip.rotation.set(rx, 0, rz); BD.partWay(L, BD.HIP, L.hipPart, rx, rz);
+      var ry = -L.side * (p.open || 0) * DEG;                       // a straddle: the raised legs open round the body's upright axis
+      L.hip.rotation.set(rx, ry, rz); BD.partWay(L, BD.HIP, L.hipPart, rx, rz, ry);
       L.knee.rotation.set(0, 0, -p.knee * DEG); BD.partWay(L, BD.KNEE, L.knPart, 0, -p.knee * DEG);
       L.ankle.rotation.set(0, 0, p.ankle * DEG);
       L.toes.rotation.set(0, 0, -(p.toes != null ? p.toes : 26 * clamp01((-p.ankle - 25) / 50)) * DEG);   // the toes curl as the foot points
@@ -315,6 +316,7 @@
       pose.sh = reach[0]; pose.el = reach[1];
       applyPose(who, pose);
       who.root.position.set(at.x, at.floor + up, at.z); who.root.rotation.y = -Math.PI / 2;
+      if (who.tail) who.tail.settle();
     }
     g.userData.set = function (l) {                                // l: { sex, skin, hair, hairStyle }
       var key = JSON.stringify(l); if (key === now) return; now = key;
@@ -1216,10 +1218,26 @@
     // tenth by skill 10 (four routines timed bounce by bounce, Dec 2026).
     var air = elements.length && elements[0].air, drop = air ? 0.01 : 0.006;
     if (air) base = air / (1 - drop * (elements.length - 1) / 2);
+    function fade(el, i) { return el.level ? 1 : 1 - drop * i; }
+    function low(el) { return el.from !== 'feet' || el.to !== 'feet'; }
+    var times = elements.map(function (el, i) { return (low(el) ? Math.min(flightTime(el), base * 0.75) : base) * fade(el, i); });
+    // Skills to and from the seat, front or back are a little lower, and the height eases down into them and back up again (owner, Dec 2026:
+    // a jump used to rise three times as high as the drop after it). The time in the air saved on the drops goes to all the skills
+    // (halfway to the routine's full time of flight), and no skill is higher than the jumps were.
+    if (elements.some(low)) {
+      var UP = standHeight(parts, P.takeoff), DOWN = standHeight(parts, P.landJump), LIE = 0.14, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+      var airFor = function (H) {                              // H: the hips' highest point over the bed in the biggest skill
+        return elements.map(function (el, i) {
+          var share = !low(el) ? 1 : el.from === 'feet' ? 0.86 : el.to === 'feet' ? 0.88 : 0.77, top = DOWN * 0.9 + 0.1 + (H * share - DOWN * 0.9 - 0.1) * fade(el, i) * fade(el, i);
+          return Math.sqrt(2 * Math.max(0.12, top - (el.from === 'feet' ? UP : LIE)) / G) + Math.sqrt(2 * Math.max(0.12, top - (el.to === 'feet' ? DOWN : LIE)) / G);
+        });
+      };
+      var want = air ? (sum(times) + air * elements.length) / 2 : sum(times), lo = 1, hi = UP + G * base * base / 8; for (var n = 0; n < 30; n++) { var mid = (lo + hi) / 2; if (sum(airFor(mid)) < want) lo = mid; else hi = mid; }
+      times = airFor(lo); base = Math.sqrt(2 * (lo - UP) / G) + Math.sqrt(2 * (lo - DOWN) / G);
+    }
     var els = elements.map(function (el, i) {
       var c = {}; for (var k in el) c[k] = el[k];
-      var fade = el.level ? 1 : 1 - drop * i, low = el.from !== 'feet' || el.to !== 'feet';
-      var T = (low ? Math.min(flightTime(el), base * 0.75) : base) * fade;
+      var T = times[i];
       c.tScale = T / flightTime(el);
       return c;
     });
@@ -1505,6 +1523,12 @@
       if (elements.length) { timeline = makeTimeline(); fitRoutine(); }
       render();
     }
+    function person(l, r) {
+      var k = r(), b = r(); function u() { return (r() + r()) - 1; }     // mostly near the middle
+      l.hairStyle = l.sex === 'male' ? (k < 0.5 ? 'crop' : k < 0.72 ? 'buzz' : 'curls') : l.hairStyle === 'bun' ? (k < 0.55 ? 'bun' : 'bunLow') : k < 0.4 ? 'pony' : k < 0.7 ? 'ponyHigh' : 'plait';
+      l.face = [u(), u(), u(), u(), u()]; l.beard = l.sex !== 'male' ? 0 : b < 0.55 ? 0.05 : b < 0.82 ? 0.2 : 0.55;
+      if (SKINS.indexOf(l.skin) === 3 || SKINS.indexOf(l.skin) === 4) l.hair = HAIR[HAIR.indexOf(l.hair) % 2 ? 3 : 0];
+    }
     function randomLook(seed, sex) {
       var r = root.DDRules ? root.DDRules.rng(seed * 7919 + 13) : Math.random;
       var l = { sex: sex || (r() < 0.5 ? 'female' : 'male'), leotard: LEOTARDS[Math.floor(r() * LEOTARDS.length)],
@@ -1519,6 +1543,8 @@
       l.outfit = root.DDOutfit.choose(l, r);                      // front, back, side stripe and design (drawn last, for the same reason)
       l.coach = { sex: r() < 0.5 ? 'female' : 'male', skin: SKINS[Math.floor(r() * SKINS.length)], hair: HAIR[Math.floor(r() * HAIR.length)], hairStyle: r() < 0.5 ? 'bun' : 'pony' };
       l.footPick = r();                                           // white trampoline shoes or ankle socks (DDOutfit.footCover)
+      // No two alike (all drawn last): the hair style, the face, the build, a beard. Very dark skin goes with dark hair.
+      person(l, r); person(l.coach, r); l.build = (l.sex === 'male' ? 0.0015 : 0.0005) + 0.0045 * (r() * 2 - 1);
       return l;
     }
 
@@ -1532,12 +1558,17 @@
     }
     // double mini: the furthest a pass of this round lands, so the camera goes along to a long landing
     function landedX() { return elements.reduce(function (m, el) { return el.land ? Math.max(m, DMT.mat0 + el.land.x) : m; }, DMT.land); }
+    function momentAt(t) {
+      var segs = timeline.segs, s = segs[segs.length - 1];
+      for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
+      return s.at(clamp01((t - s.t0) / s.dur));
+    }
+    function bodyAt(t) { var f = momentAt(t); parts.root.position.set(f.x || 0, f.y, f.z || 0); parts.root.quaternion.copy(f.q); applyPose(parts, f.pose); }
     function frameAt(t) {
       if (!timeline) return;
       var segs = timeline.segs, s = segs[segs.length - 1];
       for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
       var f = s.at(clamp01((t - s.t0) / s.dur));
-      parts.root.position.set(f.x || 0, f.y, f.z || 0);
       var spring = mode.disc !== 'TUM' && s.kind === 'flight' && i > 0 ? leftFrom(s, segs[i - 1]) : null, ring = spring && bedRing(t - s.t0, s.t1 - t, s.v0 || 0);
       if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, spring ? spring.x : f.dipX || 0, ring);
       else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, spring ? spring.x : f.footX != null ? f.footX : f.x || 0, spring ? spring.z : f.footZ != null ? f.footZ : f.z || 0, spring ? spring.span : f.span || 0, ring);
@@ -1545,12 +1576,8 @@
         sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
       }
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(Math.max(3, landedX() - 0.5), f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
-      parts.root.quaternion.copy(f.q);
-      applyPose(parts, f.pose);
-      if (parts.tail) {                                             // a ponytail hangs down, and streams out from the turning body in the air
-        var spin = 0, tw = 0; for (var h = -2; h <= 2; h++) { spin += whirl(t + h * 0.04) / 5; tw += twistSpeed(t + h * 0.04) / 5; }
-        parts.tail.rotation.z = -lerp(0.35, 2.3, smooth(spin / 1.1)); parts.tail.rotation.x = -Math.min(0.7, tw * 0.25);
-      }
+      if (parts.tail) parts.tail.update(t, bodyAt);                 // a ponytail or plait swings (js/dd-hair.js)
+      bodyAt(t);
       // zoom: follow the hips, but never below standing height (the camera would look up under the bed)
       if (view.follow) view.target.y = view.zoom ? Math.max(f.y, ZOOM_FLOOR[mode.disc] || 1) : fit.y;
       var k = -1;
@@ -1565,12 +1592,6 @@
       if (!s || s.kind !== 'flight' || !s.el) return 0;
       var u = (t - s.t0) / s.dur, d = 0.01 / s.dur, a = s.at(clamp01(u - d)), b = s.at(clamp01(u + d));
       return a.tw == null ? 0 : Math.abs(b.tw - a.tw) / 360 / ((clamp01(u + d) - clamp01(u - d)) * s.dur);
-    }
-    function whirl(t) {                                           // somersaults a second in the air at time t
-      var segs = timeline.segs, s = null;
-      for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; }
-      if (!s || s.kind !== 'flight' || !s.el) return 0;
-      var a = s.at(0.3), b = s.at(0.7); return a.turn == null ? 0 : Math.abs(b.turn - a.turn) / 360 / (0.4 * s.dur);
     }
     function pace(dt) {
       var want = state.slowTwists && Math.max(twistSpeed(state.t), twistSpeed(state.t + 0.05)) > 0.35 ? Math.min(1, SLOW_TWIST / state.speed) : 1;
@@ -1707,6 +1728,7 @@
         }
         return inside / 8;
       },
+      _tail: function () { return parts.tail ? parts.tail.points.map(function (p) { return parts.neck.localToWorld(p.clone()); }) : null; },   // the ponytail's points in the hall
       _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.footX != null ? f.footX : f.x || 0, z: f.footZ != null ? f.footZ : f.z || 0, dip: f.dip || 0, kind: s.kind, pose: f.pose }; },   // x, z: where the feet are on the bed
       _frame: function (y, dist) { fit.y = y; fit.half = 0; view.near = dist; },          // for close-up pictures in tests: aim height, no fit
       _cam: function () { return { y: view.target.y, d: camDist() }; },   // for the tests: camera aim height and distance
