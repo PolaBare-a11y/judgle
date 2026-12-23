@@ -575,6 +575,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       await p.tap('#btnUndo'); check('alloc phone: undo reverses a restore', await chips() === before, await chips());
       await p.tap('#btnSetup'); await p.tap('[data-tab="data"]'); await p.setInputFiles('#regFile', bk); await p.tap('#btnRestAll');
       check('alloc phone: Everything replaces the plan', await chips() === 'cot|TRP|bob', await chips());
+      // One judge's nominations by hand, then an import that would undo it
+      await p.tap('#btnJudges'); await p.tap('tr.j[data-j="bob"]'); await p.tap('#btnEditNoms');
+      check('alloc phone: nominations form fits, and warns when it is the first', await p.isVisible('#nfFirst') && await p.evaluate(() => { const d = document.getElementById('nomDialog'); return d.scrollWidth <= d.clientWidth; }));
+      await p.check('[data-nf="baku|TRP"]'); await p.tap('#btnNfSave');
+      check('alloc phone: a late nomination counts, and the Cottbus place shows it has none', /Nominated for: Baku WC TRP/.test(await p.textContent('#detail')) && /not nom\./.test(await p.textContent('[data-chip="cot|TRP|bob"]')), await p.textContent('#detail'));
+      await p.tap('#btnEditNoms'); await p.check('[data-nf="cot|TRP"]'); await p.uncheck('[data-nf="baku|TRP"]'); await p.tap('#btnNfSave'); await p.waitForTimeout(2000);
+      check('alloc phone: nominations are saved', JSON.stringify(JSON.parse(kv['alloc:plan']).parts.noms) === '{"bob":{"cot":["TRP"]}}', JSON.parse(kv['alloc:plan']).parts.noms);
+      await p.tap('#btnCloseSide'); await p.tap('#btnUndo'); await p.tap('#btnSetup');
+      check('alloc phone: undo covers nominations', /Baku World Cup TRPBob Beta/.test(await p.textContent('#nomTable')), await p.textContent('#nomTable'));
+      await p.setInputFiles('#nomFile', { name: 'n.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Metz World Cup\nBob Beta,TRP\n') }); await p.waitForSelector('#btnApplyImp');
+      check('alloc phone: an import shows what it adds and removes', /Bob BetaMetz WC TRPBaku WC TRP/.test(await p.textContent('#imp')), await p.textContent('#imp'));
       await m.close(); } }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer

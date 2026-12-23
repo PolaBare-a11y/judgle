@@ -29,7 +29,7 @@
   var selJ = null, selChip = null, target = null, jFilter = 'all', drag = null;
   var moving = false;                                // choosing where the tapped name (selChip) moves to
   var changed = { cells: {}, judges: {} };
-  var IMP = null, REST = null, JF = null;            // nominations being read, backup being restored, judge form
+  var IMP = null, REST = null, JF = null, NF = null; // nominations being read, backup being restored, judge form, nominations form (judge id)
 
   function rebuild() {
     if (!st.set) st.set = R.defaultSet();
@@ -518,7 +518,7 @@
     var noms = st.noms[selJ] ? Object.keys(st.noms[selJ]).map(function (e) { var ds = st.noms[selJ][e]; return esc((EM[e] && EM[e].sh) || e) + (ds.indexOf('*') > -1 ? '' : ' ' + ds.join('/')); }).join(', ') : '';
     el.innerHTML = '<div class="al-sh-top"><h3>' + esc(j.n) + '</h3><button class="al-f al-edit" type="button" id="btnEditJudge">Edit</button><button class="al-x" type="button" id="btnCloseDet" aria-label="Close judge details">×</button></div>' +
       '<div>' + flags(selJ) + '</div>' + (j.note ? '<p class="ig-muted">' + esc(j.note) + '</p>' : '') +
-      (M.hasNoms() ? '<p class="ig-muted">Nominated for: ' + (noms || 'nothing') + '</p>' : '') + rows +
+      '<div class="al-nomline"><span class="ig-muted">' + (M.hasNoms() ? 'Nominated for: ' + (noms || 'nothing') : 'No nominations in yet') + '</span><button class="al-f" type="button" id="btnEditNoms">Nominations</button></div>' + rows +
       '<p class="ig-muted">On the events: outlined slots suit ' + esc(first(j.n)) + (M.hasNoms() ? ' (bold outline nominated, faint not)' : '') + ', striped would clash, faded have no brevet.</p>';
   }
 
@@ -613,6 +613,35 @@
     render(); scheduleSave(0);
     status('Restored <b>' + M.J.length + '</b> judges' + (all ? ', with their allocations, nominations, pick lists and notes' : '') + '.' +
       (gone ? ' <b>' + gone + '</b> allocation' + (gone > 1 ? 's' : '') + ' removed, as the judge isn\'t in the backup.' : '') + ' Undo puts it back.');
+  }
+
+  /* ---------- one judge's nominations ---------- */
+  function openNoms(id) {
+    var j = M.JM[id], n = st.noms[id];
+    NF = id;
+    $('nfTitle').textContent = j.n;
+    $('nfFirst').classList.toggle('hidden', M.hasNoms());
+    $('nfRows').innerHTML = R.nomBoxes(j, n).filter(function (r) { return r.boxes.length; }).map(function (r) {
+      var on = M.allocOf(id).filter(function (a) { return a.e === r.e; }).map(function (a) { return a.d + (a.res ? ' reserve' : ''); });
+      return '<div class="al-nfrow"><div><b>' + esc(EM[r.e].n) + '</b><small>' + R.dates(EM[r.e]) + (on.length ? ' · allocated ' + esc(on.join(', ')) : '') + '</small></div><div class="al-nfbox">' +
+        r.boxes.map(function (b) { return '<label class="ig-check"><input type="checkbox" data-nf="' + r.e + '|' + b.d + '"' + (b.on ? ' checked' : '') + '> ' + b.d + '</label>'; }).join('') + '</div></div>';
+    }).join('') || '<p class="ig-muted">They have no brevets yet. Add one under Edit first.</p>';
+    $('nomDialog').showModal();
+    $('nomDialog').scrollTop = 0;
+  }
+  function saveNoms() {
+    var on = {}, id = NF, old = st.noms[id] || null, now;
+    if (!M.JM[id]) { $('nomDialog').close(); return; }
+    qsa('[data-nf]').forEach(function (c) { if (c.checked) on[c.dataset.nf] = true; });
+    now = R.nomsFromBoxes(M.JM[id], old, on);
+    $('nomDialog').close();
+    if (JSON.stringify(now) === JSON.stringify(old)) return;
+    pushUndo(true);
+    if (now) st.noms[id] = now; else delete st.noms[id];
+    changed.judges[id] = 1;
+    markChanged('noms'); rebuild(); render();
+    var out = M.hasNoms() ? M.allocOf(id).filter(function (a) { return !M.nomFor(id, a.e, a.d); }) : [];
+    status('Nominations saved for <b>' + esc(nm(id)) + '</b>.' + (out.length ? ' <b>Still allocated without a nomination: ' + out.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d; }).join(', ') + '.</b>' : ''));
   }
 
   /* ---------- editing a judge ---------- */
@@ -719,7 +748,15 @@
       '<div class="ig-table-wrap"><table class="al-tb"><tr><th>Judge</th><th>Nominated for</th></tr>' + matched.map(function (r) {
         return '<tr><td>' + esc(nm(r.j)) + '</td><td>' + (Object.keys(r.nom).map(function (id) { var ds = r.nom[id]; return esc(EM[id].n) + ' ' + (ds.indexOf('*') > -1 ? '(any)' : ds.join(', ')); }).join('; ') || '<span class="al-error">Nothing read</span>') + '</td></tr>';
       }).join('') + '</table></div>' +
+      (M.hasNoms() ? changesHtml(R.nomChanges(M.J, st.noms, R.nominationsFrom(res))) : '') +
       '<div class="ig-row al-row"><button class="ig-btn ig-primary" type="button" id="btnApplyImp">Use these nominations</button><button class="ig-btn" type="button" id="btnCancelImp">Cancel</button></div>';
+  }
+  // What the new list changes, so a nomination added or withdrawn by hand isn't lost without noticing.
+  function changesHtml(list) {
+    if (!list.length) return '<p><b>Same as the nominations already here.</b></p>';
+    return '<h3>What changes</h3><div class="ig-table-wrap"><table class="al-tb"><tr><th>Judge</th><th>Added</th><th>Removed</th></tr>' + list.map(function (x) {
+      return '<tr><td>' + esc(nm(x.j)) + '</td><td>' + esc(x.add.join(', ')) + '</td><td class="al-short">' + esc(x.drop.join(', ')) + '</td></tr>';
+    }).join('') + '</table></div>';
   }
   function applyImport() {
     pushUndo(true);
@@ -849,6 +886,9 @@
       case 'btnRestAll': restoreBackup(true); break;
       case 'btnRestReg': restoreBackup(false); break;
       case 'btnAddJudge': openJudge(null); break;
+      case 'btnEditNoms': openNoms(selJ); break;
+      case 'btnNfSave': saveNoms(); break;
+      case 'btnNfNone': qsa('[data-nf]').forEach(function (c) { c.checked = false; }); break;
       case 'btnEditJudge': openJudge(selJ); break;
       case 'btnJfSave': saveJudgeForm(); break;
       case 'btnJfDelete': if (sure(t, M.allocOf(JF.id).length ? 'Tap again: also leaves ' + M.allocOf(JF.id).length + ' in 2027' : 'Tap again to delete')) deleteJudge(); break;

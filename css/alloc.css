@@ -149,6 +149,13 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-pastrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .al-pastrow .ig-select { min-height: 36px; }
 .al-edit { margin-left: auto; }
+.al-nomline { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.al-nomline span { flex: 1; min-width: 0; font-size: .8rem; }
+.al-nomline .al-f { flex: none; }
+.al-nfname { margin: 0 0 6px; }
+.al-nfrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; border-top: 1px solid var(--border-col); padding: 6px 0; }
+.al-nfrow small { display: block; color: var(--text-sub); font-size: .72rem; }
+.al-nfbox { display: flex; gap: 14px; }
 
 /* Wide screens: one screen, no page scroll */
 @media (min-width: 1100px) {

@@ -427,6 +427,39 @@
     return noms;
   }
 
+  /* ---------- One judge's nominations ---------- */
+  // The disciplines to offer for each event: those they hold a brevet for, and any already nominated.
+  // noms: { event: [disc or '*'] }. '*' is "nominated, no discipline given". Returns [{ e, boxes: [{ d, on }] }].
+  function nomBoxes(judge, noms) {
+    return EVENTS.map(function (e) {
+      var n = (noms && noms[e.id]) || [], any = n.indexOf('*') > -1;
+      return { e: e.id, boxes: e.d.filter(function (d) { return judge.b[d] || n.indexOf(d) > -1; }).map(function (d) { return { d: d, on: any || n.indexOf(d) > -1 }; }) };
+    });
+  }
+  // on: { 'event|disc': true } for the ticked boxes. Returns the new { event: [discs] }, or null if there are none left.
+  // A '*' stays as it was while all its boxes are still ticked.
+  function nomsFromBoxes(judge, noms, on) {
+    var out = {};
+    nomBoxes(judge, noms).forEach(function (r) {
+      var old = (noms && noms[r.e]) || [], ds = r.boxes.map(function (b) { return b.d; }).filter(function (d) { return on[key(r.e, d)]; });
+      if (old.indexOf('*') > -1 && ds.length === r.boxes.length) out[r.e] = old.slice();
+      else if (ds.length) out[r.e] = ds;
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  // What a new nominations list changes: [{ j, add: ['Baku WC TRP'], drop: [] }], in the order of J.
+  function nomChanges(J, was, now) {
+    function list(n, j) {
+      var r = [];
+      nomBoxes(j, n).forEach(function (x) { x.boxes.forEach(function (b) { if (b.on) r.push(EM[x.e].sh + ' ' + b.d); }); });
+      return r;
+    }
+    return J.map(function (j) {
+      var a = list(was[j.id], j), b = list(now[j.id], j);
+      return { j: j.id, add: b.filter(function (x) { return a.indexOf(x) < 0; }), drop: a.filter(function (x) { return b.indexOf(x) < 0; }) };
+    }).filter(function (x) { return x.add.length || x.drop.length; });
+  }
+
   /* ---------- Editing one judge ---------- */
   // A judge's past events for the form: one row per event, with the disciplines ticked. Two events with the same name
   // in one year (two World Cups, say) stay as two rows.
@@ -562,7 +595,7 @@
     defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary, tidy: tidy,
     evMatch: evMatch, discs: discs, multi: multi, parseCSV: parseCSV, matchJudge: matchJudge, readSheet: readSheet,
     readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport, readPatch: readPatch,
-    eventRows: eventRows, saveJudge: saveJudge, dropJudge: dropJudge
+    nomBoxes: nomBoxes, nomsFromBoxes: nomsFromBoxes, nomChanges: nomChanges, eventRows: eventRows, saveJudge: saveJudge, dropJudge: dropJudge
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.AllocRules = API;

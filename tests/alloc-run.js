@@ -182,5 +182,19 @@ eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+
   eq('delete a judge and their events', [gone.judges.length, gone.hist.filter(h => h.j === 'ann').length], [4, 0]);
 }
 
+// One judge's nominations by hand
+{
+  const bob = reg.judges[1], old = { baku: ['TRP'], usa: ['*'], tt: ['TUM'] };
+  const boxes = R.nomBoxes(bob, old), of = e => boxes.find(r => r.e === e).boxes.map(b => b.d + (b.on ? '+' : '')).join();
+  eq('boxes: brevets held, plus anything already nominated', [of('baku'), of('usa'), of('tt'), of('ric')], ['TRP+,DMT', 'TRP+,DMT+', 'TRP,DMT,TUM+', 'TRP']);
+  const on = {}; boxes.forEach(r => r.boxes.forEach(b => { if (b.on) on[r.e + '|' + b.d] = true; }));
+  eq('saving without a change keeps everything, "any" included', R.nomsFromBoxes(bob, old, on), { usa: ['*'], baku: ['TRP'], tt: ['TUM'] });
+  delete on['usa|DMT']; on['ric|TRP'] = true; delete on['baku|TRP'];
+  const now = R.nomsFromBoxes(bob, old, on);
+  eq('late nomination and withdrawal', now, { usa: ['TRP'], tt: ['TUM'], ric: ['TRP'] });
+  eq('none left', R.nomsFromBoxes(bob, old, {}), null);
+  eq('what a new list changes', R.nomChanges(reg.judges, { bob: old, ann: { baku: ['TRP'] } }, { bob: now, ann: { baku: ['*'] } }), [{ j: 'bob', add: ['Riccione WC TRP'], drop: ['USA Tour DMT', 'Baku WC TRP'] }]);
+}
+
 console.log(pass + ' allocation tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

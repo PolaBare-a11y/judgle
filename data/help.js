@@ -364,7 +364,8 @@ window.JUDGLE_HELP = {
       'Tap a judge to light up the events: outlined suit them, striped would clash, faded need a brevet they don\'t have.',
       'To change a judge (name, email, brevets, 2025–26 events, not available), tap them in the judges list, then Edit. + Add judge is above the list.',
       'Suggest fills empty slots from the pick lists and the judges who most need an event. Undo takes them all back.',
-      'Nominations: gear, then Nominations, then choose the spreadsheet. Judges allocated without a nomination get a dashed orange outline.'
+      'One late nomination or a withdrawal: tap the judge in the list, then Nominations, and tick or untick.',
+      'Nominations: gear, then Nominations, then choose the spreadsheet. It shows what changes before you use it. Judges allocated without a nomination get a dashed orange outline.'
     ],
     controls: [
       { heading: 'Buttons', items: [
