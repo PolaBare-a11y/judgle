@@ -265,6 +265,13 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
     for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.4; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (was !== null) { let v = a - was; while (v < -180) v += 360; v /= dt; peak = Math.max(peak, v); if (peak > 150) drop = Math.min(drop, v / peak); } was = a; }
     check('forward take-off: the turn never pauses between the bed and the shape: ' + name + ' (' + sex + ')', drop > least, drop.toFixed(2));
   });
+  // (gravity alone would take 1.8 m/s off the hips in this time) 801 and 803: the hips keep driving up into the shape and the legs sweep up behind without stopping (owner, 24 Dec 2026)
+  [['801o', [0, 1], 'o'], ['801<', [0, 1], '<'], ['803o', [0, 3], 'o'], ['803<', [0, 3], '<']].forEach(([name, tw, shape]) => [1.45, 1.7, 1.9].forEach(air => {
+    const tl = T.traTimeline([E(4, [0], 'B', '/'), E(8, tw, 'F', shape)].map(e => Object.assign(e, { air })), sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start); let slow = 9999, vy = 99, was = null, y = 0, dy = 99;
+    for (let t = 0; t <= 0.38; t += 0.02) { const g = f.at(t / f.dur); points(body[sex], g); const w = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = w(body[sex].legs[0].hip), a = w(body[sex].legs[0].ankle);
+      const leg = Math.atan2(h.x - a.x, h.y - a.y) * 180 / Math.PI; if (was !== null) { let d = leg - was; while (d < -180) d += 360; slow = Math.min(slow, d / 0.02); if (t <= 0.181) vy = Math.min(vy, (g.y - y) / 0.02); } was = leg; y = g.y; }
+    check('take-off: the legs keep sweeping and the hips keep driving up: ' + name + ' ' + air + ' s (' + sex + ')', slow > 90 && vy > f.v0 - 1, slow.toFixed(0) + ' deg/s, ' + vy.toFixed(1) + ' of ' + f.v0.toFixed(1) + ' m/s');
+  }));
   const ro = T.timeline('( F F 22/'.split(' ').map(D.parseTUM), sex).segs.find(s => s.sp), on = (ro.sp.off - ro.sp.on) * ro.dur; let lo = 99, hi = -99, p = null;
   for (let u = 0; u <= 1.0001; u += 0.02) { const x = ro.at(Math.min(1, u)).x; if (p !== null) { const v = (x - p) / (0.02 * ro.dur); lo = Math.min(lo, v); hi = Math.max(hi, v); } p = x; }
   check('round-off: a quick punch off the hands, the hips always driving forward (' + sex + ')', on > 0.09 && on < 0.14 && lo > 2 && hi < 8.5, on.toFixed(2) + ' s, ' + lo.toFixed(1) + ' to ' + hi.toFixed(1) + ' m/s');
