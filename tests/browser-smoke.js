@@ -530,7 +530,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
         for (const name of ['judges', 'close']) {
           v.setView(name);
           for (let t = 0; t < v.total; t += 0.1) {
-            const f = v._inFrameAt(t, 0.9); if (f < worst) { worst = f; at = t; }
+            const f = v._inFrameAt(t, 0.95); if (f < worst) { worst = f; at = t; }
             if (name === 'judges') { const c = v._cam(); yLo = Math.min(yLo, c.y); yHi = Math.max(yHi, c.y); }
           }
         }

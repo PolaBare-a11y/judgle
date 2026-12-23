@@ -77,7 +77,7 @@
   function drape(THREE, tiles) {
     return canvasTex(THREE, 512, 256, function (x, w, h) {
       var g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#39424f'); g.addColorStop(0.18, '#4b5665'); g.addColorStop(0.42, '#5d6a7a'); g.addColorStop(0.75, '#5a6676'); g.addColorStop(1, '#46505e');
+      g.addColorStop(0, '#17181b'); g.addColorStop(0.2, '#212327'); g.addColorStop(0.45, '#2c2e33'); g.addColorStop(0.8, '#2f3136'); g.addColorStop(1, '#26282c');
       x.fillStyle = g; x.fillRect(0, 0, w, h);
       for (var i = 0; i < w; i++) {
         var u = i / w * 2 * Math.PI, f = 0.5 * Math.sin(u * 14 + 1.4 * Math.sin(u * 3)) + 0.5 * Math.sin(u * 9 + 2);

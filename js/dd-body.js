@@ -28,6 +28,13 @@
     var b = Buffer.from(b64, 'base64'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
   }
 
+  // The shapes are stored as steps from the point before, low bytes first then high bytes (tools/dd-body/build.js, pack).
+  function unstep(b64, gap) {
+    var b = new Uint8Array(bytes(b64)), n = b.length / 2, o = new Uint16Array(n);
+    for (var i = 0; i < n; i++) { var q = b[i] | b[n + i] << 8; o[i] = (q >> 1 ^ -(q & 1)) + (i < gap ? 0 : o[i - gap]); }
+    return o;
+  }
+
   /* ---------- Bones ----------
      Order: pelvis, spine, chest, half neck, neck, then for each side (-1, +1): 3 part-way shoulders, upper arm, 2 part-way
      elbows, forearm, hand, fingers, 3 part-way hips, thigh, 2 part-way knees, shin, foot, toes. */
@@ -109,7 +116,7 @@
   var cache = {};
   // A whole shape from its stored left half: the middle points come first and are shared.
   function whole(THREE, d) {
-    var p = new Int16Array(bytes(d.pos)), t = new Uint16Array(bytes(d.idx)), n = p.length / 3, m = d.mid, all = n * 2 - m, pos = new Float32Array(all * 3), idx = new Uint16Array(t.length * 2), i;
+    var p = new Int16Array(unstep(d.pos, 3).buffer), t = unstep(d.idx, 3), n = p.length / 3, m = d.mid, all = n * 2 - m, pos = new Float32Array(all * 3), idx = new Uint16Array(t.length * 2), i;
     for (i = 0; i < n * 3; i++) pos[i] = p[i] / 20000;
     for (i = m; i < n; i++) { var q = (n + i - m) * 3; pos[q] = pos[i * 3]; pos[q + 1] = pos[i * 3 + 1]; pos[q + 2] = -pos[i * 3 + 2]; }
     function flip(v) { return v < m ? v : n + v - m; }

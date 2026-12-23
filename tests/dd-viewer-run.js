@@ -194,6 +194,17 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
     });
   }));
 
+// 802/ is done almost as 8 (0.5) (1.5) (owner, Dec 2026): a quarter turn by the end of the first somersault, then straight on, no pause.
+['female', 'male'].forEach(sex => {
+  const s = T.traTimeline([E(8, [0, 2], 'B', '/')], sex).segs[2], N = 1000, f = []; for (let i = 0; i <= N; i++) f.push(s.at(i / N));
+  const at = turn => f.find(x => x.turn >= turn).tw, first = f.find(x => x.tw > 5).turn / 360, done = f.find(x => x.tw > 355).turn / 360 - 1; let peak = 0, slow = 9;
+  for (let i = 5; i <= N; i++) { const v = (f[i].tw - f[i - 5].tw) / 360 / (5 * s.dur / N); peak = Math.max(peak, v); if (f[i].turn > 330 && f[i].turn < 540) slow = Math.min(slow, v); }
+  check('802/ starts to twist in the first somersault (' + sex + ')', first > 0.5 && first < 0.75, first.toFixed(2));
+  check('802/ is a quarter turn round after one somersault (' + sex + ')', Math.abs(at(360) - 90) < 6, at(360).toFixed(0));
+  check('802/ flows on without a pause, at most 2.4 twists a second (' + sex + ')', slow > 0.8 && peak <= 2.4, slow.toFixed(2) + ' ' + peak.toFixed(2));
+  check('802/ finishes by about 3 o\'clock with one whole twist (' + sex + ')', done < 0.78 && Math.abs(f[N].tw - 360) < 0.5, done.toFixed(2));
+});
+
 // Into the shape without delay: the hips are folded within a quarter of a second of leaving the bed.
 [['800o', E(8, [0, 0], 'B', 'o')], ['800<', E(8, [0, 0], 'B', '<')], ['803o', E(8, [0, 3], 'F', 'o')], ['40o', E(4, [0], 'B', 'o')]].forEach(([name, el]) => {
   const s = T.traTimeline([el], 'female').segs[2], hips = []; for (let i = 0; i <= 1000; i++) hips.push(s.at(i / 1000).pose.hip);

@@ -318,16 +318,17 @@ The Difficulty Trainer uses it to make routines that look like real ones at each
 ## Difficulty Trainer athlete
 
 The athlete is one smooth body that bends (`js/dd-body.js`), with the outfit, face and shorts drawn on it by `js/dd-outfit.js`. The two
-body shapes and the hair are in `data/dd-body.js` (about 580 KB, 350 KB to download), made by our own tool: change
-`tools/dd-body/build.js` and run `node tools/dd-body/build.js`. No bought or downloaded models. Joint lengths are `BODY` in
+body shapes and the hair are in `data/dd-body.js` (about 700 KB, 220 KB to download), made by our own tool: change
+`tools/dd-body/build.js` and run `node tools/dd-body/build.js`. Muscle, the face, folds and hair strands are drawn on top by the shader
+(`relief`, `face`, `folds`, `strands` in `js/dd-outfit.js`). The hairline is in both files: change them together. No bought or downloaded models. Joint lengths are `BODY` in
 `js/dd-body.js`; the movement depends on them.
 
 ## Difficulty Trainer arena look
 
 `js/dd-look.js` makes the hall look real: soft light and reflections (a small picture of the hall's lights, worked out when the page
 opens), the woven bed, vinyl pads and mats, the drape behind the stands, and the seated spectators. It is all drawn by code, with no picture files.
-How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The crowd and drape are kept calm and mid-toned on purpose, so
-twists and dark leotards stay easy to see (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
+How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
+the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
 
 ## Difficulty Trainer outfits and twist aids
 

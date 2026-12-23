@@ -169,6 +169,7 @@
 
   /* ---------- Trampoline ---------- */
   var BED = { hx: 2.14, hz: 1.07 }, PAD = 0x1d55a8;               // PAD: the blue of the pads and mats
+  var RUN = { w: 1.2, red: 0x8e2b2b };                            // the run-up: the same narrow red strip on double mini and tumbling
   function bedTexture() {
     var c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
     var x = c.getContext('2d'), sx = 1024 / 4.28, sz = 512 / 2.14; x.scale(2, 2);
@@ -410,13 +411,16 @@
     /* Twist windows, in each somersault's own progress (0..1). */
     // The twist is generally finished by 3 o'clock (about 3/4 through the last somersault); bigger twists
     // finish later, and el.late (0..1) lets an athlete finish late now and then.
-    var wins = [], late = (el.late || 0) * 0.05;
+    // 802/ is done almost as 8 (0.5) (1.5) (owner, Dec 2026): the twist starts before the first somersault is finished.
+    var wins = [], late = (el.late || 0) * 0.05, soft02 = n === 2 && el.shape === '/' && !(el.tw[0] > 0) && el.tw[1] === 2;
     function twistEnd(t) { return Math.min(0.9, 0.695 + 0.026 * t + late); }
     el.tw.forEach(function (t, k) {
       if (!(t > 0)) return;
       var prevTw = k > 0 && el.tw[k - 1] > 0, nextTw = k < n - 1 && el.tw[k + 1] > 0, a, b, rin = 0.12, rout = 0.12;
       if (n === 1) { if (short) { a = 0.2; b = 0.8; } else if (straightish) { a = 0.05; b = twistEnd(t); } else { a = 0.32; b = twistEnd(t); } }
-      else if (straightish || contTuck) {
+      else if (soft02) {                                          // half of the first half twist is in the first somersault, the rest flows on
+        wins.push({ k: 0, t: 0.5, a: 0.5, b: 1, rin: 0.4, rout: 0 }); a = 0; b = twistEnd(t); rin = 0; t = 1.5;
+      } else if (straightish || contTuck) {
         a = prevTw ? 0 : (k === 0 ? 0.05 : 0.1); b = nextTw ? 1 : (k === n - 1 ? twistEnd(t) : 0.85);
         if (prevTw) rin = 0; if (nextTw) rout = 0;
       // a half in (811, 813, 815) is turned quickly off the bed, then straight into the shape (owner, Dec 2026); bigger twist-ins take
@@ -721,7 +725,7 @@
     var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), matM); extra.position.set(DMT.mat0 + 7, DMT.floor + 0.1, 0); extra.receiveShadow = true; g.add(extra);
     // safety mats beside the double mini (20 cm, 300 x 200 cm) and the 25 m run-up
     [1, -1].forEach(function (sz) { var sm = new THREE.Mesh(new THREE.BoxGeometry(3, 0.2, 2), matM); sm.position.set((DMT.bedX0 + DMT.bedX1) / 2, DMT.floor + 0.1, sz * (DMT.halfW + 0.3 + 1.05)); sm.receiveShadow = true; g.add(sm); });
-    var run = new THREE.Mesh(new THREE.BoxGeometry(25, 0.025, 1.2), new THREE.MeshStandardMaterial({ color: 0x8e2b2b, roughness: 0.9 }));
+    var run = new THREE.Mesh(new THREE.BoxGeometry(25, 0.025, RUN.w), new THREE.MeshStandardMaterial({ color: RUN.red, roughness: 0.9 }));
     run.position.set(DMT.bedX0 - 12.5, DMT.floor + 0.0125, 0); run.receiveShadow = true; g.add(run);
     var under = root.DDLook.groundShade(THREE, 11, 3.4, 0.5); under.position.set(4.6, DMT.floor + 0.008, 0); g.add(under);
     g.visible = false; scene.add(g);
@@ -876,11 +880,13 @@
     [-1, 0, 1].forEach(function (sz) {
       var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.lineHalf - 0.025)); g.add(l);
     });
-    var run = new THREE.Mesh(new THREE.BoxGeometry(10, -TUMT.floor, TUMT.halfW * 2), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
+    var run = new THREE.Mesh(new THREE.BoxGeometry(10, -TUMT.floor, RUN.w), new THREE.MeshStandardMaterial({ color: RUN.red, roughness: 0.9 }));
     run.position.set(-5, TUMT.floor / 2, 0); run.receiveShadow = true; g.add(run);
     // side matting (thin, 1 m wide) along the track and run-up
     var sideM = new THREE.MeshStandardMaterial({ color: 0x26354d, roughness: 0.95 });
-    [1, -1].forEach(function (sz) { var sm = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len + 10, 0.04, 1), sideM); sm.position.set((TUMT.len - 10) / 2, TUMT.floor + 0.02, sz * (TUMT.halfW + 0.5)); sm.receiveShadow = true; g.add(sm); });
+    [1, -1].forEach(function (sz) { [[0, TUMT.len, TUMT.halfW], [-10, 0, RUN.w / 2]].forEach(function (m) {
+      var sm = new THREE.Mesh(new THREE.BoxGeometry(m[1] - m[0], 0.04, 1), sideM); sm.position.set((m[0] + m[1]) / 2, TUMT.floor + 0.02, sz * (m[2] + 0.5)); sm.receiveShadow = true; g.add(sm);
+    }); });
     // the landing mat (level with the track) with its 400 x 200 cm landing zone, and the additional safety mat behind
     landingMat(g, TUMT.mat0, TUMT.matH, TUMT.mat1 - TUMT.mat0, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }]);
     var under = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, -TUMT.floor - 0.3 + 0.001, 3), sideM);
@@ -1282,7 +1288,7 @@
      moved to each apparatus's floor. The judges' camera looks from +z towards the back wall at -z. */
   // The wall is a plain mid grey-blue, so dark and light outfits, hair and skin all stand out against it; everything behind the
   // athlete is close to it in colour and lightness (quiet()), so the hall stays quieter than the athlete.
-  var WALL = 0x4b5665, QUIET = 0.72;
+  var WALL = 0x26282d, QUIET = 0.72;
   var HALL = { x0: -28, x1: 46, z0: -15, z1: 15, h: 12, barrier: -8.5 };
   function canvasTex(w, h, draw, rx, ry) { return root.DDLook.canvasTex(THREE, w, h, draw, rx, ry); }
   function buildHall(scene) {
@@ -1308,20 +1314,20 @@
     var area = new THREE.Mesh(new THREE.PlaneGeometry(62, 11), mat(0x26354d, 0.95));
     area.rotation.x = -Math.PI / 2; area.position.set(9, 0.004, -0.5); area.receiveShadow = true; g.add(area);
     // walls (a light concrete colour), with a darker skirting band
-    var wallM = mat(WALL, 1), bandM = mat(0x4b5563, 0.95);
+    var wallM = mat(WALL, 1), bandM = mat(0x2b2d32, 0.95);
     box(W, HALL.h, 0.3, new THREE.MeshStandardMaterial({ map: root.DDLook.drape(THREE, W / 12), roughness: 1 }), cx, HALL.h / 2, HALL.z0);
     box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z1);
     box(0.3, HALL.h, D, wallM, HALL.x0, HALL.h / 2, 0);
     box(0.3, HALL.h, D, wallM, HALL.x1, HALL.h / 2, 0);
     box(W, 1.2, 0.32, bandM, cx, 0.6, HALL.z0 + 0.01);
     // stands behind the barrier: stepped tiers of seats, with stairs every 9 m, and spectators in most of the seats
-    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x353d49, 0.95), noseM = mat(0x59636f, 0.9), t;
+    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x2b2d32, 0.95), noseM = mat(0x4a4c51, 0.9), t;
     for (t = 0; t < tiers; t++) {
       box(W - 2, 0.45 * (t + 1), tierD, standM, cx, 0.225 * (t + 1), HALL.barrier - 0.6 - tierD * (t + 0.5));
       box(W - 2, 0.03, 0.05, noseM, cx, 0.45 * (t + 1) - 0.01, HALL.barrier - 0.6 - tierD * t + 0.01);
     }
     var STAIRS = 9, people = [], seats = [], stairs = [], shirts = [0x2b3550, 0x6a3036, 0x34483a, 0xa9aeb5, 0x3a3f47, 0x7b5638, 0x4c3d66, 0x2f5a62, 0x6d5548, 0x22272e, 0x8a7840, 0x3f5f8a], trousers = [0x1d2433, 0x23262c, 0x39424f, 0x4a4238];   // muted, so the athlete stands out
-    var m4 = new THREE.Matrix4(), dim = 0.8, back = lin(0x4a5462);
+    var m4 = new THREE.Matrix4(), dim = 0.8, back = lin(0x45464b);
     function quiet(c) { return new THREE.Color(c).convertSRGBToLinear().lerp(back, QUIET).multiplyScalar(dim); }    // the stands are darker than the competition area
     for (t = 0; t < tiers; t++) for (var px = HALL.x0 + 2; px < HALL.x1 - 2; px += 0.55) {
       var off = (px - HALL.x0) % STAIRS, at = { x: px, y: 0.45 * (t + 1), z: HALL.barrier - 0.6 - tierD * (t + 0.62) };
@@ -1331,7 +1337,7 @@
       people.push({ x: px + (rnd() - 0.5) * 0.08, y: at.y, z: at.z + 0.02, s: 0.9 + rnd() * 0.16, turn: (rnd() - 0.5) * 0.7, up: rnd() < 0.2, long: rnd() < 0.42,
         shirt: quiet(shirts[Math.floor(rnd() * shirts.length)]), legs: quiet(trousers[Math.floor(rnd() * trousers.length)]), skin: quiet(SKINS[Math.floor(rnd() * SKINS.length)]).multiplyScalar(1.15), hair: quiet(HAIR[Math.floor(rnd() * HAIR.length)]) });
     }
-    var seatM = mat(0x34425a, 0.8), backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.4, 0.05), seatM, seats.length), pans = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.05, 0.4), seatM, seats.length);
+    var seatM = mat(0x32343b, 0.8), backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.4, 0.05), seatM, seats.length), pans = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.05, 0.4), seatM, seats.length);
     seats.forEach(function (p, i) { m4.makeTranslation(p.x, p.y + 0.66, p.z - 0.2); backs.setMatrixAt(i, m4); m4.makeTranslation(p.x, p.y + 0.4, p.z + 0.02); pans.setMatrixAt(i, m4); });
     var steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1.05, 0.225, 0.36), noseM, stairs.length);
     stairs.forEach(function (p, i) { m4.makeTranslation(p.x, p.y - 0.34, p.z); steps.setMatrixAt(i, m4); });
@@ -1424,7 +1430,7 @@
     var envLight = root.DDLook.environment(THREE, renderer), soft = new THREE.HemisphereLight(0xfff6ec, 0x7d6a58, 0.12);
     scene.environment = envLight; scene.add(soft);
     // a light from behind and above puts a bright edge round the athlete, so the outline shows against the hall
-    var rim = new THREE.DirectionalLight(0xdfe9ff, 0.95); rim.position.set(-3, 6, -9); scene.add(rim);
+    var rim = new THREE.DirectionalLight(0xe6ecff, 1.2); rim.position.set(-3, 6, -9); scene.add(rim);
     var fill = new THREE.DirectionalLight(0xffe2c2, 0.28); fill.position.set(-4, 5, 10); scene.add(fill);
     var sun = new THREE.DirectionalLight(0xfffaf2, 1.05);
     sun.position.set(2, 10, 5); sun.castShadow = true;
@@ -1454,8 +1460,8 @@
     }
 
     var camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
-    var view = { target: new THREE.Vector3(0, 1.8, 0), az: 0, el: 5, dist: 8.2, follow: true };
-    var VIEWS = { judges: { az: 0, el: 5, dist: 8.2 }, end: { az: 90, el: 5, dist: 8.2 }, high: { az: 35, el: 26, dist: 9 }, close: { az: 0, el: 3, dist: 4.6 } };
+    var view = { target: new THREE.Vector3(0, 1.8, 0), az: 0, el: 5, dist: 6.8, follow: true };
+    var VIEWS = { judges: { az: 0, el: 5, dist: 6.8 }, end: { az: 90, el: 5, dist: 6.8 }, high: { az: 35, el: 26, dist: 9 }, close: { az: 0, el: 3, dist: 4.6 } };
     // The camera does not pan up and down: for each routine it aims at the middle of the athlete's whole height range
     // (the athlete measured from the lowest bed contact to the top of the highest flight) and stands back far enough to keep all of
     // it in frame, never closer than the chosen view.
@@ -1469,13 +1475,14 @@
         root.DDBody.extent(THREE, parts, box);
         lo = Math.min(lo, box.min.y); hi = Math.max(hi, box.max.y);
       }
-      fit.y = (lo + hi) / 2; fit.half = (hi - lo) / 2 + 0.15;
+      fit.y = (lo + hi) / 2; fit.half = (hi - lo) / 2 + 0.05;
     }
     // never closer than the chosen view; far enough for the routine's height, and for 1.3 m either side on a narrow screen
     // Zoom (the zoom button): a close camera that follows the athlete up and down instead, for big routines.
     var ZOOM_DIST = 5.5, ZOOM_FLOOR = { TRA: 0.75, DMT: 0.9, TUM: 1 };
     function camDist() {
-      var tn = Math.tan(camera.fov / 2 * DEG), side = 1.3 / (tn * camera.aspect);
+      if (view.near) return view.near;                              // close-up pictures in tests
+      var tn = Math.tan(camera.fov / 2 * DEG), side = (view.zoom ? 1.75 : 1.3) / (tn * camera.aspect);
       return view.zoom ? Math.max(ZOOM_DIST, side) : Math.max(view.dist, fit.half * 1.15 / tn, side);
     }
     function placeCamera() {
@@ -1624,7 +1631,7 @@
 
     function resize() {
       // the pinned video (dd-pinned, while a row's skill plays) is lower, to leave room for the answers
-      var w = wrap.clientWidth || 600, pinned = wrap.closest('.dd-pinned'), h = pinned ? 190 : Math.round(Math.min(window.innerHeight * (w < 500 ? 0.46 : 0.55), Math.max(w < 500 ? w * 0.98 : 260, w * 0.56)));   // nearly square on a phone, so the athlete is bigger
+      var w = wrap.clientWidth || 600, pinned = wrap.closest('.dd-pinned'), h = pinned ? 190 : Math.round(Math.min(window.innerHeight * (w < 500 ? 0.54 : 0.6), Math.max(w < 500 ? w * 1.2 : 260, w * 0.6)));   // taller than wide on a phone, so the athlete is bigger
       renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
       hall.userData.judges.visible = camera.aspect > 1.3;          // on a phone the judges' table would sit across the bottom of the picture
       render();
@@ -1702,7 +1709,7 @@
         return inside / 8;
       },
       _at: function (t) { var segs = timeline.segs, s = segs[segs.length - 1]; for (var i = 0; i < segs.length; i++) if (t < segs[i].t1) { s = segs[i]; break; } var f = s.at(clamp01((t - s.t0) / s.dur)); return { y: f.y, x: f.footX != null ? f.footX : f.x || 0, z: f.footZ != null ? f.footZ : f.z || 0, dip: f.dip || 0, kind: s.kind, pose: f.pose }; },   // x, z: where the feet are on the bed
-      _frame: function (y) { fit.y = y; fit.half = 0; },          // for close-up pictures in tests: aim height, no fit
+      _frame: function (y, dist) { fit.y = y; fit.half = 0; view.near = dist; },          // for close-up pictures in tests: aim height, no fit
       _cam: function () { return { y: view.target.y, d: camDist() }; },   // for the tests: camera aim height and distance
       setEasy: function (on) { setAthlete({ easy: !!on }); frameAt(state.t); },
       setAthlete: function (l) { setAthlete(l); frameAt(state.t); },
