@@ -1442,7 +1442,7 @@
        remembers that for next time (opts.onSimple). opts.simple: start with the simpler version. */
     var stops = 0, note = null, backBy = 0; root.DDOutfit.setSimple(opts.simple);
     if (opts.simple) detail = 1;
-    function say(html) { if (!note) { note = document.createElement('p'); note.className = 'dd-viewer-fallback dd-viewer-note'; note.setAttribute('role', 'status'); wrap.appendChild(note); } note.innerHTML = html; note.classList.toggle('hidden', !html); }
+    function say(html) { if (!note && !html) return; if (!note) { note = document.createElement('p'); note.className = 'dd-viewer-fallback dd-viewer-note'; note.setAttribute('role', 'status'); wrap.appendChild(note); } note.innerHTML = html; note.classList.toggle('hidden', !html); }
     renderer.domElement.addEventListener('webglcontextlost', function (e) {
       e.preventDefault(); stops++; if (opts.onSimple) opts.onSimple();
       say('Restarting the 3D in a simpler version&hellip;'); clearTimeout(backBy);
@@ -1613,7 +1613,18 @@
       var want = state.slowTwists && Math.max(twistSpeed(state.t), twistSpeed(state.t + 0.05)) > 0.35 ? Math.min(1, SLOW_TWIST / state.speed) : 1;
       slowNow += (want - slowNow) * Math.min(1, dt * 14); return state.speed * slowNow;
     }
-    function render() { placeCamera(); renderer.render(scene, camera); dirty = false; }
+    function render() { if (!ready) return; placeCamera(); renderer.render(scene, camera); dirty = false; }
+    /* Before the first picture: every piece of drawing code is started at once and the graphics driver prepares them side by side, while
+       the page stays usable. One at a time (what drawing straight away does) froze a Windows PC for seconds. */
+    var ready = false, started = 0;
+    function prepare() {
+      var gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), progs = renderer.info.programs;
+      if (!started) { started = performance.now(); renderer.debug.checkShaderErrors = false; renderer.compile(scene, camera); if (ext) return; }
+      var took = performance.now() - started;
+      if (ext && took < 20000 && progs.some(function (p) { return !gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR); })) { if (took > 400 && !stops) say('Getting the 3D ready&hellip;'); return; }
+      progs.forEach(function (p) { if (!gl.isContextLost() && !gl.getProgramParameter(p.program, gl.LINK_STATUS)) console.error('Drawing code failed: ' + p.name + ' ' + gl.getProgramInfoLog(p.program)); });
+      renderer.debug.checkShaderErrors = true; ready = true; if (!stops) say(''); render();
+    }
     // Paused, the picture is drawn again only when something has changed (saves the phone's battery).
     var dirty = true, onScreen = true;
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; if (onScreen) dirty = true; }).observe(wrap);
@@ -1642,6 +1653,7 @@
     var last = 0, still = 0;
     function loop(now) {
       requestAnimationFrame(loop);
+      if (!ready) { prepare(); return; }
       var gap = last ? now - last : 0, dt = Math.min(0.05, gap / 1000); last = now;
       if (state.playing && timeline) {
         still = 0; if (onScreen) watchSpeed(gap);
@@ -1726,7 +1738,7 @@
       seek: function (t) { state.t = Math.max(0, Math.min(timeline ? timeline.total : 0, t)); if (!state.loop) state.stopAt = null; for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); render(); },
       setSpeed: function (s) { state.speed = s; },
       setSlowTwists: function (on) { state.slowTwists = !!on; slowNow = 1; },
-      get _detail() { return detail; }, get _programs() { return renderer.info.programs.length; }, _gl: function () { return renderer.getContext(); }, _setDetail: setDetail, _watch: watchSpeed,
+      get _detail() { return detail; }, get _ready() { return ready; }, get _programs() { return renderer.info.programs.length; }, _gl: function () { return renderer.getContext(); }, _setDetail: setDetail, _watch: watchSpeed,
       get _coach() { return coach.parent.visible && coach.visible ? coach.userData.sex : ''; },
       _twistSpeed: twistSpeed,                                   // for the tests
       setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
