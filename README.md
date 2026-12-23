@@ -223,7 +223,9 @@ search engines skip it.
   Signing out from the gear clears it.
 - Nominations: .xlsx (read by `js/xlsx-lite.js`, no library), .csv or pasted rows; matched by email, then name.
 - Notes: each appointment can have a short note (note icon on the name). Notes are saved as their own part, follow a judge
-  who is moved, and print under the name in the email summary.
+  who is moved, and print under the name in the email summary. Removing a judge from an event deletes their note there (`tidy`).
+- Reserves: tick Reserve behind the note icon. A reserve stays listed on the event but doesn't fill its slot, count as an event or
+  help keep a category (the owner's ruling, Dec 2026). Kept in the pick lists part as `set.res` (`event|disc|judge`).
 
 ## Judge History (judge-history.html)
 

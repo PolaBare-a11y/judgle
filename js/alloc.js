@@ -9,7 +9,7 @@
   var base = window.JudgleSporttech.proxyBase();
   var D = R.DISCS, E = R.EVENTS, EM = R.EM;
   var PARTS = ['register', 'alloc', 'noms', 'set', 'notes'];
-  var PART_NAMES = { register: 'judge register', alloc: 'allocations', noms: 'nominations', set: 'pick lists', notes: 'notes' };
+  var PART_NAMES = { register: 'judge register', alloc: 'allocations', noms: 'nominations', set: 'pick lists and reserves', notes: 'notes' };
   var SAVE_DELAY = 1200, POLL_MS = 30000, RETRY_MS = 15000;
 
   function $(id) { return document.getElementById(id); }
@@ -32,7 +32,7 @@
 
   function rebuild() {
     if (!st.set) st.set = R.defaultSet();
-    ['groups', 'slots'].forEach(function (k) { if (!st.set[k]) st.set[k] = {}; });
+    ['groups', 'slots', 'res'].forEach(function (k) { if (!st.set[k]) st.set[k] = {}; });
     if (!st.set.rules) st.set.rules = R.defaultSet().rules;
     M = R.model(register, st);
   }
@@ -164,6 +164,13 @@
         delete dirty[k];
       }
     });
+    // Their allocations can bring back a judge this device had removed: bring back that judge's note and reserve mark too.
+    if (!keepMine && c.stale.indexOf('alloc') > -1) {
+      var sp = c.server.parts || {};
+      [[st.notes, sp.notes, 'notes'], [st.set.res || (st.set.res = {}), sp.set && sp.set.res, 'set']].forEach(function (x) {
+        Object.keys(x[1] || {}).forEach(function (k) { if (!x[0][k]) { x[0][k] = x[1][k]; dirty[x[2]] = (dirty[x[2]] || 0) + 1; } });
+      });
+    }
     if (!keepMine) { undoS = []; redoS = []; btns(); }
     rebuild(); render(); cacheSave();
     if (Object.keys(dirty).length) scheduleSave(0); else setSync('ok', savedText());
@@ -177,7 +184,7 @@
   }
 
   /* ---------- changes ---------- */
-  function snap() { return JSON.stringify({ a: st.alloc, s: st.set.slots, n: st.notes }); }
+  function snap() { return JSON.stringify({ a: st.alloc, s: st.set.slots, r: st.set.res, n: st.notes }); }
   function btns() { $('btnUndo').disabled = !undoS.length; $('btnRedo').disabled = !redoS.length; }
   function pushUndo() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; btns(); }
   function markDiff(a, b) {
@@ -190,7 +197,7 @@
   function restore(x) {
     var o = JSON.parse(x), prev = st.alloc;
     var notes = JSON.stringify(st.notes);
-    st.alloc = o.a; st.set.slots = o.s || {};
+    st.alloc = o.a; st.set.slots = o.s || {}; st.set.res = o.r || {};
     if (o.n) st.notes = o.n;
     markDiff(prev, st.alloc); rebuild();
     markChanged('alloc'); markChanged('set');
@@ -199,16 +206,19 @@
   }
   function undo() { if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); btns(); status('Undone.'); }
   function redo() { if (!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); btns(); status('Redone.'); }
+  function tidy() { var t = R.tidy(st); if (t.notes) markChanged('notes'); if (t.res) markChanged('set'); }
   // fn changes st.alloc (and maybe the slot counts); returning false means nothing changed.
   function commit(fn, msg) {
     pushUndo();
-    var prev = clone(st.alloc), slots = JSON.stringify(st.set.slots);
+    var prev = clone(st.alloc), extras = function () { return JSON.stringify([st.set.slots, st.set.res]); }, before = extras();
+    tidy();                                  // before too: a leftover from an earlier version mustn't come back now
     if (fn() === false) { undoS.pop(); btns(); return; }
     Object.keys(st.alloc).forEach(function (k) { if (!st.alloc[k].length) delete st.alloc[k]; });
+    tidy();
     markDiff(prev, st.alloc);
     rebuild();
     markChanged('alloc');
-    if (JSON.stringify(st.set.slots) !== slots) markChanged('set');
+    if (extras() !== before) markChanged('set');
     render();
     if (msg) status(msg);
   }
@@ -217,11 +227,14 @@
     var k = R.key(e, d), a = (st.alloc[k] || []).filter(function (x) { return x !== j; });
     if (idx != null && idx < a.length) a[idx] = j; else a.push(j);
     st.alloc[k] = uniq(a);
-    if (st.alloc[k].length > (st.set.slots[k] || 1)) st.set.slots[k] = st.alloc[k].length;
+    fitSlots(k);
   }
+  function setRes(k, on) { if (on) st.set.res[k] = 1; else delete st.set.res[k]; }
+  function nMains(k) { return (st.alloc[k] || []).filter(function (j) { return !st.set.res[k + '|' + j]; }).length; }
+  function fitSlots(k) { if (nMains(k) > (st.set.slots[k] || 1)) st.set.slots[k] = nMains(k); }
   function linkPair(e, d, j) {
     var p = EM[e].pair;
-    if (p && st.set.link && EM[p].d.indexOf(d) > -1) { var k = R.key(p, d); if (!(st.alloc[k] || []).length) st.alloc[k] = [j]; }
+    if (p && st.set.link && EM[p].d.indexOf(d) > -1) { var k = R.key(p, d); if (!nMains(k) && (st.alloc[k] || []).indexOf(j) < 0) st.alloc[k] = (st.alloc[k] || []).concat(j); }
   }
   function can(j, d) { return !!M.brevet(j, d); }
   function nm(j) { return M.JM[j] ? M.JM[j].n : j; }
@@ -235,10 +248,10 @@
   function noBrevet(j, d) { status('<b>' + esc(nm(j)) + ' has no ' + d + ' brevet.</b>'); }
   function assign(e, d, j, idx) {
     if (!can(j, d)) return noBrevet(j, d);
-    commit(function () { put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d));
+    commit(function () { setRes(R.key(e, d) + '|' + j, false); put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d));
   }
   function trimSlots(k) {
-    var n = (st.alloc[k] || []).length;
+    var n = nMains(k);
     if (st.set.slots[k] && n < st.set.slots[k]) st.set.slots[k] = Math.max(1, n);
     if (st.set.slots[k] <= 1) delete st.set.slots[k];
   }
@@ -252,12 +265,18 @@
     if (!can(j, td)) return noBrevet(j, td);
     commit(function () {
       var ta = st.alloc[to] || [], ti = ontoJ ? ta.indexOf(ontoJ) : -1, fi = (st.alloc[from] || []).indexOf(j);
+      // Taking someone's place takes their spot, reserve or not. Moving to a free place keeps the judge's own mark.
+      var fk = from + '|' + j, tk = to + '|' + j, wasRes = st.set.res[fk], ontoRes = ti >= 0 && st.set.res[to + '|' + ontoJ];
+      if (!copy) setRes(fk, false);
+      if (ti >= 0) { setRes(to + '|' + ontoJ, false); if (!copy) setRes(from + '|' + ontoJ, wasRes); }
+      setRes(tk, ti >= 0 ? ontoRes : wasRes);
       if (!copy) st.alloc[from] = (st.alloc[from] || []).filter(function (x) { return x !== j; });
       if (ti >= 0) {
         var na = ta.slice(); na[ti] = j; st.alloc[to] = uniq(na);
         if (!copy && can(ontoJ, fd)) { var fa = (st.alloc[from] || []).filter(function (x) { return x !== ontoJ; }); fa.splice(Math.max(0, fi), 0, ontoJ); st.alloc[from] = uniq(fa); }
       } else put(te, td, j);
       if (!copy) trimSlots(from);
+      fitSlots(from); fitSlots(to);
       carryNote(from + '|' + j, to + '|' + j, copy);
       if (ti >= 0 && !copy && can(ontoJ, fd)) carryNote(to + '|' + ontoJ, from + '|' + ontoJ, false);
     }, ontoJ && !copy ? 'Swapped ' + esc(nm(j)) + ' and ' + esc(nm(ontoJ)) + '.' : describe(j, te, td));
@@ -275,19 +294,28 @@
     $('noteTitle').textContent = nm(p[2]) + ' · ' + EM[p[0]].n + ' ' + p[1];
     $('noteText').value = st.notes[k] || '';
     $('noteText').maxLength = R.NOTE_MAX;
+    $('noteRes').checked = !!st.set.res[k];
     $('btnNoteDelete').classList.toggle('hidden', !st.notes[k]);
     $('noteDialog').showModal();
-    setTimeout(function () { $('noteText').focus(); }, 30);
   }
   function saveNote(text) {
-    var k = noteKey, t = String(text || '').trim().slice(0, R.NOTE_MAX);
+    var k = noteKey, t = String(text || '').trim().slice(0, R.NOTE_MAX), on = $('noteRes').checked;
     noteKey = null; $('noteDialog').close();
-    if ((st.notes[k] || '') === t) return;
+    var p = k.split('|'), cell = p[0] + '|' + p[1], noted = (st.notes[k] || '') !== t, marked = !!st.set.res[k] !== on;
+    if ((!noted && !marked) || (st.alloc[cell] || []).indexOf(p[2]) < 0) return;
     pushUndo();
-    if (t) st.notes[k] = t; else delete st.notes[k];
-    var p = k.split('|'); changed.cells[p[0] + '|' + p[1]] = 1;
-    rebuild(); markChanged('notes'); render();
-    status(t ? 'Note saved for <b>' + esc(nm(p[2])) + '</b>. It goes in the email summary.' : 'Note removed.');
+    if (noted) { if (t) st.notes[k] = t; else delete st.notes[k]; markChanged('notes'); }
+    if (marked) {
+      setRes(k, on);
+      // The place opened with "+ judge" for a reserve isn't a place to fill.
+      if (on && st.set.slots[cell] > 1) { st.set.slots[cell]--; if (st.set.slots[cell] < 2) delete st.set.slots[cell]; }
+      fitSlots(cell); markChanged('set'); changed.judges[p[2]] = 1;
+    }
+    changed.cells[cell] = 1;
+    rebuild(); render();
+    var who = '<b>' + esc(nm(p[2])) + '</b>';
+    status(marked ? (on ? who + ' is a reserve for ' + esc(EM[p[0]].n) + ' ' + p[1] + ": it doesn't count as an event." : who + ' is no longer a reserve. ' + describe(p[2], p[0], p[1])) :
+      t ? 'Note saved for ' + who + '. It goes in the email summary.' : 'Note removed.');
   }
   function suggest() {
     var n = 0;
@@ -331,19 +359,21 @@
         ' <span class="al-pill' + (g ? '' : ' a') + '">' + (g ? 'Group ' + g : "Doesn't count") + '</span>' + (e.pair ? ' <span class="al-pill">With ' + esc(EM[e.pair].sh) + '</span>' : '') + '</div></td>';
       row += D.map(function (d) {
         if (e.d.indexOf(d) < 0) return '<td class="al-cell na" data-d="' + d + '">Not held</td>';
-        var k = R.key(e.id, d), a = st.alloc[k] || [], r = M.ruleFor(e.id, d), n = M.slotsOf(k);
+        var k = R.key(e.id, d), a = M.mains(k), full = a.length, r = M.ruleFor(e.id, d), n = M.slotsOf(k);
         var nomN = M.hasNoms() ? M.J.filter(function (j) { return j.b[d] && M.nomFor(j.id, e.id, d); }).length : null;
+        a = a.concat((st.alloc[k] || []).filter(function (j) { return M.isRes(e.id, d, j); }));      // reserves last
         var chips = a.map(function (j) {
+          var rs = M.isRes(e.id, d, j), nt = M.noteFor(e.id, d, j);
           var ef = M.effect(j, e.id, d), c = M.clash(j, e.id, d), nn = M.hasNoms() && !M.nomFor(j, e.id, d);
           return '<div class="al-chip' + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
             '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="c">Cat ' + M.brevet(j, d) + '</span></div>' +
-            '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
+            '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (rs ? '<span class="al-tg rs">Reserve</span>' : /^\s*reserve/i.test(nt) ? '<span class="al-tg" title="The note says reserve, but this still counts as an event. Tap the note icon and tick Reserve.">mark as reserve?</span>' : '') + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
             (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div>' +
             (M.noteFor(e.id, d, j) ? '<div class="nt">' + esc(M.noteFor(e.id, d, j)) + '</div>' : '') + '</div>' +
-            '<span class="al-cbtn"><button class="al-x al-nb' + (M.noteFor(e.id, d, j) ? ' on' : '') + '" type="button" data-note="' + esc(k + '|' + j) + '" aria-label="Note for ' + esc(nm(j)) + '" title="Note for the email summary"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i></button>' +
+            '<span class="al-cbtn"><button class="al-x al-nb' + (M.noteFor(e.id, d, j) ? ' on' : '') + '" type="button" data-note="' + esc(k + '|' + j) + '" aria-label="Note or reserve for ' + esc(nm(j)) + '" title="Reserve, or a note for the email summary"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i></button>' +
             '<button class="al-x" type="button" data-un="' + esc(k + '|' + j) + '" aria-label="Remove ' + esc(nm(j)) + '">×</button></span></div>';
         }).join('');
-        var empty = n - a.length, isT = target === k, add = '';
+        var empty = n - full, isT = target === k, add = '';
         for (var i = 0; i < empty; i++) add += '<button class="al-add' + (isT ? ' on' : '') + '" type="button" data-ch="' + k + '">' + (isT ? 'Choosing…' : selJ && can(selJ, d) ? '+ Put ' + esc(first(nm(selJ))) + ' here' : '+ Choose') + '</button>';
         var info = [];
         if (nomN != null) info.push(nomN + ' nominated');
@@ -373,14 +403,14 @@
     return f.join(' ');
   }
   function jrow(j, tg) {
-    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.hist(j).length + al.filter(function (a) { return M.grp(a.e); }).length, mid;
+    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.hist(j).length + al.filter(function (a) { return M.grp(a.e) && !a.res; }).length, mid;
     if (tg) {
       var p = tg.split('|'), e = p[0], d = p[1], ef = M.effect(j, e, d), c = M.clash(j, e, d);
       mid = '<td>' + cbadge(j, d) + '</td><td><div class="al-eff' + (ef.k === 1 ? ' k' : '') + '">' + esc(ef.long) + '</div>' + (c ? '<div class="al-wr">Clashes with ' + esc(c) + '</div>' : '') +
         (M.hasNoms() ? (M.nomFor(j, e, d) ? '<span class="al-pill s">Nominated</span> ' : '<span class="al-pill">Not nominated</span> ') : '') + (M.missed(j) ? '<span class="al-pill a">No event 25–26</span>' : '') + '</td>';
     } else mid = D.map(function (d) { return '<td>' + cbadge(j, d) + '</td>'; }).join('') + '<td class="fl">' + flags(j) + '</td>';
     return '<tr class="j' + (selJ === j ? ' sel' : '') + '" draggable="true" data-j="' + esc(j) + '"><td class="n">' + esc(J1.n) +
-      '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d; }).join(', ') : 'Nothing in 2027') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
+      '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d + (a.res ? ' (reserve)' : ''); }).join(', ') : 'Nothing in 2027') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
       mid + '<td class="al-num" title="2027 events">' + M.evCount(j) + '</td><td class="al-num cy" title="Counted events 2025–27">' + cyc + '</td></tr>';
   }
   function renderPanel() {
@@ -412,8 +442,8 @@
       return '<button class="al-f" type="button" data-jf="' + f[0] + '" aria-pressed="' + (jFilter === f[0]) + '">' + f[1] + '</button>';
     }).join('');
     var tests = {
-      needs: function (j) { return M.needs(j.id); }, missed: function (j) { return M.missed(j.id); }, alloc: function (j) { return M.allocOf(j.id).length; },
-      none: function (j) { return !M.allocOf(j.id).length; }, clash: function (j) { return M.judgeClashes(j.id).length; }, nom: function (j) { return st.noms[j.id]; }
+      needs: function (j) { return M.needs(j.id); }, missed: function (j) { return M.missed(j.id); }, alloc: function (j) { return M.evCount(j.id); },
+      none: function (j) { return !M.evCount(j.id); }, clash: function (j) { return M.judgeClashes(j.id).length; }, nom: function (j) { return st.noms[j.id]; }
     };
     var rows = M.J.filter(function (j) { return (!q || j.n.toLowerCase().indexOf(q) > -1) && (!tests[jFilter] || tests[jFilter](j)); });
     $('judges').innerHTML = '<tr><th>Judge · 2027</th>' + D.map(function (d) { return '<th>' + d + '</th>'; }).join('') + '<th class="fl">Flags</th><th title="2027 events">2027</th><th class="cy" title="Counted events 2025–27">Cycle</th></tr>' +
@@ -426,9 +456,9 @@
     el.classList.remove('hidden');
     var rows = D.filter(function (d) { return j.b[d]; }).map(function (d) {
       var hd = M.hist(selJ, d), ad = al.filter(function (a) { return a.d === d; }), k = M.keepStatus(selJ, d), n = M.nextStatus(selJ, d);
-      return '<div class="al-dl"><div class="t"><span>' + d + ' · Cat ' + j.b[d] + '</span><span>' + (hd.length + ad.filter(function (a) { return M.grp(a.e); }).length) + ' counted</span></div><div class="r">' +
+      return '<div class="al-dl"><div class="t"><span>' + d + ' · Cat ' + j.b[d] + '</span><span>' + (hd.length + ad.filter(function (a) { return M.grp(a.e) && !a.res; }).length) + ' counted</span></div><div class="r">' +
         '<span>2025–26</span><span>' + (hd.length ? hd.map(function (x) { return esc(x.ev) + ' ' + x.y + (x.ap ? ' (appointed)' : ''); }).join(', ') : 'None') + '</span>' +
-        '<span>2027</span><span>' + (ad.length ? ad.map(function (a) { return esc(EM[a.e].n) + (M.grp(a.e) ? '' : " (doesn't count)"); }).join(', ') : 'None yet') + '</span>' +
+        '<span>2027</span><span>' + (ad.length ? ad.map(function (a) { return esc(EM[a.e].n) + (a.res ? ' (reserve)' : M.grp(a.e) ? '' : " (doesn't count)"); }).join(', ') : 'None yet') + '</span>' +
         '<span>Keep Cat ' + j.b[d] + '</span><span class="' + (k.none || k.met ? '' : 'al-short') + '">' + (k.none ? 'Nothing needed' : k.met ? 'Met' : esc(R.fmt(k.s))) + '</span>' +
         (n ? '<span>Cat ' + n.cat + '</span><span>' + (n.met ? 'Experience met' : esc(R.fmt(n.s))) + '</span>' : '') + '</div></div>';
     }).join('');
@@ -587,7 +617,7 @@
     if (k) $('judges').parentNode.scrollTop = 0;
   }
   function cancelTarget() {
-    if (target && st.set.slots[target] && (st.alloc[target] || []).length < st.set.slots[target]) { trimSlots(target); markChanged('set'); }
+    if (target && st.set.slots[target] && nMains(target) < st.set.slots[target]) { trimSlots(target); markChanged('set'); }
     target = null; status('Ready.'); openSide(false); render();
   }
   function selectJudge(j) {
@@ -614,7 +644,7 @@
       if (target) {
         var tp = target.split('|'), tk = target; target = null;
         assign(tp[0], tp[1], j);
-        if (st.set.slots[tk] && (st.alloc[tk] || []).length < st.set.slots[tk]) { trimSlots(tk); markChanged('set'); render(); }
+        if (st.set.slots[tk] && nMains(tk) < st.set.slots[tk]) { trimSlots(tk); markChanged('set'); render(); }
         openSide(false); return;
       }
       selectJudge(j); return;
@@ -660,7 +690,7 @@
         $('setupDialog').close(); cacheClear(); register = null; st = { alloc: {}, noms: {}, set: R.defaultSet(), notes: {} }; plan = { revs: {}, at: '', by: '' }; dirty = {}; M = null;
         signedOut('Signed out. The plan has been cleared from this device.'); break;
       case 'btnNoteSave': saveNote($('noteText').value); break;
-      case 'btnNoteDelete': saveNote(''); break;
+      case 'btnNoteDelete': $('noteText').value = ''; $('noteText').focus(); t.classList.add('hidden'); break;
       case 'btnKeepMine': resolve(true); break;
       case 'btnTakeTheirs': resolve(false); break;
     }
@@ -727,7 +757,7 @@
     if (d.from) move(d.from, to, d.j, copy, ontoJ && ontoJ !== d.j ? ontoJ : null);
     else if (ontoJ && ontoJ !== d.j) {
       if (!can(d.j, k[1])) { noBrevet(d.j, k[1]); render(); return; }
-      commit(function () { var a = (st.alloc[to] || []).filter(function (x) { return x !== d.j; }); a[a.indexOf(ontoJ)] = d.j; st.alloc[to] = a; }, 'Replaced ' + esc(nm(ontoJ)) + ' · ' + describe(d.j, k[0], k[1]));
+      commit(function () { var a = (st.alloc[to] || []).filter(function (x) { return x !== d.j; }); a[a.indexOf(ontoJ)] = d.j; st.alloc[to] = a; setRes(to + '|' + d.j, st.set.res[to + '|' + ontoJ]); }, 'Replaced ' + esc(nm(ontoJ)) + ' · ' + describe(d.j, k[0], k[1]));
     } else assign(k[0], k[1], d.j);
   });
   document.addEventListener('dragend', function () {

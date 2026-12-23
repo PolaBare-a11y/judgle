@@ -369,7 +369,7 @@ window.JUDGLE_HELP = {
         ['People icon (phone)', 'Show the judges list'], ['Email', 'A summary of allocations, notes and checks to paste into an email, or download'],
         ['Gear', 'Nominations, pick lists, how each event counts, updating the register, backup and signing out'],
         ['Update the register', 'Paste the full register, or a short patch from Claude that fixes a judge\'s 2025–26 events (adds an event to another discipline, or moves it)'],
-        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Add a note to that appointment, e.g. "Reserve for Worlds" (orange when it has one)'], ['×', 'Remove a judge from a slot']
+        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Mark the judge as a reserve, or add a note for the email summary (orange when it has a note)'], ['×', 'Remove a judge from a slot']
       ] },
       { heading: 'Judges list', items: [
         ['2 ✓ (plain)', 'Keeps that category from their 2025–26 events'], ['2 ✓ (filled)', 'Keeps it with this allocation'],
@@ -379,6 +379,8 @@ window.JUDGLE_HELP = {
     ],
     tips: [
       'Requirements to keep a category: Cat 3 two events in the cycle; Cat 2 three, two of them from Groups 1–3; Cat 1 four, one from Groups 1–2 and another from Groups 1–3. WGYM hasn\'t set the 2025–28 numbers yet, so this uses the current table.',
+      'Reserve: tap the note icon on a name and tick Reserve. A reserve doesn\'t fill the slot, count as an event or help keep a category. If they end up judging, untick it.',
+      'Removing a judge from an event also removes their note and reserve mark there. Undo brings them back.',
       'The USA Tour and Trans-Tasman don\'t count towards requirements. Change how any event counts under the gear, Pick lists.',
       'Junior Worlds and WAGC run together, so the same judge on both in one discipline is not a clash.',
       'Changes save by themselves and show on your other devices. If two devices change the same thing, you choose which to keep.',
