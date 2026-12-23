@@ -1423,7 +1423,7 @@
   function create(container, opts) {
     opts = opts || {};
     if (!THREE || !hasWebGL()) {
-      container.innerHTML = '<p class="dd-viewer-fallback">3D needs WebGL, which this browser has turned off. The skills are still described in words below.</p>';
+      container.innerHTML = '<p class="dd-viewer-fallback">The browser has 3D (WebGL) turned off. If it worked before, close the browser completely and open it again. The skills are still described in words below.</p>';
       return null;
     }
     var wrap = document.createElement('div'); wrap.className = 'dd-viewer';
