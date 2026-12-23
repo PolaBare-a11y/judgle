@@ -205,7 +205,7 @@ skill, and the page marks the answers.
   W10.8/M14.0 (L10 +2.5). Levels 1-2 spotter and dismount skills only. Level 1 runs 0.4-0.5 (0.4 exactly needs a
   repeat, which L1-2 allow but the trainer doesn't). DMT twist jumps 01 (0.2), 02 (0.4) added.
 - Double mini timing (Dec 2026), from an elite triple-triple pass (NSW State 2026, 30 fps): jump on about 0.33 s;
-  about 0.1 s on the mounting zone; mount flight about 1.35 s (tScale 0.77); about 0.2 s on the spotter zone;
+  about 0.1 s on the mounting zone (0.17 s since 24 Dec, owner); mount flight about 1.35 s (tScale 0.77); about 0.2 s on the spotter zone;
   dismount about 1.43 s (tScale 0.82). Doubles scale the same way.
 - Double mini, from club passes (Dec 2026): each pass starts as the athlete leaps off one foot from the run-up (legs apart, then
   together, about 0.5 s) onto the mounting zone. In a jump the arms make one swing: up at take-off, to the legs or sides for a shape
@@ -495,6 +495,8 @@ User: a thorough speed check of the model on all three apparatus.
   803, 813, 820/, 821, 831, 822/, 823, 833, 825/, 844/. Lists keep the same height all through (`level`), so the last skills aren't rushed.
   It is a choice in the level drop-down, not a Skill lab button (user, 22 Dec 2026): a list to watch with the DD codes and DDs showing, clean
   skills on the spot, no answer boxes, routine number or New routine button.
+- Double mini mount (owner, 24 Dec 2026: a tad longer sinking into and out of the bed, it rebounded very suddenly): 0.17 s on the mount bed (was 0.1), and it dips
+  about 20 cm for a double (was 5). The knees give with the bed, then push; a forward skill folds in one smooth turn, as on trampoline (`DMT_BED`, `rollIn`).
 - Double mini link (user, 22 Dec 2026: "too much of a pause between the first and second skill"): 0.15 s on the bed between the skills (was
   0.2 s, `DMT_BED`), and the body leans so it keeps travelling over the feet, ahead of them at take-off (`leanSeg`). Real passes: about 0.22 s (see the speed check).
 - Skill lab lists: several typed codes play in a row (`labList`), clean, with the DD code shown as each plays. "Progression" replaced the

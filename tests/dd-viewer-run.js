@@ -228,6 +228,20 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   });
 });
 
+/* ---------- Double mini mount: sinks into the bed and pushes out, no sudden rebound (owner, 24 Dec 2026) ---------- */
+['female', 'male'].forEach(sex => [['821<', E(8, [2, 1], 'F', '<')], ['801<', E(8, [0, 1], 'F', '<')], ['41/', E(4, [1], 'F', '/')], ['12001<', E(12, [0, 0, 1], 'F', '<')], ['straight jump', null]].forEach(([name, el]) => {
+  const tl = T.dmtTimeline([el || E(8, [0, 0], 'B', 'o'), E(8, [0, 0], 'B', 'o')], sex, [2], [!el]), c = tl.segs[1], f = tl.segs[2], tag = name + ' (' + sex + ')';
+  let deep = 0, low = 0, knee = 0, back = 0, was = null; for (let i = 0; i <= 100; i++) { const g = c.at(i / 100); if (g.dip > deep) { deep = g.dip; low = i / 100; } knee = Math.max(knee, g.pose.knee); if (was !== null && i / 100 < low) back = Math.max(back, was - g.dip); was = g.dip; }
+  const v = (c.at(1).dip - c.at(0.98).dip) / (0.02 * c.dur);
+  check('mount: 0.16 to 0.18 s on the bed, a real dip, lowest past half way: ' + tag, c.dur > 0.16 && c.dur < 0.18 && deep > 0.09 && deep < 0.28 && low > 0.5 && low < 0.7 && back < 1e-6, c.dur.toFixed(2) + ' s ' + deep.toFixed(2) + ' m at ' + low);
+  check('mount: the knees give with the bed, and it lets go at the speed of the skill: ' + tag, knee > 45 && knee < 60 && Math.abs(v + f.v0) < 0.4, knee.toFixed(0) + ' ' + v.toFixed(1) + ' ' + f.v0.toFixed(1));
+  if (!el) return;
+  const tip = g => { const u = new THREE.Vector3(0, 1, 0).applyQuaternion(g.q); return Math.atan2(u.x, u.y) * 180 / Math.PI; }; let peak = 0, keep = 1, a0 = null; const dt = 0.01;
+  for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.25; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (a0 !== null) { let w = a - a0; while (w < -180) w += 360; w /= dt; peak = Math.max(peak, w); keep = Math.min(keep, w / peak); } a0 = a; }
+  // before, it whipped over at 1000-1500 degrees a second as the feet left and fell to 140-290 (0.1-0.3)
+  check('mount: one smooth turn off the bed into the skill: ' + tag, keep > 0.7, keep.toFixed(2));
+}));
+
 /* ---------- Landing zones (double mini and tumbling) ----------
    Both feet, heel to toe, in the zone the spot was picked for and clear of the lines; the pass still moves as it should. */
 { const seen = {}, inBox = (q, x0, x1, half) => q.x >= x0 && q.x <= x1 && Math.abs(q.z) <= half;
