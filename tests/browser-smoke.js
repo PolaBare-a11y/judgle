@@ -586,6 +586,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('alloc phone: undo covers nominations', /Baku World Cup TRPBob Beta/.test(await p.textContent('#nomTable')), await p.textContent('#nomTable'));
       await p.setInputFiles('#nomFile', { name: 'n.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Metz World Cup\nBob Beta,TRP\n') }); await p.waitForSelector('#btnApplyImp');
       check('alloc phone: an import shows what it adds and removes', /Bob BetaMetz WC TRPBaku WC TRP/.test(await p.textContent('#imp')), await p.textContent('#imp'));
+      // Replies, and the history
+      await p.tap('#btnCancelImp'); await p.tap('#setupDialog [data-close]');
+      await p.tap('[data-chip="cot|TRP|bob"] .nm'); await p.tap('[data-rep="yes"]');
+      check('alloc phone: accepted shows on the name and in the totals', /Accepted/.test(await p.textContent('[data-chip="cot|TRP|bob"]')) && /1\/1accepted/.test(await p.textContent('#stats')), await p.textContent('#stats'));
+      check('alloc phone: the bar with the reply buttons fits', await p.evaluate(() => { const r = document.getElementById('moveBar').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
+      await p.waitForTimeout(1800); await p.tap('[data-rep="no"]');
+      check('alloc phone: declined opens the place again', await p.evaluate(() => !!document.querySelector('[data-cell="cot|TRP"] .al-chip.no') && !!document.querySelector('[data-cell="cot|TRP"] [data-ch]')));
+      await p.tap('#btnMoveCancel'); await p.waitForTimeout(2000);
+      await p.tap('#btnSetup'); await p.tap('[data-tab="hist"]'); await p.waitForSelector('.al-hist');
+      const hist = await p.textContent('#histList');
+      check('alloc phone: the history has the replies, the edits and who made them', /Bob Beta declined Cottbus WC TRP[^]*Bob Beta accepted Cottbus WC TRP[^]*Fay New added to the judges[^]*Ann Alpha moved from Baku WC TRP/.test(hist) && /· Phone/.test(hist), hist);
+      check('alloc phone: the settings tabs fit', await p.evaluate(() => { const d = document.getElementById('setupDialog'); return d.scrollWidth <= d.clientWidth; }));
+      await p.fill('#histQ', 'fay'); check('alloc phone: searching the history', await p.evaluate(() => [...document.querySelectorAll('.al-hist li')].every(l => /fay/i.test(l.textContent)) && !!document.querySelector('.al-hist li')));
       await m.close(); } }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer

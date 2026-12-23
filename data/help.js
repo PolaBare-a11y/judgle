@@ -359,6 +359,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Sign in with the allocation password (tick Keep me signed in only on your own device). The first time, choose a backup.',
       'Tap + Choose on a slot, then tap a judge. Best fits are at the top, pick list first. On a computer you can drag judges onto slots.',
+      'When you hear back: tap their name, then Accepted or Declined (tap it again to clear). Someone who declined stays listed, crossed out, and their place is free to fill.',
       'To move someone: tap their name, tap Move or swap, then tap a free place, or another name to swap the two.',
       'On a computer you can also drag a name to another slot, or onto another name to swap (hold Ctrl to copy).',
       'Tap a judge to light up the events: outlined suit them, striped would clash, faded need a brevet they don\'t have.',
@@ -385,6 +386,8 @@ window.JUDGLE_HELP = {
       'Requirements to keep a category: Cat 3 two events in the cycle; Cat 2 three, two of them from Groups 1–3; Cat 1 four, one from Groups 1–2 and another from Groups 1–3. WGYM hasn\'t set the 2025–28 numbers yet, so this uses the current table.',
       'With "Nominated only" on, Suggest leaves a slot empty if nobody on its pick list nominated. You can still choose anyone yourself.',
       'Not available: a judge who isn\'t available for international events. Suggest puts them last, and their name shows it.',
+      'History (gear, then History) lists every change with the date and who made it, for the last 500 saves. History on a judge\'s card shows only theirs.',
+      'Moving or swapping a judge clears their reply, because they answered for the old event.',
       'Reserve: tap the note icon on a name and tick Reserve. A reserve doesn\'t fill the slot, count as an event or help keep a category. If they end up judging, untick it.',
       'Removing a judge from an event also removes their note and reserve mark there. Undo brings them back.',
       'The USA Tour and Trans-Tasman don\'t count towards requirements. Change how any event counts under the gear, Pick lists.',

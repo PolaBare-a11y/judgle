@@ -31,7 +31,7 @@
         <button class="jg-header-btn jg-icon-only" type="button" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
         <button class="jg-header-btn jg-icon-only al-phone" type="button" id="btnJudges" title="Judges" aria-label="Show the judges"><i class="fa-solid fa-users" aria-hidden="true"></i></button>
         <button class="jg-header-btn" type="button" id="btnEmail" title="Summary to paste into an email"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</button>
-        <button class="jg-header-btn jg-icon-only" type="button" id="btnSetup" title="Nominations, pick lists and data" aria-label="Nominations, pick lists and data"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+        <button class="jg-header-btn jg-icon-only" type="button" id="btnSetup" title="Nominations, pick lists, history and data" aria-label="Nominations, pick lists, history and data"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
       </span>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
     </div>
@@ -89,10 +89,11 @@
 
   <!-- Nominations, pick lists and data -->
   <dialog id="setupDialog" class="al-dialog al-wide">
-    <div class="al-dtop"><h2>Nominations, pick lists and data</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="al-dtop"><h2>Settings and history</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
     <div class="ig-seg al-tabs" role="tablist">
       <button type="button" role="tab" data-tab="noms" class="on">Nominations</button>
       <button type="button" role="tab" data-tab="rules">Pick lists</button>
+      <button type="button" role="tab" data-tab="hist">History</button>
       <button type="button" role="tab" data-tab="data">Data</button>
     </div>
     <div class="al-dbody">
@@ -121,6 +122,10 @@
         <h3>How events count <button type="button" class="jg-info" data-info="groupInfo" aria-label="About event groups"></button></h3>
         <p class="jg-info-text hidden" id="groupInfo">Groups follow the WGYM General Judges' Rules. "Doesn't count" is for events outside the WGYM groups, such as the USA Tour and Trans-Tasman.</p>
         <div id="groups"></div>
+      </div>
+      <div id="tab-hist" class="hidden">
+        <input type="search" id="histQ" class="ig-input al-row" placeholder="Search a judge or event" aria-label="Search the history">
+        <div id="histList"></div>
       </div>
       <div id="tab-data" class="hidden">
         <h3>Judges <button type="button" class="jg-info" data-info="regInfo" aria-label="About the judges"></button></h3>
@@ -155,6 +160,7 @@
         <button class="ig-btn" type="button" id="btnCopyText">Copy as plain text</button>
         <button class="ig-btn" type="button" id="btnMailFile">Download</button>
         <label class="ig-check" for="mailNoms"><input type="checkbox" id="mailNoms" checked> Nomination checks</label>
+        <label class="ig-check" for="mailReps"><input type="checkbox" id="mailReps" checked> Replies</label>
       </div>
       <div class="al-mail" id="mailPrev"></div>
     </div>

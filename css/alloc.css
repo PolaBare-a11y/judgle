@@ -57,6 +57,10 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-nb { font-size: .8rem; opacity: .55; }
 .al-nb.on { opacity: 1; color: var(--wgym-orange); }
 .al-note { width: 100%; min-height: 80px; margin: 6px 0; font-size: 1rem; }
+.al-tg.yes { color: var(--wgym-teal); border-color: var(--wgym-teal); }
+.al-tg.no { color: var(--text-sub); border-color: var(--text-sub); }
+.al-chip.no { opacity: .7; }
+.al-chip.no .nm { text-decoration: line-through; font-weight: 500; }
 .al-tg.rs { color: var(--text-main); border-color: var(--text-sub); }
 .al-tg { display: inline-block; font-size: .62rem; font-weight: 800; color: var(--wgym-orange); border: 1px solid var(--wgym-orange); border-radius: 4px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
 .al-x { border: 0; background: none; width: 28px; height: 28px; border-radius: 6px; font-size: 1.05rem; color: var(--text-sub); cursor: pointer; line-height: 1; flex: none; }
@@ -111,6 +115,10 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-mvbar { position: sticky; bottom: 8px; z-index: 30; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; font-size: .86rem; background: var(--surface-3); border: 2px solid var(--wgym-orange); border-radius: 12px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
 .al-mvbar span { flex: 1; min-width: 0; }
 .al-mvbar .ig-btn { flex: none; }
+.al-rep { min-height: 36px; padding: 3px 12px; font-size: .8rem; }
+.al-rep.yes[aria-pressed="true"] { background: var(--wgym-teal); border-color: var(--wgym-teal); }
+.al-hist { border-top: 1px solid var(--border-col); padding: 6px 0; }
+.al-hist ul { margin: 2px 0 0; padding-left: 18px; }
 .al-chip.sw { cursor: pointer; border-color: var(--wgym-orange); }
 .al-add.al-off { display: flex; align-items: center; justify-content: center; opacity: .5; cursor: default; pointer-events: none; }
 
@@ -186,6 +194,9 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
   .al-chip .ef, .al-chip .nt { white-space: normal; }
   .al-nb { opacity: .8; }
   .al-add { min-height: 40px; }
+  .al-mvbar { flex-wrap: wrap; }
+  .al-mvbar .al-x { order: -1; margin-left: auto; }
+  .al-mvbar span { order: -2; flex: 1 0 calc(100% - 56px); }
   .al-plus { padding: 3px 8px; }
   .al-plus.on { min-height: 40px; padding: 3px 12px; font-size: .78rem; }
   .al-x { width: 36px; height: 36px; }

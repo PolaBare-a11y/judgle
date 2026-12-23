@@ -473,6 +473,13 @@ function eq(name, got, want) {
     const sn = await (await go('/alloc/save', { base: { notes: 0 }, parts: { notes: { 'baku|TRP|a': 'Reserve' } } }, S)).json();
     eq('alloc: notes save as their own part', [sn.ok, sn.revs.notes, sn.revs.alloc], [true, 3, 1]);
     eq('alloc: notes read back', (await (await go('/alloc/get', {}, S)).json()).parts.notes, { 'baku|TRP|a': 'Reserve' });
+    eq('alloc: history needs the sign-in', (await go('/alloc/log')).status, 401);
+    eq('alloc: history empty until a save says what changed', await (await go('/alloc/log', {}, S)).json(), { log: [] });
+    await go('/alloc/save', { base: { notes: 3 }, parts: { notes: {} }, log: ['Note removed', 7, ''] }, S);
+    await go('/alloc/save', { base: { notes: 0 }, parts: { notes: {} }, log: ['Refused save'] }, S);
+    const lg = (await (await go('/alloc/log', {}, S)).json()).log;
+    eq('alloc: history keeps who and what, and nothing from a refused save', lg.map(x => [x.by, x.t, !!x.at]), [['Jed', ['Note removed'], true]]);
+    eq('alloc: the history is not sent with the plan', JSON.stringify(await (await go('/alloc/get', {}, S)).json()).includes('Note removed'), false);
     eq('alloc: bad part refused', (await go('/alloc/save', { base: {}, parts: { alloc: [] } }, S)).status, 400);
     eq('alloc: unknown parts ignored', (await go('/alloc/save', { base: {}, parts: { other: {} } }, S)).status, 400);
     eq('alloc: too big refused', (await go('/alloc/save', { base: { set: 0 }, parts: { set: { x: 'y'.repeat(500000) } } }, S)).status, 413);
