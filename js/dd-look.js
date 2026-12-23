@@ -14,6 +14,20 @@
     return t;
   }
 
+  // The Judgle logo, drawn as strokes (a picture file can't be used when the page is opened from disk). x, y: its middle, h: its height.
+  function logo(c, x, y, h, color) {
+    var k = h / 152, P = Math.PI; c.save(); c.translate(x, y); c.scale(k, k); c.translate(-390, -184); c.strokeStyle = color; c.lineWidth = 17.5; c.lineCap = 'butt'; c.lineJoin = 'round';
+    function path(f) { c.beginPath(); f(); c.stroke(); }
+    function stem(sx, a, b) { path(function () { c.moveTo(sx, a); c.lineTo(sx, b); }); }
+    path(function () { c.moveTo(202, 108); c.lineTo(202, 206); c.quadraticCurveTo(202, 241, 169, 241); });              // J
+    path(function () { c.moveTo(237, 145); c.lineTo(237, 187); c.arc(264.5, 187, 27.5, P, 0, true); }); stem(292, 145, 222);   // u
+    path(function () { c.arc(352, 184, 31.5, 0, 2 * P); }); stem(386, 108, 222);                                          // d
+    path(function () { c.arc(446, 184, 31.5, 0, 2 * P); });                                                                // g
+    path(function () { c.moveTo(478, 145); c.lineTo(478, 218); c.arc(446, 218, 32, 0, 0.8 * P); }); stem(512, 108, 222);    // and l
+    path(function () { c.arc(573, 184, 31.5, 0.24 * P, 2 * P); c.lineTo(604.5, 190); c.lineTo(543, 190); });                // e
+    c.restore();
+  }
+
   /* The hall as the surfaces see it: a dim room with rows of bright roof lights, worked out once into a small picture that
      lights and reflects in everything. Gives soft shading under the body and highlights on fabric, vinyl and steel. */
   function environment(THREE, renderer) {
@@ -139,5 +153,5 @@
     return out;
   }
 
-  root.DDLook = { canvasTex: canvasTex, environment: environment, weave: weave, weaveTile: weaveTile, vinyl: vinyl, softBox: softBox, groundShade: groundShade, drape: drape, crowd: crowd };
+  root.DDLook = { canvasTex: canvasTex, logo: logo, environment: environment, weave: weave, weaveTile: weaveTile, vinyl: vinyl, softBox: softBox, groundShade: groundShade, drape: drape, crowd: crowd };
 })(typeof window !== 'undefined' ? window : this);

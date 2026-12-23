@@ -72,11 +72,11 @@ function figure(sex) {
     x /= hR; y /= hR; z /= hR;
     let d = ell(x, y, z, [-0.012, 0.024, 0], [0.097, 0.09, 0.076]);
     d = smin(d, ell(x, y, z, [0.034, 0.04, 0], [0.052, 0.05, 0.06]), 0.03);                             // forehead
-    d = smin(d, ell(x, y, z, [0.034, -0.026, 0], [0.05, 0.06, 0.053]), 0.03);                           // middle of the face
+    d = smin(d, ell(x, y, z, [0.033, -0.028, 0], [0.051, 0.062, M ? 0.057 : 0.054]), 0.03);                           // middle of the face
     d = smin(d, ell(x, y, z, [M ? 0.028 : 0.025, -0.062, 0], [0.05, M ? 0.042 : 0.039, M ? 0.05 : 0.04]), 0.025);              // jaw
     d = smin(d, cone(x, y, z, [-0.008, M ? -0.045 : -0.04, M ? 0.05 : 0.046], [M ? 0.055 : 0.05, M ? -0.094 : -0.088, 0.012], M ? 0.0155 : 0.0105, M ? 0.013 : 0.011), 0.024);
     d = smin(d, ell(x, y, z, [M ? 0.066 : 0.062, M ? -0.093 : -0.088, 0], [0.02, 0.0155, M ? 0.022 : 0.0145]), 0.018);            // chin
-    d = smin(d, ell(x, y, z, [0.047, -0.014, 0.041], [0.03, 0.02, 0.021]), 0.02);                       // cheekbone
+    d = smin(d, ell(x, y, z, [0.041, -0.018, 0.036], [0.028, 0.026, 0.021]), 0.034);                       // cheekbone
     d = smin(d, cone(x, y, z, [0.078, 0.029, 0.01], [0.064, 0.03, 0.042], M ? 0.0095 : 0.006, M ? 0.0085 : 0.0065), 0.016);   // brow
     d = smax(d, -ell(x, y, z, [0.099, 0.009, 0.031], [0.022, 0.0125, 0.02]), 0.013);                    // eye socket
     d = smin(d, ell(x, y, z, [0.0655, 0.0085, 0.031], [0.0145, 0.0125, 0.0155]), 0.005);                // eye and lids
@@ -118,9 +118,12 @@ function figure(sex) {
   function hairCap(x, y, z) {
     const X = x / hR, Y = y / hR, Z = Math.abs(z) / hR;
     const skull = smin(ell(X, Y, Z, [-0.012, 0.024, 0], [0.097, 0.09, 0.076]), smin(ell(X, Y, Z, [0.034, 0.04, 0], [0.052, 0.05, 0.06]), ell(X, Y, Z, [-0.03, -0.022, 0], [0.066, 0.05, 0.056]), 0.03), 0.03) * hR;
-    const over = (Y - hairline(X)) * hR * 0.75;                   // thin at the edge, fuller towards the top (men: short sides)
-    const full = M ? 0.0055 + 0.0125 * Math.max(0, Math.min(1, (Y - 0.02) / 0.06)) : 0.0085;
-    return smax(skull - Math.min(full, 0.0022 + 0.32 * Math.max(0, over)), -over, 0.003);
+    const temple = M && X > 0.03 ? 0.013 * Math.exp(-(((Z - 0.043) / 0.014) ** 2)) : 0;               // men: further back at the temples
+    const over = (Y - hairline(X) - temple) * hR * 0.75;          // thin at the edge, fuller towards the top
+    // men: a short crop. Close at the sides and back, longer and uneven on top, lifted a little at the front.
+    const up = Math.max(0, Math.min(1, (Y - 0.045) / 0.045)), lump = Math.sin(X * 95 + 2 * Math.sin(Z * 70)) * Math.sin(Z * 120 + X * 40 + 1);
+    const full = M ? 0.0028 + up * up * (3 - 2 * up) * (0.0115 + 0.0028 * lump + 0.0065 * Math.max(0, Math.min(1, (X - 0.01) / 0.05))) : 0.0085;
+    return smax(skull - Math.min(full, 0.0016 + (M ? 0.5 : 0.32) * Math.max(0, over)), -over, 0.003);
   }
   const bun = (x, y, z) => { const c = [-0.098 * hR, 0.07 * hR, 0], r = Math.hypot(x - c[0], y - c[1], z), a = Math.atan2(z, y - c[1]); return (r - 0.04 - 0.0022 * Math.sin(a * 3 + r * 160)) * 0.8; };
   const tie = (x, y, z) => ell(x, y, z, [-0.1 * hR, 0.056 * hR, 0], [0.022, 0.02, 0.022]);

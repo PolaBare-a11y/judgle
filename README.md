@@ -320,7 +320,8 @@ The Difficulty Trainer uses it to make routines that look like real ones at each
 The athlete is one smooth body that bends (`js/dd-body.js`), with the outfit, face and shorts drawn on it by `js/dd-outfit.js`. The two
 body shapes and the hair are in `data/dd-body.js` (about 700 KB, 220 KB to download), made by our own tool: change
 `tools/dd-body/build.js` and run `node tools/dd-body/build.js`. Muscle, the face, folds and hair strands are drawn on top by the shader
-(`relief`, `face`, `folds`, `strands` in `js/dd-outfit.js`). The hairline is in both files: change them together. No bought or downloaded models. Joint lengths are `BODY` in
+(`relief`, `face`, `folds`, `strands` in `js/dd-outfit.js`). The hairline is in both files: change them together.
+Skin and fabric are kept matt (the owner found shiny ones doll-like). The boards round the hall carry the real logo (`DDLook.logo`). No bought or downloaded models. Joint lengths are `BODY` in
 `js/dd-body.js`; the movement depends on them.
 
 ## Difficulty Trainer arena look

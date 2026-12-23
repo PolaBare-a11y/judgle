@@ -120,13 +120,18 @@
     '  if (uMale > 0.5) return -0.06 + 0.008 * seg(-0.12, -0.075, x) + 0.032 * seg(-0.075, -0.045, x) + 0.042 * seg(-0.045, -0.02, x) + 0.004 * seg(-0.02, 0.002, x) - 0.032 * seg(0.002, 0.018, x) + 0.01 * seg(0.018, 0.032, x) + 0.032 * seg(0.032, 0.044, x) + 0.016 * seg(0.044, 0.062, x) + 0.016 * seg(0.062, 0.084, x);',
     '  return -0.05 + 0.004 * seg(-0.12, -0.08, x) + 0.034 * seg(-0.08, -0.045, x) + 0.034 * seg(-0.045, -0.02, x) + 0.006 * seg(-0.02, 0.01, x) + 0.002 * seg(0.01, 0.032, x) + 0.02 * seg(0.032, 0.048, x) + 0.018 * seg(0.048, 0.066, x) + 0.011 * seg(0.066, 0.082, x);',
     '}',
+    // (men: a little further back at the temples and not a ruler-straight line)
+    'float hairEdge(vec3 q) {',
+    '  float up = 0.0; if (uMale > 0.5 && q.x > 0.03) up = 0.013 * bump(abs(q.z) - 0.043, 0.014) + 0.007 * (patches(vec3(q.z * 75.0, 4.0, 2.0)) - 0.5);',
+    '  return q.y - hairline(q.x) - up;',
+    '}',
     // the face: eyes with lids and lashes, brows, nostrils, lips, and fine hair at the hairline
     // (q: from the centre of the head, as a share of the head size)
     'vec3 face(vec3 q, vec3 skin) {',
     '  vec3 c = skin; float z = abs(q.z);',
-    '  float n = patches(vec3(q.x * 90.0, q.y * 90.0, q.z * 90.0)), edgeY = q.y - hairline(q.x);',
+    '  float n = patches(vec3(q.x * 90.0, q.y * 90.0, q.z * 90.0)), edgeY = hairEdge(q);',
     '  bool ear = length(vec2((q.x + 0.006) / 0.02, (q.y + 0.006) / 0.033)) < 1.0 && z > 0.066;',
-    '  if (!ear) c = mix(c, uHair * 0.9, smoothstep(-0.011, 0.003, edgeY + (n - 0.5) * 0.011) * (uMale > 0.5 ? 0.92 : 0.8));',
+    '  if (!ear) c = mix(c, uHair * 0.9, smoothstep(-0.009, 0.006, edgeY + (n - 0.5) * 0.012) * (uMale > 0.5 ? 0.92 : 0.8));',
     '  if (ear) c *= mix(vec3(0.72, 0.55, 0.52), vec3(1.0, 0.93, 0.91), smoothstep(0.4, 1.0, length(vec2((q.x - 0.001) / 0.0095, (q.y + 0.003) / 0.017))));',
     '  if (q.x < 0.03) return c;',
     '  vec2 e = vec2(z - 0.031, q.y - 0.0085); float lid = 1.0 - 0.2 * smoothstep(0.0, 0.013, abs(e.x));',
@@ -229,7 +234,7 @@
   var SURFACE = [
     '{',
     '  float rimF = pow(1.0 - saturate(dot(normal, geometry.viewDir)), 3.0);',
-    '  reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.8 + 0.03) * rimF * mix(0.55, 0.2, dSkin);',
+    '  reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.8 + 0.03) * rimF * mix(0.4, 0.12, dSkin);',
     '  #if NUM_DIR_LIGHTS > 0',
     '  for (int i = 0; i < NUM_DIR_LIGHTS; i++) {',
     '    float nl = dot(normal, directionalLights[i].direction), wrapped = max(0.0, (nl + 0.4) / 1.4) - max(0.0, nl);',
@@ -265,7 +270,7 @@
       'float on = edge(0.0, cover);',
       'vec3 cloth = suitColour(vStar, arm) * mix(0.62, 1.0, smoothstep(0.0015, 0.004, cover));',      // a stitched edge
       'skin *= mix(1.0, 0.8, on < 0.5 ? smoothstep(-0.006, 0.0, cover) : 0.0);',                        // and its little shadow
-      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.5, 0.36, on); dSkin = 1.0 - on;',
+      'diffuseColor.rgb = mix(skin, cloth, on); dRough = mix(0.74, 0.62, on); dSkin = 1.0 - on;',
       'if (q.y < -0.12) { float hh = relief(vStar, arm, off); dHeight = hh * mix(1.0, 0.75, on) + folds(vStar) * on; diffuseColor.rgb *= clamp(1.0 + 45.0 * hh, 0.78, 1.06); }',
       // white socks or trampoline shoes: a cuff at the top with a little shadow under it
       'float leg = legAt(vStar), sock = off > 0.13 || arm < 0.02 ? edge(uSock, leg) : 0.0;',
@@ -281,7 +286,7 @@
     }, { head: 'uniform vec3 uShorts; uniform float uHem;', main: [
       'float leg = legAt(vStar); if (vStar.y > 0.02 || leg > uHem || (armOff(vStar) < 0.1 && armAt(vStar) > 0.0)) discard;',
       'float trim = max(smoothstep(uHem - 0.006, uHem - 0.004, leg), smoothstep(0.004, 0.006, vStar.y));',
-      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.6;',
+      'diffuseColor.rgb = uShorts * mix(1.0, 0.72, trim) + 0.012; dRough = 0.8;',
       'dHeight = 0.005 * (patches(vec3(vStar.x * 14.0, vStar.y * 34.0 + 22.0 * abs(vStar.z), vStar.z * 14.0)) - 0.5) + 0.0012 * trim;'
     ].join('\n') });
     m.side = THREE.DoubleSide; return m;
@@ -312,10 +317,17 @@
   }
   function hairMaterial(THREE, look) {
     var male = look.sex === 'male';
-    return patched(THREE, uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: 0.1, upper: 0, fore: 0, thigh: 0, shin: 0 }, male: male, headY: 0 }), 'dd-hair', { head: '', main: '' }, { main: [
+    return patched(THREE, uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: male ? 0.105 : 0.1, upper: 0, fore: 0, thigh: 0, shin: 0 }, male: male, headY: 0 }), 'dd-hair', { head: '', main: '' }, { main: [
       'float st = strands(vStar), root0 = patches(vStar * 30.0);',
-      'diffuseColor.rgb = uHair * (0.55 + 0.8 * st) * (0.88 + 0.24 * root0); dRough = mix(0.62, 0.4, st);',
-      'dHeight = (uMale > 0.5 ? 0.0013 : 0.0007) * st;'
+      'diffuseColor.rgb = uHair * (0.55 + 0.8 * st) * (0.88 + 0.24 * root0); dRough = mix(0.78, 0.58, st);',
+      'dHeight = (uMale > 0.5 ? 0.0013 : 0.0007) * st;',
+      // men: skin shows through at the edge and down the short sides (a fade), and the top is cut into rough pieces
+      'if (uMale > 0.5) {',
+      '  vec3 q = vStar / uDim2.y; float grain = patches(vStar * 420.0), e = hairEdge(q) + (patches(q * 85.0) - 0.5) * 0.014;',
+      '  float thin = max(1.0 - smoothstep(0.0, 0.016, e), 0.55 * (1.0 - smoothstep(-0.03, 0.045, q.y)));',
+      '  diffuseColor.rgb = mix(diffuseColor.rgb, uSkin * 0.8, thin * (0.45 + 0.4 * grain)); dSkin = thin * 0.5; dRough = 0.82;',
+      '  float piece = patches(vec3(q.x * 34.0, q.y * 20.0, q.z * 62.0)); dHeight += 0.0055 * piece * smoothstep(0.045, 0.075, q.y); diffuseColor.rgb *= mix(1.0, 0.68 + 0.6 * piece, smoothstep(0.045, 0.075, q.y));',
+      '}'
     ].join('\n') });
   }
 
