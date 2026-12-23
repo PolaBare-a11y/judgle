@@ -359,6 +359,9 @@ Add small faults that do not change the DD, so judges practise telling a fault f
   last landing that die away. Ponytails and plaits swing by themselves (`js/dd-hair.js`; user, 23 Dec 2026: the old one "stayed put").
 - Styles (`el.style`, own random stream, seed*97+23, so old routine numbers keep their skills and faults): arm lag, arch or hollow, head,
   how close the arms are. 0.4 of the size in Easy mode.
+- Arms in a straight-body twist (`armsDown`, owner, 23 Dec 2026): ideal is by the sides up to 1 1/2 twists in the skill, on the chest for more.
+  `el.style.twist`: 'ideal' (half of athletes, and all in Easy mode), 'down' (22%: also by the sides in 822/, 823/, 833/), 'chest' (28%: on the
+  chest in all twists). A half twist on its own (barani, 801) or a half out after a shape (831o) is always by the sides. Open-tuck twisters keep the arms in.
 - `tests/dd-viewer-run.js` checks arms against the head, trunk, legs and each other (at most 2.5 cm into the flesh, where hands hold).
 
 ### Speed check against real results and video (22 Dec 2026)

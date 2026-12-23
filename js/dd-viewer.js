@@ -50,6 +50,7 @@
     pike:     { hip: 132, knee: 0,   sh: 68,  el: 0,   abd: 4,  ankle: -80, spine: 14, hipAbd: 0, grab: 1, head: 20 },
     straight: { hip: -6,  knee: 0,   sh: 12,  el: 0,   abd: 28, ankle: -80, spine: -6, hipAbd: 0, head: 0 },
     twist:    { hip: 0,   knee: 0,   sh: 12,  el: 106, abd: 0,  ankle: -80, spine: 0, hipAbd: 0, asym: 1 },
+    twistDown: { hip: 0,  knee: 0,   sh: 6,   el: 6,   abd: -4, ankle: -80, spine: 0, hipAbd: 0 },   // arms down, hands against the thighs
     open:     { hip: 14,  knee: 0,   sh: 150, el: 0,   abd: 22, ankle: -70, spine: 0, hipAbd: 0, head: -6 },
     landFeet: { hip: 18,  knee: 12,  sh: 95,  el: 0,   abd: 10, ankle: -20, spine: 4, hipAbd: 0, head: 10 },
     // From real Level 1-3 clips (tools/dd-clips): after a jump the arms come all the way down by touchdown; after a
@@ -77,10 +78,11 @@
   };
   // Hands: relaxed and facing in by the sides, long overhead, flat on the bed or track where they take weight.
   (function () {
-    var H = { stand: [65, 22], crouch: [60, 20], takeoff: [40, 0], straight: [70, 6], twist: [60, 30], open: [50, 0], landFeet: [55, 8], landJump: [65, 18], landSault: [55, 8], bounce: [65, 20], lieBack: [60, 10],
+    var H = { stand: [65, 22], crouch: [60, 20], takeoff: [40, 0], straight: [70, 6], twist: [60, 30], twistDown: [75, 6], open: [50, 0], landFeet: [55, 8], landJump: [65, 18], landSault: [55, 8], bounce: [65, 20], lieBack: [60, 10],
       dropBent: [60, 20], seat: [-25, -62], straddle: [30, 0], straddleLoose: [30, 0], twistTuck: [60, 30], lieFront: [0, 0] };
     for (var k in H) { P[k].palm = H[k][0]; P[k].curl = H[k][1]; }
     P.twist.roll = 62; P.twistTuck.roll = 55; P.twist.in = 6;      // forearms across the chest
+    P.twistTuckDown = Object.assign({}, P.twistTuck, { sh: 20, el: 20, abd: 14, asym: 0, roll: 0, palm: 70 });   // a half out in an open tuck
   })();
   var LIE = { back: P.lieBack, front: P.lieFront, seat: P.seat };
 
@@ -362,6 +364,15 @@
      9 o'clock is 0.25, 10 is 0.33, 12 (upside down) 0.5 and 3 is 0.75. 1 1/2 twists start at 10, 2 1/2 at 9. */
   var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 2.2, '<': 1.8 } };
   function bigOutStart(t) { return Math.max(0.2, 0.333 - 0.0415 * (t - 3)); }
+  /* Where the arms go in a straight-body twist (owner, Dec 2026). The ideal: by the sides up to 1 1/2 twists, on the chest for more.
+     habit (el.style.twist, the athlete's own way): 'down' keeps them by the sides in straight doubles too, with up to 1 1/2 twists in each
+     somersault (822/, 823/, 833/); 'chest' has them on the chest in every twist. A half twist (barani, half out) is always by the sides. */
+  function armsDown(el, habit) {
+    var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0);
+    if (halfs <= 1) return true;
+    if (habit === 'chest') return false;
+    return halfs <= 3 || (habit === 'down' && el.shape === '/' && el.q === 8 && Math.max.apply(null, el.tw) <= 3);
+  }
   function makeFlight(el, yaw, parts) {
     var T = flightTime(el), H = G * T * T / 8, total = el.q * 90, sgn = el.dir === 'B' ? 1 : -1;
     var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0);
@@ -408,7 +419,11 @@
     if (bigOut) compact = BIG_OUT.compact[el.shape] * (0.85 + 0.15 * tight);   // quicker in the shape, so there is time to twist straight
     // How this athlete moves (el.style, fixed by the routine number; js/dd.js): lag (how far the arms follow the legs), arch (how
     // hollow or arched the straight body is), head (how much the head leads and spots), arms (how close they are carried).
-    var ST = Object.assign({ lag: 1, arch: 0, head: 1, arms: 0 }, el.style || {});
+    var ST = Object.assign({ lag: 1, arch: 0, head: 1, arms: 0, twist: 'ideal' }, el.style || {});
+    var twistP = armsDown(el, ST.twist) ? P.twistDown : P.twist;
+    // the half out after a shape (831o, 811<) is a barani: arms by the sides, whatever the twist in was
+    var halfOut = n >= 2 && !straightish && el.tw[n - 1] === 1;
+    function twistPose(r) { return halfOut && r * n >= n - 1 ? P.twistDown : twistP; }
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
 
     /* Twist windows, in each somersault's own progress (0..1). */
@@ -537,7 +552,10 @@
       var spot = sees ? range(Lq, 0.5, 0.66) * (1 - range(Lq, 0.82, 1)) : 0;
       o.head = (o.head || 0) - 20 * spot * ST.head;
       o.spine = pose.spine + (-5 * spot + 7 * ST.arch) * long * air; o.hip = pose.hip - 3 * spot * long;
-      if (!(pose.grab > 0.05)) o.abd = pose.abd + ST.arms * long * air * (pose.asym ? 0.3 : 1);
+      if (!(pose.grab > 0.05)) {
+        var tight = halfs ? twisting(r) : 0, sway = pose.asym ? 0.3 * ST.arms : lerp(ST.arms, 0.3 * Math.max(0, ST.arms), tight);   // never into the thighs
+        o.abd = pose.abd + sway * long * air;
+      }
       return o;
     }
     return {
@@ -546,8 +564,9 @@
       at: function (u) {
         var r = rot(u), twAng = twistNow(u, r), e = env(u);
         var mid = shapeP;
-        if (halfs && !short && tuckTwist) mid = lerpPose(lerpPose(shapeP, P.twistTuck, twisting(r)), P.twist, kickAt(r) * twisting(r));
-        else if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, P.twist, twisting(r) * (straightish ? 1 : openFor(r)));
+        if (halfs && !short && tuckTwist) mid = lerpPose(lerpPose(shapeP, halfs === 1 ? P.twistTuckDown : P.twistTuck, twisting(r)), twistPose(r), kickAt(r) * twisting(r));
+        else if (halfs && !short && (straightish || openToTwist)) mid = lerpPose(shapeP, twistPose(r), twisting(r) * (straightish ? 1 : openFor(r)));
+        else if (halfs && jump && shapeP === P.straight) mid = lerpPose(shapeP, P.twistDown, twisting(r));   // a jump with a half or full twist
         if (X.knees && (el.shape === '<' || straightish) && !jump && !drop) mid = bendKnees(mid, X.knees * range(u, 0.05, 0.25));
         var pose;
         if (byClock) {
@@ -1775,7 +1794,7 @@
     return api;
   }
 
-  root.DDViewer = { create: create, _poses: P,
+  root.DDViewer = { create: create, _poses: P, _armsDown: armsDown,
     // for the tests: the figure and the bed's hollow, without a page or WebGL
     _fig: { build: buildAthlete, applyPose: applyPose, bedProfile: bedProfile, bed: BED, ring: bedRing, pull: edgePull },
     // for the tests: a tumbling pass's timeline and the hand / ankle points, without a page or WebGL

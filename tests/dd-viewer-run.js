@@ -280,6 +280,19 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
   check('outfits: every design is used', Object.keys(used).length === O.DESIGNS, Object.keys(used).join());
 }
 
+/* ---------- Arms in a twist (owner, Dec 2026) ----------
+   By the sides up to 1 1/2 twists, on the chest for more; some athletes differ, but a barani or half out is always by the sides.
+   Measured on the figure half way through the twisting: hands by the hips, or up at the chest. */
+{ const tw = (code, dir, habit) => { const [q, t, sh] = code, el = Object.assign(E(q, t, dir, sh), { style: { twist: habit } }), s = T.traTimeline([el], 'female').segs.find(x => x.kind === 'flight' && x.el), all = s.at(1).tw, p = body.female, v = new THREE.Vector3();
+    let best = null; for (let u = 0; u <= 1; u += 0.005) { const f = s.at(u), last = t[t.length - 1] === 1 && t.length > 1 ? all - 90 : all / 2; if (!best || Math.abs(f.tw - last) < best[0]) best = [Math.abs(f.tw - last), f]; }
+    points(p, best[1]); const y = p.arms.map(A => p.chest.worldToLocal(A.hand.getWorldPosition(v)).y); return Math.max(...y) < -0.12 ? 'down' : Math.min(...y) > -0.05 ? 'chest' : 'between ' + y.map(n => n.toFixed(2)); };
+  const S = { 41: [4, [1], '/'], '41o': [4, [1], 'o'], 42: [4, [2], '/'], 43: [4, [3], '/'], 44: [4, [4], '/'], 45: [4, [5], '/'], 801: [8, [0, 1], '/'], '801o': [8, [0, 1], 'o'], '801<': [8, [0, 1], '<'], 802: [8, [0, 2], '/'], 811: [8, [1, 1], '/'], '803<': [8, [0, 3], '<'],
+    822: [8, [2, 2], '/'], 823: [8, [2, 3], '/'], 833: [8, [3, 3], '/'], 844: [8, [4, 4], '/'], '831<': [8, [3, 1], '<'] };
+  const want = { ideal: { 41: 'down', '41o': 'down', 42: 'down', 43: 'down', 44: 'chest', 45: 'chest', 801: 'down', '801o': 'down', '801<': 'down', 802: 'down', 811: 'down', '803<': 'down', 822: 'chest', 823: 'chest', 833: 'chest', 844: 'chest', '831<': 'down' },
+    down: { 41: 'down', 43: 'down', 44: 'chest', 822: 'down', 823: 'down', 833: 'down', 844: 'chest' }, chest: { 41: 'down', '41o': 'down', 801: 'down', '801o': 'down', 42: 'chest', 43: 'chest', 802: 'chest', 823: 'chest', 833: 'chest', '831<': 'down' } };
+  for (const h in want) for (const c in want[h]) { const odd = S[c][1].reduce((a, b) => a + b, 0) % 2, got = tw(S[c], odd ? 'F' : 'B', h); check('arms in a twist, ' + h + ' athlete: ' + c + ' ' + want[h][c], got === want[h][c], got); }
+  for (const h of ['down', 'chest']) runs.push(['TRA', 'twists, arms ' + h, Object.keys(S).filter(c => c !== '45').map(c => Object.assign(E(S[c][0], S[c][1], S[c][1].reduce((a, b) => a + b, 0) % 2 ? 'F' : 'B', S[c][2]), { style: { twist: h } }))]); }
+
 /* ---------- Limbs don't pass through the body ----------
    Points down each arm (elbow, mid forearm, wrist, knuckles) against the head, trunk, thighs and shins, and the other arm. in: how far
    inside the flesh a point is allowed (the hands press on the shins in a tuck). */
