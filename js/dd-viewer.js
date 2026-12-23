@@ -384,7 +384,7 @@
      routines, four double mini passes and tumbling passes (STS, Dec 2026): 40-60 at touchdown when the athlete sees the bed; leaving the bed 45-75 for a
      forward skill that goes straight into its shape, 30-45 for one that twists first; none for a backward skill. A little under the middle of each, so
      every shape and landing stays easy to read. bed: trampoline landings, only a little forward (owner, 24 Dec 2026: 42 looked too far down). el.fold: { off, land }, set by each apparatus. */
-  var FOLD = { bed: 10, land: 42, off: 48, offTra: 42, offTwist: 32, tum: 48, vary: 5 };
+  var FOLD = { bed: 10, land: 42, off: 48, offTra: 38, offTwist: 32, offTraTwist: 28, tum: 48, vary: 5 };
   function foldPose(p, k) { return Object.assign({}, p, { hip: p.hip + k }); }
   // The trunk's lean through a flight: folded as the feet leave (gone by a quarter of the way), folded again as they come down.
   function foldLean(f, yaw) {
@@ -394,10 +394,14 @@
   /* Trampoline, leaving forwards: one turn that only gets quicker, from the bottom of the bed into the shape (owner, 24 Dec 2026: with the fold
      finished on the bed and taken out straight away it looked like a pause). The fold is still growing as the feet leave, at the speed the
      somersault starts with, and is taken out later, while the body turns fast in its shape. */
-  var ROLL = { from: 0.36, a: 0.06, b: 0.56 };
+  // from: when it starts on the bed; more: how much further the chest folds in the air (until a), then it all comes out by b. A skill that goes
+  // straight into a tuck or pike speeds up soon after, so it can carry more; one that twists first or stays straight turns at one speed.
+  var ROLL = { from: 0.3, shaped: { more: 12, a: 0.26, b: 0.75 }, steady: { more: 4, a: 0.26, b: 0.95 } };
+  function rollOf(el) { return el.shape === '/' || el.tw[0] > 0 ? ROLL.steady : ROLL.shaped; }
   function rollLean(f, yaw) {
     var a = f.foldOff * Math.cos(yaw * DEG), b = f.foldLand * Math.cos(f.endYaw * DEG);
-    return function (u) { return a * (1 - range(u, ROLL.a, ROLL.b)) + b * range(u, 0.8, 1); };
+    var R = rollOf(f.el), k = f.foldOff ? a / f.foldOff * R.more : 0;
+    return function (u) { var g = Math.max(0, 1 - u / R.a); return (a + k * (1 - g * g)) * (1 - range(u, R.a, R.b)) + b * range(u, 0.8, 1); };
   }
   // How fast (degrees a second) the trunk tips along the bed as a flight starts.
   function tipSpeed(f) {
@@ -537,7 +541,7 @@
     if (el.exec && el.exec.chest && el.to === 'feet') landP = Object.assign({}, landP, { hip: landP.hip + 0.9 * el.exec.chest, knee: landP.knee + 0.35 * el.exec.chest });   // chest low: the body leans over legs that stay under it (buildTimeline tilts it)
     // folds (FOLD): each athlete's own amount, and only where they can see the bed to fold towards it
     var fold = el.fold && el.q >= 4 && el.from === 'feet' ? el.fold : {}, twistFirst = wins.length > 0 && wins[0].k === 0 && wins[0].a < 0.15;
-    var foldLand = fold.land && sees ? fold.land + FOLD.vary * ST.arch : 0, foldOff = fold.off && el.dir === 'F' ? (twistFirst ? FOLD.offTwist : fold.off === true ? FOLD.off : fold.off) + FOLD.vary * ST.arch : 0;
+    var foldLand = fold.land && sees ? fold.land + FOLD.vary * ST.arch : 0, foldOff = fold.off && el.dir === 'F' ? (fold.off === 'bed' ? (twistFirst ? FOLD.offTraTwist : FOLD.offTra) : twistFirst ? FOLD.offTwist : FOLD.off) + FOLD.vary * ST.arch : 0;
     if (foldLand) landP = Object.assign(foldPose(P.landFold, foldLand - (fold.ahead || 0)), { sh: P.landFold.sh + 0.6 * Math.max(0, FOLD.land - foldLand), spine: foldLand < 25 ? 4 : P.landFold.spine });   // the more upright, the higher the arms
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     if (foldOff) startP = Object.assign(foldPose(P.takeoff, foldOff + 4), { sh: twistFirst ? 160 : 122, spine: 6, head: 4 });
@@ -1412,7 +1416,7 @@
       var c = {}; for (var k in el) c[k] = el[k];
       var T = times[i];
       c.tScale = T / flightTime(el);
-      if (!el.club && !(el.exec && el.exec.low)) c.fold = { off: FOLD.offTra, land: FOLD.bed };   // Levels 1 to 3 land as in their own clips
+      if (!el.club && !(el.exec && el.exec.low)) c.fold = { off: 'bed', land: FOLD.bed };   // Levels 1 to 3 land as in their own clips
       return c;
     });
     // coming down from the build-up bounce into skill 1
@@ -1463,7 +1467,7 @@
       // for landings on the seat, back or front (dip ~ time x speed / 4)
       var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = el.from === 'feet' ? Math.min(0.4, 0.29 + 0.05 * Math.max(0, 6 - vAvg)) : Math.min(0.4, 2.5 / vAvg);
       var c = push(at(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0, f.startPose), px, pz, px, pz, yaw, el.from));
-      rise(c, chest, f.foldOff * Math.cos(yaw * DEG), f.foldOff ? tipSpeed(f) : 0);
+      rise(c, chest, f.foldOff * Math.cos(yaw * DEG), f.foldOff ? tipSpeed(f) + 2 * rollOf(el).more * Math.cos(yaw * DEG) / rollOf(el).a / f.dur : 0);
       push(at(f, px, pz, px + tv[0], pz + tv[1], yaw, el.from, f.endYaw, el.to));
       chest = el.exec && el.exec.chest ? el.exec.chest * Math.cos(f.endYaw * DEG) : 0;
       if (f.foldOff || f.foldLand) { leanSeg(f, rollLean(f, yaw), parts); chest = f.foldLand * Math.cos(f.endYaw * DEG); }

@@ -259,7 +259,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
 /* ---------- One smooth turn into a forward skill, and a round-off that drives over the hands (owner, 24 Dec 2026) ---------- */
 ['female', 'male'].forEach(sex => {
   const tip = f => { const v = new THREE.Vector3(0, 1, 0).applyQuaternion(f.q); return Math.atan2(v.x, v.y) * 180 / Math.PI; };
-  [['821o', E(8, [0, 1], 'F', 'o'), 0.72], ['821<', E(8, [0, 1], 'F', '<'), 0.72], ['12001o', E(12, [0, 0, 1], 'F', 'o'), 0.72], ['41/', E(4, [1], 'F', '/'), 0.65]].forEach(([name, el, least]) => {
+  [['801o', E(8, [0, 1], 'F', 'o'), 0.95], ['801<', E(8, [0, 1], 'F', '<'), 0.95], ['803<', E(8, [0, 3], 'F', '<'), 0.95], ['12001o', E(12, [0, 0, 1], 'F', 'o'), 0.95], ['821<', E(8, [2, 1], 'F', '<'), 0.88], ['41/', E(4, [1], 'F', '/'), 0.88]].forEach(([name, el, least]) => {
     const tl = T.traTimeline([E(4, [0], 'B', '/'), el], sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start), c = tl.segs[tl.segs.indexOf(f) - 1];
     let peak = 0, drop = 1, was = null; const dt = 0.01;
     for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.4; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (was !== null) { let v = a - was; while (v < -180) v += 360; v /= dt; peak = Math.max(peak, v); if (peak > 150) drop = Math.min(drop, v / peak); } was = a; }
