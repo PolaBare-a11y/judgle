@@ -129,11 +129,12 @@
     function needs(j) { return DISCS.some(function (d) { return dstat(j, d).k === 'short'; }); }
     // The other slot this judge is already in on overlapping dates, or ''. Junior Worlds and WAGC in the same
     // discipline run together, so the same judge on both is not a clash.
-    function clash(j, e, d) {
+    // skip: a slot ('event|disc') they are about to leave.
+    function clash(j, e, d, skip) {
       var E1 = EM[e], list = allocOf(j);
       for (var i = 0; i < list.length; i++) {
         var a = list[i];
-        if (a.e === e && a.d === d) continue;
+        if ((a.e === e && a.d === d) || key(a.e, a.d) === skip) continue;
         if (!overlap(E1, EM[a.e])) continue;
         if (E1.pair === a.e && a.d === d) continue;
         return EM[a.e].sh + ' ' + a.d;

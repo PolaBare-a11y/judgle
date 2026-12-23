@@ -48,6 +48,9 @@ st = fresh(); st.alloc = { 'tt|TRP': ['ann'], 'ric|TRP': ['ann'] }; m = R.model(
 eq('overlapping dates clash', m.clash('ann', 'ric', 'TRP'), 'Trans-Tasman TRP');
 eq('counts the judge once', m.counts().cl, 1);
 
+st = fresh(); st.alloc = { 'jwc|TRP': ['bob'] }; m = R.model(reg, st);
+eq('moving off an event: it no longer clashes', [m.clash('bob', 'wagc', 'DMT'), m.clash('bob', 'wagc', 'DMT', 'jwc|TRP')], ['Junior Worlds TRP', '']);
+
 // Suggest
 st = fresh(); st.set.rules[0].j = ['eve']; m = R.model(reg, st);
 const n = m.suggest();

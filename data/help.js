@@ -358,7 +358,8 @@ window.JUDGLE_HELP = {
     quick: [
       'Sign in with the allocation password (tick Keep me signed in only on your own device). The first time, paste the text from "Copy for Judgle".',
       'Tap + Choose on a slot, then tap a judge. Best fits are at the top, pick list first. On a computer you can drag judges onto slots.',
-      'Drag a name to another slot to move it, or onto another name to swap (hold Ctrl to copy).',
+      'To move someone: tap their name, tap Move or swap, then tap a free place, or another name to swap the two.',
+      'On a computer you can also drag a name to another slot, or onto another name to swap (hold Ctrl to copy).',
       'Tap a judge to light up the events: outlined suit them, striped would clash, faded need a brevet they don\'t have.',
       'Suggest fills empty slots from the pick lists and the judges who most need an event. Undo takes them all back.',
       'Nominations: gear, then Nominations, then choose the spreadsheet. Judges allocated without a nomination get a dashed orange outline.'

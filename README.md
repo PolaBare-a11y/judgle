@@ -214,7 +214,8 @@ search engines skip it.
   `copy` (same event added to another discipline) or `move` (event changed to another discipline) changes, matched by the
   judge's name and the event as shown on their card. Nothing else in the register changes; anything not found stops the patch.
 - Wide screens show the events grid and the judges panel side by side on one screen, with drag and drop. Phones show the
-  events as cards; + Choose opens the judges list from the bottom.
+  events as cards; + Choose opens the judges list from the bottom. Tap a name, then Move or swap, then a free place
+  or another name (swaps are offered only where both judges hold the brevet).
 - Each judge's category status for the next cycle, event counts, no-event flags, clashes and nominations update on every change.
   Rules: `js/alloc-rules.js` (EVENTS, REQ, DEF_RULES).
 - Saving: every change is sent about a second later, per part (register, allocations, nominations, pick lists, notes). Other devices

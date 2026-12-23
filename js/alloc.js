@@ -27,6 +27,7 @@
   var inflight = false, saveTimer = null, retryTimer = null, conflict = null;
   var undoS = [], redoS = [];
   var selJ = null, selChip = null, target = null, jFilter = 'all', drag = null;
+  var moving = false;                                // choosing where the tapped name (selChip) moves to
   var changed = { cells: {}, judges: {} };
   var IMP = null;
 
@@ -220,7 +221,7 @@
     markChanged('alloc');
     if (extras() !== before) markChanged('set');
     render();
-    if (msg) status(msg);
+    if (msg) status(typeof msg === 'function' ? msg() : msg);      // a function reads the plan as it is after the change
   }
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function put(e, d, j, idx) {
@@ -263,6 +264,7 @@
   function move(from, to, j, copy, ontoJ) {
     var fd = from.split('|')[1], tp = to.split('|'), te = tp[0], td = tp[1];
     if (!can(j, td)) return noBrevet(j, td);
+    var back = ontoJ && !copy && can(ontoJ, fd);      // the other judge can take this one's place
     commit(function () {
       var ta = st.alloc[to] || [], ti = ontoJ ? ta.indexOf(ontoJ) : -1, fi = (st.alloc[from] || []).indexOf(j);
       // Taking someone's place takes their spot, reserve or not. Moving to a free place keeps the judge's own mark.
@@ -279,7 +281,37 @@
       fitSlots(from); fitSlots(to);
       carryNote(from + '|' + j, to + '|' + j, copy);
       if (ti >= 0 && !copy && can(ontoJ, fd)) carryNote(to + '|' + ontoJ, from + '|' + ontoJ, false);
-    }, ontoJ && !copy ? 'Swapped ' + esc(nm(j)) + ' and ' + esc(nm(ontoJ)) + '.' : describe(j, te, td));
+    }, function () { return back ? 'Swapped ' + esc(nm(j)) + ' and ' + esc(nm(ontoJ)) + '.' : (ontoJ ? 'Replaced ' + esc(nm(ontoJ)) + ' · ' : '') + describe(j, te, td); });
+  }
+  /* Moving by tapping (phones have no drag): tap a name, then Move or swap, then a place or another name. */
+  function chipParts() { var p = selChip.split('|'); return { k: p[0] + '|' + p[1], d: p[1], j: p[2] }; }
+  // Can the tapped judge move to a free place here? In their own cell only a reserve can: they take the empty slot.
+  function canMoveTo(k) {
+    var c = chipParts(), here = (st.alloc[k] || []).indexOf(c.j) > -1;
+    return can(c.j, k.split('|')[1]) && (k === c.k ? !!st.set.res[selChip] && nMains(k) < M.slotsOf(k) : !here);
+  }
+  // Can they swap with judge o here? Both need the brevet, and neither may already be where they're going.
+  function canSwap(k, o) {
+    var c = chipParts();
+    if (o === c.j) return false;
+    if (k === c.k) return !!st.set.res[selChip] !== !!st.set.res[k + '|' + o];
+    return can(c.j, k.split('|')[1]) && can(o, c.d) && (st.alloc[k] || []).indexOf(c.j) < 0 && (st.alloc[c.k] || []).indexOf(o) < 0;
+  }
+  function moveTo(k, o) {
+    var c = chipParts(), p = k.split('|');
+    if (o ? !canSwap(k, o) : !canMoveTo(k)) return;
+    moving = false; selChip = null; selJ = null;
+    if (!o && k === c.k) assign(p[0], p[1], c.j); else move(c.k, k, c.j, false, o || null);
+  }
+  function stopMoving() { moving = false; selChip = null; selJ = null; status('Ready.'); render(); }
+  function renderMoveBar() {
+    var el = $('moveBar');
+    el.classList.toggle('hidden', !selChip);
+    if (!selChip) { el.innerHTML = ''; return; }
+    var c = chipParts(), p = c.k.split('|');
+    el.innerHTML = '<span>' + (moving ? 'Moving <b>' + esc(nm(c.j)) + '</b>: tap a free place, or a name to swap' : '<b>' + esc(nm(c.j)) + '</b> · ' + esc(EM[p[0]].sh) + ' ' + p[1]) + '</span>' +
+      (moving ? '' : '<button class="ig-btn ig-primary" type="button" id="btnMove">Move or swap</button>') +
+      '<button class="' + (moving ? 'ig-btn' : 'al-x') + '" type="button" id="btnMoveCancel"' + (moving ? '>Cancel' : ' aria-label="Close">×') + '</button>';
   }
   // A note follows its judge to another slot (and is copied with them when copying).
   function carryNote(fromK, toK, copy) {
@@ -327,7 +359,10 @@
   /* ---------- drawing ---------- */
   function render() {
     if (!M) return;
-    renderStats(); renderBoard(); renderPanel(); renderDetail(); flash();
+    // The tapped name may have gone (undo, or a change from another device)
+    if (selChip) { var c = chipParts(); if ((st.alloc[c.k] || []).indexOf(c.j) < 0) { if (selJ === c.j) selJ = null; selChip = null; } }
+    if (!selChip) moving = false;
+    renderMoveBar(); renderStats(); renderBoard(); renderPanel(); renderDetail(); flash();
   }
   function flash() {
     var c = changed; changed = { cells: {}, judges: {} };
@@ -347,7 +382,7 @@
   function cellClass(e, d) {
     if (!selJ || (st.alloc[R.key(e, d)] || []).indexOf(selJ) > -1) return '';
     if (!can(selJ, d)) return ' h-no';
-    if (M.clash(selJ, e, d)) return ' h-cl';
+    if (M.clash(selJ, e, d, moving ? chipParts().k : null)) return ' h-cl';
     if (M.hasNoms()) return M.nomFor(selJ, e, d) ? ' h-nom' : ' h-nn';
     return ' h-nom';
   }
@@ -362,24 +397,28 @@
         var k = R.key(e.id, d), a = M.mains(k), full = a.length, r = M.ruleFor(e.id, d), n = M.slotsOf(k);
         var nomN = M.hasNoms() ? M.J.filter(function (j) { return j.b[d] && M.nomFor(j.id, e.id, d); }).length : null;
         a = a.concat((st.alloc[k] || []).filter(function (j) { return M.isRes(e.id, d, j); }));      // reserves last
+        var mv = moving && canMoveTo(k), mvBtn = function (cls) { return '<button class="' + cls + ' on" type="button" data-mv="' + k + '">Move here</button>'; };
         var chips = a.map(function (j) {
+          var sw = moving && canSwap(k, j);
           var rs = M.isRes(e.id, d, j), nt = M.noteFor(e.id, d, j);
           var ef = M.effect(j, e.id, d), c = M.clash(j, e.id, d), nn = M.hasNoms() && !M.nomFor(j, e.id, d);
-          return '<div class="al-chip' + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
+          return '<div class="al-chip' + (sw ? ' sw' : '') + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
             '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="c">Cat ' + M.brevet(j, d) + '</span></div>' +
             '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (rs ? '<span class="al-tg rs">Reserve</span>' : /^\s*reserve/i.test(nt) ? '<span class="al-tg" title="The note says reserve, but this still counts as an event. Tap the note icon and tick Reserve.">mark as reserve?</span>' : '') + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
             (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div>' +
             (M.noteFor(e.id, d, j) ? '<div class="nt">' + esc(M.noteFor(e.id, d, j)) + '</div>' : '') + '</div>' +
+            (moving ? '<span class="al-cbtn">' + (sw ? '<button class="al-plus on" type="button" data-sw="' + esc(k + '|' + j) + '" aria-label="Swap with ' + esc(nm(j)) + '">Swap</button>' : '') + '</span></div>' :
             '<span class="al-cbtn"><button class="al-x al-nb' + (M.noteFor(e.id, d, j) ? ' on' : '') + '" type="button" data-note="' + esc(k + '|' + j) + '" aria-label="Note or reserve for ' + esc(nm(j)) + '" title="Reserve, or a note for the email summary"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i></button>' +
-            '<button class="al-x" type="button" data-un="' + esc(k + '|' + j) + '" aria-label="Remove ' + esc(nm(j)) + '">×</button></span></div>';
+            '<button class="al-x" type="button" data-un="' + esc(k + '|' + j) + '" aria-label="Remove ' + esc(nm(j)) + '">×</button></span></div>');
         }).join('');
         var empty = n - full, isT = target === k, add = '';
-        for (var i = 0; i < empty; i++) add += '<button class="al-add' + (isT ? ' on' : '') + '" type="button" data-ch="' + k + '">' + (isT ? 'Choosing…' : selJ && can(selJ, d) ? '+ Put ' + esc(first(nm(selJ))) + ' here' : '+ Choose') + '</button>';
+        if (moving && empty) add = mv ? mvBtn('al-add') : '<div class="al-add al-off">Empty</div>';
+        else for (var i = 0; i < empty; i++) add += '<button class="al-add' + (isT ? ' on' : '') + '" type="button" data-ch="' + k + '">' + (isT ? 'Choosing…' : selJ && can(selJ, d) ? (selChip ? '+ Add ' + esc(first(nm(selJ))) + ' here too' : '+ Put ' + esc(first(nm(selJ))) + ' here') : '+ Choose') + '</button>';
         var info = [];
         if (nomN != null) info.push(nomN + ' nominated');
         if (r && r.j.length) info.push('Pick list: ' + r.j.map(function (x) { return esc(first(nm(x))); }).join(', '));
         return '<td class="al-cell' + cellClass(e.id, d) + (isT ? ' tg' : '') + '" data-cell="' + k + '" data-d="' + d + '"><div class="al-ch"><span>' + info.join(' · ') + '</span>' +
-          (!empty ? '<button class="al-plus' + (isT ? ' on' : '') + '" type="button" data-more="' + k + '" title="Add another judge here">' + (isT ? 'Choosing…' : '+ judge') + '</button>' : '') + '</div>' + chips + add + '</td>';
+          (moving ? (!empty && mv ? mvBtn('al-plus') : '') : !empty ? '<button class="al-plus' + (isT ? ' on' : '') + '" type="button" data-more="' + k + '" title="Add another judge here">' + (isT ? 'Choosing…' : '+ judge') + '</button>' : '') + '</div>' + chips + add + '</td>';
       }).join('');
       return row + '</tr>';
     }).join('');
@@ -630,6 +669,8 @@
     if (!t) return;
     if (t.hasAttribute('data-close')) { t.closest('dialog').close(); return; }
     var ds = t.dataset;
+    if (ds.mv) { moveTo(ds.mv); return; }
+    if (ds.sw) { var w = ds.sw.split('|'); moveTo(w[0] + '|' + w[1], w[2]); return; }
     if (ds.un) { var u = ds.un.split('|'); removeJ(u[0], u[1], u[2]); return; }
     if (ds.note) { openNote(ds.note); return; }
     if (ds.ch || ds.more) {
@@ -650,7 +691,9 @@
       selectJudge(j); return;
     }
     if (t.matches('.al-chip')) {
-      var ck = t.dataset.chip; selChip = selChip === ck ? null : ck; selJ = selChip ? ck.split('|')[2] : null; target = null;
+      var ck = t.dataset.chip;
+      if (moving) { if (ck === selChip) stopMoving(); else { var mp = ck.split('|'); moveTo(mp[0] + '|' + mp[1], mp[2]); } return; }
+      selChip = selChip === ck ? null : ck; selJ = selChip ? ck.split('|')[2] : null; target = null;
       if (selChip) { var cp = ck.split('|'); status(describe(cp[2], cp[0], cp[1]) + ' · Delete removes'); }
       render(); return;
     }
@@ -658,6 +701,8 @@
     if (ds.tab) { setupTab(ds.tab); return; }
     if (ds.rj) { var rp = ds.rj.split('|'), rule = st.set.rules[+rp[0]]; rule.j = rule.j.indexOf(rp[1]) > -1 ? rule.j.filter(function (x) { return x !== rp[1]; }) : rule.j.concat(rp[1]); markChanged('set'); rebuild(); renderRules(); render(); return; }
     switch (t.id) {
+      case 'btnMove': moving = true; status('Moving <b>' + esc(nm(selJ)) + '</b>: tap a free place, or a name to swap. Esc cancels.'); render(); break;
+      case 'btnMoveCancel': stopMoving(); break;
       case 'btnCancelT': cancelTarget(); break;
       case 'btnNomOnly': st.set.nomOnly = !st.set.nomOnly; markChanged('set'); renderPanel(); break;
       case 'btnCloseDet': selJ = null; selChip = null; render(); break;
