@@ -1343,16 +1343,15 @@
     stairs.forEach(function (p, i) { m4.makeTranslation(p.x, p.y - 0.34, p.z); steps.setMatrixAt(i, m4); });
     [backs, pans, steps].forEach(function (o) { o.frustumCulled = false; g.add(o); });
     var crowd = root.DDLook.crowd(THREE, people, 8); crowd.forEach(function (o) { g.add(o); });
-    // the barrier: a row of event banners (navy with JUDGLE, blue with waves)
-    var banA = canvasTex(1024, 128, function (x, w, h) {
-      x.fillStyle = '#36435f'; x.fillRect(0, 0, w, h); x.fillStyle = '#5b7194'; x.fillRect(0, h - 14, w, 14);
-      x.fillStyle = '#c3cbd8'; x.font = 'bold 74px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('JUDGLE', w / 2, h / 2 - 4);
-    });
-    var banB = canvasTex(1024, 128, function (x, w, h) {
-      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#4c6285'); gr.addColorStop(1, '#607796'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      x.strokeStyle = 'rgba(255,255,255,0.22)'; x.lineWidth = 6;
-      for (var k = 0; k < 3; k++) { x.beginPath(); for (var i = 0; i <= w; i += 16) x.lineTo(i, 40 + k * 26 + 10 * Math.sin(i / 60 + k)); x.stroke(); }
-    });
+    // the barrier: plain navy boards, every other one with the Judgle logo
+    function board(logo) {
+      return canvasTex(1024, 256, function (x, w, h) {
+        var gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b2148'); gr.addColorStop(1, '#12163a'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+        x.fillStyle = '#39427a'; x.fillRect(0, h - 10, w, 10);
+        if (logo) root.DDLook.logo(x, w / 2, h / 2 - 6, 118, '#d3d8e8');
+      });
+    }
+    var banA = board(true), banB = board(false);
     var banW = 4, banMs = [new THREE.MeshStandardMaterial({ map: banA, roughness: 0.8 }), new THREE.MeshStandardMaterial({ map: banB, roughness: 0.8 })];
     for (var bx = HALL.x0 + 1 + banW / 2, k2 = 0; bx < HALL.x1 - 1; bx += banW + 0.05, k2++) {
       var b = new THREE.Mesh(new THREE.BoxGeometry(banW, 1, 0.06), [mat(0x1b2b5e), mat(0x1b2b5e), mat(0x1b2b5e), mat(0x1b2b5e), banMs[k2 % 2], mat(0x1b2b5e)]);
@@ -1430,7 +1429,7 @@
     var envLight = root.DDLook.environment(THREE, renderer), soft = new THREE.HemisphereLight(0xfff6ec, 0x7d6a58, 0.12);
     scene.environment = envLight; scene.add(soft);
     // a light from behind and above puts a bright edge round the athlete, so the outline shows against the hall
-    var rim = new THREE.DirectionalLight(0xe6ecff, 1.2); rim.position.set(-3, 6, -9); scene.add(rim);
+    var rim = new THREE.DirectionalLight(0xe6ecff, 1.05); rim.position.set(-3, 6, -9); scene.add(rim);
     var fill = new THREE.DirectionalLight(0xffe2c2, 0.28); fill.position.set(-4, 5, 10); scene.add(fill);
     var sun = new THREE.DirectionalLight(0xfffaf2, 1.05);
     sun.position.set(2, 10, 5); sun.castShadow = true;
