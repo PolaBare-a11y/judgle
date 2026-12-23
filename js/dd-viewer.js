@@ -364,15 +364,17 @@
      9 o'clock is 0.25, 10 is 0.33, 12 (upside down) 0.5 and 3 is 0.75. 1 1/2 twists start at 10, 2 1/2 at 9. */
   var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 2.2, '<': 1.8 } };
   function bigOutStart(t) { return Math.max(0.2, 0.333 - 0.0415 * (t - 3)); }
-  /* Where the arms go in a straight-body twist (owner, Dec 2026). The ideal: by the sides up to 1 1/2 twists, on the chest for more.
-     habit (el.style.twist, the athlete's own way): 'down' keeps them by the sides in straight doubles too, with up to 1 1/2 twists in each
-     somersault (822/, 823/, 833/); 'chest' has them on the chest in every twist. A half twist (barani, half out) is always by the sides. */
-  function armsDown(el, habit) {
-    var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0);
-    if (halfs <= 1) return true;
-    if (habit === 'chest') return false;
-    return halfs <= 3 || (habit === 'down' && el.shape === '/' && el.q === 8 && Math.max.apply(null, el.tw) <= 3);
+  /* Where the arms go in a straight-body twist: the share of athletes who keep them by the sides in this skill (owner, Dec 2026).
+     The rest have them on the chest. most: the most half twists in any one somersault. */
+  function armsDownShare(el) {
+    var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0), most = Math.max.apply(null, el.tw);
+    if (halfs <= 1) return 1;                                     // a barani or half out: always
+    if (most > 3) return 0.05;                                    // 844/, 825/, 805, a double full
+    if (el.q >= 8 && el.shape === '/' && halfs > 3) return most <= 2 ? 0.98 : 0.75;   // 822/, then 823/ and 833/
+    return 0.95;                                                  // up to 1 1/2 twists, 803; tucked and piked skills with up to 1 1/2 at a time (831<)
   }
+  // habit (el.style.twist, 0..1, the athlete's own): the higher, the more skills they do with the arms on the chest. 0.5 is what most do.
+  function armsDown(el, habit) { return habit < armsDownShare(el); }
   function makeFlight(el, yaw, parts) {
     var T = flightTime(el), H = G * T * T / 8, total = el.q * 90, sgn = el.dir === 'B' ? 1 : -1;
     var halfs = el.tw.reduce(function (a, b) { return a + b; }, 0);
@@ -419,7 +421,7 @@
     if (bigOut) compact = BIG_OUT.compact[el.shape] * (0.85 + 0.15 * tight);   // quicker in the shape, so there is time to twist straight
     // How this athlete moves (el.style, fixed by the routine number; js/dd.js): lag (how far the arms follow the legs), arch (how
     // hollow or arched the straight body is), head (how much the head leads and spots), arms (how close they are carried).
-    var ST = Object.assign({ lag: 1, arch: 0, head: 1, arms: 0, twist: 'ideal' }, el.style || {});
+    var ST = Object.assign({ lag: 1, arch: 0, head: 1, arms: 0, twist: 0.5 }, el.style || {});
     var twistP = armsDown(el, ST.twist) ? P.twistDown : P.twist;
     // the half out after a shape (831o, 811<) is a barani: arms by the sides, whatever the twist in was
     var halfOut = n >= 2 && !straightish && el.tw[n - 1] === 1;

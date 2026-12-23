@@ -141,7 +141,7 @@ window.JUDGLE_HELP = {
       { heading: 'Options (under the video)', items: [
         ['Easy mode', 'Chest light, back dark and clean skills, to help count twists. Turn it off to see real execution faults'],
         ['Twist help', 'Easy mode\'s light chest and dark back, but with the real execution faults left in. Off to start with'],
-        ['Arms in twists', 'By the sides up to 1 1/2 twists, on the chest for more. In Easy mode every athlete does this. With it off, some keep them down in 823/ and 833/ too, and some have them on the chest in everything except baranis and half outs'],
+        ['Arms in twists', 'By the sides in most twists, up to 833/. On the chest for bigger ones like 844/ and 825/. In Easy mode every athlete does this. With it off some differ, as in real life: about 1 in 4 have them on the chest in 823/ and 833/. A barani or half out is always by the sides'],
         ['Slow twists', 'Plays at normal speed and slows down only while the athlete is twisting'],
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it. Codes nobody could do are refused. Type several with spaces (41 43 803o) to play them in a row; forward or backward is worked out for you'],
         ['Skill progression', 'Trampoline, in the drop-down at the top. For watching, not marking: 35 skills building up from 40o to 844/, tuck then pike then straight, each with its DD code and DD. Good with Slow twists, the frame arrows and the repeat button. The link button beside the title copies a link that opens straight onto it'],
