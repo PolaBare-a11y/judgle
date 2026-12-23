@@ -113,9 +113,10 @@
       var rx = -L.side * p.hipAbd * DEG, rz = (p.hip + L.side * scis) * DEG;
       var ry = -L.side * (p.open || 0) * DEG;                       // a straddle: the raised legs open round the body's upright axis
       L.hip.rotation.set(rx, ry, rz); BD.partWay(L, BD.HIP, L.hipPart, rx, rz, ry);
-      L.knee.rotation.set(0, 0, -p.knee * DEG); BD.partWay(L, BD.KNEE, L.knPart, 0, -p.knee * DEG);
-      L.ankle.rotation.set(0, 0, p.ankle * DEG);
-      L.toes.rotation.set(0, 0, -(p.toes != null ? p.toes : 26 * clamp01((-p.ankle - 25) / 50)) * DEG);   // the toes curl as the foot points
+      var kn = p.kd ? Math.max(0, p.knee + L.side * p.kd) : p.knee, an = p.ankleP == null ? p.ankle : L.side > 0 ? p.ankleP : p.ankleN;   // each leg on its own (js/dd-ground.js)
+      L.knee.rotation.set(0, 0, -kn * DEG); BD.partWay(L, BD.KNEE, L.knPart, 0, -kn * DEG);
+      L.ankle.rotation.set(0, 0, an * DEG);
+      L.toes.rotation.set(0, 0, -(p.toes != null ? p.toes : 26 * clamp01((-an - 25) / 50)) * DEG);   // the toes curl as the foot points
     });
     // Tuck and pike: the hands go to the legs (shins in a tuck, lower legs in a pike), CoP TRA 13.5.
     var grab = p.grab || 0, reach = null;
@@ -146,6 +147,7 @@
       A.el.rotation.set(0, 0, el * DEG); BD.partWay(A, BD.ELBOW, A.elPart, 0, el * DEG);
       var curl = lerp(p.curl || 0, 75, grab), palm = lerp(p.palm || 0, 80, grab);
       A.hand.rotation.set(0, -A.side * palm * DEG, -curl * 0.35 * DEG, 'YZX'); A.fingers.rotation.set(0, 0, -curl * 0.65 * DEG);
+      if (p.wristP) A.hand.rotation.z = (A.side > 0 ? p.wristP : p.wristN) * DEG;   // the palm flat on the track (js/dd-ground.js)
       if (p.prone) {
         A.sh.quaternion.slerp(PRONE_Q.setFromAxisAngle(AX_X, -A.side * 100 * DEG), p.prone);
         A.el.quaternion.slerp(PRONE_Q.setFromAxisAngle(AX_X, -A.side * 115 * DEG), p.prone);
@@ -1180,6 +1182,8 @@
   }
   var TUM_BED = { link: 0.125, block: 0.165 };                // seconds on the track
   function buildTUMTimeline(elements, parts) {
+    // Level 1-3 passes: rolls, handstands, cartwheels and jumps have their own movements
+    if (elements.some(function (el) { return el.g; })) return root.DDGround.timeline(elements, { THREE: THREE, B: parts.B, SPINE_MID: SPINE_MID, SPINE_K: SPINE_K }, TUMT.len / 2);
     var segs = [], t = 0, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var travel = elements.map(function (el, i) { return tumTravel(el, i === elements.length - 1); });

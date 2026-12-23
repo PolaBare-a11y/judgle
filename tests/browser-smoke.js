@@ -587,9 +587,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       Object.defineProperty(window, 'DDViewer', { configurable: true, get() { return real; },
         set(x) { const c = x.create; x.create = function () { const v = c.apply(this, arguments); window.__ddv.push(v); return v; }; real = x; } });
     });
-    for (const [d, seed] of [['TRA', 12345], ['TRA', 777], ['DMT', 4242], ['TUM', 9001]]) {
+    for (const [d, seed, lv] of [['TRA', 12345], ['TRA', 777], ['DMT', 4242], ['TUM', 9001], ['TUM', 5, '&lvl=1&rt=2'], ['TUM', 6, '&lvl=3&rt=2']]) {
       const p = await m.newPage(); watch(p);
-      await p.goto(base + 'dd.html?d=' + d + '&seed=' + seed + '&real=1'); await p.waitForTimeout(1200);
+      await p.goto(base + 'dd.html?d=' + d + '&seed=' + seed + (lv || '&real=1')); await p.waitForTimeout(1200);
       const r = await p.evaluate(() => {
         const v = window.__ddv[window.__ddv.length - 1]; if (!v || !v._inFrame) return null;
         v.pause(); let worst = 1, at = 0, yLo = 99, yHi = -99;
@@ -697,6 +697,18 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const line = await p.evaluate(() => { document.getElementById('btnReveal').click(); return [...document.querySelectorAll('.dd-skill')].map(r => { const i = r.querySelector('.dd-inputs').getBoundingClientRect(), a = r.querySelector('.dd-ans').getBoundingClientRect();
       return a.height > 0 && a.top >= i.top - 1 && a.bottom <= i.bottom + 1 && a.left >= i.right && a.right <= innerWidth; }).filter(x => !x).length; });
     check('dd phone: answers show on the same line as the boxes', line === 0, line + ' rows not');
+    // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
+    const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
+    await lp.selectOption('#ddLevel', 'L3-2'); await lp.waitForTimeout(900);
+    const wideNow = () => lp.evaluate(() => document.documentElement.scrollWidth - innerWidth), named = ['round off', 'half turn step out', '(', 'flic', 'straight jump'], boxes = await lp.$$('#skills .dd-code');
+    for (let i = 0; i < boxes.length; i++) await boxes[i].fill(named[i] || '');
+    const lvl = { n: boxes.length, url: lp.url(), wide: await wideNow() };
+    await lp.click('#btnCheck'); await lp.waitForTimeout(300);
+    lvl.score = await lp.textContent('.dd-score'); lvl.wideAfter = await wideNow();
+    check('dd phone: Level 3 tumbling pass 2 is answered by name', lvl.n === 5 && /Skills 5\/5/.test(lvl.score) && lvl.wide <= 0 && lvl.wideAfter <= 0, JSON.stringify(lvl));
+    await lp.goto(lvl.url); await lp.waitForTimeout(900);
+    const again = await lp.evaluate(() => [document.getElementById('ddLevel').value, document.querySelectorAll('#skills .dd-code').length].join());
+    check('dd phone: the link to a tumbling level opens that pass', again === 'L3-2,5', again + ' ' + lvl.url); await lp.close();
     const vid = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
       const ok = () => { const b = document.getElementById('viewerBox').getBoundingClientRect(), h = document.querySelector('.jg-header').getBoundingClientRect(); return b.top >= h.bottom - 1 && b.bottom <= innerHeight + 1 && !/INPUT|SELECT/.test(document.activeElement.tagName); };
       document.getElementById('btnCheck').click(); await w(100);
