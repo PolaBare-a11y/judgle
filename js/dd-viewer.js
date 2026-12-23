@@ -713,7 +713,7 @@
   }
   // Moves the top of the given flat-topped shapes (their points in the apparatus's own space) for the touches at time t.
   function softTop(geos, mat) {
-    var REACH = 1.6, was = '', lo = 0, hi = -1, list = geos.map(function (g) {
+    var REACH = 1.4, was = '', lo = 0, hi = -1, list = geos.map(function (g) {
       var p = g.attributes.position, top = []; g.computeBoundingBox();
       for (var i = 0; i < p.count; i++) if (p.getY(i) > g.boundingBox.max.y - 1e-4) top.push(i);
       return { p: p, n: g.attributes.normal, c: g.attributes.color, rest: new Float32Array(p.array), flat: new Float32Array(g.attributes.normal.array), top: top };
@@ -723,7 +723,7 @@
       var key = on.map(function (o) { return o.x.toFixed(2) + ' ' + o.z.toFixed(2) + ' ' + o.d.toFixed(4); }).join(); if (key === was) return; was = key;
       var a = Infinity, b = -Infinity; on.forEach(function (o) { a = Math.min(a, o.x - REACH); b = Math.max(b, o.x + REACH); });
       var from = Math.min(a, lo), to = Math.max(b, hi); lo = a; hi = b;     // also where the last picture's dip was, to put it back
-      function down(x, z) { var s = 0; for (var i = 0; i < on.length; i++) s += on[i].d * giveShape(x - on[i].x, z - on[i].z, mat); return s; }
+      function down(x, z) { var s = 0; for (var i = 0; i < on.length; i++) if (Math.abs(x - on[i].x) < REACH) s += on[i].d * giveShape(x - on[i].x, z - on[i].z, mat); return s; }
       list.forEach(function (g) {
         for (var j = 0; j < g.top.length; j++) {
           var i = g.top[j], x = g.rest[i * 3], z = g.rest[i * 3 + 2]; if (x < from || x > to) continue;
