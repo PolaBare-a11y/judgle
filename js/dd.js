@@ -307,6 +307,7 @@
     // arms in a twist, by the sides or on the chest (armsDown in js/dd-viewer.js); easy mode does what most athletes do
     var tq = sr(); style.twist = easy ? 0.5 : tq;
     var air = state.round.disc === 'TRA' ? D.airTime(state.scored[0].total, state.round.athlete) : 0;      // easier routines are lower, as in real life
+    var low = state.round.disc === 'TRA' && state.round.level && state.round.level <= 3 && !easy ? D.levelFaults(state.round.passes[0], state.round.seed) : null;   // Levels 1 to 3 have their own faults
     var lands = [];                                            // double mini and tumbling: where the last skill of each pass lands
     state.round.passes.forEach(function (p, pi) { p.forEach(function (el, i) { lands.push(i === p.length - 1 ? D.landingSpot(state.round.disc, state.round.seed, pi, el) : null); }); });
     return state.round.passes.reduce(function (a, p) { return a.concat(p); }, []).map(function (el, n) {
@@ -335,6 +336,7 @@
         arms: k4 < 0.2, feet: k5 < 0.1, toes: k6 < 0.1
       };
       var g = r(); c.tight = easy ? 0.65 + 0.35 * g : 1 - 0.9 * g * g;   // shapes range from loose to tight (always within the shape)
+      if (low) { c.tight = low[n].tight; c.bend = low[n].bend; c.late = low[n].late; c.exec = low[n].exec; }
       return c;
     });
   }

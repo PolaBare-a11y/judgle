@@ -106,6 +106,11 @@ skill, and the page marks the answers.
   then stay straight to 3 o'clock unless piking down (15%); bent knees in pike/straight (25%); arms out at the end
   of a twist (20%); feet apart (10%); toes not pointed (10%). Not marked yet: a future execution quiz can score
   these against the CoP deductions.
+- Levels 1 to 3, trampoline (Dec 2026): `DDRules.levelFaults` replaces the faults above. The athlete's size is seeded (`levelForm`: small 35%,
+  medium 40%, large 25%) and each skill is a bit better or worse. Read by eye from the STS execution examples (marked 0 to 5) and SA, QLD, TAS
+  and NSW club routines: after opening the hips fold again, the chest is low at touchdown with the legs under it (up to about 25 degrees of
+  lean, gone by the bottom of the bed), knees soft, tucks open at the knee. No Level 1 jump videos were seen, so faults in jumps use the same
+  sizes. Knees stay over 145 degrees in pike and straddle jumps so the shape is never in doubt.
 - Shape tightness: every tuck, pike and shape jump has a seeded `tight` (0 = loosest that still counts, e.g.
   tuck ~90 deg at hips and knees, 1 = fully closed). Easy mode 0.65-1, otherwise 0.1-1 skewed to tight. Looser
   shapes also rotate more slowly.

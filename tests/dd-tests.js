@@ -374,6 +374,12 @@ module.exports = function (D) {
   ['ro', 'Round off', 'round-off', '('].forEach(function (s) { if (!D.codeMatches('TUM', { sp: '(' }, s)) sayBad.push('( ' + s); });
   ['flic', 'flip', 'flic-flac', 'F'].forEach(function (s) { if (!D.codeMatches('TUM', { sp: 'F' }, s)) sayBad.push('F ' + s); });
   t('Tumbling Levels: plain skill names are marked right, and only for their own skill', !sayBad.length, sayBad.join('; '));
+  // Levels 1 to 3 on trampoline: the athlete's own size of fault
+  var forms = { small: 0, medium: 0, large: 0 }; for (var fs = 1; fs <= 2000; fs++) forms[D.levelForm(fs)]++;
+  t('Level faults: small, medium and large athletes all turn up', forms.small > 600 && forms.small < 800 && forms.medium > 700 && forms.medium < 900 && forms.large > 420 && forms.large < 580, JSON.stringify(forms));
+  var l1 = D.generate({ disc: 'TRA', level: 1, routine: 1, seed: 9 }).passes[0], codes = l1.map(function (e) { return D.code('TRA', e); }).join(' '), fa = D.levelFaults(l1, 9);
+  t('Level faults: the same for a routine number, one for each skill, and the skills are untouched', fa.length === l1.length && JSON.stringify(fa) === JSON.stringify(D.levelFaults(l1, 9)) && codes === l1.map(function (e) { return D.code('TRA', e); }).join(' '));
+
   t('Same seed gives the same routine', JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })) ===
     JSON.stringify(D.generate({ disc: 'TRA', min: 8, max: 10, seed: 42 })));
   return out;
