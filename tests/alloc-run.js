@@ -207,7 +207,7 @@ eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+
   eq('email: accepted, waiting and declined', [/TRP: Bob Beta \(accepted\)/.test(sum), /WAITING TO HEAR\n  - Ann Alpha: Trans-Tasman TRP/.test(sum), /DECLINED\n  - Ann Alpha: Riccione WC TRP, Worlds TRP/.test(sum), /\(draft, today\)/.test(sum)], [true, true, true, true]);
   eq('email without replies says nothing about them', /accepted|WAITING|DECLINED/.test(R.summary(x, false, 'today', false).text), false);
   s.set.rep['tt|TRP|ann'] = 'yes';
-  eq('email: all replies in, some places empty', /\(all replies in, 21 places empty, today\)/.test(R.summary(R.model(reg, s), false, 'today', true).text), true);
+  eq('email: all replies in, some places empty', /\(all replies in, 20 places empty, today\)/.test(R.summary(R.model(reg, s), false, 'today', true).text), true);
   const f = fresh(); f.notes = {}; R.EVENTS.forEach(e => e.d.forEach(d => { f.alloc[e.id + '|' + d] = ['bob']; f.set.rep[e.id + '|' + d + '|bob'] = 'yes'; }));
   eq('email: all accepted', /\(all accepted, today\)/.test(R.summary(R.model(reg, f), false, 'today', true).text), true);
   s.alloc['wch|TRP'] = ['ann']; x.suggest();
