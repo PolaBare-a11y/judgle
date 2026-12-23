@@ -99,3 +99,16 @@ jobs:
           npx playwright install --with-deps webkit
       - name: Safari tests (iPhone size)
         run: node tests/webkit-smoke.js
+  windows:
+    name: Windows PC (3D)
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright (Chrome is already on the machine)
+        run: npm install --no-save playwright
+      - name: Difficulty Trainer 3D through Direct3D
+        run: node tests/windows-smoke.js
