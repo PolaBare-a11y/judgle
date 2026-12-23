@@ -358,6 +358,13 @@ the 3D with it, on every Windows PC. `tests/windows-smoke.js` checks this on a W
 How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
 the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
 
+## Difficulty Trainer faults on trampoline Levels 1 to 3
+
+With Easy mode off, each Level 1 to 3 trampoline athlete has small, medium or large faults for the whole routine (picked by the routine
+number): open shapes, bent knees, feet apart or not pointed, arms away from the body, opening late, piking down, and a low chest on
+landing. Jumps, seat drops and back and front drops have them too. They never change the DD code. The sizes come from the owner's
+marked and club videos (body positions only); they are in `levelFaults` in `js/dd-rules.js`.
+
 ## Difficulty Trainer outfits and twist aids
 
 `js/dd-outfit.js` gives each athlete a leotard or singlet with a clearly different front and back and a stripe down each side, picked

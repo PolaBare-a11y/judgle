@@ -65,6 +65,24 @@ const runs = [['TRA', 'drops and seat skills', [E(3, [0], 'F', '/', 'feet', 'bac
   E(0, [0], 'N', '/', 'feet', 'seat'), E(0, [1], 'N', '/', 'seat', 'seat'), E(0, [1], 'N', '/', 'seat'), E(1, [0], 'B', '/', 'feet', 'back'), E(2, [1], 'F', '/', 'back', 'back'), E(1, [0], 'F', '/', 'back')]]];
 [['TRA', { min: 5, max: 8 }], ['TRA', { min: 13, max: 17 }], ['TRA', { level: 5, routine: 1 }], ['DMT', { min: 2.5, max: 4.5 }], ['DMT', { min: 7, max: 11 }], ['DMT', { level: 1 }], ['TUM', { min: 3.5, max: 6 }], ['TUM', { min: 9, max: 12.5 }]]
   .forEach(([d, o]) => { for (let seed = 1; seed <= 4; seed++) { const m = D.generate(Object.assign({ disc: d, seed: seed * 101 }, o)); runs.push([d, JSON.stringify(o) + ' #' + m.seed, m.passes[0]]); } });
+// Levels 1 to 3 with their small, medium and large faults: the same checks as every other routine, then the shapes themselves
+const faulty = []; [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]].forEach(([level, routine]) => Object.keys(D.FORM).forEach((form, k) => { const seed = level * 100 + routine * 10 + k, els = D.generate({ disc: 'TRA', level, routine, seed }).passes[0], x = D.levelFaults(els, seed, form);
+  const e = els.map((el, i) => Object.assign({}, el, x[i])); runs.push(['TRA', 'Level ' + level + '/' + routine + ' ' + form + ' faults', e]); faulty.push([level + '/' + routine + ' ' + form, form, e, els]); }));
+{ const bad = [], worst = { small: 0, medium: 0, large: 0 }, low = { small: 0, medium: 0, large: 0 };
+  faulty.forEach(([name, form, e, clean]) => { const tl = T.traTimeline(e, 'female'), tc = T.traTimeline(clean, 'female');
+    tl.segs.filter(s => s.kind === 'flight' && s.el).forEach((s, i) => { const el = s.el, a = [], N = 100; for (let j = 0; j <= N; j++) a.push(s.at(j / N)); const top = a.reduce((m, f) => f.pose.hip > m.pose.hip ? f : m), say = t => bad.push(name + ' ' + D.code('TRA', el) + ' ' + t);
+      if (el.q === 0 || el.q >= 4) {
+        if ((el.shape === '<' || el.shape === '^') && !(el.q && el.tw[0] > 1) && 180 - top.pose.knee <= 145) say('knees ' + top.pose.knee.toFixed(0));
+        if (el.shape === 'o' && !(el.q && el.tw[0] > 1) && (top.pose.knee < 85 || top.pose.hip < 78)) say('open tuck ' + top.pose.knee.toFixed(0) + '/' + top.pose.hip.toFixed(0));
+        if ((el.shape === '/' || !el.shape) && el.q === 0 && el.to === 'feet' && el.from === 'feet' && Math.max(...a.slice(10, 80).map(f => Math.max(f.pose.knee, f.pose.hip))) > 40) say('not straight');
+        if (el.shape !== '^' && Math.max(...a.map(f => f.pose.hipAbd)) > 12) say('legs apart like a straddle');
+      }
+      if (Math.abs(a[N].tw - tc.segs.filter(x => x.kind === 'flight' && x.el)[i].at(1).tw) > 1e-6) say('twist not finished');
+      worst[form] += a.reduce((m, f) => m + f.pose.hipAbd + f.pose.abd / 10, 0) / N;
+      if (el.to === 'feet' && el.q >= 4) low[form] = Math.max(low[form], Math.acos(Math.min(1, new THREE.Vector3(0, 1, 0).applyQuaternion(a[N].q).y)) * 180 / Math.PI); }); });
+  check('Levels 1 to 3: faults never change the shape or the twist', !bad.length, bad.slice(0, 6).join(' | '));
+  check('Levels 1 to 3: large faults are bigger than small ones', worst.large > worst.medium && worst.medium > worst.small, JSON.stringify(worst));
+  check('Levels 1 to 3: the chest is low on a poor landing, 12 to 30 degrees, and nearly up on a good one', low.large > 12 && low.large < 30 && low.small < 9, JSON.stringify(low)); }
 runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
 { const l = D.labList(D.PROGRESSION), s = T.traTimeline(l.els, 'female').segs.filter(x => x.kind === 'flight' && x.el);
   check('progression: 35 skills, every one plays as written', l.els.length === 35 && l.els.map(e => D.code('TRA', e)).join(' ') === '40o 40< 40/ 41o 41< 41/ 42/ 43/ 44/ ' + D.PROGRESSION.split(' ').slice(9).join(' '), l.bad || l.els.map(e => D.code('TRA', e)).join(' '));

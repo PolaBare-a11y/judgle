@@ -140,6 +140,7 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'Options (under the video)', items: [
         ['Easy mode', 'Chest light, back dark and clean skills, to help count twists. Turn it off to see real execution faults'],
+        ['Faults on trampoline Levels 1 to 3', 'With Easy mode off, each athlete has small, medium or large faults for the whole routine: loose shapes, bent knees, feet apart, arms away from the body, opening late or a low chest on landing. The faults never change the DD code or the DD'],
         ['Twist help', 'Easy mode\'s light chest and dark back, but with the real execution faults left in. Off to start with'],
         ['Arms in twists', 'By the sides in most twists, up to 833/. On the chest for bigger ones like 844/ and 825/. In Easy mode every athlete does this. With it off some differ, as in real life: about 1 in 4 have them on the chest in 823/ and 833/. A barani or half out is always by the sides'],
         ['Slow twists', 'Plays at normal speed and slows down only while the athlete is twisting'],

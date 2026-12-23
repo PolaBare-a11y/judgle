@@ -994,6 +994,36 @@
     }
     return { els: els };
   }
+  /* Trampoline Levels 1 to 3: how an athlete at that level goes wrong (outside easy mode). Read from the owner's videos: the same pass done with
+     small, medium and large errors, skills marked 0 to 5 tenths, and club routines (Dec 2026). An athlete has their own size of fault,
+     SMALL, MEDIUM or LARGE, kept for the whole routine, and each skill is a bit better or worse than that. The faults never change the
+     code: a pike with soft knees stays well over 135 degrees at the knee, legs apart stay far from a straddle, every twist is finished.
+     Amounts run 0 to about 1 (1: the worst in the large error videos). Used by makeFlight in js/dd-viewer.js. */
+  var FORM = { small: 0.28, medium: 0.6, large: 0.95 }, FORM_SHARE = [['small', 0.35], ['medium', 0.4], ['large', 0.25]];
+  function levelForm(seed) { var x = rng(seed * 131 + 41)(), i = 0; while (i < 2 && (x -= FORM_SHARE[i][1]) >= 0) i++; return FORM_SHARE[i][0]; }
+  function levelFaults(els, seed, form) {
+    var r = rng(seed * 137 + 59), size = FORM[form || levelForm(seed)];
+    return els.map(function (el) {
+      var amt = Math.min(1, size * (0.7 + 0.55 * r())), d = []; for (var i = 0; i < 10; i++) d.push(r());      // all drawn every time, so a routine number keeps its faults
+      function some(k, share) { return d[k] < share ? amt * (0.6 + 0.4 * d[k] / share) : 0; }
+      var jump = el.q === 0, sault = el.q >= 4, drop = !jump && !sault, up = 0.35 + 0.4 * size;        // up: how often each fault turns up
+      var late = d[0] + 0.45 * size;
+      return {
+        tight: 1 - amt * (0.45 + 0.55 * d[1]),                      // open shapes
+        bend: drop ? some(2, up) : 0,                               // bent legs into a drop or out of it
+        late: some(3, 0.5) * 0.9,                                   // the twist finishes late
+        exec: {
+          low: true,                                                // these faults show in jumps and drops too
+          kick: late < 0.45 ? 12 : late < 0.8 ? 1 : late < 1.1 ? 2 : late < 1.3 ? 3 : 'never',
+          knees: some(4, up) * (jump && (el.shape === '^' || el.shape === '<') ? 0.6 : 1),      // a loose straddle or pike jump must not look like a tuck
+          feet: 1.7 * some(5, up), toes: some(6, up), arms: some(7, up),
+          hold: jump ? some(8, up) : 0,                             // stays in the shape too long, so it opens late
+          pikeDown: sault ? 0.85 * some(8, up) : 0,
+          chest: el.to === 'feet' ? (sault ? 26 : drop ? 13 : 9) * some(9, up + 0.25) : 0      // degrees the body leans forward on landing
+        }
+      };
+    });
+  }
   /* How long a routine's skills are in the air (trampoline, seconds a skill): real time of flight goes up with the DD. A line through
      3,808 complete routines of DD 6 or more in our results books (World and World Age Group Championships, World Cups, 2022-2026): women
      11.7 s + 0.25 a DD point, men 11.4 s + 0.31, usually within 0.6 s. Easier routines carry on down the same line. */
@@ -1033,7 +1063,7 @@
     dd: dd, ddTRA: ddTRA, ddDMT: ddDMT, code: code, codeMatches: codeMatches, normCode: normCode,
     positionsPossible: positionsPossible, repKey: repKey, describe: describe, commonName: commonName,
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
-    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, landingSpot: landingSpot, LANDINGS: LANDINGS, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
+    phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, FORM: FORM, levelForm: levelForm, levelFaults: levelFaults, landingSpot: landingSpot, LANDINGS: LANDINGS, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
     ALP_TUM: ALP_TUM, GROUND: GROUND, alpPass: alpPass, ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
     alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };

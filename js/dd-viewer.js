@@ -426,6 +426,7 @@
     var ST = Object.assign({ lag: 1, arch: 0, head: 1, arms: 0, twist: 0.5 }, el.style || {});
     var twistP = armsDown(el, ST.twist) ? P.twistDown : P.twist;
     // the half out after a shape (831o, 811<) is a barani: arms by the sides, whatever the twist in was
+    if (el.exec && el.exec.hold && jump) { relA += 0.13 * el.exec.hold; relB += 0.1 * el.exec.hold; }      // out of the shape late
     var halfOut = n >= 2 && !straightish && el.tw[n - 1] === 1;
     function twistPose(r) { return halfOut && r * n >= n - 1 ? P.twistDown : twistP; }
     function env(u) { return range(u, 0.04, holdA) * (1 - range(u, relA, relB)); }
@@ -504,11 +505,13 @@
     function kickAt(r) { return kickLate ? range(r * n - (n - 1), 0.44, 0.58) : 0; }
     var theta0 = POS_ANGLE[el.from], h0 = el.from === 'feet' ? standHeight(parts, P.takeoff) : 0.14;
     var landP = el.to === 'feet' ? (jump ? P.landJump : P.landSault) : LIE[el.to];
+    if (el.exec && el.exec.chest && el.to === 'feet') landP = Object.assign({}, landP, { hip: landP.hip + 0.9 * el.exec.chest, knee: landP.knee + 0.35 * el.exec.chest });   // chest low: the body leans over legs that stay under it (buildTimeline tilts it)
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     var h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
     var qEnd = orient(yaw, theta0 + sgn * total, 180 * halfs);
     // Execution (el.exec, outside easy mode): kick-out clock, bent knees, pike down, arms out, feet, toes.
-    var X = el.exec || {};
+    // On Levels 1 to 3 (X.low) each is an amount, 0 to about 1, and jumps and drops have them too (DDRules.levelFaults).
+    var X = el.exec || {}, legsToo = X.low || (!drop && !jump);
     // Tucked and piked somersaults open by the clock (see at below).
     var byClock = !straightish && !short && !jump && !drop && el.q >= 4;
     var CLOCK = { 11: 0.42, 12: 0.5, 1: 0.58, 2: 0.66, 3: 0.74 };
@@ -596,12 +599,14 @@
         else if (u < relB) pose = lerpPose(mid, P.open, range(u, relA, relB));
         else pose = lerpPose(P.open, landP, range(u, relB, 1));
         if (X.arms && halfs && rTwEnd != null) {                  // arms out to stop the twist (20.2.1.1)
-          var bump = Math.exp(-Math.pow((r - rTwEnd) / 0.05, 2)) * (1 - range(u, 0.86, 0.97)); pose = Object.assign({}, pose, { abd: pose.abd + 60 * bump, sh: pose.sh + 20 * bump });
+          var bump = Math.exp(-Math.pow((r - rTwEnd) / 0.05, 2)) * (1 - range(u, 0.86, 0.97)); pose = Object.assign({}, pose, { abd: pose.abd + 60 * bump * X.arms, sh: pose.sh + 20 * bump * X.arms });
         }
-        if (!drop && !jump && (X.feet || X.toes)) {                 // legs (20.2.1.2): feet apart, toes not pointed; eased in and out
+        if (legsToo && (X.feet || X.toes || (X.low && jump))) {                 // legs (20.2.1.2): feet apart, toes not pointed; eased in and out
           var legs = range(u, 0.03, 0.13) * (1 - range(u, 0.86, 0.97));
-          if (X.feet) pose = Object.assign({}, pose, { hipAbd: pose.hipAbd + 6 * legs });
-          if (X.toes) pose = Object.assign({}, pose, { ankle: lerp(pose.ankle, Math.max(pose.ankle, -15), legs) });
+          if (X.feet) pose = Object.assign({}, pose, { hipAbd: pose.hipAbd + 6 * X.feet * legs * (el.shape === '^' ? 0 : 1), abd: pose.abd + (X.low && !(pose.grab > 0.05) ? 4 * X.feet * legs : 0) });   // arms make room for the thighs
+          if (X.knees && jump && el.shape !== 'o') pose = bendKnees(pose, X.knees * legs);
+          if (X.arms && jump && !(pose.grab > 0.05)) pose = Object.assign({}, pose, { abd: pose.abd + 38 * X.arms * legs });   // arms away from the body
+          if (X.toes) pose = Object.assign({}, pose, { ankle: lerp(pose.ankle, Math.max(pose.ankle, -15), legs * X.toes) });
         }
         if (!drop && !jump) pose = alive(pose, u, r);
         return {
@@ -1326,13 +1331,19 @@
       push(at(b0, 0, 0, 0, 0, yaw, 'feet', yaw, 'feet')); keepToesUp(b0, parts.B);
       pose = b0.endPose; vIn = b0.v1;
     }
+    // Chest low on landing (X.chest): how far the body leans along the bed as the feet land (degrees). It comes up as the bed goes down.
+    var chest = 0;
+    function rise(c, from) { return from ? leanSeg(c, function (s) { return from * (1 - range(s, 0, 0.5)); }, parts) : c; }
     els.forEach(function (el, i) {
       var f = makeFlight(el, yaw, parts), tv = el.travel || [0, 0];
       // time on the bed: 0.27-0.3 s off the feet whatever the height (elite and club routines, Dec 2026), longer only for low bounces and
       // for landings on the seat, back or front (dip ~ time x speed / 4)
       var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = el.from === 'feet' ? Math.min(0.4, 0.29 + 0.05 * Math.max(0, 6 - vAvg)) : Math.min(0.4, 2.5 / vAvg);
       var c = push(at(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0), px, pz, px, pz, yaw, el.from));
+      rise(c, chest);
       push(at(f, px, pz, px + tv[0], pz + tv[1], yaw, el.from, f.endYaw, el.to));
+      chest = el.exec && el.exec.chest ? el.exec.chest * Math.cos(f.endYaw * DEG) : 0;
+      if (chest) leanSeg(f, (function (k) { return function (s) { return k * range(s, 0.7, 1); }; })(chest), parts);
       keepFeetUp(f, parts.B); keepToesUp(f, parts.B);
       px += tv[0]; pz += tv[1];
       skills.push({ start: c.t0, end: f.t1, el: elements[i] });
@@ -1341,11 +1352,11 @@
     var last = elements.length ? elements[elements.length - 1].to : 'feet';
     if (bounces && last === 'feet') {                            // the outbounce: lower, and drifting a little back towards the middle
       var b1 = straightBounce(flightTime(els[els.length - 1]) * OUTBOUNCE), bx = px * 0.85, bz = pz * 0.85;
-      push(at(makeContact(pose, 'feet', yaw, true, parts, 0.31, false, vIn, b1.v0), px, pz, px, pz, yaw, 'feet'));
+      push(rise(at(makeContact(pose, 'feet', yaw, true, parts, 0.31, false, vIn, b1.v0), px, pz, px, pz, yaw, 'feet'), chest)); chest = 0;
       push(at(b1, px, pz, bx, bz, yaw, 'feet', yaw, 'feet')); keepToesUp(b1, parts.B);
       px = bx; pz = bz; pose = b1.endPose; vIn = b1.v1;
     }
-    push(at(makeContact(pose, last, yaw, false, parts, last === 'feet' ? 1.0 : 0.9, true, vIn, 0), px, pz, px, pz, yaw, last));
+    push(rise(at(makeContact(pose, last, yaw, false, parts, last === 'feet' ? 1.0 : 0.9, true, vIn, 0), px, pz, px, pz, yaw, last), chest));
     return { segs: segs, total: t, skills: skills };
   }
 
