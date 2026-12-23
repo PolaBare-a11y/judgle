@@ -168,10 +168,10 @@
   }
 
   /* ---------- Trampoline ---------- */
-  var BED = { hx: 2.14, hz: 1.07 };
+  var BED = { hx: 2.14, hz: 1.07 }, PAD = 0x1d55a8;               // PAD: the blue of the pads and mats
   function bedTexture() {
-    var c = document.createElement('canvas'); c.width = 1024; c.height = 512;
-    var x = c.getContext('2d'), sx = 1024 / 4.28, sz = 512 / 2.14;
+    var c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
+    var x = c.getContext('2d'), sx = 1024 / 4.28, sz = 512 / 2.14; x.scale(2, 2);
     x.fillStyle = '#cfd1d0'; x.fillRect(0, 0, 1024, 512);       // off-white, so skin and white shorts show against it
     // Red markings (WGYM Apparatus Norms TRA 1): area A 215 x 108 cm, area B 108 x 108 cm in its middle,
     // a 70 cm centre cross; lines about 2 cm wide.
@@ -179,7 +179,8 @@
     x.beginPath(); x.moveTo(512 - 0.35 * sx, 256); x.lineTo(512 + 0.35 * sx, 256); x.moveTo(512, 256 - 0.35 * sz); x.lineTo(512, 256 + 0.35 * sz); x.stroke();
     x.strokeRect(512 - 1.075 * sx, 256 - 0.54 * sz, 2.15 * sx, 1.08 * sz);
     x.beginPath(); [-0.54, 0.54].forEach(function (bx) { x.moveTo(512 + bx * sx, 256 - 0.54 * sz); x.lineTo(512 + bx * sx, 256 + 0.54 * sz); }); x.stroke();
-    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+    x.setTransform(1, 0, 0, 1, 0, 0); root.DDLook.weave(x, 2048, 1024, 8);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
   }
   // How much of the dip each point of the bed takes: all of it under the feet, none at the frame.
   // cx, cz: where the athlete is on the bed (the deepest point).
@@ -211,7 +212,7 @@
   }
   // A row of springs: at(i) gives [bed end, frame end] as [x, y, z] pairs. Under the pads until the bed pulls them out.
   function springRow(g, n) {
-    var m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.022, 0.026), new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.4, metalness: 0.35 }), n);
+    var m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.022, 0.026), new THREE.MeshStandardMaterial({ color: 0xdfe4ea, roughness: 0.32, metalness: 0.85 }), n);
     var a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(1, 0, 0), m4 = new THREE.Matrix4();
     m.frustumCulled = false; g.add(m);
     return function (at) {
@@ -223,12 +224,12 @@
     };
   }
   function buildTrampoline(scene) {
-    var g = new THREE.Group(), frame = new THREE.Group(); g.add(frame);
+    var g = new THREE.Group(), frame = new THREE.Group(), L = root.DDLook; g.add(frame);
     var geo = new THREE.PlaneGeometry(BED.hx * 2, BED.hz * 2, 48, 24); geo.rotateX(-Math.PI / 2);
     var pos = geo.attributes.position, prof = new Float32Array(pos.count);
     for (var i = 0; i < pos.count; i++) prof[i] = bedProfile(pos.getX(i), pos.getZ(i));
-    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.9, side: THREE.DoubleSide }));
-    bed.receiveShadow = true; g.add(bed);
+    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.8, side: THREE.DoubleSide }));
+    bed.receiveShadow = bed.castShadow = true; g.add(bed);
     var lastDip = 0, pcx = 0, pcz = 0, psp = 0, lastA = 0, lastB = 0, rest = new Float32Array(pos.array), wave = new Float32Array(pos.count);
     // springs: 38 along each side and 20 at each end, from the edge of the bed to the frame
     var ends = [], sideN = 38, endN = 20;
@@ -259,28 +260,29 @@
       pos.needsUpdate = true; geo.computeVertexNormals();
     };
     // frame pads
-    var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 });
-    [1.27, -1.27].forEach(function (z) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.05, 0.38), pad); m.position.set(0, 0.005, z); m.receiveShadow = true; frame.add(m); });
-    [2.335, -2.335].forEach(function (x) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 2.16), pad); m.position.set(x, 0.005, 0); m.receiveShadow = true; frame.add(m); });
+    var pad = L.vinyl(THREE, PAD, 0.6);
+    [1.27, -1.27].forEach(function (z) { var m = new THREE.Mesh(L.softBox(THREE, 5.05, 0.05, 0.38, 0.018), pad); m.position.set(0, 0.005, z); m.receiveShadow = true; frame.add(m); });
+    [2.335, -2.335].forEach(function (x) { var m = new THREE.Mesh(L.softBox(THREE, 0.38, 0.05, 2.16, 0.018), pad); m.position.set(x, 0.005, 0); m.receiveShadow = true; frame.add(m); });
     // the steel frame under the pads, on folding legs (frame inside 505 x 291 cm, bed 115.5 cm high)
-    var steel = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.5, metalness: 0.5 });
+    var steel = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.38, metalness: 0.8 });
     [1.4, -1.4].forEach(function (z) { var r = new THREE.Mesh(new THREE.BoxGeometry(5.15, 0.1, 0.08), steel); r.position.set(0, -0.07, z); frame.add(r); });
     [2.56, -2.56].forEach(function (x) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 2.9), steel); r.position.set(x, -0.07, 0); frame.add(r); });
     [-1.7, 1.7].forEach(function (x) { [1.4, -1.4].forEach(function (z) {
       var leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.12, 0.06), steel); leg.position.set(x + Math.sign(x) * 0.12, -0.72, z); leg.rotation.z = -Math.sign(x) * 0.2; g.add(leg);
     }); var foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 2.9), steel); foot.position.set(x + Math.sign(x) * 0.23, -1.13, 0); g.add(foot); });
     // end decks (TRA 1): a platform with a mat 300 cm wide and 240 cm long, wedged from 7.5 cm at the bed side to 20 cm
-    var deckMat = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), base = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+    var deckMat = L.vinyl(THREE, PAD), base = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
     var wedge = new THREE.Shape(); wedge.moveTo(0, 0); wedge.lineTo(0.4, 0); wedge.lineTo(0.4, 0.2); wedge.lineTo(0, 0.075); wedge.lineTo(0, 0);
     var wedgeG = new THREE.ExtrudeGeometry(wedge, { depth: 3, bevelEnabled: false }); wedgeG.translate(0, 0, -1.5);
     [1, -1].forEach(function (sgn) {
       var x0 = 2.21, top = 0.03;                                  // the mat starts over the frame pad, 6.5 cm from its inner edge
       var w = new THREE.Mesh(wedgeG, deckMat); w.scale.x = sgn; w.position.set(sgn * x0, top, 0); w.castShadow = w.receiveShadow = true; g.add(w);
-      var mat = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 3), deckMat); mat.position.set(sgn * (x0 + 0.4 + 1.0), top + 0.1, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
+      var mat = new THREE.Mesh(L.softBox(THREE, 2.0, 0.2, 3, 0.02), deckMat); mat.position.set(sgn * (x0 + 0.4 + 1.0), top + 0.1, 0); mat.receiveShadow = true; mat.castShadow = true; g.add(mat);
       var plat = new THREE.Mesh(new THREE.BoxGeometry(2.05, top + 1.16, 3), base); plat.position.set(sgn * (x0 + 0.4 + 1.0 - 0.025), (top - 1.16) / 2, 0); g.add(plat);
     });
     // safety mats on the floor along both sides: 20 cm high, 200 cm wide
-    [1, -1].forEach(function (sz) { var m = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.2, 2.0), deckMat); m.position.set(0, -1.06, sz * 2.5); m.receiveShadow = true; g.add(m); });
+    [1, -1].forEach(function (sz) { var m = new THREE.Mesh(L.softBox(THREE, 5.2, 0.2, 2.0, 0.03), deckMat); m.position.set(0, -1.06, sz * 2.5); m.receiveShadow = true; g.add(m); });
+    var under = L.groundShade(THREE, 9, 3.2, 0.55); under.position.y = -1.146; g.add(under);
     scene.add(g);
     return g;
   }
@@ -296,7 +298,7 @@
   function buildCoach(scene) {
     var g = new THREE.Group(), at = COACH.TRA, who = null, now = '';
     // (written as plain colours: the viewer converts the equipment's colours with the rest of the trampoline)
-    var cover = new THREE.MeshStandardMaterial({ color: 0x4a6a9c, roughness: 0.85 }), seam = new THREE.MeshStandardMaterial({ color: 0xaeb6c2, roughness: 0.85 });
+    var cover = root.DDLook.vinyl(THREE, 0x4a6a9c), seam = new THREE.MeshStandardMaterial({ color: 0xaeb6c2, roughness: 0.85 });
     var mat = new THREE.Group();
     var slab = new THREE.Mesh(new THREE.BoxGeometry(MAT.w, MAT.thick, MAT.len), cover); slab.position.set(0, MAT.thick / 2, -MAT.len / 2); slab.castShadow = true; mat.add(slab);
     var line = new THREE.Mesh(new THREE.BoxGeometry(MAT.w + 0.004, 0.014, MAT.len + 0.004), seam); line.position.copy(slab.position); mat.add(line);
@@ -637,9 +639,9 @@
   }
   // A landing mat L x W x 30 cm with its zones on top; x0 is the near end, top the height of its upper surface.
   function landingMat(g, x0, top, L, W, zones) {
-    var side = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 });
+    var side = root.DDLook.vinyl(THREE, PAD);
     var m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.3, W), side); m.position.set(x0 + L / 2, top - 0.15, 0); m.receiveShadow = true; m.castShadow = true; g.add(m);
-    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), roughness: 0.85 }));
+    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), color: 0xe4e4e4, roughness: 0.95 }));
     face.rotation.x = -Math.PI / 2; face.position.set(x0 + L / 2, top + 0.002, 0); face.receiveShadow = true; g.add(face);
   }
 
@@ -665,8 +667,8 @@
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
-    bed.receiveShadow = true; g.add(bed);
+    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: root.DDLook.weaveTile(THREE, 24, 8), roughness: 0.8, side: THREE.DoubleSide }));
+    bed.receiveShadow = bed.castShadow = true; g.add(bed);
     var last = { d: 0, x: 0, a: 0, b: 0 }, rest = new Float32Array(pos.array), sideN = 26;
     // springs along both sides, as on the trampoline
     var springs = springRow(g, sideN * 2);
@@ -692,11 +694,11 @@
       }
       pos.needsUpdate = true; geo.computeVertexNormals();
     };
-    var pad = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.7 }), frame = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+    var pad = root.DDLook.vinyl(THREE, PAD, 0.6), frame = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
     var flatL = DMT.bedX1 - DMT.slopeEnd, flatMid = (DMT.bedX1 + DMT.slopeEnd) / 2 + 0.12;
     [1, -1].forEach(function (sz) {
-      var m = new THREE.Mesh(new THREE.BoxGeometry(flatL + 0.24, 0.08, 0.3), pad); m.position.set(flatMid, -0.02, sz * (DMT.halfW + 0.15)); g.add(m);
-      var ang = Math.atan(SLOPE), sl = (DMT.slopeEnd - DMT.bedX0) / Math.cos(ang), ms = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.08, 0.3), pad);
+      var m = new THREE.Mesh(root.DDLook.softBox(THREE, flatL + 0.24, 0.08, 0.3, 0.02), pad); m.position.set(flatMid, -0.02, sz * (DMT.halfW + 0.15)); g.add(m);
+      var ang = Math.atan(SLOPE), sl = (DMT.slopeEnd - DMT.bedX0) / Math.cos(ang), ms = new THREE.Mesh(root.DDLook.softBox(THREE, sl, 0.08, 0.3, 0.02), pad);
       ms.position.set((DMT.slopeEnd + DMT.bedX0) / 2, dmtBedY((DMT.slopeEnd + DMT.bedX0) / 2) - 0.02, sz * (DMT.halfW + 0.15));
       ms.rotation.z = ang; g.add(ms);
     });
@@ -712,7 +714,7 @@
     });
     // the 30 cm wedge from the frame down to the landing mat, the landing mat with Zones A, B and C, and the
     // additional safety mat behind it
-    var matM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 });
+    var matM = root.DDLook.vinyl(THREE, PAD);
     var ws = new THREE.Shape(); ws.moveTo(DMT.bedX1, DMT.floor); ws.lineTo(DMT.bedX1, -0.06); ws.lineTo(DMT.mat0, DMT.mat); ws.lineTo(DMT.mat0, DMT.floor);
     var wm = new THREE.Mesh(new THREE.ExtrudeGeometry(ws, { depth: 1.2, bevelEnabled: false }), matM); wm.position.z = -0.6; wm.receiveShadow = true; g.add(wm);
     landingMat(g, DMT.mat0, DMT.mat, 6, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }, { c: 'A', x0: 0.7, x1: 3.2, w: 1 }]);
@@ -721,6 +723,7 @@
     [1, -1].forEach(function (sz) { var sm = new THREE.Mesh(new THREE.BoxGeometry(3, 0.2, 2), matM); sm.position.set((DMT.bedX0 + DMT.bedX1) / 2, DMT.floor + 0.1, sz * (DMT.halfW + 0.3 + 1.05)); sm.receiveShadow = true; g.add(sm); });
     var run = new THREE.Mesh(new THREE.BoxGeometry(25, 0.025, 1.2), new THREE.MeshStandardMaterial({ color: 0x8e2b2b, roughness: 0.9 }));
     run.position.set(DMT.bedX0 - 12.5, DMT.floor + 0.0125, 0); run.receiveShadow = true; g.add(run);
+    var under = root.DDLook.groundShade(THREE, 11, 3.4, 0.5); under.position.set(4.6, DMT.floor + 0.008, 0); g.add(under);
     g.visible = false; scene.add(g);
     return g;
   }
@@ -866,7 +869,7 @@
 
   function buildTUM(scene) {
     var g = new THREE.Group();
-    var trackM = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
+    var trackM = new THREE.MeshStandardMaterial({ color: PAD, roughness: 0.8 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
     var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2), trackM);
     track.position.set(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
     // markings: the centre line, and the two edge lines that mark the outer edge of the performing area
@@ -882,8 +885,9 @@
     landingMat(g, TUMT.mat0, TUMT.matH, TUMT.mat1 - TUMT.mat0, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }]);
     var under = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, -TUMT.floor - 0.3 + 0.001, 3), sideM);
     if (-TUMT.floor > 0.3) { under.position.set((TUMT.mat0 + TUMT.mat1) / 2, (TUMT.floor + TUMT.matH - 0.3) / 2, 0); g.add(under); }
-    var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.85 }));
+    var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), root.DDLook.vinyl(THREE, PAD));
     extra.position.set(TUMT.mat1 + 1, TUMT.floor + 0.1, 0); extra.receiveShadow = true; g.add(extra);
+    var shade = root.DDLook.groundShade(THREE, TUMT.mat1 + 12, 3.6, 0.5); shade.position.set((TUMT.mat1 - 8) / 2, TUMT.floor + 0.008, 0); g.add(shade);
     g.visible = false; scene.add(g);
     return g;
   }
@@ -1278,14 +1282,9 @@
      moved to each apparatus's floor. The judges' camera looks from +z towards the back wall at -z. */
   // The wall is a plain mid grey-blue, so dark and light outfits, hair and skin all stand out against it; everything behind the
   // athlete is close to it in colour and lightness (quiet()), so the hall stays quieter than the athlete.
-  var WALL = 0x64707f, QUIET = 0.62;
+  var WALL = 0x4b5665, QUIET = 0.72;
   var HALL = { x0: -28, x1: 46, z0: -15, z1: 15, h: 12, barrier: -8.5 };
-  function canvasTex(w, h, draw, rx, ry) {
-    var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
-    return t;
-  }
+  function canvasTex(w, h, draw, rx, ry) { return root.DDLook.canvasTex(THREE, w, h, draw, rx, ry); }
   function buildHall(scene) {
     var g = new THREE.Group(), W = HALL.x1 - HALL.x0, D = HALL.z1 - HALL.z0, cx = (HALL.x0 + HALL.x1) / 2;
     var rnd = root.DDRules ? root.DDRules.rng(4242) : Math.random;
@@ -1303,36 +1302,41 @@
         var cut = rnd() * w; x.fillRect(cut, i * 16, 1, 16);
       }
     }, W / 4, D / 4);
-    var floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 }));
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.75 }));
     floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, 0); floor.receiveShadow = true; g.add(floor);
     // the competition area: blue carpet under the apparatus
     var area = new THREE.Mesh(new THREE.PlaneGeometry(62, 11), mat(0x26354d, 0.95));
     area.rotation.x = -Math.PI / 2; area.position.set(9, 0.004, -0.5); area.receiveShadow = true; g.add(area);
     // walls (a light concrete colour), with a darker skirting band
     var wallM = mat(WALL, 1), bandM = mat(0x4b5563, 0.95);
-    box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z0);
+    box(W, HALL.h, 0.3, new THREE.MeshStandardMaterial({ map: root.DDLook.drape(THREE, W / 12), roughness: 1 }), cx, HALL.h / 2, HALL.z0);
     box(W, HALL.h, 0.3, wallM, cx, HALL.h / 2, HALL.z1);
     box(0.3, HALL.h, D, wallM, HALL.x0, HALL.h / 2, 0);
     box(0.3, HALL.h, D, wallM, HALL.x1, HALL.h / 2, 0);
     box(W, 1.2, 0.32, bandM, cx, 0.6, HALL.z0 + 0.01);
-    // stands behind the barrier: stepped tiers with seated spectators
-    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x4a5361, 0.95);
-    for (var t = 0; t < tiers; t++) box(W - 2, 0.45 * (t + 1), tierD, standM, cx, 0.225 * (t + 1), HALL.barrier - 0.6 - tierD * (t + 0.5));
-    var people = [], shirts = [0x2b3550, 0x5a3036, 0x34483a, 0x8a8f96, 0x3a3f47, 0x6b4a32, 0x47395a, 0x2f4f56, 0x5d4a40, 0x22272e, 0x7a6a3a, 0x5a3048];   // muted, so the athlete stands out
-    for (t = 0; t < tiers; t++) for (var px = HALL.x0 + 2; px < HALL.x1 - 2; px += 0.55) {
-      if (rnd() < 0.55) continue;
-      people.push({ x: px + (rnd() - 0.5) * 0.2, y: 0.45 * (t + 1), z: HALL.barrier - 0.6 - tierD * (t + 0.55), c: shirts[Math.floor(rnd() * shirts.length)], s: 0.9 + rnd() * 0.2 });
+    // stands behind the barrier: stepped tiers of seats, with stairs every 9 m, and spectators in most of the seats
+    var tiers = 6, tierD = (HALL.barrier - 0.6 - HALL.z0) / tiers, standM = mat(0x353d49, 0.95), noseM = mat(0x59636f, 0.9), t;
+    for (t = 0; t < tiers; t++) {
+      box(W - 2, 0.45 * (t + 1), tierD, standM, cx, 0.225 * (t + 1), HALL.barrier - 0.6 - tierD * (t + 0.5));
+      box(W - 2, 0.03, 0.05, noseM, cx, 0.45 * (t + 1) - 0.01, HALL.barrier - 0.6 - tierD * t + 0.01);
     }
-    var bodyG = new THREE.BoxGeometry(0.42, 0.62, 0.3), headG = new THREE.SphereGeometry(0.11, 8, 6);
-    var bodies = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), people.length);
-    var heads = new THREE.InstancedMesh(headG, new THREE.MeshStandardMaterial({ roughness: 0.8 }), people.length);
-    var m4 = new THREE.Matrix4(), col = new THREE.Color(), back = lin(0x4d5765);
-    function quiet(c) { return col.set(c).convertSRGBToLinear().lerp(back, QUIET); }
-    people.forEach(function (p, i) {
-      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.31 * p.s, p.z); bodies.setMatrixAt(i, m4); bodies.setColorAt(i, quiet(p.c));
-      m4.makeScale(p.s, p.s, p.s); m4.setPosition(p.x, p.y + 0.74 * p.s, p.z); heads.setMatrixAt(i, m4); heads.setColorAt(i, quiet(SKINS[i % SKINS.length]));
-    });
-    g.add(bodies); g.add(heads);
+    var STAIRS = 9, people = [], seats = [], stairs = [], shirts = [0x2b3550, 0x6a3036, 0x34483a, 0xa9aeb5, 0x3a3f47, 0x7b5638, 0x4c3d66, 0x2f5a62, 0x6d5548, 0x22272e, 0x8a7840, 0x3f5f8a], trousers = [0x1d2433, 0x23262c, 0x39424f, 0x4a4238];   // muted, so the athlete stands out
+    var m4 = new THREE.Matrix4(), dim = 0.8, back = lin(0x4a5462);
+    function quiet(c) { return new THREE.Color(c).convertSRGBToLinear().lerp(back, QUIET).multiplyScalar(dim); }    // the stands are darker than the competition area
+    for (t = 0; t < tiers; t++) for (var px = HALL.x0 + 2; px < HALL.x1 - 2; px += 0.55) {
+      var off = (px - HALL.x0) % STAIRS, at = { x: px, y: 0.45 * (t + 1), z: HALL.barrier - 0.6 - tierD * (t + 0.62) };
+      if (off < 1.1) { if (off < 0.55) stairs.push({ x: px + 0.27, y: at.y, z: HALL.barrier - 0.6 - tierD * t + 0.18 }); continue; }
+      seats.push(at);
+      if (rnd() < 0.24) continue;
+      people.push({ x: px + (rnd() - 0.5) * 0.08, y: at.y, z: at.z + 0.02, s: 0.9 + rnd() * 0.16, turn: (rnd() - 0.5) * 0.7, up: rnd() < 0.2, long: rnd() < 0.42,
+        shirt: quiet(shirts[Math.floor(rnd() * shirts.length)]), legs: quiet(trousers[Math.floor(rnd() * trousers.length)]), skin: quiet(SKINS[Math.floor(rnd() * SKINS.length)]).multiplyScalar(1.15), hair: quiet(HAIR[Math.floor(rnd() * HAIR.length)]) });
+    }
+    var seatM = mat(0x34425a, 0.8), backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.4, 0.05), seatM, seats.length), pans = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.05, 0.4), seatM, seats.length);
+    seats.forEach(function (p, i) { m4.makeTranslation(p.x, p.y + 0.66, p.z - 0.2); backs.setMatrixAt(i, m4); m4.makeTranslation(p.x, p.y + 0.4, p.z + 0.02); pans.setMatrixAt(i, m4); });
+    var steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1.05, 0.225, 0.36), noseM, stairs.length);
+    stairs.forEach(function (p, i) { m4.makeTranslation(p.x, p.y - 0.34, p.z); steps.setMatrixAt(i, m4); });
+    [backs, pans, steps].forEach(function (o) { o.frustumCulled = false; g.add(o); });
+    var crowd = root.DDLook.crowd(THREE, people, 8); crowd.forEach(function (o) { g.add(o); });
     // the barrier: a row of event banners (navy with JUDGLE, blue with waves)
     var banA = canvasTex(1024, 128, function (x, w, h) {
       x.fillStyle = '#36435f'; x.fillRect(0, 0, w, h); x.fillStyle = '#5b7194'; x.fillRect(0, h - 14, w, 14);
@@ -1379,7 +1383,7 @@
       var ps = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.005, 0.3), top); ps.position.set(sx + 0.35, 0.775, 0.05); judges.add(ps);
     }
     g.add(judges);
-    g.userData.judges = judges; g.userData.crowd = [bodies, heads, webs];
+    g.userData.judges = judges; g.userData.crowd = crowd.concat([backs, pans, webs]);
     scene.add(g);
     return g;
   }
@@ -1416,13 +1420,15 @@
     // (casting the shadows, it follows the athlete), and a warm fill from the judges' side.
     scene.background = new THREE.Color(WALL).convertSRGBToLinear();
     scene.fog = new THREE.Fog(scene.background, 30, 85);
-    scene.add(new THREE.HemisphereLight(0xfff6ec, 0x7d6a58, 0.6));
+    // the soft light comes from the hall's own picture (DDLook.environment); on the slowest phones a plain soft light does it instead
+    var envLight = root.DDLook.environment(THREE, renderer), soft = new THREE.HemisphereLight(0xfff6ec, 0x7d6a58, 0.12);
+    scene.environment = envLight; scene.add(soft);
     // a light from behind and above puts a bright edge round the athlete, so the outline shows against the hall
-    var rim = new THREE.DirectionalLight(0xdfe9ff, 0.75); rim.position.set(-3, 6, -9); scene.add(rim);
-    var fill = new THREE.DirectionalLight(0xffe2c2, 0.3); fill.position.set(-4, 5, 10); scene.add(fill);
-    var sun = new THREE.DirectionalLight(0xfffaf2, 0.95);
+    var rim = new THREE.DirectionalLight(0xdfe9ff, 0.95); rim.position.set(-3, 6, -9); scene.add(rim);
+    var fill = new THREE.DirectionalLight(0xffe2c2, 0.28); fill.position.set(-4, 5, 10); scene.add(fill);
+    var sun = new THREE.DirectionalLight(0xfffaf2, 1.05);
     sun.position.set(2, 10, 5); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.02; sun.shadow.radius = 2;
     var sc = sun.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
     scene.add(sun);
     var tramp = buildTrampoline(scene), dmt = buildDMT(scene), tum = buildTUM(scene), hall = buildHall(scene), mode = { disc: 'TRA', passLens: null };
@@ -1574,6 +1580,7 @@
       detail = d; var q = DETAIL[d];
       renderer.setPixelRatio(Math.min(q.px, window.devicePixelRatio || 1));
       sun.castShadow = q.shadow > 0;
+      scene.environment = d > 0 ? envLight : null; soft.intensity = d > 0 ? 0.12 : 0.6;
       if (q.shadow && sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       hall.userData.crowd.forEach(function (o) { o.visible = !!q.crowd; });
       resize();
