@@ -106,6 +106,18 @@ skill, and the page marks the answers.
   then stay straight to 3 o'clock unless piking down (15%); bent knees in pike/straight (25%); arms out at the end
   of a twist (20%); feet apart (10%); toes not pointed (10%). Not marked yet: a future execution quiz can score
   these against the CoP deductions.
+- Folding at the hips (`FOLD`, `foldPose`, `foldLean`, Dec 2026). Read by eye from STS strips: five elite trampoline routines, four double mini
+  passes, and the parts of the tumbling passes where the landing is in the picture. Angles are the trunk from upright.
+  - Landing, when the bed is in sight (backward with whole twists, forward with a half): real 40-60 degrees, legs near upright, arms hanging in
+    front; the hips start to fold about 0.2 s before touchdown; upright with the arms overhead by the bottom of the bed. Trainer: 42 (was nearly
+    upright). A blind landing stays upright.
+  - Leaving the bed: real 45-75 for a forward skill straight into its shape, 30-45 with the arms still up when it twists first. Trainer: 48 and 32
+    (was upright). Backward skills leave upright with the arms up, as before.
+  - Mats: real double mini landings stay folded with bent knees and the arms out in front from about 0.1 s, and one is nearly up by 0.7 s (the others are cut off earlier). Trainer: the same,
+    1.2 s to upright (was 1.0 s with the trunk upright). Tumbling dismounts 48, feet 12 degrees ahead of the hips.
+  - After the kick-out the arms lie close to the thighs (13 degrees out, was 27).
+  - Checked and left alone: opening from the shape (real 0.12-0.19 s, `KICK_T` 0.2 eased), arms up for the first 0.3 s of a backward skill, 0.3 s on the bed.
+  - Not on trampoline Levels 1 to 3 (`el.club`), which keep the landings read from club clips.
 - Levels 1 to 3, trampoline (Dec 2026): `DDRules.levelFaults` replaces the faults above. The athlete's size is seeded (`levelForm`: small 35%,
   medium 40%, large 25%) and each skill is a bit better or worse. Read by eye from the STS execution examples (marked 0 to 5) and SA, QLD, TAS
   and NSW club routines: after opening the hips fold again, the chest is low at touchdown with the legs under it (up to about 25 degrees of
@@ -156,7 +168,7 @@ skill, and the page marks the answers.
   of the twist.
 - Real senior routines (user's list, 12): `REAL_TRA` in shorthand (twist digits + shape, somersaults implied:
   001< = 12001<, 31< = 831<, 1/ = 41/). Odd twist forward, even backward, no-twist alternates. Picker option
-  "Real competition routines"; links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
+  "Real competition routines" (first in the menu for every discipline); links carry `real=1`. DD M 12.7-18.2 (W up to 18.8 with the triple bonus). They use
   803< and 813</813o, so those are back in the generator (tuck/pike).
 - World Cup men's qualification (Dec 2026, owner's DD sheets, 11 complete routines): `REAL_TRA` entries marked `M `
   always show a male figure and use the men's triple bonus (0.3 for each triple past five). The owner writes triples

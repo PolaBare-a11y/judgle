@@ -745,6 +745,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd phone: double mini skills are titled Skill 1 and Skill 2, nothing more', titles === 'Skill 1,Skill 2,Skill 1,Skill 2', titles); await mp.close();
     // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
+    const tops = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 500)); out.push(document.querySelector('#ddLevel option').value); } return out.join(); });
+    check('dd: real competition routines are first in the list on every discipline', tops === 'R,R,R', tops);
+    await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     await lp.selectOption('#ddLevel', 'L3-2'); await lp.waitForTimeout(900);
     const wideNow = () => lp.evaluate(() => document.documentElement.scrollWidth - innerWidth), named = ['round off', 'half turn step out', '(', 'flic', 'straight jump'], boxes = await lp.$$('#skills .dd-code');
     for (let i = 0; i < boxes.length; i++) await boxes[i].fill(named[i] || '');

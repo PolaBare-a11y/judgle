@@ -192,6 +192,23 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('floor skills: five skills in order, all watched in turn: ' + tag, tl.skills.length === 5 && tl.skills.every((s, i) => s.el === els[i] && s.end > s.start && (!i || Math.abs(s.start - tl.skills[i - 1].end) < 1e-6)));
 })));
 
+/* ---------- Folding at the hips to land and to leave (elite clips, STS, Dec 2026) ---------- */
+['female', 'male'].forEach(sex => {
+  const tilt = f => new THREE.Vector3(0, 1, 0).applyQuaternion(f.q), trunk = f => Math.acos(Math.max(-1, Math.min(1, tilt(f).y))) * 180 / Math.PI;
+  const legs = f => { const p = points(body[sex], f), hip = new THREE.Vector3().setFromMatrixPosition(body[sex].legs[0].hip.matrixWorld); return Math.atan2(Math.hypot(p.ankle.x - hip.x, 0), hip.y - p.ankle.y) * 180 / Math.PI; };
+  const els = [E(8, [0, 1], 'F', 'o'), E(8, [0, 0], 'B', '<'), E(8, [1, 0], 'F', '<'), E(8, [1, 1], 'F', '/'), E(4, [0], 'B', '/'), E(5, [1], 'F', '/')].slice(0, 5);
+  [['trampoline', T.traTimeline(els, sex)], ['double mini', T.dmtTimeline(els.slice(0, 2), sex, [2], [false])]].forEach(([name, tl]) => {
+    const fl = tl.segs.filter(s => s.kind === 'flight' && s.el && s.el.q >= 4), tag = ' (' + name + ', ' + sex + ')';
+    const sees = s => (s.el.dir === 'B') === (s.el.tw.reduce((a, b) => a + b, 0) % 2 === 0), at1 = fl.map(s => trunk(s.at(1))), at0 = fl.map(s => trunk(s.at(0)));
+    check('fold: chest 35 to 60 degrees forward at touchdown when the bed is in sight, legs under it' + tag, fl.every((s, i) => sees(s) ? at1[i] > 35 && at1[i] < 60 && legs(s.at(1)) < 14 : at1[i] < 12), at1.map(Math.round).join() + ' legs ' + fl.map(s => Math.round(legs(s.at(1)))).join());
+    check('fold: leaves folded for a forward skill, upright for a backward one' + tag, fl.every((s, i) => s.el.dir === 'F' ? at0[i] > 25 && at0[i] < 62 : at0[i] < 14), at0.map(Math.round).join());
+    // the turn carries on over the lean: the body never tips back the wrong way, and the facing is what the skill says
+    check('fold: takes off and lands without a jolt' + tag, tl.segs.every((s, i) => !i || (() => { const a = tl.segs[i - 1].at(1), b = s.at(0); return Math.hypot(a.x - b.x, a.y - b.y) < 0.03 && 2 * Math.acos(Math.min(1, Math.abs(a.q.dot(b.q)))) < 0.03; })()));
+  });
+  const low = T.traTimeline(els.map(e => Object.assign({ club: true }, e)), sex).segs.filter(s => s.kind === 'flight' && s.el); check('fold: not for Levels 1 to 3 (' + sex + ')', low.every(s => trunk(s.at(1)) < 3 && trunk(s.at(0)) < 3));
+  const tu = T.timeline('( F 22o'.split(' ').map(c => D.parseTUM(c) || D.parseTUM('--')), sex), ls = tu.segs.filter(s => s.kind === 'flight' && s.el).pop(); if (ls) check('fold: tumbling dismount lands chest forward (' + sex + ')', trunk(ls.at(1)) > 38 && trunk(ls.at(1)) < 62, trunk(ls.at(1)).toFixed(0));
+});
+
 /* ---------- Double mini: the leap on, one arm swing in each jump, arms up at the finish (club passes, Dec 2026) ---------- */
 ['female', 'male'].forEach(sex => {
   const p = body[sex], jumps = [[E(0, [0], 'N', '<'), E(0, [1], 'N', '/')], [E(0, [2], 'N', '/'), E(0, [0], 'N', 'o')], [E(0, [0], 'N', '^'), E(4, [0], 'F', 'o')], [E(4, [0], 'F', 'o'), E(4, [1], 'F', '/')]];
@@ -201,8 +218,8 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
     const off = feet(0), on = feet(1), low = Math.min(off[0].y, off[1].y) + 0.7;            // the run-up is 70 cm below the bed
     check('double mini leap: off one foot from the run-up, onto both ' + tag, low > 0.08 && low < 0.2 && Math.abs(off[0].x - off[1].x) > 0.5 && Math.abs(on[0].x - on[1].x) < 0.02, low.toFixed(2) + ' ' + Math.abs(off[0].x - off[1].x).toFixed(2));
     check('double mini leap: 0.45 to 0.7 s ' + tag, hop.dur > 0.45 && hop.dur < 0.7, hop.dur.toFixed(2));
-    const flights = tl.segs.filter(s => s.kind === 'flight').slice(1), touch = flights.map(s => s.at(1).pose.sh);
-    check('double mini: arms forward as the feet touch down ' + tag, touch.every(a => a > 85 && a < 105), touch.map(a => a.toFixed(0)).join());
+    const flights = tl.segs.filter(s => s.kind === 'flight').slice(1), touch = flights.map(s => s.at(1).pose.sh), folded = flights.map(s => s.foldLand > 0);
+    check('double mini: arms forward as the feet touch down ' + tag, touch.every((a, i) => folded[i] ? a > 60 && a < 85 : a > 85 && a < 105), touch.map(a => a.toFixed(0)).join());
     const over = flights.filter(s => s.el.q === 0).map(s => { let m = 0; for (let u = 0.72; u <= 1; u += 0.02) m = Math.max(m, s.at(u).pose.sh); return m; });
     check('double mini jumps: arms do not go back overhead on the way down ' + tag, over.every(a => a < 145), over.map(a => a.toFixed(0)).join());
     const end = tl.segs[tl.segs.length - 1].at(1).pose;
@@ -309,7 +326,8 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check(style + ': whipped down by the bed', down < -0.12, down.toFixed(3));
   check(style + ': keeps its length and never breaks', len < 0.002 && !bad, len.toFixed(4) + ' ' + bad);
   check(style + ': stays outside the head', inside > 0.09, inside.toFixed(3));
-  check(style + ': no quicker than the whip off the bed (about 10 m/s)', jump < 0.18, jump.toFixed(3));
+  // (the head also swings up out of the fold on the bed, which adds about 2 m/s at the tip of a plait)
+  check(style + ': no quicker than the whip off the bed (about 12 m/s)', jump < 0.2, jump.toFixed(3));
   check(style + ': the same after a jump to that moment as when played', far < 0.03, far.toFixed(3));
   if (process.env.T) console.log(tl.segs.map(s => s.kind[0] + s.t0.toFixed(2)).join(' '), jumpAt.toFixed(2), style, 'up', up.toFixed(2), 'down', down.toFixed(2), 'rest', (r[5].y - r[0].y).toFixed(2), 'jump', jump.toFixed(3), 'far', far.toFixed(3), 'inside', inside.toFixed(3), cost.toFixed(2) + ' ms a picture');
 });

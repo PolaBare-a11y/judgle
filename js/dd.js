@@ -49,26 +49,26 @@
     buildPicker();
     syncLevel();
   }
-  /* One dropdown picks what to practise: an ALP level and routine (trampoline), a preset DD range, or a
+  /* One dropdown picks what to practise: real competition routines (first in the list: owner, Dec 2026), an ALP level and routine (trampoline), a preset DD range, or a
      custom range (shows the min/max boxes). */
   function buildPicker() {
     var sel = $('ddLevel'), html = '';
     if (state.disc === 'TUM') {
-      html += '<optgroup label="ALP levels">';
+      html += '<optgroup label="Real passes"><option value="R">Real competition passes</option></optgroup><optgroup label="ALP levels">';
       for (var tl = 1; tl <= 3; tl++) for (var tp = 1; tp <= 2; tp++) html += '<option value="L' + tl + '-' + tp + '">Level ' + tl + ' · pass ' + tp + '</option>';
-      html += '</optgroup><optgroup label="Real passes"><option value="R">Real competition passes</option></optgroup>';
+      html += '</optgroup>';
     } else if (state.disc === 'TRA') {
-      html += '<optgroup label="ALP levels">';
+      html += '<optgroup label="Real routines"><option value="R">Real competition routines</option></optgroup><optgroup label="ALP levels">';
       for (var l = 1; l <= 10; l++) {
         if (l < 3) html += '<option value="L' + l + '-1">Level ' + l + ' · compulsory</option>';
         else html += '<option value="L' + l + '-1">Level ' + l + ' · 1st routine' + (l === 3 ? ' (set)' : '') + '</option>' +
           '<option value="L' + l + '-2">Level ' + l + ' · 2nd routine</option>';
       }
-      html += '</optgroup><optgroup label="Real routines"><option value="R">Real competition routines</option></optgroup><optgroup label="Watch and learn"><option value="G">Skill progression</option></optgroup>';
+      html += '</optgroup><optgroup label="Watch and learn"><option value="G">Skill progression</option></optgroup>';
     } else {
-      html += '<optgroup label="ALP levels (2 passes)">';
+      html += '<optgroup label="Real passes"><option value="R">Real competition passes (mixed)</option></optgroup><optgroup label="ALP levels (2 passes)">';
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
-      html += '</optgroup><optgroup label="Real passes"><option value="R">Real competition passes (mixed)</option></optgroup>';
+      html += '</optgroup>';
     }
     html += '<optgroup label="DD range">';
     PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
@@ -321,6 +321,7 @@
         var maxX = el.to === 'feet' ? 1.55 : 0.7, maxZ = el.to === 'feet' ? 0.75 : 0.4;
         var nx = Math.max(-maxX, Math.min(maxX, px + vx)), nz = Math.max(-maxZ, Math.min(maxZ, pz + vz));
         vx = nx - px; vz = nz - pz;
+        c.club = state.round.level > 0 && state.round.level <= 3;      // Levels 1 to 3 land as club athletes do (js/dd-viewer.js)
         c.air = air; c.travel = [vx, vz]; px = nx; pz = nz;
       }
       c.style = style;
