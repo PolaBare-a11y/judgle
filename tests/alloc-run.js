@@ -48,6 +48,9 @@ st = fresh(); st.alloc = { 'tt|TRP': ['ann'], 'ric|TRP': ['ann'] }; m = R.model(
 eq('overlapping dates clash', m.clash('ann', 'ric', 'TRP'), 'Trans-Tasman TRP');
 eq('counts the judge once', m.counts().cl, 1);
 
+st = fresh(); st.alloc = { 'jwc|TRP': ['bob'] }; m = R.model(reg, st);
+eq('moving off an event: it no longer clashes', [m.clash('bob', 'wagc', 'DMT'), m.clash('bob', 'wagc', 'DMT', 'jwc|TRP')], ['Junior Worlds TRP', '']);
+
 // Suggest
 st = fresh(); st.set.rules[0].j = ['eve']; m = R.model(reg, st);
 const n = m.suggest();
@@ -59,6 +62,11 @@ st = fresh(); st.noms = { cat: { usa: ['TRP'] } }; m = R.model(reg, st); m.sugge
 eq('with nominations, only nominated judges', [st.alloc['usa|TRP'], st.alloc['baku|TRP']], [['cat'], undefined]);
 st = fresh(); st.set.rules[2].j = ['bob']; m = R.model(reg, st); m.suggest();
 eq('Junior Worlds and WAGC get the same judge', [st.alloc['jwc|TRP'], st.alloc['wagc|TRP']], [['bob'], ['bob']]);
+
+st = fresh(); st.set.rules[0].j = ['ann']; st.noms = { eve: { baku: ['TRP'] } }; m = R.model(reg, st); m.suggest();
+eq('nominated only: a pick list where nobody nominated leaves the slot empty', st.alloc['baku|TRP'], undefined);
+st.set.nomOnly = false; m = R.model(reg, st); m.suggest();
+eq('nominated only off: the pick list is used', st.alloc['baku|TRP'], ['ann']);
 
 // Nominations spreadsheet
 eq('event names', ['Baku World Cup', 'Junior World Championships', 'World Age Group Competitions', 'World Championships', 'Trans-Tasman', 'AERE Riccione'].map(R.evMatch), ['baku', 'jwc', 'wagc', 'wch', 'tt', 'ric']);
@@ -79,7 +87,7 @@ eq('chosen by hand', R.readNominations(sheet, reg.judges, { 2: 'cat' })[2].j, 'c
 const imp = R.readImport(JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: reg, alloc: { 'baku|TRP': ['ann', 'ghost'], 'ric|DMT': ['bob'], 'nope|TRP': ['ann'] }, noms: {}, set: null }));
 eq('import: judges and events', [imp.register.judges.length, imp.register.hist.length], [5, 6]);
 eq('import: unknown judges, events and disciplines dropped', imp.alloc, { 'baku|TRP': ['ann'] });
-eq('import: wrong text refused', (() => { try { R.readImport('{"a":1}'); return 'ok'; } catch (e) { return e.message; } })(), "That isn't the text from \"Copy for Judgle\".");
+eq('import: wrong text refused', (() => { try { R.readImport('{"a":1}'); return 'ok'; } catch (e) { return e.message; } })(), "That isn't a Judge Allocation backup.");
 eq('import: no judges refused', (() => { try { R.readImport('{"kind":"judgle-alloc-import","register":{"judges":[]}}'); return 'ok'; } catch (e) { return e.message; } })(), 'It has no judges in it.');
 
 // Register patches (small fixes to 2025-26 events)
@@ -148,6 +156,30 @@ eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+
   eq('tidy says what changed', R.tidy(s), { notes: true, res: true });
   eq('tidy keeps only current appointments', [s.notes, s.set.res], [{ 'baku|TRP|ann': 'keep' }, { 'baku|TRP|ann': 1 }]);
   eq('tidy: nothing left to do', R.tidy(s), { notes: false, res: false });
+}
+
+// Editing judges
+{
+  const err = f => { try { f(); return 'ok'; } catch (e) { return e.message; } };
+  const form = o => Object.assign({ n: 'Fay New', em: '', b: { TRP: 3 }, rows: [] }, o);
+  const h2 = [{ j: 'x', d: 'TRP', ev: 'World Cup', y: 2025, g: 2, ap: true }, { j: 'x', d: 'TRP', ev: 'World Cup', y: 2025, g: 2 }, { j: 'x', d: 'DMT', ev: 'World Cup', y: 2025, g: 2 }];
+  eq('two events with one name stay two rows', R.eventRows(h2).map(r => Object.keys(r.d).join()), ['TRP,DMT', 'TRP']);
+  let a = R.saveJudge(reg, null, form({ n: ' Fay  New ', em: 'Fay@X.test; f2@x.test', rows: [{ ev: 'World Cup', y: 2026, g: 2, d: { TRP: {}, DMT: {} } }, { ev: '', y: 2026, g: 2, d: {} }] }));
+  const fay = a.register.judges.find(j => j.id === a.id);
+  eq('add a judge', [a.id, fay.n, fay.f, fay.l, fay.em, fay.b], ['fay-new', 'Fay New', ['fay'], 'new', ['fay@x.test', 'f2@x.test'], { TRP: 3, DMT: 0, TUM: 0 }]);
+  eq('their past events', a.register.hist.filter(h => h.j === a.id).map(h => h.ev + h.y + h.d + h.g), ['World Cup2026TRP2', 'World Cup2026DMT2']);
+  eq('the register passed in is not changed', reg.judges.length, 5);
+  eq('new judge matches a nomination', R.matchJudge(a.register.judges, 'Fay New', ''), 'fay-new');
+  const same = R.saveJudge(reg, 'ann', { n: 'Ann Alpha', em: 'ann@x.test', b: reg.judges[0].b, rows: R.eventRows(reg.hist.filter(h => h.j === 'ann')) }).register;
+  eq('saving without changes keeps the events', R.model(same, fresh()).dstat('ann', 'TRP'), R.model(reg, fresh()).dstat('ann', 'TRP'));
+  const ren = R.saveJudge(reg, 'bob', form({ n: 'Bob Gray' })).register.judges.find(j => j.id === 'bob');
+  eq('renaming keeps other first names for matching', [ren.f, ren.l], [['bob', 'robert'], 'gray']);
+  eq('same name refused', err(() => R.saveJudge(reg, null, form({ n: 'ann alpha' }))), 'There is already a judge called ann alpha.');
+  eq('one name refused', err(() => R.saveJudge(reg, null, form({ n: 'Fay' }))), 'Type the first and last name.');
+  eq('bad email refused', err(() => R.saveJudge(reg, null, form({ em: 'fay' }))), 'Check the email address.');
+  eq('an event needs a discipline', err(() => R.saveJudge(reg, null, form({ rows: [{ ev: 'Worlds', y: 2026, g: 2, d: {} }] }))), 'Tick at least one discipline for Worlds.');
+  const gone = R.dropJudge(reg, 'ann');
+  eq('delete a judge and their events', [gone.judges.length, gone.hist.filter(h => h.j === 'ann').length], [4, 0]);
 }
 
 console.log(pass + ' allocation tests passed, ' + fail + ' failed');

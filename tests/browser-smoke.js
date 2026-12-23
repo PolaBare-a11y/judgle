@@ -509,7 +509,73 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('alloc ' + tag + ': dialog closed and saved', !(await p.evaluate(() => document.getElementById('conflictDialog').open)) && /Saved/.test(await p.textContent('#syncText')), await p.textContent('#syncText'));
       await m.close();
     }
-    await run(false); await run(true); }
+    await run(false); await run(true);
+    // On a phone: tap a name, Move or swap, then a free place or another name
+    { const PREG = { judges: REG.judges.concat({ id: 'cat', n: 'Cat Gamma', f: ['cat'], l: 'gamma', em: [], b: { TRP: 0, DMT: 3, TUM: 0 } }), hist: [] };
+      const pl = { rev: 1, at: '', by: '', revs: { register: 1, alloc: 1, notes: 1, set: 1 }, parts: { register: PREG, alloc: { 'baku|TRP': ['ann'], 'metz|TRP': ['bob'], 'baku|DMT': ['cat'] }, notes: { 'baku|TRP|ann': 'Hello' }, set: { res: { 'metz|TRP|bob': 1 } } } };
+      const kv = { 'alloc:plan': JSON.stringify(pl) };
+      const env = { ALLOC_PASSWORD: 'barani', QUALIFY: { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { kv[k] = v; }, delete: async k => { delete kv[k]; } } };
+      const m = await browser.newContext({ viewport: { width: 384, height: 832 }, hasTouch: true, isMobile: true });
+      await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ alloc: 1 })); } catch (e) {} });
+      await m.route(u => u.hostname === 'sporttech-proxy.jed-spear.workers.dev', async route => {
+        const rq = route.request(), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+        if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+        const r = await wctx.worker.fetch(new Request('https://proxy.test' + new URL(rq.url()).pathname, { method: 'POST', body: rq.postData() || '{}', headers: Object.assign({}, rq.headers(), { origin: 'https://www.judgle.com' }) }), env, {});
+        route.fulfill({ status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors), body: await r.text() });
+      });
+      const p = await m.newPage(); watch(p);
+      await p.goto(base + 'judge-allocation.html?proxy=https://sporttech-proxy.jed-spear.workers.dev'); await p.waitForTimeout(300);
+      await p.fill('#who', 'Phone'); await p.fill('#pw', 'barani'); await p.click('#signinForm button[type=submit]');
+      await p.waitForSelector('#app:not(.hidden)', { timeout: 5000 });
+      const chips = () => p.evaluate(() => [...document.querySelectorAll('[data-chip]')].map(e => e.dataset.chip).sort().join(' '));
+      const pick = async k => { await p.tap('[data-chip="' + k + '"] .nm'); await p.tap('#btnMove'); };
+      await pick('baku|TRP|ann');
+      const bar = await p.evaluate(() => { const r = document.getElementById('moveBar').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+      check('alloc phone: the move bar is on screen', bar);
+      check('alloc phone: no swap or move without the brevet', await p.evaluate(() => !document.querySelector('[data-sw="baku|DMT|cat"], [data-mv="metz|TUM"], [data-mv="ric|DMT"]')));
+      await p.tap('[data-chip="baku|DMT|cat"] .nm');
+      check('alloc phone: tapping a name that can\'t swap changes nothing', await chips() === 'baku|DMT|cat baku|TRP|ann metz|TRP|bob', await chips());
+      await p.tap('[data-mv="ric|TRP"]');
+      check('alloc phone: Move here moves, not copies', await chips() === 'baku|DMT|cat metz|TRP|bob ric|TRP|ann', await chips());
+      await pick('ric|TRP|ann'); await p.tap('[data-sw="metz|TRP|bob"]');
+      check('alloc phone: Swap swaps the two', await chips() === 'baku|DMT|cat metz|TRP|ann ric|TRP|bob', await chips());
+      await p.waitForTimeout(2000);
+      const s = JSON.parse(kv['alloc:plan']).parts;
+      check('alloc phone: the note goes with the judge, the reserve mark stays with the place', JSON.stringify(s.notes) === '{"metz|TRP|ann":"Hello"}' && JSON.stringify(s.set.res) === '{"metz|TRP|ann":1}', [s.notes, s.set.res]);
+      await pick('metz|TRP|ann'); await p.tap('[data-mv="metz|TRP"]');
+      check('alloc phone: a reserve can take the empty place on their own event', await p.evaluate(() => !document.querySelector('[data-cell="metz|TRP"] .al-tg.rs')));
+      await p.tap('[data-chip="metz|TRP|ann"] .nm'); await p.tap('#btnMove'); await p.tap('#btnMoveCancel');
+      check('alloc phone: Cancel puts everything back to normal', await p.evaluate(() => document.getElementById('moveBar').classList.contains('hidden') && !document.querySelector('[data-mv], [data-sw]')));
+      // Adding, editing, deleting a judge, and restoring a backup
+      await p.click('#btnJudges'); await p.tap('#btnAddJudge');
+      await p.fill('#jfName', 'Fay New'); await p.selectOption('[data-jb="TRP"]', '3'); await p.tap('#btnPastAdd');
+      await p.fill('#jfEvents [data-pe="ev"]', 'World Cup'); await p.check('#jfEvents [data-pd="TRP"]');
+      check('alloc phone: the judge form fits the screen', await p.evaluate(() => { const d = document.getElementById('judgeDialog'); return d.scrollWidth <= d.clientWidth && document.documentElement.scrollWidth <= innerWidth; }));
+      await p.tap('#btnJfSave');
+      check('alloc phone: a new judge is in the list, one event short of Cat 3', /3 −1/.test(await p.textContent('tr.j[data-j="fay-new"]')), await p.textContent('#judges'));
+      await p.tap('tr.j[data-j="ann"]'); await p.tap('#btnEditJudge'); await p.selectOption('[data-jb="TRP"]', '0'); await p.tap('#btnJfSave');
+      check('alloc phone: a brevet in use can\'t be removed', /They are on Metz World Cup TRP/.test(await p.textContent('#jfError')), await p.textContent('#jfError'));
+      await p.selectOption('[data-jb="TRP"]', '1'); await p.check('#jfAway'); await p.tap('#btnJfSave');
+      check('alloc phone: the change shows', /Not available/.test(await p.textContent('tr.j[data-j="ann"]')) && /Cat 1/.test(await p.textContent('[data-chip="metz|TRP|ann"]')));
+      const before = await chips();
+      await p.tap('#btnEditJudge'); await p.tap('#btnJfDelete');
+      check('alloc phone: deleting needs a second tap', await p.evaluate(() => document.getElementById('judgeDialog').open));
+      await p.tap('#btnJfDelete');
+      check('alloc phone: deleting takes them off the events', !/ann/.test(await chips()), await chips());
+      await p.tap('#btnCloseSide'); await p.tap('#btnUndo');
+      check('alloc phone: undo brings the judge and their event back', await chips() === before, await chips());
+      await p.waitForTimeout(2000);
+      const now = JSON.parse(kv['alloc:plan']).parts;
+      check('alloc phone: judge changes are saved', now.register.judges.length === 4 && now.register.judges.some(j => j.id === 'ann' && j.away && j.b.TRP === 1), now.register.judges);
+      const bk = { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: { asOf: '1 Dec 2026', judges: REG.judges.slice(1), hist: [] }, alloc: { 'cot|TRP': ['bob'] }, noms: {}, notes: {} })) };
+      await p.tap('#btnSetup'); await p.tap('[data-tab="data"]'); await p.setInputFiles('#regFile', bk); await p.waitForSelector('#btnRestReg');
+      check('alloc phone: a backup says what is in it', /1 judges?, 1 allocations?/.test(await p.textContent('#restore')), await p.textContent('#restore'));
+      await p.tap('#btnRestReg');
+      check('alloc phone: Judges only keeps the plan, less judges not in the backup', await chips() === 'ric|TRP|bob', await chips());
+      await p.tap('#btnUndo'); check('alloc phone: undo reverses a restore', await chips() === before, await chips());
+      await p.tap('#btnSetup'); await p.tap('[data-tab="data"]'); await p.setInputFiles('#regFile', bk); await p.tap('#btnRestAll');
+      check('alloc phone: Everything replaces the plan', await chips() === 'cot|TRP|bob', await chips());
+      await m.close(); } }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer
   //     and a phone, in the judges' and close views, without the camera panning up and down; scroll and pinch don't zoom

@@ -55,11 +55,12 @@
 
     <!-- Signed in, nothing stored yet -->
     <section id="firstRun" class="ig-card al-narrow hidden">
-      <h2>Bring in the judge register <button type="button" class="jg-info" data-info="firstInfo" aria-label="Where this comes from"></button></h2>
-      <p class="jg-info-text hidden" id="firstInfo">Open the private 2027 judge allocation page in Claude, tap "Copy for Judgle" and paste it here. It brings in the judges, their 2025–26 events and any allocations. It is saved behind the allocation password, never on the public site.</p>
-      <textarea id="firstPaste" class="ig-input al-paste" placeholder="Paste the text from &quot;Copy for Judgle&quot;, or a register patch"></textarea>
+      <h2>Bring in the judges <button type="button" class="jg-info" data-info="firstInfo" aria-label="Where this comes from"></button></h2>
+      <p class="jg-info-text hidden" id="firstInfo">Choose a backup made with Download a backup (gear, then Data). It brings in the judges, their 2025–26 events and any allocations. It is saved behind the allocation password, never on the public site.</p>
+      <div class="ig-row al-row"><label class="ig-btn ig-primary" for="firstFile">Choose a backup</label><input type="file" id="firstFile" accept=".json,.txt" hidden></div>
+      <details><summary>Or paste it</summary><textarea id="firstPaste" class="ig-input al-paste" placeholder="Paste the backup's text here"></textarea>
+      <button class="ig-btn" type="button" id="btnFirst">Bring it in</button></details>
       <p id="firstError" class="al-error" role="alert"></p>
-      <button class="ig-btn ig-primary" type="button" id="btnFirst">Bring it in</button>
     </section>
 
     <!-- The planner -->
@@ -81,6 +82,7 @@
           <div class="al-det hidden" id="detail"></div>
         </aside>
       </div>
+      <div class="al-mvbar hidden" id="moveBar"></div>
       <div class="al-status" role="status"><span id="st">Ready.</span><span class="al-keys">Ctrl+Z undo · Ctrl+Shift+Z redo · Delete removes the selected name · Esc cancels</span></div>
     </div>
   </main>
@@ -121,18 +123,23 @@
         <div id="groups"></div>
       </div>
       <div id="tab-data" class="hidden">
-        <h3>Update the register <button type="button" class="jg-info" data-info="regInfo" aria-label="About the register"></button></h3>
-        <p class="jg-info-text hidden" id="regInfo">Paste the text from "Copy for Judgle" on the private Claude page. The judges and their 2025–26 events are replaced. Tick the box to also take the allocations, nominations and pick lists from it. A register patch from Claude (small fixes to judges' 2025–26 events) can be pasted here too: it changes only those events.</p>
+        <h3>Judges <button type="button" class="jg-info" data-info="regInfo" aria-label="About the judges"></button></h3>
+        <p class="jg-info-text hidden" id="regInfo">To change a judge, tap their name in the judges list, then Edit. To add one, tap + Add judge above that list.</p>
         <p class="ig-muted" id="regAsOf"></p>
-        <textarea id="regPaste" class="ig-input al-paste" placeholder="Paste the text from &quot;Copy for Judgle&quot;, or a register patch"></textarea>
-        <label class="ig-check al-row" for="regPlan"><input type="checkbox" id="regPlan"> Also replace allocations, nominations and pick lists</label>
-        <p id="regError" class="al-error" role="alert"></p>
-        <button class="ig-btn ig-primary" type="button" id="btnReg">Update the register</button>
-        <h3>Backup</h3>
+        <h3>Backup <button type="button" class="jg-info" data-info="backInfo" aria-label="About backups"></button></h3>
+        <p class="jg-info-text hidden" id="backInfo">A backup holds everything: judges, their past events, nominations, pick lists, allocations and notes. Keep it private. When you restore one, you choose whether it replaces everything or just the judges. Undo puts things back. A register patch from Claude can be pasted here too.</p>
         <div class="ig-row al-row">
           <button class="ig-btn" type="button" id="btnBackup">Download a backup</button>
-          <button class="ig-btn al-danger" type="button" id="btnClearAll">Clear all allocations</button>
+          <label class="ig-btn" for="regFile">Restore a backup</label><input type="file" id="regFile" accept=".json,.txt" hidden>
         </div>
+        <details><summary>Or paste it</summary>
+          <textarea id="regPaste" class="ig-input al-paste" placeholder="Paste a backup's text, or a register patch"></textarea>
+          <button class="ig-btn" type="button" id="btnReg">Read it</button>
+        </details>
+        <p id="regError" class="al-error" role="alert"></p>
+        <div id="restore"></div>
+        <h3>Start again</h3>
+        <button class="ig-btn al-danger" type="button" id="btnClearAll">Clear all allocations</button>
         <h3>This device</h3>
         <button class="ig-btn" type="button" id="btnSignOut">Sign out and clear this device</button>
       </div>
@@ -150,6 +157,34 @@
         <label class="ig-check" for="mailNoms"><input type="checkbox" id="mailNoms" checked> Nomination checks</label>
       </div>
       <div class="al-mail" id="mailPrev"></div>
+    </div>
+  </dialog>
+
+  <!-- Add or edit a judge -->
+  <dialog id="judgeDialog" class="al-dialog al-wide al-jform">
+    <div class="al-dtop"><h2 id="jfTitle">Edit judge</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="al-dbody">
+      <label class="ig-label" for="jfName">Name</label>
+      <input id="jfName" class="ig-input" type="text" maxlength="80" autocomplete="off">
+      <label class="ig-label" for="jfEmail">Email (used to match nominations)</label>
+      <input id="jfEmail" class="ig-input" type="text" inputmode="email" autocapitalize="off" autocomplete="off">
+      <h3>Brevets</h3>
+      <div class="al-brev" id="jfBrevets"></div>
+      <label class="ig-check" for="jfUp"><input type="checkbox" id="jfUp"> Upgrade or fast track used this cycle</label>
+      <label class="ig-check" for="jfAway"><input type="checkbox" id="jfAway"> Not available for international events</label>
+      <h3>2025–26 events <button type="button" class="jg-info" data-info="pastInfo" aria-label="About past events"></button></h3>
+      <p class="jg-info-text hidden" id="pastInfo">Tick each discipline they judged at the event. The group decides how it counts towards keeping a category. Choosing an event name already used fills in its group.</p>
+      <div id="jfEvents"></div>
+      <datalist id="jfEvNames"></datalist>
+      <button class="ig-btn" type="button" id="btnPastAdd">+ Add event</button>
+      <label class="ig-label" for="jfNote">Note about this judge (only shown here, not in emails)</label>
+      <textarea id="jfNote" class="ig-input" rows="2" maxlength="300"></textarea>
+      <p id="jfError" class="al-error" role="alert"></p>
+      <div class="ig-row al-row">
+        <button class="ig-btn ig-primary" type="button" id="btnJfSave">Save</button>
+        <button class="ig-btn" type="button" data-close>Cancel</button>
+        <button class="ig-btn al-danger" type="button" id="btnJfDelete">Delete judge</button>
+      </div>
     </div>
   </dialog>
 
