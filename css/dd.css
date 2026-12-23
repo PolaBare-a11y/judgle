@@ -183,3 +183,6 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
 .dd-prog .dd-skill { grid-template-columns: 28px 44px 1fr; grid-template-areas: "num play ans"; padding: 6px 0; }
 .dd-prog .dd-ans { width: auto; flex-direction: row; gap: 0; font-size: 0.95rem; }
 .dd-prog .dd-ans b { width: 84px; }
+/* Level 1-3 tumbling: skill names as answers, so they can run over two lines */
+.dd-names .dd-ans { white-space: normal; font-family: inherit; }
+.dd-names .dd-code { font-family: inherit; }

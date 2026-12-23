@@ -54,7 +54,9 @@
   function buildPicker() {
     var sel = $('ddLevel'), html = '';
     if (state.disc === 'TUM') {
-      html += '<optgroup label="Real passes"><option value="R">Real competition passes</option></optgroup>';
+      html += '<optgroup label="ALP levels">';
+      for (var tl = 1; tl <= 3; tl++) for (var tp = 1; tp <= 2; tp++) html += '<option value="L' + tl + '-' + tp + '">Level ' + tl + ' · pass ' + tp + '</option>';
+      html += '</optgroup><optgroup label="Real passes"><option value="R">Real competition passes</option></optgroup>';
     } else if (state.disc === 'TRA') {
       html += '<optgroup label="ALP levels">';
       for (var l = 1; l <= 10; l++) {
@@ -77,7 +79,7 @@
     if (state.prog) return 'G';
     if (state.real) return 'R';
     var lvl = activeLevel();
-    if (lvl) return 'L' + lvl + '-' + (lvl < 3 || state.disc === 'DMT' ? 1 : state.routine);
+    if (lvl) return 'L' + lvl + '-' + (state.disc !== 'TUM' && lvl < 3 || state.disc === 'DMT' ? 1 : state.routine);
     var lo = parseFloat($('ddMin').value), hi = parseFloat($('ddMax').value), v = 'custom';
     PRESETS[state.disc].forEach(function (pr, i) { if (pr[1] === lo && pr[2] === hi && !state.custom) v = 'P' + i; });
     return v;
@@ -143,7 +145,7 @@
     var r = state.round;
     if (r.progression) return 'd=TRA&prog=1&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.real) return 'd=' + r.disc + '&real=1&seed=' + r.seed + '&ath=' + r.athlete;
-    if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc === 'TRA' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
+    if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc !== 'DMT' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
     return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
       (r.repeats ? '&rep=1' : '') + (r.pair ? '&pair=1' : '') + (r.disc === 'TRA' ? '&ath=' + r.athlete : '');
   }
@@ -159,6 +161,7 @@
     var title = r.disc === 'TUM' ? 'Tumbling pass' : r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
     if (r.real) title = r.disc === 'DMT' ? 'Real competition passes' : r.disc === 'TUM' ? 'Real competition pass' : 'Real competition routine';
     else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
+    else if (r.level && r.disc === 'TUM') title = 'Level ' + r.level + ' tumbling: pass ' + r.routine;
     else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
     if (r.progression) title = 'Skill progression';
     $('quizTitle').textContent = title + (r.fixed || r.progression ? '' : ' #' + r.seed);
@@ -183,7 +186,7 @@
           '<button type="button" class="dd-play" data-play="' + (n - 1) + '" title="Watch this skill" aria-label="Watch skill ' + n + '"><i class="fas fa-play"></i></button>' +
           '<div class="dd-desc">' + (role ? '<span class="dd-role">' + role + '</span>' : '') + '</div>' +
           '<div class="dd-inputs">' +
-            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DD code" aria-label="DD code for skill ' + n + '">' +
+            '<input class="dd-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (r.level && r.disc === 'TUM' ? 'Skill' : 'DD code') + '" aria-label="' + (r.level && r.disc === 'TUM' ? 'Skill name' : 'DD code') + ' for skill ' + n + '">' +
             '<input class="dd-dd" type="text" inputmode="decimal" autocomplete="off" placeholder="DD" aria-label="DD for skill ' + n + '">' +
           '</div>' +
           '<div class="dd-ans"></div><div class="dd-result"></div>' +
@@ -191,6 +194,7 @@
       });
     });
     $('skills').innerHTML = html;
+    $('skills').classList.toggle('dd-names', !!r.level && r.disc === 'TUM');      // the answers are skill names, not codes
     $('quiz').classList.remove('revealed');
     $('skills').querySelectorAll('[data-play]').forEach(function (b) {
       b.addEventListener('click', function () { if (viewer) { restoreRoutine(); pinVideo(b.closest('.dd-skill')); viewer.playSkill(+b.getAttribute('data-play')); } });
@@ -267,7 +271,7 @@
       box.querySelector('.dd-result').innerHTML = note;
     });
     var sum = '', total = all.length;
-    if (!revealOnly) sum += '<div class="dd-score"><span>DD codes <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
+    if (!revealOnly) sum += '<div class="dd-score"><span>' + (state.round.level && state.round.disc === 'TUM' ? 'Skills' : 'DD codes') + ' <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
     state.scored.forEach(function (p, i) {
       var label = state.round.disc === 'TRA' ? 'Routine' : (state.round.pair ? 'Pass ' + (i + 1) : 'Pass');
       sum += '<div class="dd-total">' + label + ' DD <b>' + D.fmt(p.total) + '</b>' +
@@ -570,7 +574,7 @@
       state.prog = false; syncRepeatOption();
       if (qs.get('real') === '1') { var dr = /^(DMT|TUM)$/.test(qs.get('d')) ? qs.get('d') : 'TRA'; state.disc = dr; setDisc(dr, true); state.real = true; state.level = 0; syncLevel(); }
       var lv = parseInt(qs.get('lvl'), 10);
-      if (lv >= 1 && lv <= 10) { var dq = qs.get('d') === 'DMT' ? 'DMT' : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.real = false; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
+      if (lv >= 1 && lv <= (qs.get('d') === 'TUM' ? 3 : 10)) { var dq = /^(DMT|TUM)$/.test(qs.get('d')) ? qs.get('d') : 'TRA'; state.disc = dq; setDisc(dq, true); state.level = lv; state.real = false; state.routine = qs.get('rt') === '2' ? 2 : 1; syncLevel(); }
       else if (qs.get('min')) { state.level = 0; state.custom = false; state.real = false; syncLevel(); }
       if (qs.get('prog') === '1') { state.disc = 'TRA'; setDisc('TRA', true); applyPick('G'); }
       var ath = qs.get('ath');
