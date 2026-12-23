@@ -57,6 +57,7 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-nb { font-size: .8rem; opacity: .55; }
 .al-nb.on { opacity: 1; color: var(--wgym-orange); }
 .al-note { width: 100%; min-height: 80px; margin: 6px 0; font-size: 1rem; }
+.al-tg.rs { color: var(--text-main); border-color: var(--text-sub); }
 .al-tg { display: inline-block; font-size: .62rem; font-weight: 800; color: var(--wgym-orange); border: 1px solid var(--wgym-orange); border-radius: 4px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
 .al-x { border: 0; background: none; width: 28px; height: 28px; border-radius: 6px; font-size: 1.05rem; color: var(--text-sub); cursor: pointer; line-height: 1; flex: none; }
 .al-x:hover { background: var(--surface-3); color: var(--text-main); }

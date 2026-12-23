@@ -155,12 +155,14 @@
 
   <!-- Note on one appointment -->
   <dialog id="noteDialog" class="al-dialog">
-    <h2>Note</h2>
+    <h2>Reserve and note</h2>
     <p class="ig-muted" id="noteTitle"></p>
+    <label class="ig-check al-row" for="noteRes"><input type="checkbox" id="noteRes"> Reserve (doesn't count as an event)</label>
+    <label class="ig-label" for="noteText">Note</label>
     <textarea id="noteText" class="ig-input al-note" rows="3" placeholder="Shown under the name in the email summary"></textarea>
     <div class="ig-row al-row">
-      <button class="ig-btn ig-primary" type="button" id="btnNoteSave">Save note</button>
-      <button class="ig-btn al-danger" type="button" id="btnNoteDelete">Remove</button>
+      <button class="ig-btn ig-primary" type="button" id="btnNoteSave">Save</button>
+      <button class="ig-btn al-danger" type="button" id="btnNoteDelete">Clear note</button>
       <button class="ig-btn" type="button" data-close>Cancel</button>
     </div>
   </dialog>

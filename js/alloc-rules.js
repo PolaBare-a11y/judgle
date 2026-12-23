@@ -42,7 +42,8 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function defaultSet() { return { groups: {}, slots: {}, rules: clone(DEF_RULES), nomOnly: true, link: true }; }
+  // res: appointments that are reserves, as { 'event|disc|judge': 1 }.
+  function defaultSet() { return { groups: {}, slots: {}, res: {}, rules: clone(DEF_RULES), nomOnly: true, link: true }; }
   function dates(e) {
     var a = e.s.split('-').map(Number), b = e.e.split('-').map(Number);
     return a[1] === b[1] ? a[2] + '–' + b[2] + ' ' + MON[a[1] - 1] : a[2] + ' ' + MON[a[1] - 1] + ' – ' + b[2] + ' ' + MON[b[1] - 1];
@@ -72,7 +73,10 @@
     if (!st.notes) st.notes = {};
 
     function grp(id) { var g = st.set.groups && st.set.groups[id]; return g != null ? g : EM[id].g; }
-    function slotsOf(k) { return Math.max((st.set.slots && st.set.slots[k]) || 1, (st.alloc[k] || []).length); }
+    // A reserve is kept on the event but doesn't fill a slot, count as an event or help keep a category.
+    function isRes(e, d, j) { return !!(st.set.res && st.set.res[key(e, d) + '|' + j]); }
+    function mains(k) { var p = k.split('|'); return (st.alloc[k] || []).filter(function (j) { return !isRes(p[0], p[1], j); }); }
+    function slotsOf(k) { return Math.max((st.set.slots && st.set.slots[k]) || 1, mains(k).length); }
     // The note on one appointment (event, discipline, judge), or ''.
     function noteFor(e, d, j) { return String(st.notes[key(e, d) + '|' + j] || ''); }
     function hasNoms() { return Object.keys(st.noms).length > 0; }
@@ -83,18 +87,20 @@
       Object.keys(st.alloc).forEach(function (k) {
         if (st.alloc[k].indexOf(j) < 0) return;
         var p = k.split('|');
-        if (EM[p[0]]) r.push({ e: p[0], d: p[1] });
+        if (EM[p[0]]) r.push({ e: p[0], d: p[1], res: isRes(p[0], p[1], j) });
       });
       return r.sort(function (a, b) { return EM[a.e].s < EM[b.e].s ? -1 : EM[a.e].s > EM[b.e].s ? 1 : 0; });
     }
-    function evCount(j) { var s = {}; allocOf(j).forEach(function (a) { s[a.e] = 1; }); return Object.keys(s).length; }
+    // Appointments that aren't as reserve.
+    function judging(j) { return allocOf(j).filter(function (a) { return !a.res; }); }
+    function evCount(j) { var s = {}; judging(j).forEach(function (a) { s[a.e] = 1; }); return Object.keys(s).length; }
     function hist(j, d) { return H.filter(function (h) { return h.j === j && (!d || h.d === d); }); }
     function missed(j) { return hist(j).length === 0; }
     function cnt(j, d, extraE, skipE, noAlloc) {
       var c = { t: 0, g12: 0, g13: 0 };
       function add(g) { if (!g) return; c.t++; if (g <= 3) c.g13++; if (g <= 2) c.g12++; }
       hist(j, d).forEach(function (h) { add(h.g); });
-      if (!noAlloc) allocOf(j).forEach(function (a) { if (a.d === d && a.e !== extraE && a.e !== skipE) add(grp(a.e)); });
+      if (!noAlloc) judging(j).forEach(function (a) { if (a.d === d && a.e !== extraE && a.e !== skipE) add(grp(a.e)); });
       if (extraE) add(grp(extraE));
       return c;
     }
@@ -139,6 +145,7 @@
     // What putting judge j on event e / discipline d does for their category. k: 1 keeps it, 2 still short, 0 neither.
     function effect(j, e, d) {
       var g = grp(e);
+      if (isRes(e, d, j)) return { txt: "Doesn't count", long: "Reserve: doesn't count as an event", k: 0 };
       if (!g) return { txt: "Doesn't count", long: "Doesn't count towards requirements", k: 0 };
       var k0 = keepStatus(j, d, null, e), k1 = keepStatus(j, d, e);
       if (!k1) return { txt: 'No brevet', long: 'No ' + d + ' brevet', k: 2 };
@@ -158,7 +165,7 @@
       if (missed(j)) s += 60;
       var k = keepStatus(j, d);
       if (k && !k.none && !k.met) { s += 25 + k.s.t * 6; if (g && g <= 3 && k.s.g13) s += 10; if (g && g <= 2 && k.s.g12) s += 5; }
-      s -= allocOf(j).length * 30;
+      s -= judging(j).length * 30;
       s -= hist(j).length * 4;
       if (e === 'wch') s += (4 - (brevet(j, d) || 4)) * 6;
       if (hasNoms() && nomFor(j, e, d)) s += 15;
@@ -173,7 +180,7 @@
       order.forEach(function (e) {
         e.d.forEach(function (d) {
           var k = key(e.id, d), cur = st.alloc[k] || [];
-          if (cur.length >= ((st.set.slots && st.set.slots[k]) || 1)) return;
+          if (mains(k).length >= ((st.set.slots && st.set.slots[k]) || 1)) return;
           var pool = J.filter(function (j) { return brevet(j.id, d) && cur.indexOf(j.id) < 0 && !clash(j.id, e.id, d); });
           if (hasNoms() && st.set.nomOnly) pool = pool.filter(function (j) { return nomFor(j.id, e.id, d); });
           var r = ruleFor(e.id, d);
@@ -183,7 +190,7 @@
             else pool = r.j.filter(function (x) { return brevet(x, d) && cur.indexOf(x) < 0 && !clash(x, e.id, d); }).map(function (x) { return JM[x]; });
           }
           if (e.pair && st.set.link) {
-            var pa = st.alloc[key(e.pair, d)] || [];
+            var pa = mains(key(e.pair, d));
             var same = pa.filter(function (x) { return pool.some(function (j) { return j.id === x; }); })[0];
             if (same) { st.alloc[k] = cur.concat(same); n++; return; }
           }
@@ -199,23 +206,37 @@
       EVENTS.forEach(function (e) {
         e.d.forEach(function (d) {
           var k = key(e.id, d), a = st.alloc[k] || [];
-          c.tot += slotsOf(k); c.fill += a.length;
+          c.tot += slotsOf(k); c.fill += mains(k).length;
           if (hasNoms()) c.nn += a.filter(function (j) { return !nomFor(j, e.id, d); }).length;
         });
       });
       var mo = J.filter(function (j) { return missed(j.id); });
       c.mo = mo.length;
-      c.moLeft = mo.filter(function (j) { return !allocOf(j.id).length; }).length;
+      c.moLeft = mo.filter(function (j) { return !evCount(j.id); }).length;
       c.nd = J.filter(function (j) { return needs(j.id); }).length;
       c.cl = J.filter(function (j) { return judgeClashes(j.id).length; }).length;
       return c;
     }
     return {
-      J: J, JM: JM, H: H, st: st, grp: grp, noteFor: noteFor, slotsOf: slotsOf, hasNoms: hasNoms, nomFor: nomFor, brevet: brevet,
+      J: J, JM: JM, H: H, st: st, grp: grp, noteFor: noteFor, isRes: isRes, mains: mains, slotsOf: slotsOf, hasNoms: hasNoms, nomFor: nomFor, brevet: brevet,
       allocOf: allocOf, evCount: evCount, hist: hist, missed: missed, keepStatus: keepStatus, nextStatus: nextStatus,
       dstat: dstat, needs: needs, clash: clash, judgeClashes: judgeClashes, ruleFor: ruleFor, effect: effect, score: score,
       suggest: suggest, counts: counts
     };
+  }
+
+  // Drops notes and reserve marks of judges no longer on that event, so an old one can't come back with them later.
+  // Returns { notes, res }: whether each changed.
+  function tidy(st) {
+    function sweep(o) {
+      var n = 0;
+      Object.keys(o || {}).forEach(function (k) {
+        var p = k.split('|');
+        if ((st.alloc[key(p[0], p[1])] || []).indexOf(p.slice(2).join('|')) < 0) { delete o[k]; n++; }
+      });
+      return n > 0;
+    }
+    return { notes: sweep(st.notes), res: sweep(st.set && st.set.res) };
   }
 
   /* ---------- Email summary: { text, html } (html is inline-styled so it survives pasting into Outlook or Gmail) ---------- */
@@ -236,11 +257,14 @@
         var a = st.alloc[key(e.id, d)] || [];
         var nn = function (j) { return withNoms && m.hasNoms() && !m.nomFor(j, e.id, d); };
         var note = function (j) { return m.noteFor(e.id, d, j); };
-        T.push('  ' + d + ': ' + (a.length ? a.map(function (j) { return m.JM[j].n + (nn(j) ? ' (not nominated)' : '') + (note(j) ? ' - ' + note(j) : ''); }).join('; ') : 'not allocated'));
-        return a.length ? a.map(function (j) {
-          return esc(m.JM[j].n) + (nn(j) ? ' <i style="color:#b3261e">(not nominated)</i>' : '') +
+        var res = function (j) { return m.isRes(e.id, d, j); }, empty = !m.mains(key(e.id, d)).length;
+        a = a.filter(function (j) { return !res(j); }).concat(a.filter(res));      // reserves last
+        T.push('  ' + d + ': ' + (empty ? 'not allocated' + (a.length ? '; ' : '') : '') + (a.length ? a.map(function (j) { return m.JM[j].n + (res(j) ? ' (reserve)' : '') + (nn(j) ? ' (not nominated)' : '') + (note(j) ? ' - ' + note(j) : ''); }).join('; ') : ''));
+        var none = '<span style="color:#b3261e">Not allocated</span>';
+        return a.length ? (empty ? none + '<br>' : '') + a.map(function (j) {
+          return esc(m.JM[j].n) + (res(j) ? ' <span style="color:#666666">(reserve)</span>' : '') + (nn(j) ? ' <i style="color:#b3261e">(not nominated)</i>' : '') +
             (note(j) ? '<br><span style="color:#666666;font-size:12px">' + esc(note(j)) + '</span>' : '');
-        }).join('<br>') : '<span style="color:#b3261e">Not allocated</span>';
+        }).join('<br>') : none;
       });
       H.push('<tr style="background:' + (i % 2 ? '#f5f5f5' : '#ffffff') + '"><td style="' + line + '"><b>' + esc(e.n) + '</b><br><span style="color:#666666;font-size:12px">' + esc(place) + (counts ? '' : " · doesn't count") +
         '</span></td><td style="' + line + ';white-space:nowrap">' + dates(e) + '</td>' + cells.map(function (c) { return '<td style="' + line + '">' + c + '</td>'; }).join('') + '</tr>');
@@ -251,10 +275,10 @@
       T.push(title.toUpperCase()); items.forEach(function (x) { T.push('  - ' + x.t); }); T.push('');
       H.push('<h3 style="font-size:16px;margin:18px 0 6px">' + esc(title) + '</h3><ul style="margin:0;padding-left:20px">' + items.map(function (x) { return '<li>' + x.h + '</li>'; }).join('') + '</ul>');
     }
-    function evList(j) { return m.allocOf(j).map(function (a) { return EM[a.e].sh + ' ' + a.d; }).join(', '); }
+    function evList(j) { return m.allocOf(j).map(function (a) { return EM[a.e].sh + ' ' + a.d + (a.res ? ' (reserve)' : ''); }).join(', '); }
     sec('Judges with no event in 2025–26', m.J.filter(function (j) { return m.missed(j.id); }).map(function (j) {
-      var a = evList(j.id);
-      return { t: j.n + ': ' + (a || 'not allocated'), h: esc(j.n) + ': ' + (a ? esc(a) : '<b style="color:#b3261e">not allocated</b>') };
+      var a = evList(j.id), none = !m.evCount(j.id);                                // only a reserve still has no event
+      return { t: j.n + ': ' + (none ? 'not allocated' + (a ? ', ' : '') : '') + a, h: esc(j.n) + ': ' + (none ? '<b style="color:#b3261e">not allocated</b>' + (a ? ', ' : '') : '') + esc(a) };
     }));
     sec('Keeps their category with this allocation', m.J.filter(function (j) { return DISCS.some(function (d) { return m.dstat(j.id, d).k === 'now'; }); }).map(function (j) {
       var t = DISCS.filter(function (d) { return m.dstat(j.id, d).k === 'now'; }).map(function (d) { return d + ' Cat ' + j.b[d]; }).join(', ');
@@ -481,7 +505,7 @@
 
   var API = {
     DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON, NOTE_MAX: NOTE_MAX,
-    defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary,
+    defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary, tidy: tidy,
     evMatch: evMatch, discs: discs, multi: multi, parseCSV: parseCSV, matchJudge: matchJudge, readSheet: readSheet,
     readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport, readPatch: readPatch
   };
