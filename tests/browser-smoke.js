@@ -721,6 +721,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const line = await p.evaluate(() => { document.getElementById('btnReveal').click(); return [...document.querySelectorAll('.dd-skill')].map(r => { const i = r.querySelector('.dd-inputs').getBoundingClientRect(), a = r.querySelector('.dd-ans').getBoundingClientRect();
       return a.height > 0 && a.top >= i.top - 1 && a.bottom <= i.bottom + 1 && a.left >= i.right && a.right <= innerWidth; }).filter(x => !x).length; });
     check('dd phone: answers show on the same line as the boxes', line === 0, line + ' rows not');
+    // Double mini levels: the figure is the athlete the page names
+    const mp = await m.newPage(); watch(mp); const wrong = [];
+    for (const seed of [4, 5, 6]) for (const ath of ['female', 'male']) {
+      await mp.goto(base + 'dd.html?d=DMT&lvl=1&seed=' + seed + '&ath=' + ath); await mp.waitForTimeout(700);
+      const got = await mp.evaluate(() => { const v = window.__ddViewer, was = v.randomLook; let sex; v.randomLook = function (s, x) { sex = x; return was.apply(this, arguments); }; document.getElementById('optEasy').click(); v.randomLook = was; return sex + ' ' + (document.body.innerText.match(/\b(female|male) athlete/) || [])[1]; });
+      if (got !== ath + ' ' + ath) wrong.push(seed + ' ' + ath + ': ' + got);
+    }
+    check('dd phone: double mini levels show the athlete they name', !wrong.length, wrong.join('; ')); await mp.close();
     // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     await lp.selectOption('#ddLevel', 'L3-2'); await lp.waitForTimeout(900);

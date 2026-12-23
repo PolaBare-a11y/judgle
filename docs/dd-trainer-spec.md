@@ -172,6 +172,9 @@ skill, and the page marks the answers.
 - Double mini timing (Dec 2026), from an elite triple-triple pass (NSW State 2026, 30 fps): jump on about 0.33 s;
   about 0.1 s on the mounting zone; mount flight about 1.35 s (tScale 0.77); about 0.2 s on the spotter zone;
   dismount about 1.43 s (tScale 0.82). Doubles scale the same way.
+- Double mini, from club passes (Dec 2026): each pass starts as the athlete leaps off one foot from the run-up (legs apart, then
+  together, about 0.5 s) onto the mounting zone. In a jump the arms make one swing: up at take-off, to the legs or sides for a shape
+  or twist, forward for the touchdown. On the mat: chest down with arms forward, then up with arms overhead by about 1 s, and held.
 - Double mini pairs pause after pass 1 (athlete standing on the mat) with a Pass 2 button, so the judge is ready.
 - ALP tumbling Levels 1-3 (Dec 2026): the set passes from the GA TRP ALP 2025 V1 (`ALP_TUM` in `js/dd-rules.js`), combined DD
   0.0 / 0.2 / 0.5. Rolls, cartwheels, handstands and jumps are `{ g: 'FR' }` elements: no DD, answered by name. Movement is

@@ -339,7 +339,7 @@
     });
   }
   function lookFor(round) {
-    var sex = round.disc !== 'DMT' ? round.athlete : null;   // trampoline and tumbling: the athlete sets the bonus
+    var sex = round.disc !== 'DMT' || round.combined ? round.athlete : null;   // wherever the page names the athlete; a double mini DD range doesn't
     var l = viewer.randomLook(round.seed, sex);
     l.easy = $('optEasy').checked;
     l.aid = $('optTwist').checked;                             // Twist help: Easy mode's chest and back colours, faults kept
