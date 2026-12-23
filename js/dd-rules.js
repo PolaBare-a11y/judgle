@@ -239,11 +239,13 @@
     if (body.length === 1 && body !== '-') return { q: 4, tw: [+body], dir: front ? 'F' : 'B', shape: '/', from: 'feet', to: 'feet' };
     return { q: 4 * body.length, tw: body.split('').map(function (c) { return c === '-' ? 0 : +c; }), dir: front ? 'F' : 'B', shape: shape || 'o', from: 'feet', to: 'feet' };
   }
-  // Real passes: WGYM judge course 2024 tumbling videos (tum-d-1..15; d-12 repeats d-9). Codes and DDs as on screen.
+  // Real passes: WGYM judge course 2024 tumbling videos (tum-d-1..15; d-12 repeats d-9), codes and DDs as on screen.
+  // The last five are from the course's execution videos (no codes on screen): read frame by frame from the movement.
   var REAL_TUM = ['( ^ ^ ^ ^ ^ F --/', '( 2. ^ ^ ^ ^ F -2/', '( ^ F --/ ^ ^ F -1/', '( ^ --/ ^ ^ ^ ^ --<',
     '( --/ ^ F --o ^ F --<', '( ^ F 22/ ^ ^ F 23o', '.1 ^ F --/ ^ ^ F ---o', '( F 22/ ^ ^ ^ F 33/',
     '( ^ 22/ ^ ^ ^ F ---<', '( 22/ ^ F --/ F F 2-o', '( ^ 22/ ^ ^ ^ F 2--<', '( 22/ ^ F --/ ^ F ---o',
-    '( 22/ ^ F 2-/ ^ F ---o', '( F 22/ ^ ^ ^ F 2--<'];
+    '( 22/ ^ F 2-/ ^ F ---o', '( F 22/ ^ ^ ^ F 2--<',
+    '( ^ ^ ^ ^ ^ F --o', '( F --/ ^ ^ ^ F 2-o', '( F --/ ^ ^ ^ F 22o', '( F --/ ^ ^ ^ F 22/', '( F 22/ ^ ^ ^ F 42/'];
   function realTUM(i) { return REAL_TUM[i].split(' ').map(parseTUM); }
   /* Pass generator. Passes are backward after the round-off (or a barani start). Mid-pass somersaults keep the
      athlete facing back (no twist, or whole twists); the last element may twist an odd number of halves.
@@ -513,7 +515,8 @@
   }
   /* Real senior routines (from the user), written as twist digits and shape with the somersaults implied:
      "001<" is 12001<, "31<" is 831<, "1/" is 41/. Odd twist is forward, even backward; no-twist skills
-     alternate with the skill before (a routine starts forward). */
+     alternate with the skill before (a routine starts forward). "b" in front ("b0/") = backward although the skill before
+     was backward too. */
   var REAL_TRA = [
     '001< 101o 001o 31< 21< 13< 03< 11o 01< 22/', '001< 101o 001o 31< 21< 13< 03< 11< 01< 22/',
     '001< 11< 21< 00o 03< 11o 01< 00< 01o 00/', '001< 11< 21< 00o 01< 11o 1/ 0/ 01o 22/',
@@ -530,6 +533,10 @@
     '003< 11< 001< 101o 001o 13o 03< 00< 21/ 13<', '003< 11o 001< 31< 001o 13< 21< 11< 03< 33/',
     '003< 11< 001< 101o 001o 11o 03< 13< 01< 33/', '003< 11< 001< 101o 003o 31< 001o 13< 03< 33/',
     '201< 11< 001< 101o 001o 22o 21< 31< 21/ 33/',
+    // WGYM judge course execution videos (no codes on screen): read frame by frame from the movement
+    '001< 101o 001o 31< 21< 00< 03< 11< 01< 33/', '001< 11< 001o 00o 21< 00< 03< 11o 01< 22/',
+    '21o 0o 01< 00o 01o 11o b0/ 1/ 0< 03o',
+    'M 001< 11< 001o 11o 03< 00o 03o 00< 01< 33/', 'M 201< 101< 001< 11< 001o 31< 21< 13< 03< 33/',
     // World Cup men's qualification (owner's DD sheets, Dec 2026). "M " = a men's routine (men's triple bonus).
     // Each checked against the sheet: number of triples matches the bonus written (0.3 for each past five); the
     // Spanish routine matches the owner's sum (17.9). Interrupted routines (fewer than 10 skills) were left out.
@@ -548,15 +555,18 @@
     '01< 22/', '21o 00o', '21o 02/', '21/ 000<', '23/ 33o', '01< 33/', '01o 000<', '01o 000o', '001< 000o', '001o 000<',
     // WGYM judge course 2024 difficulty videos (JC24-dmt-d-1..15)
     '2/ 01o', '1o 00<', '21< 31o', '01< 101o', '001o 31<', '001o 000o', '001< 33/', '001o 101o', '001o 44/',
-    '23/ 000<', '23/ 33/', '25/ 22/', '25/ 33/'];
+    '23/ 000<', '23/ 33/', '25/ 22/', '25/ 33/',
+    // Judge course execution videos, read frame by frame from the movement
+    '21< 22/', '21< 31<', '21/ 22/'];
   function realPass(i) {
     var prev = 'B';
     return REAL_DMT[i].split(' ').map(function (c) { var el = readShort(c, prev); prev = el.dir; return el; });
   }
   function readShort(str, prevDir) {
+    var back = str.charAt(0) === 'b'; if (back) str = str.slice(1);
     var shape = str.slice(-1), d = str.slice(0, -1).split('').map(Number), T = d.reduce(function (a, b) { return a + b; }, 0);
     var q = d.length === 1 ? 4 : 4 * d.length;
-    var dir = T % 2 ? 'F' : T ? 'B' : (prevDir === 'F' ? 'B' : 'F');
+    var dir = T % 2 ? 'F' : T || back ? 'B' : (prevDir === 'F' ? 'B' : 'F');
     return E(q, d, dir, shape, 'feet', 'feet', 1);
   }
   function realRoutine(i) {

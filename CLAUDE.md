@@ -109,6 +109,8 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
   teams alike; users don't pick their own. Keep the layout clean and minimal.
 - HD: the harsher deductions apply from AUS National Clubs 2026 (`HD_RULE_FROM` = 17 Sept 2026), earlier than the
   rules' 1 Nov 2026 date.
+- Difficulty Trainer: the owner's routine videos are read frame by frame, on the owner's computer. Follow
+  `.claude/skills/read-routine-videos/SKILL.md`. No footage, stills or athlete names in the repo.
 
 ## Wording
 

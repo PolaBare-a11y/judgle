@@ -26,6 +26,7 @@ js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- 
 data/  videos.js (quiz videos)  resources.js (Resources page)  <- add content here
        help.js (the wording of every tool's help window)  <- edit help text here
 tools/ judge-history/import.js  Claude's Judge History importer (see .claude/skills/import-judge-panels/SKILL.md)
+       dd-clips/strips.js       strips of stills from the owner's videos (see .claude/skills/read-routine-videos/SKILL.md)
 tests/ rules-test.html (open in a browser after editing rules; all lines should be green)
        run.js (same tests: node tests/run.js)
        css-check.js (every stylesheet's { } brackets match: node tests/css-check.js)
@@ -401,6 +402,10 @@ library as position.html, run through `tools/dd-clips/pose.html`). It reads each
 and keeps the clearer one, so somersaults read too. GitHub Actions runs it by hand (`.github/workflows/dd-clips.yml`):
 it downloads the clips from a Google Drive folder shared as "Anyone with the link", and pushes only the body positions
 (no video) to the `dd-clips-data` branch. They are used to tune the athlete's take-offs, kick-outs and landings.
+
+`tools/dd-clips/strips.js` makes strips of still pictures from a video, so skills can be counted and timed by eye. The
+videos stay on the owner's computer. How to use it, and how to read codes from the strips, is in
+`.claude/skills/read-routine-videos/SKILL.md`. No footage or names ever go in the repo: only codes, positions and times.
 
 ## Rules version and About page
 
