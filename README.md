@@ -209,12 +209,16 @@ search engines skip it.
   Cloudflare Worker (`/alloc/...`, one KV entry `alloc:plan` in the `QUALIFY` store) and only sent to someone signed in with
   the allocation password (`ALLOC_PASSWORD` secret; setup in `tools/sporttech-proxy/README.md`). The page code, the 2027
   event list and the requirement rules (`js/alloc-rules.js`) are public.
-- The register comes in by pasting the text from "Copy for Judgle" on the private Claude page (first sign-in, or gear → Data).
-  Small fixes to judges' 2025–26 events go in the same box as a **patch** (`readPatch` in `js/alloc-rules.js`): a list of
-  `copy` (same event added to another discipline) or `move` (event changed to another discipline) changes, matched by the
-  judge's name and the event as shown on their card. Nothing else in the register changes; anything not found stops the patch.
+- **Editing judges:** tap a judge in the list, then Edit, or + Add judge (`saveJudge` in `js/alloc-rules.js`): name, emails, brevets,
+  upgrade used, not available, a note, and 2025-26 events with their group and disciplines. Deleting a judge also takes them off
+  the events, nominations and pick lists. Undo covers all of it.
+- **Backup:** gear, Data downloads everything as a .json file. Restore a backup reads one back (everything, or judges only). The
+  first sign-in with nothing stored asks for one. A **patch** (`readPatch`) can be pasted in the same place: `copy` (same event
+  added to another discipline) or `move` changes, matched by the judge's name and the event as shown on their card.
+- Suggest keeps to a slot's pick list, and to nominated judges when "Nominated only" is on. If that leaves nobody, the slot stays empty.
 - Wide screens show the events grid and the judges panel side by side on one screen, with drag and drop. Phones show the
-  events as cards; + Choose opens the judges list from the bottom.
+  events as cards; + Choose opens the judges list from the bottom. Tap a name, then Move or swap, then a free place
+  or another name (swaps are offered only where both judges hold the brevet).
 - Each judge's category status for the next cycle, event counts, no-event flags, clashes and nominations update on every change.
   Rules: `js/alloc-rules.js` (EVENTS, REQ, DEF_RULES).
 - Saving: every change is sent about a second later, per part (register, allocations, nominations, pick lists, notes). Other devices
