@@ -12,9 +12,11 @@ let fail = 0; const check = (name, ok, detail) => { if (!ok) fail++; console.log
   const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11-warp', '--ignore-gpu-blocklist'] });
   for (const simple of ['', 'simple=1&']) {
     const name = simple ? 'simpler version' : 'normal version', p = await (await browser.newContext({ viewport: { width: 500, height: 640 }, serviceWorkers: 'block' })).newPage(); p.setDefaultTimeout(90000);
-    await p.addInitScript(() => { window.__stops = 0; document.addEventListener('webglcontextlost', () => { window.__stops++; }, true); });
+    await p.addInitScript(() => { window.__stops = 0; window.__held = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { window.__held = Math.max(window.__held, Math.round(e.duration)); })).observe({ type: 'longtask', buffered: true }); document.addEventListener('webglcontextlost', () => { window.__stops++; }, true); });
     try {
-      await p.goto(url + '?' + simple + 'd=TRA&min=5&max=8&seed=5&ath=female'); await p.waitForFunction(() => window.__ddViewer && __ddViewer.total > 0);
+      await p.goto(url + '?' + simple + 'd=TRA&min=5&max=8&seed=5&ath=female'); await p.waitForFunction(() => window.__ddViewer && __ddViewer.total > 0 && __ddViewer._ready !== false);
+      const load = await p.evaluate(() => { const g = __ddViewer._gl(); __ddViewer.seek(0); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); const t = Math.round(performance.now()); return new Promise(r => setTimeout(() => r({ picture: t, held: window.__held }), 100)); });
+      console.log('ANGLE timing, ' + name + ': first picture after ' + load.picture + ' ms, page frozen for up to ' + load.held + ' ms');
       const gpu = await p.evaluate(() => { const g = __ddViewer._gl(), x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; });
       check(name + ': drawn through Direct3D', /Direct3D11/.test(gpu), gpu); console.log(gpu);
       const styles = await p.evaluate(() => { __ddViewer.pause(); return Object.keys(DDBody.HAIR); });
