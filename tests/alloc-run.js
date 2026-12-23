@@ -123,5 +123,32 @@ const fs = require('fs'), path = require('path');
 const pub = ['js/alloc-rules.js', 'js/alloc.js', 'judge-allocation.html', 'css/alloc.css', 'data/help.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []).filter(x => !/x\.test$/.test(x)), []);
 
+// Reserves: listed, but don't count as an event, keep a category or fill the slot
+{
+  const s = fresh(); s.notes = {}; s.alloc = { 'wch|TRP': ['bob', 'ann'] }; s.set.res['wch|TRP|ann'] = 1;
+  const x = R.model(reg, s), sum = R.summary(x, false, 'today');
+  eq('reserve does not keep a category', x.dstat('ann', 'TRP').k, 'short');
+  eq('reserve is not an event', [x.evCount('ann'), x.evCount('bob')], [0, 1]);
+  eq('reserve does not fill or add a slot', [x.mains('wch|TRP'), x.slotsOf('wch|TRP'), x.counts().fill], [['bob'], 1, 1]);
+  eq('reserve effect', x.effect('ann', 'wch', 'TRP').k, 0);
+  eq('email lists the reserve', /TRP: Bob Beta; Ann Alpha \(reserve\)/.test(sum.text) && /Ann Alpha <span[^>]*>\(reserve\)/.test(sum.html), true);
+  eq('email: a reserve is not under events per judge', /Ann Alpha: \d/.test(sum.text), false);
+  s.alloc['wch|TRP'] = ['ann']; const y = R.model(reg, s);
+  eq('email: only a reserve means not allocated', /TRP: not allocated; Ann Alpha \(reserve\)/.test(R.summary(y, false, 'today').text), true);
+  s.set.rules[1].j = ['eve']; y.suggest();
+  eq('Suggest fills a slot that only has a reserve', s.alloc['wch|TRP'], ['ann', 'eve']);
+  delete s.set.res; eq('a plan saved before reserves still opens', R.model(reg, s).isRes('wch', 'TRP', 'ann'), false);
+  const c = fresh(); c.alloc = { 'wch|TRP': ['cat'] }; c.set.res['wch|TRP|cat'] = 1;
+  eq('no 2025-26 event and only a reserve: still unplaced', R.model(reg, c).counts().moLeft, 2);
+}
+// Notes and reserve marks go when the judge does
+{
+  const s = fresh(); s.alloc = { 'baku|TRP': ['ann'] };
+  s.notes = { 'baku|TRP|ann': 'keep', 'baku|TRP|bob': 'old', 'metz|TRP|ann': 'old' }; s.set.res = { 'baku|TRP|ann': 1, 'wch|TRP|ann': 1 };
+  eq('tidy says what changed', R.tidy(s), { notes: true, res: true });
+  eq('tidy keeps only current appointments', [s.notes, s.set.res], [{ 'baku|TRP|ann': 'keep' }, { 'baku|TRP|ann': 1 }]);
+  eq('tidy: nothing left to do', R.tidy(s), { notes: false, res: false });
+}
+
 console.log(pass + ' allocation tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
