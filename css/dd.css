@@ -70,6 +70,8 @@ input:focus, select:focus { outline: 2px solid var(--wgym-blue); outline-offset:
 
 .dd-skill { display: grid; grid-template-columns: 28px 30px 1fr auto auto; grid-template-areas: "num play desc inputs ans" ". . result result result";
   gap: 6px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-col); }
+.dd-has-role { grid-template-columns: 30px 1fr auto auto; grid-template-areas: "play desc inputs ans" ". result result result"; }   /* double mini: titled Skill 1, Skill 2, so no number circle */
+.dd-has-role .dd-num { display: none; }
 .dd-num { grid-area: num; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); display: grid; place-items: center;
   font-weight: 800; font-size: 0.8rem; color: var(--text-sub); }
 .dd-play { grid-area: play; }
@@ -98,7 +100,7 @@ input.bad { border-color: var(--wgym-red); background: var(--wgym-pink-bg); }
 
 @media (max-width: 640px) {
   .dd-skill { grid-template-columns: 26px 44px minmax(0, 1fr) auto; grid-template-areas: "num play inputs ans" ". . result result"; gap: 6px 8px; }
-  .dd-skill.dd-has-role { grid-template-areas: "desc desc desc desc" "num play inputs ans" ". . result result"; }
+  .dd-skill.dd-has-role { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "desc desc desc" "play inputs ans" ". result result"; }
   /* checked: the answer, code over DD, beside the boxes in the same row */
   .dd-ans { min-width: 0; width: 82px; flex-direction: column; gap: 1px; font-size: 0.78rem; line-height: 1.25; }
   .revealed .dd-inputs input { padding-left: 6px; padding-right: 4px; }
