@@ -326,6 +326,7 @@
       stand(); g.add(who.root);
       g.userData.sex = l.sex;
     };
+    g.userData.redo = function () { var l = now; now = ''; if (l) g.userData.set(JSON.parse(l)); };
     g.userData.place = function (disc, apparatus) { if (COACH[disc] !== at) { at = COACH[disc]; apparatus.add(g); stand(); } };
     stand();
     return g;
@@ -1437,6 +1438,21 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;           // camera-like colour and contrast
     renderer.toneMappingExposure = 0.9;
     wrap.appendChild(renderer.domElement);
+    /* If the computer stops the 3D (its graphics had too much to do), it comes back in a simpler version, and the page
+       remembers that for next time (opts.onSimple). opts.simple: start with the simpler version. */
+    var stops = 0, note = null, backBy = 0; root.DDOutfit.setSimple(opts.simple);
+    if (opts.simple) detail = 1;
+    function say(html) { if (!note) { note = document.createElement('p'); note.className = 'dd-viewer-fallback dd-viewer-note'; note.setAttribute('role', 'status'); wrap.appendChild(note); } note.innerHTML = html; note.classList.toggle('hidden', !html); }
+    renderer.domElement.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault(); stops++; if (opts.onSimple) opts.onSimple();
+      say('Restarting the 3D in a simpler version&hellip;'); clearTimeout(backBy);
+      backBy = setTimeout(function () { say('The 3D view stopped. Reload the page to start a simpler version.'); }, 6000);
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', function () {
+      clearTimeout(backBy); if (stops > 3) { say('The 3D view keeps stopping on this computer. The skills are still described in words below.'); return; }
+      root.DDOutfit.setSimple(true); envLight = root.DDLook.environment(THREE, renderer); watch.done = true;
+      coach.userData.redo(); setAthlete({}); setDetail(stops > 1 ? 0 : Math.min(detail, 1)); frameAt(state.t); say(''); dirty = true;
+    });
 
     var scene = new THREE.Scene();
     // Arena lighting: soft light from the roof and a warm bounce off the timber floor, a main light from above
@@ -1710,7 +1726,7 @@
       seek: function (t) { state.t = Math.max(0, Math.min(timeline ? timeline.total : 0, t)); if (!state.loop) state.stopAt = null; for (var i = 0; i < 30; i++) frameAt(state.t); emit('time', state.t); render(); },
       setSpeed: function (s) { state.speed = s; },
       setSlowTwists: function (on) { state.slowTwists = !!on; slowNow = 1; },
-      get _detail() { return detail; }, _setDetail: setDetail, _watch: watchSpeed,
+      get _detail() { return detail; }, get _programs() { return renderer.info.programs.length; }, _gl: function () { return renderer.getContext(); }, _setDetail: setDetail, _watch: watchSpeed,
       get _coach() { return coach.parent.visible && coach.visible ? coach.userData.sex : ''; },
       _twistSpeed: twistSpeed,                                   // for the tests
       setZoom: function (on) { view.zoom = !!on; frameAt(state.t); render(); },
@@ -1742,7 +1758,7 @@
       resize: resize
     };
     setAthlete({});
-    resize();
+    if (opts.simple) { watch.done = true; setDetail(detail); } else resize();
     requestAnimationFrame(loop);
     return api;
   }
