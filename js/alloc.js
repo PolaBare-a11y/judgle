@@ -29,7 +29,7 @@
   var selJ = null, selChip = null, target = null, jFilter = 'all', drag = null;
   var moving = false;                                // choosing where the tapped name (selChip) moves to
   var changed = { cells: {}, judges: {} };
-  var IMP = null;
+  var IMP = null, REST = null, JF = null;            // nominations being read, backup being restored, judge form
 
   function rebuild() {
     if (!st.set) st.set = R.defaultSet();
@@ -97,6 +97,7 @@
     if (!auth || !base) return Promise.resolve();
     return api('/alloc/get').then(function (p) {
       var had = !!register, took = applyServer(p);
+      if (took.indexOf('register') > -1) { undoS = []; redoS = []; btns(); }      // undo mustn't bring back judges changed elsewhere
       if (!register) { show('firstRun'); setSync('ok', 'Signed in'); return; }
       rebuild(); show('app'); cacheSave();
       if (took.length) { render(); if (had && !quiet) status('Updated from another device' + (p.by ? ' (' + esc(p.by) + ')' : '') + ': ' + took.map(function (k) { return PART_NAMES[k]; }).join(', ') + '.'); }
@@ -185,9 +186,15 @@
   }
 
   /* ---------- changes ---------- */
-  function snap() { return JSON.stringify({ a: st.alloc, s: st.set.slots, r: st.set.res, n: st.notes }); }
+  // full: also the judges, nominations and pick lists, for changes that touch them.
+  function snap(full) {
+    var o = { a: st.alloc, s: st.set.slots, r: st.set.res, n: st.notes };
+    if (full) { o.g = register; o.m = st.noms; o.set = st.set; }
+    return JSON.stringify(o);
+  }
+  function isFull(x) { return !!JSON.parse(x).g; }
   function btns() { $('btnUndo').disabled = !undoS.length; $('btnRedo').disabled = !redoS.length; }
-  function pushUndo() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; btns(); }
+  function pushUndo(full) { undoS.push(snap(full)); if (undoS.length > 100) undoS.shift(); redoS = []; btns(); }
   function markDiff(a, b) {
     var ks = {}; Object.keys(a).concat(Object.keys(b)).forEach(function (k) { ks[k] = 1; });
     Object.keys(ks).forEach(function (k) {
@@ -198,6 +205,11 @@
   function restore(x) {
     var o = JSON.parse(x), prev = st.alloc;
     var notes = JSON.stringify(st.notes);
+    if (o.g) {
+      if (JSON.stringify(register) !== JSON.stringify(o.g)) { register = o.g; markChanged('register'); }
+      if (JSON.stringify(st.noms) !== JSON.stringify(o.m)) { st.noms = o.m; markChanged('noms'); }
+      st.set = o.set;
+    }
     st.alloc = o.a; st.set.slots = o.s || {}; st.set.res = o.r || {};
     if (o.n) st.notes = o.n;
     markDiff(prev, st.alloc); rebuild();
@@ -205,8 +217,8 @@
     if (JSON.stringify(st.notes) !== notes) markChanged('notes');
     render();
   }
-  function undo() { if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); btns(); status('Undone.'); }
-  function redo() { if (!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); btns(); status('Redone.'); }
+  function undo() { if (!undoS.length) return; var x = undoS.pop(); redoS.push(snap(isFull(x))); restore(x); btns(); status('Undone.'); }
+  function redo() { if (!redoS.length) return; var x = redoS.pop(); undoS.push(snap(isFull(x))); restore(x); btns(); status('Redone.'); }
   function tidy() { var t = R.tidy(st); if (t.notes) markChanged('notes'); if (t.res) markChanged('set'); }
   // fn changes st.alloc (and maybe the slot counts); returning false means nothing changed.
   function commit(fn, msg) {
@@ -362,6 +374,7 @@
     // The tapped name may have gone (undo, or a change from another device)
     if (selChip) { var c = chipParts(); if ((st.alloc[c.k] || []).indexOf(c.j) < 0) { if (selJ === c.j) selJ = null; selChip = null; } }
     if (!selChip) moving = false;
+    if (selJ && !M.JM[selJ]) selJ = null;
     renderMoveBar(); renderStats(); renderBoard(); renderPanel(); renderDetail(); flash();
   }
   function flash() {
@@ -416,7 +429,7 @@
         else for (var i = 0; i < empty; i++) add += '<button class="al-add' + (isT ? ' on' : '') + '" type="button" data-ch="' + k + '">' + (isT ? 'Choosing…' : selJ && can(selJ, d) ? (selChip ? '+ Add ' + esc(first(nm(selJ))) + ' here too' : '+ Put ' + esc(first(nm(selJ))) + ' here') : '+ Choose') + '</button>';
         var info = [];
         if (nomN != null) info.push(nomN + ' nominated');
-        if (r && r.j.length) info.push('Pick list: ' + r.j.map(function (x) { return esc(first(nm(x))); }).join(', '));
+        if (r && r.j.length) info.push('Pick list: ' + r.j.map(function (x) { return esc(first(nm(x))) + (M.hasNoms() && !M.nomFor(x, e.id, d) ? ' (not nominated)' : ''); }).join(', '));
         return '<td class="al-cell' + cellClass(e.id, d) + (isT ? ' tg' : '') + '" data-cell="' + k + '" data-d="' + d + '"><div class="al-ch"><span>' + info.join(' · ') + '</span>' +
           (moving ? (!empty && mv ? mvBtn('al-plus') : '') : !empty ? '<button class="al-plus' + (isT ? ' on' : '') + '" type="button" data-more="' + k + '" title="Add another judge here">' + (isT ? 'Choosing…' : '+ judge') + '</button>' : '') + '</div>' + chips + add + '</td>';
       }).join('');
@@ -437,16 +450,17 @@
     var f = [];
     if (M.missed(j)) f.push('<span class="al-pill a">No event 25–26</span>');
     if (M.judgeClashes(j).length) f.push('<span class="al-pill a">Clash</span>');
+    if (M.JM[j].away) f.push('<span class="al-pill a" title="Not available for international events: Suggest puts them last">Not available</span>');
     if (M.JM[j].up) f.push('<span class="al-pill" title="Upgrade or fast track used this cycle">Upgraded</span>');
     if (M.hasNoms() && !st.noms[j]) f.push('<span class="al-pill">No nominations</span>');
     return f.join(' ');
   }
   function jrow(j, tg) {
-    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.hist(j).length + al.filter(function (a) { return M.grp(a.e) && !a.res; }).length, mid;
+    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.hist(j).filter(function (h) { return h.g; }).length + al.filter(function (a) { return M.grp(a.e) && !a.res; }).length, mid;
     if (tg) {
       var p = tg.split('|'), e = p[0], d = p[1], ef = M.effect(j, e, d), c = M.clash(j, e, d);
       mid = '<td>' + cbadge(j, d) + '</td><td><div class="al-eff' + (ef.k === 1 ? ' k' : '') + '">' + esc(ef.long) + '</div>' + (c ? '<div class="al-wr">Clashes with ' + esc(c) + '</div>' : '') +
-        (M.hasNoms() ? (M.nomFor(j, e, d) ? '<span class="al-pill s">Nominated</span> ' : '<span class="al-pill">Not nominated</span> ') : '') + (M.missed(j) ? '<span class="al-pill a">No event 25–26</span>' : '') + '</td>';
+        (M.hasNoms() ? (M.nomFor(j, e, d) ? '<span class="al-pill s">Nominated</span> ' : '<span class="al-pill">Not nominated</span> ') : '') + (M.missed(j) ? '<span class="al-pill a">No event 25–26</span> ' : '') + (J1.away ? '<span class="al-pill a">Not available</span>' : '') + '</td>';
     } else mid = D.map(function (d) { return '<td>' + cbadge(j, d) + '</td>'; }).join('') + '<td class="fl">' + flags(j) + '</td>';
     return '<tr class="j' + (selJ === j ? ' sel' : '') + '" draggable="true" data-j="' + esc(j) + '"><td class="n">' + esc(J1.n) +
       '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d + (a.res ? ' (reserve)' : ''); }).join(', ') : 'Nothing in 2027') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
@@ -479,7 +493,7 @@
     $('sideTitle').textContent = 'Judges'; $('sideNote').textContent = 'Category · ✓ kept · −n events short';
     $('filters').innerHTML = FILTERS.filter(function (f) { return f[0] !== 'nom' || M.hasNoms(); }).map(function (f) {
       return '<button class="al-f" type="button" data-jf="' + f[0] + '" aria-pressed="' + (jFilter === f[0]) + '">' + f[1] + '</button>';
-    }).join('');
+    }).join('') + '<button class="al-f" type="button" id="btnAddJudge">+ Add judge</button>';
     var tests = {
       needs: function (j) { return M.needs(j.id); }, missed: function (j) { return M.missed(j.id); }, alloc: function (j) { return M.evCount(j.id); },
       none: function (j) { return !M.evCount(j.id); }, clash: function (j) { return M.judgeClashes(j.id).length; }, nom: function (j) { return st.noms[j.id]; }
@@ -495,14 +509,14 @@
     el.classList.remove('hidden');
     var rows = D.filter(function (d) { return j.b[d]; }).map(function (d) {
       var hd = M.hist(selJ, d), ad = al.filter(function (a) { return a.d === d; }), k = M.keepStatus(selJ, d), n = M.nextStatus(selJ, d);
-      return '<div class="al-dl"><div class="t"><span>' + d + ' · Cat ' + j.b[d] + '</span><span>' + (hd.length + ad.filter(function (a) { return M.grp(a.e) && !a.res; }).length) + ' counted</span></div><div class="r">' +
-        '<span>2025–26</span><span>' + (hd.length ? hd.map(function (x) { return esc(x.ev) + ' ' + x.y + (x.ap ? ' (appointed)' : ''); }).join(', ') : 'None') + '</span>' +
+      return '<div class="al-dl"><div class="t"><span>' + d + ' · Cat ' + j.b[d] + '</span><span>' + (hd.filter(function (h) { return h.g; }).length + ad.filter(function (a) { return M.grp(a.e) && !a.res; }).length) + ' counted</span></div><div class="r">' +
+        '<span>2025–26</span><span>' + (hd.length ? hd.map(function (x) { return esc(x.ev) + ' ' + x.y + (x.ap ? ' (appointed)' : '') + (x.g ? '' : " (doesn't count)"); }).join(', ') : 'None') + '</span>' +
         '<span>2027</span><span>' + (ad.length ? ad.map(function (a) { return esc(EM[a.e].n) + (a.res ? ' (reserve)' : M.grp(a.e) ? '' : " (doesn't count)"); }).join(', ') : 'None yet') + '</span>' +
         '<span>Keep Cat ' + j.b[d] + '</span><span class="' + (k.none || k.met ? '' : 'al-short') + '">' + (k.none ? 'Nothing needed' : k.met ? 'Met' : esc(R.fmt(k.s))) + '</span>' +
         (n ? '<span>Cat ' + n.cat + '</span><span>' + (n.met ? 'Experience met' : esc(R.fmt(n.s))) + '</span>' : '') + '</div></div>';
     }).join('');
     var noms = st.noms[selJ] ? Object.keys(st.noms[selJ]).map(function (e) { var ds = st.noms[selJ][e]; return esc((EM[e] && EM[e].sh) || e) + (ds.indexOf('*') > -1 ? '' : ' ' + ds.join('/')); }).join(', ') : '';
-    el.innerHTML = '<div class="al-sh-top"><h3>' + esc(j.n) + '</h3><button class="al-x" type="button" id="btnCloseDet" aria-label="Close judge details">×</button></div>' +
+    el.innerHTML = '<div class="al-sh-top"><h3>' + esc(j.n) + '</h3><button class="al-f al-edit" type="button" id="btnEditJudge">Edit</button><button class="al-x" type="button" id="btnCloseDet" aria-label="Close judge details">×</button></div>' +
       '<div>' + flags(selJ) + '</div>' + (j.note ? '<p class="ig-muted">' + esc(j.note) + '</p>' : '') +
       (M.hasNoms() ? '<p class="ig-muted">Nominated for: ' + (noms || 'nothing') + '</p>' : '') + rows +
       '<p class="ig-muted">On the events: outlined slots suit ' + esc(first(j.n)) + (M.hasNoms() ? ' (bold outline nominated, faint not)' : '') + ', striped would clash, faded have no brevet.</p>';
@@ -536,44 +550,147 @@
   }
 
   /* ---------- bringing data in ---------- */
-  function takeImport(text, withPlan) {
-    var imp = R.readImport(text);
+  function takeImport(imp, withPlan) {
+    if (register) pushUndo(true);
     register = imp.register; markChanged('register');
     if (withPlan) {
-      pushUndo();
       st.alloc = imp.alloc; st.noms = imp.noms;
       st.set = imp.set ? Object.assign(R.defaultSet(), imp.set) : R.defaultSet();
       st.notes = imp.notes;
       markChanged('alloc'); markChanged('noms'); markChanged('set'); markChanged('notes');
     }
     rebuild();
-    return imp;
+    return dropUnknown();
+  }
+  // Takes judges who are no longer in the register off the events. Returns how many appointments went.
+  function dropUnknown() {
+    var n = 0;
+    Object.keys(st.alloc).forEach(function (k) {
+      var a = st.alloc[k].filter(function (j) { return M.JM[j]; });
+      if (a.length === st.alloc[k].length) return;
+      n += st.alloc[k].length - a.length;
+      if (a.length) st.alloc[k] = a; else delete st.alloc[k];
+      trimSlots(k);
+    });
+    st.set.rules.forEach(function (r) { r.j = r.j.filter(function (j) { return M.JM[j]; }); });
+    Object.keys(st.noms).forEach(function (j) { if (!M.JM[j]) { delete st.noms[j]; markChanged('noms'); } });
+    tidy();
+    markChanged('set');
+    if (n) markChanged('alloc');
+    rebuild();
+    return n;
   }
   function firstRun() {
     $('firstError').textContent = '';
-    try { takeImport($('firstPaste').value, true); } catch (e) { $('firstError').textContent = e.message; return; }
+    try { takeImport(R.readImport($('firstPaste').value), true); } catch (e) { $('firstError').textContent = e.message; return; }
     $('firstPaste').value = '';
     undoS = []; btns();
     show('app'); render(); scheduleSave(0);
     status('Brought in <b>' + M.J.length + '</b> judges. Saving it behind the password now.');
   }
-  function updateRegister() {
-    $('regError').textContent = '';
-    var txt = $('regPaste').value, pat;
-    if (/"judgle-alloc-patch"/.test(txt)) {
-      try { pat = R.readPatch(txt, register); } catch (e) { $('regError').textContent = e.message; return; }
+  // A backup (or a register patch from Claude), chosen as a file or pasted. A backup asks what to restore first.
+  function readBackup(txt) {
+    var pat;
+    $('regError').textContent = ''; $('restore').innerHTML = ''; REST = null;
+    try {
+      if (/"judgle-alloc-patch"/.test(txt)) pat = R.readPatch(txt, register); else REST = R.readImport(txt);
+    } catch (e) { $('regError').textContent = e.message; return; }
+    if (pat) {
+      pushUndo(true);
       register = pat.register; markChanged('register'); rebuild();
       $('regPaste').value = ''; $('setupDialog').close();
       render(); scheduleSave(0);
       status('Register patched: ' + pat.done.map(esc).join('; ') + '.');
       return;
     }
-    var imp;
-    try { imp = takeImport($('regPaste').value, $('regPlan').checked); } catch (e) { $('regError').textContent = e.message; return; }
-    $('regPaste').value = ''; $('setupDialog').close();
-    render(); scheduleSave(0);
-    status('Register updated: <b>' + imp.register.judges.length + '</b> judges' + ($('regPlan').checked ? ', with the allocations, nominations and pick lists from it.' : '.'));
+    var n = Object.keys(REST.alloc).reduce(function (t, k) { return t + REST.alloc[k].length; }, 0);
+    $('restore').innerHTML = '<p><b>' + REST.register.judges.length + ' judge' + (REST.register.judges.length === 1 ? '' : 's') + (REST.plan ? ', ' + n + ' allocation' + (n === 1 ? '' : 's') : '') + '</b>' + (REST.register.asOf ? ' <span class="ig-muted">as of ' + esc(REST.register.asOf) + '</span>' : '') + '. What should it replace?</p><div class="ig-row al-row">' +
+      (REST.plan ? '<button class="ig-btn ig-primary" type="button" id="btnRestAll">Everything</button>' : '') + '<button class="ig-btn" type="button" id="btnRestReg">Judges only</button></div>';
   }
+  function restoreBackup(all) {
+    var gone = takeImport(REST, all);
+    REST = null; $('restore').innerHTML = ''; $('regPaste').value = ''; $('setupDialog').close();
+    render(); scheduleSave(0);
+    status('Restored <b>' + M.J.length + '</b> judges' + (all ? ', with their allocations, nominations, pick lists and notes' : '') + '.' +
+      (gone ? ' <b>' + gone + '</b> allocation' + (gone > 1 ? 's' : '') + ' removed, as the judge isn\'t in the backup.' : '') + ' Undo puts it back.');
+  }
+
+  /* ---------- editing a judge ---------- */
+  function openJudge(id) {
+    var j = id ? M.JM[id] : { n: '', em: [], b: {}, note: '' };
+    JF = { id: id || null, rows: id ? R.eventRows(M.hist(id)) : [] };
+    $('jfTitle').textContent = id ? 'Edit judge' : 'Add a judge';
+    $('jfName').value = j.n; $('jfEmail').value = (j.em || []).join(', '); $('jfNote').value = j.note || '';
+    $('jfAway').checked = !!j.away; $('jfUp').checked = !!j.up;
+    $('jfBrevets').innerHTML = D.map(function (d) {
+      return '<label>' + d + '<select class="ig-select" data-jb="' + d + '">' + [0, 1, 2, 3, 4].map(function (c) {
+        return '<option value="' + c + '"' + ((j.b[d] || 0) === c ? ' selected' : '') + '>' + (c ? 'Cat ' + c : 'None') + '</option>';
+      }).join('') + '</select></label>';
+    }).join('');
+    var names = uniq(M.H.map(function (h) { return h.ev; })).sort();
+    $('jfEvNames').innerHTML = names.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join('');
+    $('jfError').textContent = '';
+    $('btnJfDelete').classList.toggle('hidden', !id);
+    resetSure($('btnJfDelete'));
+    drawPast();
+    $('judgeDialog').showModal();
+    $('judgeDialog').scrollTop = 0;
+  }
+  function drawPast() {
+    $('jfEvents').innerHTML = JF.rows.map(function (r, i) {
+      var years = uniq(R.PAST_YEARS.concat(r.y || [])).sort();
+      return '<div class="al-past" data-row="' + i + '"><input class="ig-input" type="text" list="jfEvNames" maxlength="80" data-pe="ev" value="' + esc(r.ev) + '" placeholder="Event name" aria-label="Event name">' +
+        '<button class="al-x" type="button" data-pdel="' + i + '" aria-label="Remove ' + esc(r.ev || 'this event') + '">×</button><div class="al-pastrow">' +
+        '<select class="ig-select" data-pe="y" aria-label="Year">' + years.map(function (y) { return '<option' + (y === r.y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>' +
+        '<select class="ig-select" data-pe="g" aria-label="How it counts">' + [1, 2, 3, 4, 0].map(function (g) { return '<option value="' + g + '"' + (g === r.g ? ' selected' : '') + '>' + (g ? 'Group ' + g : "Doesn't count") + '</option>'; }).join('') + '</select>' +
+        D.map(function (d) { return '<label class="ig-check"><input type="checkbox" data-pd="' + d + '"' + (r.d[d] ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div></div>';
+    }).join('') || '<p class="ig-muted">None yet.</p>';
+  }
+  function readPast() {
+    qsa('.al-past', $('jfEvents')).forEach(function (el) {
+      var r = JF.rows[+el.dataset.row];
+      r.ev = el.querySelector('[data-pe="ev"]').value; r.y = +el.querySelector('[data-pe="y"]').value; r.g = +el.querySelector('[data-pe="g"]').value;
+      qsa('[data-pd]', el).forEach(function (c) { var d = c.dataset.pd; if (!c.checked) delete r.d[d]; else if (!r.d[d]) r.d[d] = { ap: false }; });
+    });
+  }
+  function saveJudgeForm() {
+    readPast();
+    var b = {}, out, id = JF.id, bad;
+    qsa('[data-jb]').forEach(function (s) { b[s.dataset.jb] = +s.value; });
+    if (id) bad = M.allocOf(id).filter(function (a) { return !b[a.d]; })[0];
+    if (bad) { $('jfError').textContent = 'They are on ' + EM[bad.e].n + ' ' + bad.d + ' in 2027. Take them off that first, or keep the ' + bad.d + ' brevet.'; return; }
+    try {
+      out = R.saveJudge(register, id, { n: $('jfName').value, em: $('jfEmail').value, b: b, up: $('jfUp').checked, away: $('jfAway').checked, note: $('jfNote').value, rows: JF.rows });
+    } catch (e) { $('jfError').textContent = e.message; return; }
+    pushUndo(true);
+    register = out.register; register.asOf = today();
+    // A brevet that has gone also comes off the pick lists.
+    st.set.rules.forEach(function (r) { if (!b[r.d] && r.j.indexOf(out.id) > -1) { r.j = r.j.filter(function (x) { return x !== out.id; }); markChanged('set'); } });
+    $('judgeDialog').close();
+    markChanged('register'); rebuild();
+    selJ = out.id; selChip = null; changed.judges[out.id] = 1;
+    if (!id) { jFilter = 'all'; $('jq').value = ''; }
+    render();
+    var row = document.querySelector('tr.j[data-j="' + out.id + '"]'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+    status((id ? 'Saved ' : 'Added ') + '<b>' + esc(nm(out.id)) + '</b>.');
+  }
+  function deleteJudge() {
+    var id = JF.id, name = nm(id), n = M.allocOf(id).length;
+    pushUndo(true);
+    register = R.dropJudge(register, id); register.asOf = today();
+    selJ = null; selChip = null;
+    markChanged('register'); rebuild(); dropUnknown();
+    $('judgeDialog').close(); render();
+    status('Deleted <b>' + esc(name) + '</b>' + (n ? ' and took them off ' + n + ' event' + (n > 1 ? 's' : '') : '') + '. Undo brings them back.');
+  }
+  // A button that needs a second tap within 3 seconds. Returns true on the second.
+  function sure(t, again) {
+    if (t.dataset.sure) { resetSure(t); return true; }
+    t.dataset.sure = t.textContent; t.textContent = again;
+    setTimeout(function () { resetSure(t); }, 3000);
+    return false;
+  }
+  function resetSure(t) { if (t.dataset.sure) { t.textContent = t.dataset.sure; delete t.dataset.sure; } }
 
   /* ---------- nominations ---------- */
   function startImport(rows, label) {
@@ -605,6 +722,7 @@
       '<div class="ig-row al-row"><button class="ig-btn ig-primary" type="button" id="btnApplyImp">Use these nominations</button><button class="ig-btn" type="button" id="btnCancelImp">Cancel</button></div>';
   }
   function applyImport() {
+    pushUndo(true);
     st.noms = R.nominationsFrom(R.readNominations(IMP.sheet, M.J, IMP.manual));
     st.set.nomOnly = true;
     IMP = null; $('imp').innerHTML = '';
@@ -645,6 +763,7 @@
     ['noms', 'rules', 'data'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
     if (t === 'noms') renderNoms();
     if (t === 'rules') renderRules();
+    if (t === 'data') { REST = null; $('restore').innerHTML = ''; $('regError').textContent = ''; }
     if (t === 'data') $('regAsOf').textContent = register && register.asOf ? 'Register as of ' + register.asOf + ', ' + M.J.length + ' judges.' : M.J.length + ' judges.';
   }
 
@@ -697,9 +816,10 @@
       if (selChip) { var cp = ck.split('|'); status(describe(cp[2], cp[0], cp[1]) + ' · Delete removes'); }
       render(); return;
     }
+    if (ds.pdel) { readPast(); JF.rows.splice(+ds.pdel, 1); drawPast(); return; }
     if (ds.jf) { jFilter = ds.jf; renderPanel(); return; }
     if (ds.tab) { setupTab(ds.tab); return; }
-    if (ds.rj) { var rp = ds.rj.split('|'), rule = st.set.rules[+rp[0]]; rule.j = rule.j.indexOf(rp[1]) > -1 ? rule.j.filter(function (x) { return x !== rp[1]; }) : rule.j.concat(rp[1]); markChanged('set'); rebuild(); renderRules(); render(); return; }
+    if (ds.rj) { var rp = ds.rj.split('|'), rule = st.set.rules[+rp[0]]; pushUndo(true); rule.j = rule.j.indexOf(rp[1]) > -1 ? rule.j.filter(function (x) { return x !== rp[1]; }) : rule.j.concat(rp[1]); markChanged('set'); rebuild(); renderRules(); render(); return; }
     switch (t.id) {
       case 'btnMove': moving = true; status('Moving <b>' + esc(nm(selJ)) + '</b>: tap a free place, or a name to swap. Esc cancels.'); render(); break;
       case 'btnMoveCancel': stopMoving(); break;
@@ -720,12 +840,19 @@
       case 'btnApplyImp': applyImport(); break;
       case 'btnCancelImp': IMP = null; $('imp').innerHTML = ''; break;
       case 'btnClearNoms':
-        if (t.dataset.sure) { st.noms = {}; rebuild(); markChanged('noms'); renderNoms(); render(); delete t.dataset.sure; t.textContent = 'Clear nominations'; }
+        if (t.dataset.sure) { pushUndo(true); st.noms = {}; rebuild(); markChanged('noms'); renderNoms(); render(); delete t.dataset.sure; t.textContent = 'Clear nominations'; }
         else { t.dataset.sure = '1'; t.textContent = 'Tap again to clear'; setTimeout(function () { delete t.dataset.sure; t.textContent = 'Clear nominations'; }, 3000); }
         break;
-      case 'btnResetRules': st.set.rules = R.defaultSet().rules; markChanged('set'); rebuild(); renderRules(); render(); break;
+      case 'btnResetRules': pushUndo(true); st.set.rules = R.defaultSet().rules; markChanged('set'); rebuild(); renderRules(); render(); break;
       case 'btnFirst': firstRun(); break;
-      case 'btnReg': updateRegister(); break;
+      case 'btnReg': readBackup($('regPaste').value); break;
+      case 'btnRestAll': restoreBackup(true); break;
+      case 'btnRestReg': restoreBackup(false); break;
+      case 'btnAddJudge': openJudge(null); break;
+      case 'btnEditJudge': openJudge(selJ); break;
+      case 'btnJfSave': saveJudgeForm(); break;
+      case 'btnJfDelete': if (sure(t, M.allocOf(JF.id).length ? 'Tap again: also leaves ' + M.allocOf(JF.id).length + ' in 2027' : 'Tap again to delete')) deleteJudge(); break;
+      case 'btnPastAdd': readPast(); JF.rows.push({ ev: '', y: R.PAST_YEARS[R.PAST_YEARS.length - 1], g: 2, d: {} }); drawPast(); break;
       case 'btnBackup': download('judge-allocation-backup-' + stamp() + '.json', JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: register, alloc: st.alloc, noms: st.noms, set: st.set, notes: st.notes }), 'application/json'); break;
       case 'btnClearAll':
         if (t.dataset.sure) { commit(function () { st.alloc = {}; }, 'Cleared all allocations. Undo brings them back.'); $('setupDialog').close(); }
@@ -742,12 +869,23 @@
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target, ds = t.dataset;
+    if (ds.pe === 'ev') {      // a known event brings its group with it
+      var known = M.H.filter(function (h) { return h.ev === t.value; })[0];
+      if (known) t.closest('.al-past').querySelector('[data-pe="g"]').value = known.g;
+      return;
+    }
     if (ds.role !== undefined) { IMP.sheet.roles[+ds.role] = t.value; renderImport(); return; }
     if (ds.man !== undefined) { IMP.manual[+ds.man] = t.value || null; renderImport(); return; }
-    if (ds.ron !== undefined) { st.set.rules[+ds.ron].on = t.checked; markChanged('set'); rebuild(); render(); return; }
-    if (ds.g) { var v = +t.value; if (v === EM[ds.g].g) delete st.set.groups[ds.g]; else st.set.groups[ds.g] = v; markChanged('set'); rebuild(); renderRules(); render(); return; }
-    if (t.id === 'link') { st.set.link = t.checked; markChanged('set'); return; }
+    if (ds.ron !== undefined) { pushUndo(true); st.set.rules[+ds.ron].on = t.checked; markChanged('set'); rebuild(); render(); return; }
+    if (ds.g) { var v = +t.value; pushUndo(true); if (v === EM[ds.g].g) delete st.set.groups[ds.g]; else st.set.groups[ds.g] = v; markChanged('set'); rebuild(); renderRules(); render(); return; }
+    if (t.id === 'link') { pushUndo(true); st.set.link = t.checked; markChanged('set'); return; }
     if (t.id === 'mailNoms') { $('mailPrev').innerHTML = mail().html; return; }
+    if ((t.id === 'regFile' || t.id === 'firstFile') && t.files[0]) {
+      var first1 = t.id === 'firstFile';
+      t.files[0].text().then(function (x) { if (first1) { $('firstPaste').value = x; firstRun(); } else readBackup(x); },
+        function () { $(first1 ? 'firstError' : 'regError').textContent = "That file couldn't be read."; });
+      t.value = ''; return;
+    }
     if (t.id === 'nomFile' && t.files[0]) { readNomFile(t.files[0]); t.value = ''; }
   });
   $('jq').addEventListener('input', renderPanel);

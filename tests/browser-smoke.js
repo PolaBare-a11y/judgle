@@ -546,6 +546,35 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('alloc phone: a reserve can take the empty place on their own event', await p.evaluate(() => !document.querySelector('[data-cell="metz|TRP"] .al-tg.rs')));
       await p.tap('[data-chip="metz|TRP|ann"] .nm'); await p.tap('#btnMove'); await p.tap('#btnMoveCancel');
       check('alloc phone: Cancel puts everything back to normal', await p.evaluate(() => document.getElementById('moveBar').classList.contains('hidden') && !document.querySelector('[data-mv], [data-sw]')));
+      // Adding, editing, deleting a judge, and restoring a backup
+      await p.click('#btnJudges'); await p.tap('#btnAddJudge');
+      await p.fill('#jfName', 'Fay New'); await p.selectOption('[data-jb="TRP"]', '3'); await p.tap('#btnPastAdd');
+      await p.fill('#jfEvents [data-pe="ev"]', 'World Cup'); await p.check('#jfEvents [data-pd="TRP"]');
+      check('alloc phone: the judge form fits the screen', await p.evaluate(() => { const d = document.getElementById('judgeDialog'); return d.scrollWidth <= d.clientWidth && document.documentElement.scrollWidth <= innerWidth; }));
+      await p.tap('#btnJfSave');
+      check('alloc phone: a new judge is in the list, one event short of Cat 3', /3 −1/.test(await p.textContent('tr.j[data-j="fay-new"]')), await p.textContent('#judges'));
+      await p.tap('tr.j[data-j="ann"]'); await p.tap('#btnEditJudge'); await p.selectOption('[data-jb="TRP"]', '0'); await p.tap('#btnJfSave');
+      check('alloc phone: a brevet in use can\'t be removed', /They are on Metz World Cup TRP/.test(await p.textContent('#jfError')), await p.textContent('#jfError'));
+      await p.selectOption('[data-jb="TRP"]', '1'); await p.check('#jfAway'); await p.tap('#btnJfSave');
+      check('alloc phone: the change shows', /Not available/.test(await p.textContent('tr.j[data-j="ann"]')) && /Cat 1/.test(await p.textContent('[data-chip="metz|TRP|ann"]')));
+      const before = await chips();
+      await p.tap('#btnEditJudge'); await p.tap('#btnJfDelete');
+      check('alloc phone: deleting needs a second tap', await p.evaluate(() => document.getElementById('judgeDialog').open));
+      await p.tap('#btnJfDelete');
+      check('alloc phone: deleting takes them off the events', !/ann/.test(await chips()), await chips());
+      await p.tap('#btnCloseSide'); await p.tap('#btnUndo');
+      check('alloc phone: undo brings the judge and their event back', await chips() === before, await chips());
+      await p.waitForTimeout(2000);
+      const now = JSON.parse(kv['alloc:plan']).parts;
+      check('alloc phone: judge changes are saved', now.register.judges.length === 4 && now.register.judges.some(j => j.id === 'ann' && j.away && j.b.TRP === 1), now.register.judges);
+      const bk = { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ kind: 'judgle-alloc-import', v: 1, register: { asOf: '1 Dec 2026', judges: REG.judges.slice(1), hist: [] }, alloc: { 'cot|TRP': ['bob'] }, noms: {}, notes: {} })) };
+      await p.tap('#btnSetup'); await p.tap('[data-tab="data"]'); await p.setInputFiles('#regFile', bk); await p.waitForSelector('#btnRestReg');
+      check('alloc phone: a backup says what is in it', /1 judges?, 1 allocations?/.test(await p.textContent('#restore')), await p.textContent('#restore'));
+      await p.tap('#btnRestReg');
+      check('alloc phone: Judges only keeps the plan, less judges not in the backup', await chips() === 'ric|TRP|bob', await chips());
+      await p.tap('#btnUndo'); check('alloc phone: undo reverses a restore', await chips() === before, await chips());
+      await p.tap('#btnSetup'); await p.tap('[data-tab="data"]'); await p.setInputFiles('#regFile', bk); await p.tap('#btnRestAll');
+      check('alloc phone: Everything replaces the plan', await chips() === 'cot|TRP|bob', await chips());
       await m.close(); } }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer

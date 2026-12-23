@@ -38,6 +38,7 @@
     { id: 'wch', label: 'World Championships, trampoline', ev: ['wch'], d: 'TRP', j: [], on: true },
     { id: 'jr', label: 'Junior Worlds and WAGC, trampoline', ev: ['jwc', 'wagc'], d: 'TRP', j: [], on: true }
   ];
+  var PAST_YEARS = [2025, 2026];      // the cycle's years before the plan's events (past events on a judge's form)
   var NOTE_MAX = 200;                 // characters in a note on one appointment
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -186,9 +187,8 @@
           if (hasNoms() && st.set.nomOnly) pool = pool.filter(function (j) { return nomFor(j.id, e.id, d); });
           var r = ruleFor(e.id, d);
           if (r && r.j.length) {
-            var rp = pool.filter(function (j) { return r.j.indexOf(j.id) > -1; });
-            if (rp.length) pool = rp;
-            else pool = r.j.filter(function (x) { return brevet(x, d) && cur.indexOf(x) < 0 && !clash(x, e.id, d); }).map(function (x) { return JM[x]; });
+            // Only the pick list, and only those who nominated when "nominated only" is on: otherwise the slot stays empty.
+            pool = pool.filter(function (j) { return r.j.indexOf(j.id) > -1; });
           }
           if (e.pair && st.set.link) {
             var pa = mains(key(e.pair, d));
@@ -427,12 +427,65 @@
     return noms;
   }
 
-  /* ---------- Bringing in the register (and a plan) from the private planner ---------- */
+  /* ---------- Editing one judge ---------- */
+  // A judge's past events for the form: one row per event, with the disciplines ticked. Two events with the same name
+  // in one year (two World Cups, say) stay as two rows.
+  function eventRows(hist) {
+    var rows = [];
+    hist.forEach(function (h) {
+      var r = rows.filter(function (x) { return x.ev === h.ev && x.y === h.y && x.g === h.g && !x.d[h.d]; })[0];
+      if (!r) { r = { ev: h.ev, y: h.y, g: h.g, d: {} }; rows.push(r); }
+      r.d[h.d] = { ap: !!h.ap };
+    });
+    return rows;
+  }
+  function squash(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  // form: { n, em, b: {TRP, DMT, TUM}, up, away, note, rows: from eventRows }. id: null for a new judge.
+  // Returns { register, id }, or throws an Error with a plain-English message.
+  function saveJudge(register, id, form) {
+    var reg = clone(register), n = squash(form.n).slice(0, 80), t = norm(n);
+    if (t.length < 2) throw new Error('Type the first and last name.');
+    if (reg.judges.some(function (j) { return j.id !== id && norm(j.n).join(' ') === t.join(' '); })) throw new Error('There is already a judge called ' + n + '.');
+    var em = uniq(String(form.em || '').toLowerCase().split(/[\s,;]+/).filter(Boolean)).slice(0, 5);
+    if (em.some(function (x) { return !/^[^@]+@[^@]+\.[^@]+$/.test(x); })) throw new Error('Check the email address.');
+    var hist = [];
+    (form.rows || []).forEach(function (r) {
+      var ev = squash(r.ev).slice(0, 80), ds = DISCS.filter(function (d) { return r.d[d]; });
+      if (!ev && !ds.length) return;                                  // an unused row
+      if (!ev) throw new Error('Type the name of each past event, or remove the row.');
+      if (!ds.length) throw new Error('Tick at least one discipline for ' + ev + '.');
+      ds.forEach(function (d) { hist.push({ d: d, ev: ev, y: +r.y, g: +r.g || 0, ap: !!r.d[d].ap }); });
+    });
+    var b = {};
+    DISCS.forEach(function (d) { b[d] = +(form.b || {})[d] || 0; });
+    var old = reg.judges.filter(function (j) { return j.id === id; })[0];
+    if (!old) {
+      var stem = t.join('-').slice(0, 30), i = 2;
+      id = stem;
+      while (reg.judges.some(function (j) { return j.id === id; })) id = stem + '-' + i++;
+      old = { id: id, f: [], l: '' };
+      reg.judges.push(old);
+    }
+    // Other first names already known for matching nominations (Rob for Robert) are kept.
+    if (squash(old.n) !== n) { old.f = uniq([t[0]].concat(old.f || [])).slice(0, 8); old.l = t[t.length - 1]; }
+    old.n = n; old.em = em; old.b = b; old.up = !!form.up; old.away = !!form.away; old.note = String(form.note || '').trim().slice(0, 300);
+    hist.forEach(function (h) { h.j = id; });
+    reg.hist = (reg.hist || []).filter(function (h) { return h.j !== id; }).concat(hist);
+    return { register: reg, id: id };
+  }
+  function dropJudge(register, id) {
+    var reg = clone(register);
+    reg.judges = reg.judges.filter(function (j) { return j.id !== id; });
+    reg.hist = (reg.hist || []).filter(function (h) { return h.j !== id; });
+    return reg;
+  }
+
+  /* ---------- Restoring a backup ---------- */
   // Returns { register, alloc, noms, set } or throws an Error with a plain-English message.
   function readImport(text) {
     var o;
-    try { o = JSON.parse(String(text || '').trim()); } catch (e) { throw new Error("That isn't the text from \"Copy for Judgle\"."); }
-    if (!o || o.kind !== 'judgle-alloc-import') throw new Error("That isn't the text from \"Copy for Judgle\".");
+    try { o = JSON.parse(String(text || '').trim()); } catch (e) { throw new Error("That isn't a Judge Allocation backup."); }
+    if (!o || o.kind !== 'judgle-alloc-import') throw new Error("That isn't a Judge Allocation backup.");
     var reg = o.register || {};
     if (!Array.isArray(reg.judges) || !reg.judges.length) throw new Error('It has no judges in it.');
     var judges = reg.judges.filter(function (j) { return j && typeof j.id === 'string' && typeof j.n === 'string'; }).map(function (j) {
@@ -462,7 +515,7 @@
       if (EM[p[0]] && EM[p[0]].d.indexOf(p[1]) > -1 && ids[p[2]] && typeof o.notes[k] === 'string' && o.notes[k].trim()) notes[k] = o.notes[k].trim().slice(0, NOTE_MAX);
     });
     return { register: { asOf: String(reg.asOf || '').slice(0, 40), judges: judges, hist: hist },
-      alloc: cleanAlloc(o.alloc), noms: o.noms && typeof o.noms === 'object' ? o.noms : {}, set: set, notes: notes };
+      plan: !!o.alloc, alloc: cleanAlloc(o.alloc), noms: o.noms && typeof o.noms === 'object' ? o.noms : {}, set: set, notes: notes };
   }
 
   /* A patch: small fixes to judges' 2025-26 events without replacing the whole register.
@@ -505,10 +558,11 @@
   }
 
   var API = {
-    DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON, NOTE_MAX: NOTE_MAX,
+    DISCS: DISCS, EVENTS: EVENTS, EM: EM, REQ: REQ, DEF_RULES: DEF_RULES, MON: MON, NOTE_MAX: NOTE_MAX, PAST_YEARS: PAST_YEARS,
     defaultSet: defaultSet, dates: dates, key: key, fmt: fmt, sumShort: sumShort, model: model, summary: summary, tidy: tidy,
     evMatch: evMatch, discs: discs, multi: multi, parseCSV: parseCSV, matchJudge: matchJudge, readSheet: readSheet,
-    readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport, readPatch: readPatch
+    readNominations: readNominations, nominationsFrom: nominationsFrom, readImport: readImport, readPatch: readPatch,
+    eventRows: eventRows, saveJudge: saveJudge, dropJudge: dropJudge
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.AllocRules = API;

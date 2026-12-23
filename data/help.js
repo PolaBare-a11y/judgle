@@ -356,11 +356,12 @@ window.JUDGLE_HELP = {
     title: 'Judge Allocation',
     purpose: 'Plan which Australian WGYM judges go to the 2027 events, and see how each choice affects their category, event count, clashes and nominations.',
     quick: [
-      'Sign in with the allocation password (tick Keep me signed in only on your own device). The first time, paste the text from "Copy for Judgle".',
+      'Sign in with the allocation password (tick Keep me signed in only on your own device). The first time, choose a backup.',
       'Tap + Choose on a slot, then tap a judge. Best fits are at the top, pick list first. On a computer you can drag judges onto slots.',
       'To move someone: tap their name, tap Move or swap, then tap a free place, or another name to swap the two.',
       'On a computer you can also drag a name to another slot, or onto another name to swap (hold Ctrl to copy).',
       'Tap a judge to light up the events: outlined suit them, striped would clash, faded need a brevet they don\'t have.',
+      'To change a judge (name, email, brevets, 2025–26 events, not available), tap them in the judges list, then Edit. + Add judge is above the list.',
       'Suggest fills empty slots from the pick lists and the judges who most need an event. Undo takes them all back.',
       'Nominations: gear, then Nominations, then choose the spreadsheet. Judges allocated without a nomination get a dashed orange outline.'
     ],
@@ -368,8 +369,8 @@ window.JUDGLE_HELP = {
       { heading: 'Buttons', items: [
         ['Suggest', 'Fill empty slots'], ['Curved arrows', 'Undo and redo (Ctrl+Z, Ctrl+Shift+Z)'],
         ['People icon (phone)', 'Show the judges list'], ['Email', 'A summary of allocations, notes and checks to paste into an email, or download'],
-        ['Gear', 'Nominations, pick lists, how each event counts, updating the register, backup and signing out'],
-        ['Update the register', 'Paste the full register, or a short patch from Claude that fixes a judge\'s 2025–26 events (adds an event to another discipline, or moves it)'],
+        ['Gear', 'Nominations, pick lists, how each event counts, backup and restore, and signing out'],
+        ['Restore a backup (gear, Data)', 'Put back a downloaded backup: everything, or just the judges'],
         ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Mark the judge as a reserve, or add a note for the email summary (orange when it has a note)'], ['×', 'Remove a judge from a slot']
       ] },
       { heading: 'Judges list', items: [
@@ -380,6 +381,8 @@ window.JUDGLE_HELP = {
     ],
     tips: [
       'Requirements to keep a category: Cat 3 two events in the cycle; Cat 2 three, two of them from Groups 1–3; Cat 1 four, one from Groups 1–2 and another from Groups 1–3. WGYM hasn\'t set the 2025–28 numbers yet, so this uses the current table.',
+      'With "Nominated only" on, Suggest leaves a slot empty if nobody on its pick list nominated. You can still choose anyone yourself.',
+      'Not available: a judge who isn\'t available for international events. Suggest puts them last, and their name shows it.',
       'Reserve: tap the note icon on a name and tick Reserve. A reserve doesn\'t fill the slot, count as an event or help keep a category. If they end up judging, untick it.',
       'Removing a judge from an event also removes their note and reserve mark there. Undo brings them back.',
       'The USA Tour and Trans-Tasman don\'t count towards requirements. Change how any event counts under the gear, Pick lists.',

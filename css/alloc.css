@@ -138,6 +138,18 @@ main.al-wrap { max-width: none; padding: 10px 12px 12px; }
 .al-grp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; border-top: 1px solid var(--border-col); padding: 6px 0; }
 .al-mail { border: 1px solid var(--border-col); border-radius: 8px; background: #ffffff; color: #141414; padding: 14px; overflow-x: auto; color-scheme: light; }
 
+/* Judge form */
+.al-dialog.al-jform { width: min(560px, calc(100vw - 24px)); }
+.al-jform .ig-label { margin: 10px 0 4px; }
+.al-jform .ig-check { display: flex; margin: 8px 0; }
+.al-brev { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.al-brev label { font-weight: 700; font-size: .8rem; }
+.al-brev .ig-select { display: block; width: 100%; margin-top: 4px; min-height: 40px; }
+.al-past { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; border-top: 1px solid var(--border-col); padding: 8px 0; }
+.al-pastrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.al-pastrow .ig-select { min-height: 36px; }
+.al-edit { margin-left: auto; }
+
 /* Wide screens: one screen, no page scroll */
 @media (min-width: 1100px) {
   body.al-body.al-on { height: 100dvh; overflow: hidden; }
