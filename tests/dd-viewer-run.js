@@ -174,6 +174,24 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   check('floor skills: five skills in order, all watched in turn: ' + tag, tl.skills.length === 5 && tl.skills.every((s, i) => s.el === els[i] && s.end > s.start && (!i || Math.abs(s.start - tl.skills[i - 1].end) < 1e-6)));
 })));
 
+/* ---------- Double mini: the leap on, one arm swing in each jump, arms up at the finish (club passes, Dec 2026) ---------- */
+['female', 'male'].forEach(sex => {
+  const p = body[sex], jumps = [[E(0, [0], 'N', '<'), E(0, [1], 'N', '/')], [E(0, [2], 'N', '/'), E(0, [0], 'N', 'o')], [E(0, [0], 'N', '^'), E(4, [0], 'F', 'o')], [E(4, [0], 'F', 'o'), E(4, [1], 'F', '/')]];
+  jumps.forEach((els, n) => {
+    const tl = T.dmtTimeline(els, sex, [2], [els[0].dir !== 'F']), hop = tl.segs[0], tag = '#' + (n + 1) + ' (' + sex + ')';
+    const feet = u => { points(p, hop.at(u)); return p.legs.map(l => new THREE.Vector3().setFromMatrixPosition(l.ankle.matrixWorld)); };
+    const off = feet(0), on = feet(1), low = Math.min(off[0].y, off[1].y) + 0.7;            // the run-up is 70 cm below the bed
+    check('double mini leap: off one foot from the run-up, onto both ' + tag, low > 0.08 && low < 0.2 && Math.abs(off[0].x - off[1].x) > 0.5 && Math.abs(on[0].x - on[1].x) < 0.02, low.toFixed(2) + ' ' + Math.abs(off[0].x - off[1].x).toFixed(2));
+    check('double mini leap: 0.45 to 0.7 s ' + tag, hop.dur > 0.45 && hop.dur < 0.7, hop.dur.toFixed(2));
+    const flights = tl.segs.filter(s => s.kind === 'flight').slice(1), touch = flights.map(s => s.at(1).pose.sh);
+    check('double mini: arms forward as the feet touch down ' + tag, touch.every(a => a > 85 && a < 105), touch.map(a => a.toFixed(0)).join());
+    const over = flights.filter(s => s.el.q === 0).map(s => { let m = 0; for (let u = 0.72; u <= 1; u += 0.02) m = Math.max(m, s.at(u).pose.sh); return m; });
+    check('double mini jumps: arms do not go back overhead on the way down ' + tag, over.every(a => a < 145), over.map(a => a.toFixed(0)).join());
+    const end = tl.segs[tl.segs.length - 1].at(1).pose;
+    check('double mini: finishes standing tall with the arms overhead ' + tag, end.sh > 155 && Math.abs(end.hip) < 2 && Math.abs(end.knee) < 2, JSON.stringify(end));
+  });
+});
+
 /* ---------- Landing zones (double mini and tumbling) ----------
    Both feet, heel to toe, in the zone the spot was picked for and clear of the lines; the pass still moves as it should. */
 { const seen = {}, inBox = (q, x0, x1, half) => q.x >= x0 && q.x <= x1 && Math.abs(q.z) <= half;
