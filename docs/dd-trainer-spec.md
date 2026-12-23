@@ -124,8 +124,9 @@ skill, and the page marks the answers.
   (was 2.75) in 0.37 s (was 0.40). The flic leaves more arched and meets the track in a big arch with the knees soft and trailing (`P.flicOn`),
   straight again by the handstand, as in the 2025 execution videos.
 - Forward take-offs, trampoline (owner, 24 Dec 2026: they looked like they paused to lean, then slowed): the chest used to fold down at about 490 degrees a
-  second on the bed, drop to 150 after take-off, then speed up again. Now one turn: the fold (42) is still growing as the feet leave, at the speed
-  the somersault starts with, and comes out later in the flight (`ROLL`, `rollLean`, `rise`). Double mini keeps its own (owner: looks good).
+  second on the bed, drop to 150 after take-off, then speed up again. Now one turn: the fold (38, or 28
+  for a skill that twists first) is still growing as the feet leave, at the speed the body is turning, and comes out later in the flight (`ROLL`, `rollLean`, `rise`). A first
+  version still eased off by 18% at take-off, and the owner could see it: doubles and triples now vary by 5% at most (tested). Double mini keeps its own (owner: looks good).
 - Round-off (owner, 24 Dec 2026: the hands looked stuck to the track; more power): hands on for 0.12 s (was 0.19), 0.43 s in all (was 0.5), 2.4 m. The body is long
   and straight over the hands (`P.roundOn`) and the hips cross at a steady speed; before, they nearly stopped, shot forward, then drifted back.
 - The floor gives (owner, 24 Dec 2026): the tumbling track dips under every landing (`GIVE`: 4 cm before a somersault, 2.8 cm between flics and
