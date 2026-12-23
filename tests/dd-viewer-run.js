@@ -97,7 +97,7 @@ runs.push(['TRA', 'progression', D.labList(D.PROGRESSION).els]);
   tl.skills.forEach((s, i) => { const at = tl.segs.findIndex(g => Math.abs(g.t0 - s.start) < 1e-6), c = tl.segs[at], f = tl.segs[at + 1]; k[i] = { c, f, bed: c.dur, all: c.dur + f.dur, v: (c.at(1).x - c.at(0).x) / c.dur }; });
   check('tumbling: a whip takes a little longer than a flic', k[2].all > k[3].all + 0.02 && k[2].all < k[3].all + 0.12, k[2].all.toFixed(3) + ' and ' + k[3].all.toFixed(3) + ' s');
   check('tumbling: feet on the track 0.11 to 0.15 s between skills', [1, 2, 3, 4, 5].every(i => k[i].bed > 0.11 && k[i].bed < 0.15), k[2].bed + ' s');
-  check('tumbling: the hips keep travelling through a rebound (4.5 to 6.5 m/s)', [2, 3, 4, 5].every(i => k[i].v > 4.5 && k[i].v < 6.5), [2, 3, 4, 5].map(i => k[i].v.toFixed(1)).join(' '));
+  check('tumbling: the hips keep travelling through a rebound (4.2 to 6.5 m/s)', [2, 3, 4, 5].every(i => k[i].v > 4.2 && k[i].v < 6.5), [2, 3, 4, 5].map(i => k[i].v.toFixed(1)).join(' '));
   const knees = [2, 3, 4, 5].map(i => { let m = 0; for (let u = 0; u <= 1; u += 0.01) m = Math.max(m, k[i].c.at(u).pose.knee); return m; });
   check('tumbling: nearly straight legs on the rebound', Math.max(...knees) < 50, knees.map(Math.round).join(' ') + ' deg');
   let dip = 0; for (let u = 0.01; u <= 1; u += 0.01) dip = Math.max(dip, k[2].c.at(u - 0.01).pose.sh - k[2].c.at(u).pose.sh); check('tumbling: the arms only swing up on the track', dip < 0.5, dip.toFixed(1)); }
@@ -200,7 +200,8 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   [['trampoline', T.traTimeline(els, sex)], ['double mini', T.dmtTimeline(els.slice(0, 2), sex, [2], [false])]].forEach(([name, tl]) => {
     const fl = tl.segs.filter(s => s.kind === 'flight' && s.el && s.el.q >= 4), tag = ' (' + name + ', ' + sex + ')';
     const sees = s => (s.el.dir === 'B') === (s.el.tw.reduce((a, b) => a + b, 0) % 2 === 0), at1 = fl.map(s => trunk(s.at(1))), at0 = fl.map(s => trunk(s.at(0)));
-    check('fold: chest 35 to 60 degrees forward at touchdown when the bed is in sight, legs under it' + tag, fl.every((s, i) => sees(s) ? at1[i] > 35 && at1[i] < 60 && legs(s.at(1)) < 14 : at1[i] < 12), at1.map(Math.round).join() + ' legs ' + fl.map(s => Math.round(legs(s.at(1)))).join());
+    const [lo, hi] = name === 'trampoline' ? [3, 20] : [35, 60];      // trampoline lands nearly upright (owner, 24 Dec 2026)
+    check('fold: chest ' + lo + ' to ' + hi + ' degrees forward at touchdown when the bed is in sight, legs under it' + tag, fl.every((s, i) => sees(s) ? at1[i] > lo && at1[i] < hi && legs(s.at(1)) < 14 : at1[i] < 12), at1.map(Math.round).join() + ' legs ' + fl.map(s => Math.round(legs(s.at(1)))).join());
     check('fold: leaves folded for a forward skill, upright for a backward one' + tag, fl.every((s, i) => s.el.dir === 'F' ? at0[i] > 25 && at0[i] < 62 : at0[i] < 14), at0.map(Math.round).join());
     // the turn carries on over the lean: the body never tips back the wrong way, and the facing is what the skill says
     check('fold: takes off and lands without a jolt' + tag, tl.segs.every((s, i) => !i || (() => { const a = tl.segs[i - 1].at(1), b = s.at(0); return Math.hypot(a.x - b.x, a.y - b.y) < 0.03 && 2 * Math.acos(Math.min(1, Math.abs(a.q.dot(b.q)))) < 0.03; })()));
@@ -217,7 +218,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
     const feet = u => { points(p, hop.at(u)); return p.legs.map(l => new THREE.Vector3().setFromMatrixPosition(l.ankle.matrixWorld)); };
     const off = feet(0), on = feet(1), low = Math.min(off[0].y, off[1].y) + 0.7;            // the run-up is 70 cm below the bed
     check('double mini leap: off one foot from the run-up, onto both ' + tag, low > 0.08 && low < 0.2 && Math.abs(off[0].x - off[1].x) > 0.5 && Math.abs(on[0].x - on[1].x) < 0.02, low.toFixed(2) + ' ' + Math.abs(off[0].x - off[1].x).toFixed(2));
-    check('double mini leap: 0.45 to 0.7 s ' + tag, hop.dur > 0.45 && hop.dur < 0.7, hop.dur.toFixed(2));
+    check('double mini leap: 0.33 to 0.45 s, low and quick ' + tag, hop.dur > 0.33 && hop.dur < 0.45, hop.dur.toFixed(2));
     const flights = tl.segs.filter(s => s.kind === 'flight').slice(1), touch = flights.map(s => s.at(1).pose.sh), folded = flights.map(s => s.foldLand > 0);
     check('double mini: arms forward as the feet touch down ' + tag, touch.every((a, i) => folded[i] ? a > 60 && a < 85 : a > 85 && a < 105), touch.map(a => a.toFixed(0)).join());
     const over = flights.filter(s => s.el.q === 0).map(s => { let m = 0; for (let u = 0.72; u <= 1; u += 0.02) m = Math.max(m, s.at(u).pose.sh); return m; });
@@ -323,11 +324,10 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const c = make(); c.tail.settle(); c.root.updateMatrixWorld(true); const r = c.tail.points.map(q => c.neck.localToWorld(q.clone()));
   check(style + ': hangs down when standing still', r[5].y < r[0].y - 0.1, (r[5].y - r[0].y).toFixed(3));
   check(style + ': streams up as the athlete drops to the bed', up > 0.08, up.toFixed(3));
-  check(style + ': whipped down by the bed', down < -0.12, down.toFixed(3));
+  check(style + ': whipped down by the bed, at least 28 cm from top to bottom', down < -0.09 && up - down > 0.28, down.toFixed(3) + ' from ' + up.toFixed(3));
   check(style + ': keeps its length and never breaks', len < 0.002 && !bad, len.toFixed(4) + ' ' + bad);
   check(style + ': stays outside the head', inside > 0.09, inside.toFixed(3));
-  // (the head also swings up out of the fold on the bed, which adds about 2 m/s at the tip of a plait)
-  check(style + ': no quicker than the whip off the bed (about 12 m/s)', jump < 0.2, jump.toFixed(3));
+  check(style + ': no quicker than the whip off the bed (about 10 m/s)', jump < 0.18, jump.toFixed(3));
   check(style + ': the same after a jump to that moment as when played', far < 0.03, far.toFixed(3));
   if (process.env.T) console.log(tl.segs.map(s => s.kind[0] + s.t0.toFixed(2)).join(' '), jumpAt.toFixed(2), style, 'up', up.toFixed(2), 'down', down.toFixed(2), 'rest', (r[5].y - r[0].y).toFixed(2), 'jump', jump.toFixed(3), 'far', far.toFixed(3), 'inside', inside.toFixed(3), cost.toFixed(2) + ' ms a picture');
 });

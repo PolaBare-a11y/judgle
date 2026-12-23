@@ -109,8 +109,8 @@ skill, and the page marks the answers.
 - Folding at the hips (`FOLD`, `foldPose`, `foldLean`, Dec 2026). Read by eye from STS strips: five elite trampoline routines, four double mini
   passes, and the parts of the tumbling passes where the landing is in the picture. Angles are the trunk from upright.
   - Landing, when the bed is in sight (backward with whole twists, forward with a half): real 40-60 degrees, legs near upright, arms hanging in
-    front; the hips start to fold about 0.2 s before touchdown; upright with the arms overhead by the bottom of the bed. Trainer: 42 (was nearly
-    upright). A blind landing stays upright.
+    front; the hips start to fold about 0.2 s before touchdown; upright with the arms overhead by the bottom of the bed. Trainer: 42 on double
+    mini. Trampoline had 42 for a day, but the chest looked too far down (owner, 24 Dec 2026): 10 (`FOLD.bed`), coming into the bed nearly upright. A blind landing stays upright.
   - Leaving the bed: real 45-75 for a forward skill straight into its shape, 30-45 with the arms still up when it twists first. Trainer: 48 and 32
     (was upright). Backward skills leave upright with the arms up, as before.
   - Mats: real double mini landings stay folded with bent knees and the arms out in front from about 0.1 s, and one is nearly up by 0.7 s (the others are cut off earlier). Trainer: the same,
@@ -118,6 +118,11 @@ skill, and the page marks the answers.
   - After the kick-out the arms lie close to the thighs (13 degrees out, was 27).
   - Checked and left alone: opening from the shape (real 0.12-0.19 s, `KICK_T` 0.2 eased), arms up for the first 0.3 s of a backward skill, 0.3 s on the bed.
   - Not on trampoline Levels 1 to 3 (`el.club`), which keep the landings read from club clips.
+- Double mini jump on (owner, 24 Dec 2026: faster, to show the speed they hit it): 0.33 s and 2.3 m (`HURDLE`; was about 0.55 s and 2.1 m), low, arriving
+  sitting back with the feet well ahead of the hips and the arms coming up (`P.hurdleLand`), as in the STS passes (0.35-0.4 s). The run's speed carries on over the feet.
+- Tumbling (owner, 24 Dec 2026: round-offs and flics travelled too far, flics need more arch): round-off 2.25 m foot to foot (was 2.6), flic 2.45 m
+  (was 2.75) in 0.37 s (was 0.40). The flic leaves more arched and meets the track in a big arch with the knees soft and trailing (`P.flicOn`),
+  straight again by the handstand, as in the 2025 execution videos.
 - Levels 1 to 3, trampoline (Dec 2026): `DDRules.levelFaults` replaces the faults above. The athlete's size is seeded (`levelForm`: small 35%,
   medium 40%, large 25%) and each skill is a bit better or worse. Read by eye from the STS execution examples (marked 0 to 5) and SA, QLD, TAS
   and NSW club routines: after opening the hips fold again, the chest is low at touchdown with the legs under it (up to about 25 degrees of
@@ -436,7 +441,7 @@ User: a thorough speed check of the model on all three apparatus.
     Elite: feet on the track about 0.13 s between skills and 0.17 s before a somersault; whip 0.38-0.48 s in the air; flic
     0.34-0.38 s (hands down 0.15-0.19 s of it); landing to landing 0.53-0.65 s for whips, 0.52-0.58 s for flics; travel 5-6.5 m/s.
     Club level is slower on the track (0.17-0.25 s). Before this the whip was quicker than the flic, and the rebounds took 0.08 s.
-    Now: rebound 0.125 s (`TUM_BED`), whip 0.44 s, flic 0.40 s, hips at a steady 5.5 m/s, legs nearly straight on the rebound (`bend`), landing
+    Now: rebound 0.125 s (`TUM_BED`), whip 0.44 s, flic 0.40 s (0.37 s since 24 Dec), hips at a steady 5.5 m/s, legs nearly straight on the rebound (`bend`), landing
     with the chest nearly level, one arm swing from under the chest to overhead. Singles 0.65 s in the air (were 0.8 s), tucked and piked ones 0.75 s
     so the shape can be judged. Doubles (1 s) already matched.
   - Numbers live in `TUM_SP` (timings, body angles, hand and landing spots) and `LEAN` in dd-viewer.js.
