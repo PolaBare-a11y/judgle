@@ -599,6 +599,18 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       check('alloc phone: the history has the replies, the edits and who made them', /Bob Beta declined Cottbus WC TRP[^]*Bob Beta accepted Cottbus WC TRP[^]*Fay New added to the judges[^]*Ann Alpha moved from Baku WC TRP/.test(hist) && /· Phone/.test(hist), hist);
       check('alloc phone: the settings tabs fit', await p.evaluate(() => { const d = document.getElementById('setupDialog'); return d.scrollWidth <= d.clientWidth; }));
       await p.fill('#histQ', 'fay'); check('alloc phone: searching the history', await p.evaluate(() => [...document.querySelectorAll('.al-hist li')].every(l => /fay/i.test(l.textContent)) && !!document.querySelector('.al-hist li')));
+      // Plan tags, an event's reason, and the plan by event
+      await p.tap('[data-tab="data"]'); await p.tap('#tab-data details > summary');
+      await p.fill('#regPaste', JSON.stringify({ kind: 'judgle-alloc-patch', changes: [{ op: 'tag', judge: 'Bob Beta', tags: ['fig1'] }] })); await p.tap('#btnReg');
+      await p.tap('#btnJudges'); await p.tap('[data-jf="tag:fig1"]');
+      check('alloc phone: tags show, and filter the list', await p.evaluate(() => { const r = [...document.querySelectorAll('#judges tr.j')]; return r.length === 1 && /Bob Beta/.test(r[0].textContent) && /Cat 1 next cycle/.test(r[0].textContent); }));
+      await p.tap('tr.j[data-j="bob"]'); await p.tap('#btnEditJudge'); await p.check('[data-jt="oly"]'); await p.tap('#btnJfSave');
+      check('alloc phone: a tag added on the form', /Olympic selection/.test(await p.textContent('#detail')));
+      await p.tap('#btnCloseSide'); await p.tap('[data-why="cot"]'); await p.fill('#whyText', 'Events for next cycle'); await p.tap('#btnWhySave');
+      check('alloc phone: the reason shows on the event', /Events for next cycle/.test(await p.textContent('[data-why="cot"]')));
+      await p.tap('#btnEmail');
+      check('alloc phone: the plan by event has the reason, and Overview is there too', /Cottbus World Cup[^]*Nominated:[^]*Reason: Events for next cycle/.test(await p.textContent('#mailPrev')), await p.textContent('#mailPrev'));
+      await p.tap('[data-mt="all"]'); check('alloc phone: Overview', /judge allocations/.test(await p.textContent('#mailPrev')));
       await m.close(); } }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer

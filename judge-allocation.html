@@ -30,7 +30,7 @@
         <button class="jg-header-btn jg-icon-only" type="button" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
         <button class="jg-header-btn jg-icon-only" type="button" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
         <button class="jg-header-btn jg-icon-only al-phone" type="button" id="btnJudges" title="Judges" aria-label="Show the judges"><i class="fa-solid fa-users" aria-hidden="true"></i></button>
-        <button class="jg-header-btn" type="button" id="btnEmail" title="Summary to paste into an email"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</button>
+        <button class="jg-header-btn" type="button" id="btnEmail" title="The plan by event, or an overview, to copy or download"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Summary</button>
         <button class="jg-header-btn jg-icon-only" type="button" id="btnSetup" title="Nominations, pick lists, history and data" aria-label="Nominations, pick lists, history and data"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
       </span>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
@@ -151,12 +151,16 @@
     </div>
   </dialog>
 
-  <!-- Email summary -->
+  <!-- Summary: the plan by event, or the overview -->
   <dialog id="mailDialog" class="al-dialog al-wide">
-    <div class="al-dtop"><h2>Email summary</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="al-dtop"><h2>Summary</h2><button class="al-x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="ig-seg al-tabs">
+      <button type="button" data-mt="plan" class="on">Plan by event</button>
+      <button type="button" data-mt="all">Overview</button>
+    </div>
     <div class="al-dbody">
       <div class="ig-row al-row">
-        <button class="ig-btn ig-primary" type="button" id="btnCopyRich">Copy for email</button>
+        <button class="ig-btn ig-primary" type="button" id="btnCopyRich">Copy</button>
         <button class="ig-btn" type="button" id="btnCopyText">Copy as plain text</button>
         <button class="ig-btn" type="button" id="btnMailFile">Download</button>
         <label class="ig-check" for="mailNoms"><input type="checkbox" id="mailNoms" checked> Nomination checks</label>
@@ -193,6 +197,8 @@
       <div class="al-brev" id="jfBrevets"></div>
       <label class="ig-check" for="jfUp"><input type="checkbox" id="jfUp"> Upgrade or fast track used this cycle</label>
       <label class="ig-check" for="jfAway"><input type="checkbox" id="jfAway"> Not available for international events</label>
+      <h3>Plan for this cycle</h3>
+      <div class="al-tagset" id="jfTags"></div>
       <h3>2025–26 events <button type="button" class="jg-info" data-info="pastInfo" aria-label="About past events"></button></h3>
       <p class="jg-info-text hidden" id="pastInfo">Tick each discipline they judged at the event. The group decides how it counts towards keeping a category. Choosing an event name already used fills in its group.</p>
       <div id="jfEvents"></div>
@@ -209,13 +215,24 @@
     </div>
   </dialog>
 
+  <!-- The reason for one event's choices -->
+  <dialog id="whyDialog" class="al-dialog">
+    <h2>Reason</h2>
+    <p class="ig-muted" id="whyTitle"></p>
+    <textarea id="whyText" class="ig-input al-note" rows="6" aria-label="Reason" placeholder="Why these judges were chosen. Shown under this event in the plan."></textarea>
+    <div class="ig-row al-row">
+      <button class="ig-btn ig-primary" type="button" id="btnWhySave">Save</button>
+      <button class="ig-btn" type="button" data-close>Cancel</button>
+    </div>
+  </dialog>
+
   <!-- Note on one appointment -->
   <dialog id="noteDialog" class="al-dialog">
     <h2>Reserve and note</h2>
     <p class="ig-muted" id="noteTitle"></p>
     <label class="ig-check al-row" for="noteRes"><input type="checkbox" id="noteRes"> Reserve (doesn't count as an event)</label>
     <label class="ig-label" for="noteText">Note</label>
-    <textarea id="noteText" class="ig-input al-note" rows="3" placeholder="Shown under the name in the email summary"></textarea>
+    <textarea id="noteText" class="ig-input al-note" rows="3" placeholder="Why this judge. Shown with their name in the summary"></textarea>
     <div class="ig-row al-row">
       <button class="ig-btn ig-primary" type="button" id="btnNoteSave">Save</button>
       <button class="ig-btn al-danger" type="button" id="btnNoteDelete">Clear note</button>

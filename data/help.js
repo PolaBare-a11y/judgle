@@ -371,10 +371,10 @@ window.JUDGLE_HELP = {
     controls: [
       { heading: 'Buttons', items: [
         ['Suggest', 'Fill empty slots'], ['Curved arrows', 'Undo and redo (Ctrl+Z, Ctrl+Shift+Z)'],
-        ['People icon (phone)', 'Show the judges list'], ['Email', 'A summary of allocations, notes and checks to paste into an email, or download'],
+        ['People icon (phone)', 'Show the judges list'], ['Summary', 'Plan by event: who nominated, who was selected, the note on each and the reason for the event. Overview: all allocations, category checks and events per judge. Copy or download either'],
         ['Gear', 'Nominations, pick lists, how each event counts, backup and restore, and signing out'],
         ['Restore a backup (gear, Data)', 'Put back a downloaded backup: everything, or just the judges'],
-        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Mark the judge as a reserve, or add a note for the email summary (orange when it has a note)'], ['×', 'Remove a judge from a slot']
+        ['+ judge (on a full slot)', 'Add another judge to that event and discipline'], ['Note icon', 'Mark the judge as a reserve, or add a note on why they were chosen, for the summary (orange when it has a note)'], ['×', 'Remove a judge from a slot']
       ] },
       { heading: 'Judges list', items: [
         ['2 ✓ (plain)', 'Keeps that category from their 2025–26 events'], ['2 ✓ (filled)', 'Keeps it with this allocation'],
@@ -388,6 +388,8 @@ window.JUDGLE_HELP = {
       'Not available: a judge who isn\'t available for international events. Suggest puts them last, and their name shows it.',
       'History (gear, then History) lists every change with the date and who made it, for the last 500 saves. History on a judge\'s card shows only theirs.',
       'Moving or swapping a judge clears their reply, because they answered for the old event.',
+      'Reason (under each event\'s name) is why those judges were chosen. It prints under that event in the plan.',
+      'Plan tags (Cat 1 next cycle, Development and so on) are your plan for each judge this cycle. Tick them under Edit on their card. They show in the judges list, where you can filter by them. Suggest doesn\'t use them.',
       'Reserve: tap the note icon on a name and tick Reserve. A reserve doesn\'t fill the slot, count as an event or help keep a category. If they end up judging, untick it.',
       'Removing a judge from an event also removes their note and reserve mark there. Undo brings them back.',
       'The USA Tour and Trans-Tasman don\'t count towards requirements. Change how any event counts under the gear, Pick lists.',

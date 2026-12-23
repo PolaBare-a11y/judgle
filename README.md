@@ -230,6 +230,10 @@ search engines skip it.
   then Nominations (`nomBoxes`, `nomsFromBoxes`). Taking a nomination away doesn't take the judge off the event.
 - Notes: each appointment can have a short note (note icon on the name). Notes are saved as their own part, follow a judge
   who is moved, and print under the name in the email summary. Removing a judge from an event deletes their note there (`tidy`).
+- **Summary** button: Plan by event (`planSummary`: who nominated, who was selected with the note on each, and the event's reason, then
+  anyone nominated but not selected) or Overview (`summary`). Reasons are typed under each event's name (`set.why`).
+- **Plan tags:** the owner's plan for each judge this cycle (`TAGS` in `js/alloc-rules.js`; a judge's `tags` are in the private
+  register). Ticked on the judge's form, or set by a patch (`{ op: 'tag', judge, tags }`). For show and filtering only.
 - **Replies:** the owner hears back outside Judgle and marks each one: tap a name, then Accepted or Declined (`set.rep`:
   `event|disc|judge` = `yes` / `no`). A judge who declined stays listed but isn't counted anywhere, and their place opens up.
   Moving or swapping clears the reply. The email summary lists who accepted, declined and is still to answer (Replies tick box).
