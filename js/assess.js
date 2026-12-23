@@ -10,8 +10,10 @@
 
   var S = {
     base: '', who: null, course: null, pack: null, answers: {}, submittedAt: null, result: null,
-    flat: [], cur: -1, preview: false, saveTimer: null, shownAt: 0, dirty: false, checked: false
+    flat: [], cur: -1, preview: false, saveTimer: null, shownAt: 0, dirty: false, checked: false,
+    saving: Promise.resolve(), submitting: false      // saving: settles when every autosave sent so far has finished
   };
+  var SAVE_WAIT_MS = 5000;                            // the longest a submission waits for an autosave still on its way
 
   /* ---------- Server ---------- */
   function api(path, body) {
@@ -68,16 +70,20 @@
   }
   function saveNow() {
     clearTimeout(S.saveTimer); S.saveTimer = null;
-    if (S.preview || S.submittedAt || !S.dirty) return Promise.resolve();
+    if (S.preview || S.submitting || S.submittedAt || !S.dirty) return Promise.resolve();
     tallyTime();
     S.dirty = false;
-    return api('/assess/save', whoBody({ answers: S.answers })).then(function (d) {
-      status('ok', 'Saved ' + new Date(d.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+    var sent = api('/assess/save', whoBody({ answers: S.answers })).then(function (d) {
+      saveStatus('ok', 'Saved ' + new Date(d.savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
     }).catch(function (e) {
       S.dirty = true;
-      status('err', e.status ? e.message : 'Offline: kept on this phone');
+      saveStatus('err', e.status ? e.message : 'Offline: kept on this phone');
     });
+    S.saving = Promise.all([S.saving, sent]);
+    return sent;
   }
+  // A late autosave reply must not write over "Submitting..." or "Submitted".
+  function saveStatus(kind, text) { if (!S.submitting && !S.submittedAt) status(kind, text); }
   function whoBody(extra) { return Object.assign({ code: S.who.code, name: S.who.name, gaNo: S.who.gaNo }, extra || {}); }
 
   /* ---------- Sign in ---------- */
@@ -335,19 +341,32 @@
     $('confirmText').textContent = (blanks ? 'You have ' + blanks + ' empty box' + (blanks === 1 ? '' : 'es') + ', marked wrong. ' : '') + 'You can\'t change your answers after this.';
     $('confirmDialog').showModal();
   }
+  // While submitting: no signing out, opening routines or submitting again.
+  function lockForSubmit(on) {
+    S.submitting = on;
+    $('btnSubmit').disabled = on; $('btnSignOut').disabled = on;
+    [].forEach.call(document.querySelectorAll('.as-routine'), function (b) { b.disabled = on; });
+  }
+  // Let an autosave already on its way finish first (but not for ever, on a bad signal), and start no new one.
   function submit() {
+    if (S.submitting) return;
     tallyTime();
-    clearTimeout(S.saveTimer);
-    $('btnSubmit').disabled = true;
+    clearTimeout(S.saveTimer); S.saveTimer = null;
+    keepLocal();
+    lockForSubmit(true);
     status('wait', 'Submitting...');
-    api('/assess/submit', whoBody({ answers: S.answers })).then(function (d) {
+    Promise.race([S.saving, new Promise(function (done) { setTimeout(done, SAVE_WAIT_MS); })]).then(function () {
+      return api('/assess/submit', whoBody({ answers: S.answers }));
+    }).then(function (d) {
       S.submittedAt = d.submittedAt; S.result = d.result;
       dropLocal();
       showResult();
     }).catch(function (e) {
       status('err', 'Not submitted');
       message((e.status ? e.message : 'Could not reach the server. Your answers are kept on this phone; try again when you have signal.'), 'err');
-    }).then(function () { $('btnSubmit').disabled = false; });
+      S.dirty = true;                                // back to autosaving
+      S.saveTimer = setTimeout(saveNow, 8000);
+    }).then(function () { lockForSubmit(false); });
   }
 
   // Sections and routines in the result are named as the judge saw them (Section A, Routine 2: their own order).

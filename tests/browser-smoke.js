@@ -1430,8 +1430,37 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess: answers autosave to the server', /Saved/.test(await j.textContent('#saveText')) && Object.keys(assessKV).some(k => k.startsWith('sub:')), await j.textContent('#saveText'));
     await j.reload(); await j.waitForSelector('#overview:not(.hidden)', { timeout: 5000 });
     check('assess: coming back resumes with the answers', (await j.$$eval('.as-done', e => e.length)) === 3, await j.textContent('#sectionList'));
+    // Submitting on a slow signal: it waits for the autosave on its way, and no other autosave starts
+    const hide = () => j.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; });
+    const calls = []; let letSave, letSubmit;
+    const saveGate = new Promise(r => { letSave = r; }), submitGate = new Promise(r => { letSubmit = r; });
+    await j.route(/\/assess\/(save|submit)$/, async r => {
+      const what = r.request().url().split('/').pop(); calls.push(what);
+      if (what === 'save' && calls.length === 1) await saveGate;
+      if (what === 'submit') { await submitGate; return r.abort(); }
+      return r.continue();
+    });
+    await j.click('.as-routine[data-i="0"]'); await j.fill('#rvBoxes input[data-k="land"]', '2'); await j.fill('#rvBoxes input[data-k="land"]', '1');
+    await j.click('#btnList');
+    await j.click('#btnSubmit'); await j.click('#btnConfirmSubmit'); await j.waitForTimeout(500);
+    check('assess: submitting waits for the autosave on its way', calls.join() === 'save' && /Submitting/.test(await j.textContent('#saveText')), calls.join() + ' ' + await j.textContent('#saveText'));
+    check('assess: nothing else can be tapped while submitting', await j.isDisabled('#btnSubmit') && await j.isDisabled('#btnSignOut') && await j.isDisabled('.as-routine[data-i="0"]'));
+    letSave(); for (let i = 0; i < 30 && calls.length < 2; i++) await j.waitForTimeout(100);
+    await hide(); await j.waitForTimeout(300);
+    check('assess: then submits, with no autosave alongside (even when the phone is locked)', calls.join() === 'save,submit' && /Submitting/.test(await j.textContent('#saveText')), calls.join() + ' ' + await j.textContent('#saveText'));
+    letSubmit(); await j.waitForSelector('#message.as-err', { timeout: 5000 });
+    check('assess: submit failed: says so, answers kept on the phone, can try again', /kept on this phone/.test(await j.textContent('#message')) && !(await j.isDisabled('#btnSubmit')) && !(await j.isDisabled('.as-routine[data-i="0"]')) &&
+      await j.evaluate(() => Object.values(JSON.parse(localStorage.getItem(window.JudgleStorage.KEYS.assessDrafts) || '{}')).some(d => Object.values(d.answers).some(a => a.land === 1))), await j.textContent('#message'));
+    await hide(); await j.waitForFunction(() => /Saved/.test(document.getElementById('saveText').textContent), null, { timeout: 5000 }).catch(() => {});
+    check('assess: submit failed: autosave works again', calls.join() === 'save,submit,save' && /Saved/.test(await j.textContent('#saveText')), calls.join() + ' ' + await j.textContent('#saveText'));
+    // An autosave that never comes back holds the submission up for 5 seconds at most
+    await j.unroute(/\/assess\/(save|submit)$/);
+    let hung = 0; await j.route(/\/assess\/save$/, () => { hung++; });
+    await j.click('.as-routine[data-i="0"]'); await j.fill('#rvBoxes input[data-k="land"]', '2'); await j.fill('#rvBoxes input[data-k="land"]', '1'); await j.click('#btnList');
     await j.click('#btnSubmit'); await j.click('#btnConfirmSubmit');
-    await j.waitForSelector('#resultView:not(.hidden)', { timeout: 5000 });
+    await j.waitForSelector('#resultView:not(.hidden)', { timeout: 9000 });
+    check('assess: a hung autosave does not stop the submission', hung === 1, hung);
+    await j.unroute(/\/assess\/save$/);
     const held = await j.textContent('#resultCard');
     check('assess: results held back until released', /once they are released/.test(held) && !/%/.test(held), held.slice(0, 200));
     check('assess admin: course shows results not released', /results not released \(released when the course closes\)/.test(await p.textContent('#courseList')), await p.textContent('#courseList'));

@@ -197,6 +197,8 @@ number, type their answers and submit.
 - Videos: `js/assess-video.js` is the only file that knows where videos live (Google Drive `/preview` for now, or a direct
   https video file). To move to Cloudflare R2, change the routine links (or add an `r2` provider there).
 - Answers are kept on the judge's phone as they type and saved to the server every few seconds.
+- A submission is stored apart from the autosaved answers, so an autosave that arrives late can't undo it. Submitting also
+  waits up to 5 seconds for an autosave still on its way. If submitting fails, the answers stay on the phone and autosave carries on.
 
 ## Judge Allocation (judge-allocation.html)
 

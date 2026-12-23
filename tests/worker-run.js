@@ -265,8 +265,66 @@ function eq(name, got, want) {
   eq('release: automatic waits while the course is open', W.released({ releaseOnClose: true, closes: '2099-01-01' }, Date.now()), false);
   eq('release: a course closed by hand counts as closed', W.released({ releaseOnClose: true, closed: true }, Date.now()), true);
   st = await (await admin('deleteCourse', { id: c2.id })).json();
-  eq('admin: deleting a course deletes its judges\' answers', [st.courses.length, Object.keys(akv).filter(k => k.startsWith('sub:')).length, /and its 3 judge results/.test(st.log[0].text)], [0, 0, true]);
+  eq('admin: deleting a course deletes its judges\' answers', [st.courses.length, Object.keys(akv).filter(k => /^(sub|done):/.test(k)).length, /and its 3 judge results/.test(st.log[0].text)], [0, 0, true]);
   eq('admin: unknown change', (await admin('nope')).status, 400);
+  // A submission can't be undone by an autosave that lands late
+  {
+    st = await (await admin('saveCourse', { course: { name: 'Race course', packId: pk.id, feedback: 'score' } })).json();
+    const rc = st.courses.find(c => c.name === 'Race course');
+    const as = (name, extra) => Object.assign({ code: rc.code, name }, extra);
+    const land = n => ({ [ids[0][0]]: { e: [2, 1, 3, 2, 2, 1, 1, 2, 3, 2], land: n } });
+    const rows = async () => (await (await apost('/assess/admin/results', { courseId: rc.id }, 'tuck')).json()).judges;
+    const row = async name => (await rows()).find(j => j.name === name);
+    const saved = async name => (await (await apost('/assess/join', as(name))).json()).saved;
+    const kept = () => Object.keys(akv).filter(k => k.includes(':' + rc.id + ':'));
+    const realPut = aEnv.ASSESS.put;
+    // Holds the next KV write until let go, and says when it has been reached
+    const holdNextPut = () => {
+      let letGo, reached;
+      const gate = new Promise(r => { letGo = r; }), atPut = new Promise(r => { reached = r; });
+      aEnv.ASSESS.put = async (k, v) => { aEnv.ASSESS.put = realPut; reached(); await gate; return realPut(k, v); };
+      return { atPut, letGo };
+    };
+    for (const first of [true, false]) {
+      const name = first ? 'Race First' : 'Race Later';
+      if (!first) await apost('/assess/save', as(name, { answers: land(1) }));
+      const hold = holdNextPut();
+      const slow = apost('/assess/save', as(name, { answers: land(2) }));
+      await hold.atPut;
+      const sent = await apost('/assess/submit', as(name, { answers: land(3) }));
+      hold.letGo(); await slow;
+      const now = await saved(name), r = await row(name);
+      eq('race: still submitted when an autosave lands after it (' + (first ? 'first' : 'later') + ' autosave)',
+        [sent.status, !!now.submittedAt, now.answers[ids[0][0]].land, !!r.submittedAt, r.place !== null], [200, true, 3, true, true]);
+      eq('race: and nothing can be changed after (' + (first ? 'first' : 'later') + ' autosave)',
+        [(await apost('/assess/save', as(name, { answers: {} }))).status, (await apost('/assess/submit', as(name, { answers: {} }))).status], [409, 409]);
+    }
+    eq('race: each judge listed once', (await rows()).map(j => j.name).sort(), ['Race First', 'Race Later']);
+    let puts = 0;
+    aEnv.ASSESS.put = async (k, v) => { puts++; return realPut(k, v); };
+    await apost('/assess/save', as('Count Writes', { answers: land(1) })); await apost('/assess/submit', as('Count Writes', { answers: land(1) }));
+    aEnv.ASSESS.put = realPut;
+    eq('submit: one KV write for the autosave, one for the submission', puts, 2);
+    // Reopen, for a submission stored either way: the submitted answers come back, can be changed and submitted again
+    akv['sub:' + rc.id + ':' + W.judgeKey('Old Shape', '')] = JSON.stringify({ name: 'Old Shape', gaNo: '', answers: land(5), startedAt: '2026-01-01T00:00:00.000Z', savedAt: '2026-01-01T01:00:00.000Z', submittedAt: '2026-01-01T01:00:00.000Z' });
+    eq('old submission: still counts as submitted', [(await saved('Old Shape')).submittedAt, (await row('Old Shape')).submittedAt, (await row('Old Shape')).place !== null], ['2026-01-01T01:00:00.000Z', '2026-01-01T01:00:00.000Z', true]);
+    eq('old submission: cannot be changed or sent again', [(await apost('/assess/save', as('Old Shape', { answers: {} }))).status, (await apost('/assess/submit', as('Old Shape', { answers: {} }))).status], [409, 409]);
+    for (const [name, was] of [['Old Shape', 5], ['Race First', 3]]) {
+      const op = await admin('reopen', { courseId: rc.id, key: (await row(name)).key });
+      const back = await saved(name);
+      eq('reopen: ' + name + ' is open again with the submitted answers', [op.status, back.submittedAt, back.answers[ids[0][0]].land, (await row(name)).submittedAt], [200, null, was, null]);
+      eq('reopen: ' + name + ' can save, then submit again', [(await apost('/assess/save', as(name, { answers: land(0) }))).status, (await apost('/assess/submit', as(name, { answers: land(10) }))).status], [200, 200]);
+      const again2 = await saved(name);
+      eq('reopen: ' + name + ' counts as submitted again', [!!again2.submittedAt, again2.answers[ids[0][0]].land, !!(await row(name)).submittedAt], [true, 10, true]);
+    }
+    // Deleting leaves nothing behind (a leftover would bring the judge back)
+    await admin('deleteJudge', { courseId: rc.id, key: (await row('Race First')).key });
+    eq('delete judge: autosave and submission both gone', [kept().filter(k => /race%20first/.test(k)).length, await row('Race First'), await saved('Race First')], [0, undefined, null]);
+    eq('delete judge: already gone', (await admin('deleteJudge', { courseId: rc.id, key: W.judgeKey('Race First', '') })).status, 400);
+    await apost('/assess/save', as('Only Draft', { answers: {} })); await apost('/assess/submit', as('Only Done', { answers: {} }));
+    st = await (await admin('deleteCourse', { id: rc.id })).json();
+    eq('delete course: every autosave and submission gone, each judge counted once', [kept().length, /and its 5 judge results/.test(st.log[0].text)], [0, true]);
+  }
   // Restricted to a list of judges
   eq('list: needs at least one judge', (await (await admin('saveCourse', { course: { name: 'L', packId: pk.id, restrict: true, roster: [{ name: 'No Id' }] } })).json()).error,
     'Add at least one judge to the list, or let anyone with the code sign in.');
