@@ -72,6 +72,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
    `tests/browser-smoke.js` (Chrome) and `tests/webkit-smoke.js` (Safari, iPhone size) need Playwright. Run them if
    installed; otherwise CI runs them on the pull request. While working on one tool, run just its group, e.g.
    `node tests/browser-smoke.js dd` (groups are listed in `tests/pick-tests.js`).
+   `tests/windows-smoke.js` (the Difficulty Trainer's 3D in Chrome on Windows) only runs on GitHub. Changed `js/dd-outfit.js`? Wait for it.
    A pull request runs only the browser groups its changed files need; `main` runs them all. New page or new section of
    browser tests? Add it to `PAGE_GROUPS` / `GROUPS` in `tests/pick-tests.js` (`tests/pick-run.js` fails if you forget).
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).

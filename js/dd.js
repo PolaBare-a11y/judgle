@@ -353,8 +353,8 @@
   }
   function setupViewer() {
     if (!window.DDViewer) return;
-    viewer = window.DDViewer.create($('viewerMount'), { fixedView: true, simple: /[?&]simple=1/.test(location.search) || Date.now() - (loadPrefs().simple3d || 0) < 30 * 864e5,   // the 3D stopped here in the last month
-      onSimple: function () { var p = loadPrefs(); p.simple3d = Date.now(); storePrefs(p); } });   // the judges' view only
+    viewer = window.DDViewer.create($('viewerMount'), { fixedView: true, simple: /[?&]simple=1/.test(location.search) || Date.now() - (loadPrefs().simple3dB || 0) < 30 * 864e5,   // the 3D stopped here in the last month (B: stops before the Windows fix of 23 Dec 2026 don't count)
+      onSimple: function () { var p = loadPrefs(); p.simple3dB = Date.now(); storePrefs(p); } });   // the judges' view only
     window.__ddViewer = viewer;          // handy for checking frames from the browser console
     if (!viewer) { $('vBig').classList.add('hidden'); document.querySelectorAll('#viewerBox .dd-vbar, .dd-lab').forEach(function (e) { e.classList.add('hidden'); }); return; }
     var prefs = loadPrefs();

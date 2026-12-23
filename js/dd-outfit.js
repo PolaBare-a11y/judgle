@@ -57,7 +57,7 @@
   /* Points are in the star pose of js/dd-body.js: metres from the hip root, x forward, y up, z to the side. sArm runs along the
      arm from the shoulder joint, sLeg down the leg from the hip joint. */
   var GLSL = [
-    'uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uStripe; uniform vec3 uSkin; uniform vec3 uHair; uniform float uDesign; uniform float uAid; uniform float uMale; uniform float uKnee; uniform float uSleeve; uniform float uPart; uniform vec2 uTie; uniform float uBuzz; uniform float uBeard;',
+    'uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uStripe; uniform vec3 uSkin; uniform vec3 uHair; uniform float uDesign; uniform float uAid; uniform float uKnee; uniform float uSleeve; uniform vec2 uTie; uniform float uBuzz; uniform float uBeard;',    // (uMale and uPart: see patched)
     'uniform vec4 uDim; uniform vec4 uDim2;',                    // shoulder height, shoulder side, trunk top, hip side; head height, head size, upper arm, wrist
     // dPix: the size of a dot on the athlete in metres, measured once at the start. Never measure (fwidth, dFdx) inside an if or a
     // function: Windows then works through every branch, and the page can take so long to start that the browser stops the 3D.
@@ -288,8 +288,11 @@
   /* Materials are used again for the next athlete instead of thrown away: getting one ready is slow (seconds on some PCs).
      simple: no fine detail, for a computer whose 3D stopped once (js/dd-viewer.js). */
   var spare = {}, simple = false;
+  // uMale and uPart are written into the code as plain numbers, so men, women and each kind of hair get their own short version. One long
+  // version for everything crashed Microsoft's shader compiler, and with it the 3D on every Windows PC (Dec 2026).
   function patched(THREE, u, key, vert, frag) {
-    if (simple) key += '-simple';
+    var fixed = '#define uMale ' + u.uMale.value.toFixed(1) + '\n#define uPart ' + u.uPart.value.toFixed(1) + '\n';
+    key += '-' + u.uMale.value + u.uPart.value; if (simple) key += '-simple';
     var list = spare[key] || (spare[key] = []), m = list.pop(), plain = simple;
     if (m) {
       var old = m.userData.uniforms; for (var n in u) old[n].value = u[n].value;
@@ -302,7 +305,7 @@
       var fine = !plain && renderer.capabilities.isWebGL2;
       for (var k in u) sh.uniforms[k] = u[k];
       sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + '\nvoid main');
-      sh.fragmentShader = (fine ? '#define NOISE\n' : '') + 'varying vec3 vStar; float dPix; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndPix = max(length(dFdx(vStar)), length(dFdy(vStar)));\n' + frag.main)
+      sh.fragmentShader = (fine ? '#define NOISE\n' : '') + fixed + 'varying vec3 vStar; float dPix; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndPix = max(length(dFdx(vStar)), length(dFdy(vStar)));\n' + frag.main)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (fine ? RELIEF : ''))
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SURFACE);
@@ -373,7 +376,7 @@
   function hairMaterial(THREE, look, part, tie) {
     var male = look.sex === 'male', hr = male ? 1.05 : 1, u = uniforms(THREE, look, { B: { torso: 0, shW: 0, hipW: 0, headR: male ? 0.105 : 0.1, upper: 0, fore: 0, thigh: 0, shin: 0 }, male: male, headY: 0 }), onHead = !part || part === 4;
     u.uPart.value = part || 0; if (tie) u.uTie.value.set(tie[0] * hr, tie[1] * hr);
-    return patched(THREE, u, onHead ? 'dd-hair' : 'dd-tail', onHead ? { head: WARP + 'uniform vec4 uDim2;', main: WARP_HEAD } : { head: '', main: '' }, { main: [
+    return patched(THREE, u, onHead ? 'dd-hair' : 'dd-tail', onHead ? { head: WARP + 'uniform vec4 uDim2;', main: WARP_HEAD } : { head: '', main: '' }, { main: simple ? 'diffuseColor.rgb = uHair * 0.95; dRough = 0.7;' : [
       'float st = strands(vStar), root0 = patches(vStar * 30.0);',
       'if (uPart > 3.5) st = patches(vStar * 210.0) * 0.6 + patches(vStar * 95.0) * 0.4;',
       'diffuseColor.rgb = uHair * (0.55 + 0.8 * st) * (0.88 + 0.24 * root0); dRough = mix(0.78, 0.58, st);',
