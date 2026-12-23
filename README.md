@@ -226,8 +226,15 @@ search engines skip it.
 - A copy is kept on the device while signed in (only for the tab, or 30 days with "Keep me signed in"), so it opens offline.
   Signing out from the gear clears it.
 - Nominations: .xlsx (read by `js/xlsx-lite.js`, no library), .csv or pasted rows; matched by email, then name.
+  An import replaces them all and lists what changes first (`nomChanges`). One judge's can be changed by hand: tap the judge,
+  then Nominations (`nomBoxes`, `nomsFromBoxes`). Taking a nomination away doesn't take the judge off the event.
 - Notes: each appointment can have a short note (note icon on the name). Notes are saved as their own part, follow a judge
   who is moved, and print under the name in the email summary. Removing a judge from an event deletes their note there (`tidy`).
+- **Replies:** the owner hears back outside Judgle and marks each one: tap a name, then Accepted or Declined (`set.rep`:
+  `event|disc|judge` = `yes` / `no`). A judge who declined stays listed but isn't counted anywhere, and their place opens up.
+  Moving or swapping clears the reply. The email summary lists who accepted, declined and is still to answer (Replies tick box).
+- **History:** each save sends what changed in plain words (`describeChanges` compares the plan with the last copy read or saved).
+  The Worker keeps the last 500 saves in its own KV entry, `alloc:log`, behind the same password (`/alloc/log`).
 - Reserves: tick Reserve behind the note icon. A reserve stays listed on the event but doesn't fill its slot, count as an event or
   help keep a category (the owner's ruling, Dec 2026). Kept in the pick lists part as `set.res` (`event|disc|judge`).
 

@@ -525,10 +525,15 @@ async function assess(request, env, url, cors, okOrigin) {
      POST /alloc/save     { base: { part: rev }, parts: { part: value } }
                           saves the parts sent. If another device saved one of those parts since this one read it, nothing
                           is saved and the reply is 409 with the plan as it is now, so the page can ask what to keep.
+                          log: [lines] says what changed, in plain words, for the history.
+     POST /alloc/log                           the history: { log: [{ at, by, t: [lines] }] }, oldest first. Kept in its own
+                                               KV entry, 'alloc:log'.
    Parts: register (judges and their 2025-26 events), alloc (who goes where), noms (nominations), set (pick lists, groups),
    notes (a note on each appointment, for the email summary). */
 const ALLOC_PARTS = ['register', 'alloc', 'noms', 'set', 'notes'];
 const ALLOC_MAX_BYTES = 400000;
+const ALLOC_LOG_MAX = 500;          // saves kept in the history
+async function readAllocLog(kv) { try { const l = JSON.parse(await kv.get('alloc:log') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 async function readPlan(kv) {
   const raw = await kv.get('alloc:plan');
   const p = raw ? JSON.parse(raw) : null;
@@ -550,6 +555,7 @@ async function alloc(request, env, url, cors, okOrigin) {
 
   if (path === '/alloc/signin') return json(await signInReply(env.QUALIFY, 'alloc', env.ALLOC_PASSWORD, who.session, body, now), 200, cors);
   if (path === '/alloc/get') return json(await readPlan(env.QUALIFY), 200, cors);
+  if (path === '/alloc/log') return json({ log: await readAllocLog(env.QUALIFY) }, 200, cors);
   if (path === '/alloc/save') {
     const parts = body.parts && typeof body.parts === 'object' ? body.parts : {};
     const base = body.base && typeof body.base === 'object' ? body.base : {};
@@ -564,6 +570,13 @@ async function alloc(request, env, url, cors, okOrigin) {
     plan.by = str((who.session && who.session.name) || body.by, 40);
     names.forEach(function (k) { plan.parts[k] = parts[k]; plan.revs[k] = plan.rev; });
     await env.QUALIFY.put('alloc:plan', JSON.stringify(plan));
+    const lines = (Array.isArray(body.log) ? body.log : []).filter(function (x) { return typeof x === 'string' && x; }).slice(0, 60).map(function (x) { return x.slice(0, 400); });
+    // The plan is already saved: trouble with the history must not make the page think it wasn't.
+    if (lines.length) try {
+      const log = await readAllocLog(env.QUALIFY);
+      log.push({ at: plan.at, by: plan.by, t: lines });
+      await env.QUALIFY.put('alloc:log', JSON.stringify(log.slice(-ALLOC_LOG_MAX)));
+    } catch (e) { console.log('alloc:log', e && e.message); }
     return json({ ok: true, rev: plan.rev, at: plan.at, revs: plan.revs }, 200, cors);
   }
   return json({ error: 'Not found.' }, 404, cors);
