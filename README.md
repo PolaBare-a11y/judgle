@@ -372,7 +372,8 @@ Trampoline routines start with one straight bounce and end with a lower outbounc
 Trampoline and double mini athletes wear white trampoline shoes or ankle socks, as the dress rules ask (`footCover`). Tumblers are barefoot.
 
 On trampoline a coach stands on the far side with a throw-in mat, as at a competition (a woman or a man, who doesn't move).
-On double mini the coach stands beside the spotter bed with the mat. There is no coach on tumbling.
+On double mini each pass starts with the leap off one foot from the run-up, and ends standing with the arms overhead (`makeJumpOn` and `P.finish` in `js/dd-viewer.js`).
+The coach stands beside the spotter bed with the mat. There is no coach on tumbling.
 
 **Tumbling Levels 1 to 3** are the set ALP passes (rolls, handstand, cartwheels, round-offs, jumps). They are answered by name ("forward roll" or FR)
 and most have no DD. `js/dd-ground.js` moves the athlete for them: the positions of each skill over time are in `MOVES`, and whatever is

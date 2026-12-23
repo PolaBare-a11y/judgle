@@ -775,16 +775,39 @@
     seg.at = function (s) { var f = at(s), k = !hands ? s : (Math.min(s, sp.on) + Math.max(0, s - sp.off)) / air; f.z = (f.z || 0) + lerp(z0, z1, k); return f; };
     return seg;
   }
-  // Jump on: the athlete comes into shot from the run-up, facing the double mini, and lands on the mounting zone.
+  /* Double mini poses, from club passes (Dec 2026): the leap off one foot onto the bed, legs apart then together with the arms coming
+     up in front, and the finish on the mat: chest down with the arms forward, then up with the arms overhead, and held. */
+  P.hurdleOff = { hip: 22, scissor: 44, knee: 34, kd: 26, sh: 28, el: 35, abd: 12, ankle: -60, spine: 4, hipAbd: 0, head: 0 };
+  P.hurdle    = { hip: 44, scissor: 14, knee: 36, kd: 6, sh: 62, el: 20, abd: 12, ankle: -45, spine: 8, hipAbd: 0, head: 4 };
+  P.matCrouch = { hip: 58, knee: 66, sh: 92, el: 6, abd: 8, ankle: 18, spine: 12, hipAbd: 0, head: 6 };
+  P.finish    = { hip: 0, knee: 0, sh: 166, el: 0, abd: 9, ankle: 0, spine: -2, hipAbd: 0, head: -4 };
+  // Jump on: off one foot at the end of the run-up, up and forward, and down onto the mounting zone with both feet.
   function makeJumpOn(parts, yaw1) {
-    var h1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), Hd = 0.55, dur = Math.sqrt(2 * Hd / G), xEnd = DMT.mount - footStep(parts, P.landFeet, yaw1).x;   // about 0.33 s in (video)
+    var B = parts.B, o = P.hurdleOff, back = (o.hip - o.scissor) * DEG, bk = back - (o.knee - o.kd) * DEG;
+    var y0 = DMT.floor + 0.14 + 0.07 + B.thigh * Math.cos(back) + B.shin * Math.cos(bk);       // the pushing foot's toes just leaving the run-up
+    var y1 = standHeight(parts, P.landFeet) + dmtBedY(DMT.mount), top = Math.max(y0, y1) + 0.2, tu = Math.sqrt(2 * (top - y0) / G), td = Math.sqrt(2 * (top - y1) / G), dur = tu + td;
+    var xEnd = DMT.mount - footStep(parts, P.landFeet, yaw1).x;
     return {
-      kind: 'flight', dur: dur, v1: G * dur,
+      kind: 'flight', dur: dur, v1: G * td,
       at: function (u) {
-        return { y: h1 + Hd * (1 - u * u), q: orient(lerp(0, yaw1, smooth(u)), 0, 0), pose: lerpPose(P.open, P.landFeet, range(u, 0.3, 1)),
+        var t = u * dur - tu;
+        return { y: top - G * t * t / 2, q: orient(lerp(0, yaw1, smooth(u)), 0, 0), pose: poseAt([[0, P.hurdleOff], [0.55, P.hurdle], [1, P.landFeet]], u),
           shapeAmount: 0, x: lerp(xEnd - 2.1, xEnd, u), dip: 0 };
       }
     };
+  }
+  // Arms in a double mini jump: there is only just time for one swing. They stay up through a straight jump, go to the legs or the
+  // sides for a shape or a twist, then come forward for the bed or the mat (never back overhead or down behind on the way down).
+  function dmtJumpArms(f, straight) {
+    var at = f.at, A0 = P.takeoff;
+    f.endPose = Object.assign({}, f.endPose, { sh: 95, el: 6 });
+    f.at = function (u) {
+      var o = at(u), p = Object.assign({}, o.pose), k = range(u, 0.6, 1);
+      if (straight) { p.sh = lerp(A0.sh, 150, range(u, 0, 0.5)); p.el = 0; p.abd = lerp(A0.abd, 16, Math.sin(Math.PI * clamp01(u))); }
+      else if (u > 0.4) p.sh = Math.min(p.sh, 100);
+      p.sh = lerp(p.sh, 95, k); p.el = lerp(p.el, 6, k); o.pose = p; return o;
+    };
+    return f;
   }
   // A pass: jump on, (a straight spotter jump), each element (the last lands on the mat), then the landing.
   /* Tilts a segment along the travel (degrees, + towards the landing mat) about the feet, so the body keeps moving over them on the
@@ -840,6 +863,7 @@
         var fe = {}; for (var key in el) fe[key] = el[key];
         fe.tScale = dmtScale(h, i, hops);
         var f = makeFlight(fe, yaw, parts);
+        if (el.q === 0) dmtJumpArms(f, !h.skill);
         placeSeg(f, x, x1, yb0, yb1, x, parts, yaw, f.endYaw);
         var bed = i === 0 ? DMT_BED.on : DMT_BED.link, c = placeSeg(makeContact(pose, 'feet', yaw, true, parts, bed, false, vIn, f.v0), x, x, yb0, yb0, x, parts, yaw, yaw);
         // the hips carry on over the feet: behind them at touchdown, ahead at take-off, at the speed of the flights either side
@@ -853,10 +877,10 @@
         yaw = f.endYaw; pose = f.endPose; vIn = f.v1; x = x1; vLand = segVel(f, true);
       });
       // landing on the mat: the feet stay on top of it and the legs take the landing (the same model as tumbling)
-      var land = makeTumContact(parts, x, DMT.mat, yaw, { lean: 0, pose: pose }, { lean: 0, pose: P.stand, mid: P.crouch }, 0.8, ankleHeight(pose));
+      var land = makeTumContact(parts, x, DMT.mat, yaw, { lean: 0, pose: pose }, { lean: 0, pose: P.finish, mid: P.matCrouch }, 1, ankleHeight(pose));
       land.vIn = vLand; land.vOut = { x: 0, y: 0 }; land.absorb = 0.22; land.sink = 0.22; keepToesUp(land, parts.B, DMT.mat);
       push(driftSeg(land, z, z));
-      driftSeg(still(x - footStep(parts, P.stand, yaw).x, standHeight(parts, P.stand) + DMT.mat, yaw, P.stand, 0.4), z, z);
+      driftSeg(still(x - footStep(parts, P.finish, yaw).x, standHeight(parts, P.finish) + DMT.mat, yaw, P.finish, 0.7), z, z);
       breaks.push(t - 0.02);                                  // pause while still standing on the mat
     });
     breaks.pop();                                            // no stop after the last pass
@@ -1616,7 +1640,7 @@
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
         sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
       }
-      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(Math.max(3, landedX() - 0.5), f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
+      if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(Math.max(3, landedX() - 0.5), f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1.25), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
       if (parts.tail) parts.tail.update(t, bodyAt);                 // a ponytail or plait swings (js/dd-hair.js)
       bodyAt(t);
       // zoom: follow the hips, but never below standing height (the camera would look up under the bed)
