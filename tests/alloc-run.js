@@ -182,5 +182,55 @@ eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+
   eq('delete a judge and their events', [gone.judges.length, gone.hist.filter(h => h.j === 'ann').length], [4, 0]);
 }
 
+// One judge's nominations by hand
+{
+  const bob = reg.judges[1], old = { baku: ['TRP'], usa: ['*'], tt: ['TUM'] };
+  const boxes = R.nomBoxes(bob, old), of = e => boxes.find(r => r.e === e).boxes.map(b => b.d + (b.on ? '+' : '')).join();
+  eq('boxes: brevets held, plus anything already nominated', [of('baku'), of('usa'), of('tt'), of('ric')], ['TRP+,DMT', 'TRP+,DMT+', 'TRP,DMT,TUM+', 'TRP']);
+  const on = {}; boxes.forEach(r => r.boxes.forEach(b => { if (b.on) on[r.e + '|' + b.d] = true; }));
+  eq('saving without a change keeps everything, "any" included', R.nomsFromBoxes(bob, old, on), { usa: ['*'], baku: ['TRP'], tt: ['TUM'] });
+  delete on['usa|DMT']; on['ric|TRP'] = true; delete on['baku|TRP'];
+  const now = R.nomsFromBoxes(bob, old, on);
+  eq('late nomination and withdrawal', now, { usa: ['TRP'], tt: ['TUM'], ric: ['TRP'] });
+  eq('none left', R.nomsFromBoxes(bob, old, {}), null);
+  eq('what a new list changes', R.nomChanges(reg.judges, { bob: old, ann: { baku: ['TRP'] } }, { bob: now, ann: { baku: ['*'] } }), [{ j: 'bob', add: ['Riccione WC TRP'], drop: ['USA Tour DMT', 'Baku WC TRP'] }]);
+}
+
+// Replies
+{
+  const s = fresh(); s.notes = {}; s.alloc = { 'wch|TRP': ['ann', 'bob'], 'tt|TRP': ['ann'], 'ric|TRP': ['ann'] };
+  s.set.rep = { 'wch|TRP|ann': 'no', 'wch|TRP|bob': 'yes', 'ric|TRP|ann': 'no' };
+  const x = R.model(reg, s), c = x.counts(), sum = R.summary(x, false, 'today', true).text;
+  eq('declined: not an event, a filled slot, or a clash', [x.evCount('ann'), x.mains('wch|TRP'), x.judgeClashes('ann'), x.dstat('ann', 'TRP').k], [1, ['bob'], [], 'short']);
+  eq('declined listed on its own', x.allocOf('ann', true).map(a => a.e), ['ric', 'wch']);
+  eq('reply counts', [c.yes, c.wait, c.no], [1, 1, 2]);
+  eq('email: accepted, waiting and declined', [/TRP: Bob Beta \(accepted\)/.test(sum), /WAITING TO HEAR\n  - Ann Alpha: Trans-Tasman TRP/.test(sum), /DECLINED\n  - Ann Alpha: Riccione WC TRP, Worlds TRP/.test(sum), /\(draft, today\)/.test(sum)], [true, true, true, true]);
+  eq('email without replies says nothing about them', /accepted|WAITING|DECLINED/.test(R.summary(x, false, 'today', false).text), false);
+  s.set.rep['tt|TRP|ann'] = 'yes';
+  eq('email: all replies in, some places empty', /\(all replies in, 20 places empty, today\)/.test(R.summary(R.model(reg, s), false, 'today', true).text), true);
+  const f = fresh(); f.notes = {}; R.EVENTS.forEach(e => e.d.forEach(d => { f.alloc[e.id + '|' + d] = ['bob']; f.set.rep[e.id + '|' + d + '|bob'] = 'yes'; }));
+  eq('email: all accepted', /\(all accepted, today\)/.test(R.summary(R.model(reg, f), false, 'today', true).text), true);
+  s.alloc['wch|TRP'] = ['ann']; x.suggest();
+  eq('Suggest fills a declined place with someone else', s.alloc['wch|TRP'].length === 2 && s.alloc['wch|TRP'][0] === 'ann', true);
+}
+// History
+{
+  const p = o => Object.assign({ register: reg, alloc: {}, noms: {}, set: R.defaultSet(), notes: {} }, JSON.parse(JSON.stringify(o)));
+  const set = o => Object.assign(R.defaultSet(), o);
+  eq('history: nothing changed', R.describeChanges(p({}), p({})), []);
+  eq('history: first time', R.describeChanges({}, p({ alloc: { 'baku|TRP': ['ann'] } })), ['Plan brought in: 5 judges, 1 allocations']);
+  eq('history: put on, moved, taken off', R.describeChanges(p({ alloc: { 'baku|TRP': ['ann'], 'wch|TRP': ['eve'] } }), p({ alloc: { 'metz|TRP': ['ann'], 'ric|TRP': ['bob'] }, set: set({ res: { 'ric|TRP|bob': 1 } }) })),
+    ['Ann Alpha moved from Baku WC TRP to Metz WC TRP', 'Bob Beta put on Riccione WC TRP (reserve)', 'Eve Beta taken off Worlds TRP']);
+  const a1 = { 'baku|TRP': ['ann'] };
+  eq('history: reply, reserve and note', R.describeChanges(p({ alloc: a1 }), p({ alloc: a1, notes: { 'baku|TRP|ann': 'Hi' }, set: set({ res: { 'baku|TRP|ann': 1 }, rep: { 'baku|TRP|ann': 'yes' } }) })),
+    ['Ann Alpha made a reserve for Baku WC TRP', 'Ann Alpha accepted Baku WC TRP', 'Note for Ann Alpha, Baku WC TRP: "Hi"']);
+  eq('history: declined, then cleared', [R.describeChanges(p({ alloc: a1 }), p({ alloc: a1, set: set({ rep: { 'baku|TRP|ann': 'no' } }) })), R.describeChanges(p({ alloc: a1, set: set({ rep: { 'baku|TRP|ann': 'no' } }) }), p({ alloc: a1 }))],
+    [['Ann Alpha declined Baku WC TRP'], ['Reply cleared for Ann Alpha, Baku WC TRP']]);
+  const ed = R.saveJudge(reg, 'ann', { n: 'Ann Alpha', em: 'ann@x.test', b: { TRP: 1 }, away: true, rows: R.eventRows(reg.hist.filter(h => h.j === 'ann')) }).register;
+  eq('history: judge edited and deleted', R.describeChanges(p({}), p({ register: R.dropJudge(ed, 'dan') })), ['Ann Alpha edited: TRP Cat 2 → Cat 1, not available', 'Dan Delta deleted from the judges']);
+  eq('history: nominations and pick list', R.describeChanges(p({}), p({ noms: { ann: { baku: ['TRP'] } }, set: (() => { const x = R.defaultSet(); x.rules[0].j = ['ann']; x.groups.usa = 4; return x; })() })),
+    ['Ann Alpha nominated for Baku WC TRP', 'Pick list, World Cups, trampoline: added Ann Alpha', 'USA Tour now counts as Group 4']);
+}
+
 console.log(pass + ' allocation tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -20,6 +20,7 @@
   var auth = null;                                   // { token, name, expires, remember }
   var plan = { revs: {}, at: '', by: '' };           // what the proxy last said: revision of each part
   var register = null;
+  var known = {};                                    // the plan as last read or saved: what the history compares with
   var st = { alloc: {}, noms: {}, set: R.defaultSet(), notes: {} };
   var M = null;
   var noteKey = null;                                // the appointment whose note is being edited
@@ -29,11 +30,11 @@
   var selJ = null, selChip = null, target = null, jFilter = 'all', drag = null;
   var moving = false;                                // choosing where the tapped name (selChip) moves to
   var changed = { cells: {}, judges: {} };
-  var IMP = null, REST = null, JF = null;            // nominations being read, backup being restored, judge form
+  var IMP = null, REST = null, JF = null, NF = null; // nominations being read, backup being restored, judge form, nominations form (judge id)
 
   function rebuild() {
     if (!st.set) st.set = R.defaultSet();
-    ['groups', 'slots', 'res'].forEach(function (k) { if (!st.set[k]) st.set[k] = {}; });
+    ['groups', 'slots', 'res', 'rep'].forEach(function (k) { if (!st.set[k]) st.set[k] = {}; });
     if (!st.set.rules) st.set.rules = R.defaultSet().rules;
     M = R.model(register, st);
   }
@@ -43,7 +44,7 @@
   function stores() { var s = []; try { s.push(sessionStorage); } catch (e) {} try { s.push(localStorage); } catch (e) {} return s; }
   function cacheSave() {
     if (!auth) return;
-    var v = JSON.stringify({ plan: plan, register: register, st: st, dirty: dirty });
+    var v = JSON.stringify({ plan: plan, register: register, st: st, dirty: dirty, known: known });
     try { (auth.remember ? localStorage : sessionStorage).setItem(KEYS.allocCache, v); } catch (e) {}
   }
   function cacheLoad() {
@@ -87,6 +88,7 @@
       if (rv === (plan.revs[k] || 0) || dirty[k]) return;
       if (p.parts && p.parts[k] !== undefined) {
         if (k === 'register') register = p.parts[k]; else st[k] = p.parts[k];
+        known[k] = clone(p.parts[k]);
       }
       plan.revs[k] = rv; took.push(k);
     });
@@ -129,10 +131,13 @@
     if (!parts.length) return;
     var sent = {}, body = { parts: {}, base: {} };
     parts.forEach(function (k) { sent[k] = dirty[k]; body.parts[k] = k === 'register' ? register : st[k]; body.base[k] = plan.revs[k] || 0; });
+    var mine = clone(body.parts), log = [];
+    try { log = R.describeChanges(known, Object.assign({}, st, { register: register })); } catch (e) {}      // the history must never stop a save
+    if (log.length) body.log = log;
     inflight = true; setSync('wait', 'Saving…');
     api('/alloc/save', body).then(function (r) {
       inflight = false;
-      parts.forEach(function (k) { plan.revs[k] = r.revs[k]; if (dirty[k] === sent[k]) delete dirty[k]; });
+      parts.forEach(function (k) { known[k] = mine[k]; plan.revs[k] = r.revs[k]; if (dirty[k] === sent[k]) delete dirty[k]; });
       plan.at = r.at; plan.by = auth && auth.name || plan.by;
       cacheSave();
       if (Object.keys(dirty).length) scheduleSave(SAVE_DELAY); else setSync('ok', savedText());
@@ -161,6 +166,7 @@
     $('conflictDialog').close();
     c.stale.forEach(function (k) {
       plan.revs[k] = (c.server.revs || {})[k] || 0;
+      if (c.server.parts && c.server.parts[k]) known[k] = clone(c.server.parts[k]);
       if (!keepMine) {
         if (k === 'register') register = c.server.parts[k]; else st[k] = c.server.parts[k];
         delete dirty[k];
@@ -169,7 +175,7 @@
     // Their allocations can bring back a judge this device had removed: bring back that judge's note and reserve mark too.
     if (!keepMine && c.stale.indexOf('alloc') > -1) {
       var sp = c.server.parts || {};
-      [[st.notes, sp.notes, 'notes'], [st.set.res || (st.set.res = {}), sp.set && sp.set.res, 'set']].forEach(function (x) {
+      [[st.notes, sp.notes, 'notes'], [st.set.res || (st.set.res = {}), sp.set && sp.set.res, 'set'], [st.set.rep || (st.set.rep = {}), sp.set && sp.set.rep, 'set']].forEach(function (x) {
         Object.keys(x[1] || {}).forEach(function (k) { if (!x[0][k]) { x[0][k] = x[1][k]; dirty[x[2]] = (dirty[x[2]] || 0) + 1; } });
       });
     }
@@ -188,7 +194,7 @@
   /* ---------- changes ---------- */
   // full: also the judges, nominations and pick lists, for changes that touch them.
   function snap(full) {
-    var o = { a: st.alloc, s: st.set.slots, r: st.set.res, n: st.notes };
+    var o = { a: st.alloc, s: st.set.slots, r: st.set.res, p: st.set.rep, n: st.notes };
     if (full) { o.g = register; o.m = st.noms; o.set = st.set; }
     return JSON.stringify(o);
   }
@@ -210,7 +216,7 @@
       if (JSON.stringify(st.noms) !== JSON.stringify(o.m)) { st.noms = o.m; markChanged('noms'); }
       st.set = o.set;
     }
-    st.alloc = o.a; st.set.slots = o.s || {}; st.set.res = o.r || {};
+    st.alloc = o.a; st.set.slots = o.s || {}; st.set.res = o.r || {}; st.set.rep = o.p || {};
     if (o.n) st.notes = o.n;
     markDiff(prev, st.alloc); rebuild();
     markChanged('alloc'); markChanged('set');
@@ -223,7 +229,7 @@
   // fn changes st.alloc (and maybe the slot counts); returning false means nothing changed.
   function commit(fn, msg) {
     pushUndo();
-    var prev = clone(st.alloc), extras = function () { return JSON.stringify([st.set.slots, st.set.res]); }, before = extras();
+    var prev = clone(st.alloc), extras = function () { return JSON.stringify([st.set.slots, st.set.res, st.set.rep]); }, before = extras();
     tidy();                                  // before too: a leftover from an earlier version mustn't come back now
     if (fn() === false) { undoS.pop(); btns(); return; }
     Object.keys(st.alloc).forEach(function (k) { if (!st.alloc[k].length) delete st.alloc[k]; });
@@ -243,7 +249,7 @@
     fitSlots(k);
   }
   function setRes(k, on) { if (on) st.set.res[k] = 1; else delete st.set.res[k]; }
-  function nMains(k) { return (st.alloc[k] || []).filter(function (j) { return !st.set.res[k + '|' + j]; }).length; }
+  function nMains(k) { return (st.alloc[k] || []).filter(function (j) { return !st.set.res[k + '|' + j] && st.set.rep[k + '|' + j] !== 'no'; }).length; }
   function fitSlots(k) { if (nMains(k) > (st.set.slots[k] || 1)) st.set.slots[k] = nMains(k); }
   function linkPair(e, d, j) {
     var p = EM[e].pair;
@@ -261,7 +267,7 @@
   function noBrevet(j, d) { status('<b>' + esc(nm(j)) + ' has no ' + d + ' brevet.</b>'); }
   function assign(e, d, j, idx) {
     if (!can(j, d)) return noBrevet(j, d);
-    commit(function () { setRes(R.key(e, d) + '|' + j, false); put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d));
+    commit(function () { setRes(R.key(e, d) + '|' + j, false); delete st.set.rep[R.key(e, d) + '|' + j]; put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d));
   }
   function trimSlots(k) {
     var n = nMains(k);
@@ -282,6 +288,8 @@
       // Taking someone's place takes their spot, reserve or not. Moving to a free place keeps the judge's own mark.
       var fk = from + '|' + j, tk = to + '|' + j, wasRes = st.set.res[fk], ontoRes = ti >= 0 && st.set.res[to + '|' + ontoJ];
       if (!copy) setRes(fk, false);
+      // A reply was for the old place: ask again for the new one.
+      [fk, tk, from + '|' + ontoJ, to + '|' + ontoJ].forEach(function (x) { if (!copy || x === tk) delete st.set.rep[x]; });
       if (ti >= 0) { setRes(to + '|' + ontoJ, false); if (!copy) setRes(from + '|' + ontoJ, wasRes); }
       setRes(tk, ti >= 0 ? ontoRes : wasRes);
       if (!copy) st.alloc[from] = (st.alloc[from] || []).filter(function (x) { return x !== j; });
@@ -315,6 +323,16 @@
     moving = false; selChip = null; selJ = null;
     if (!o && k === c.k) assign(p[0], p[1], c.j); else move(c.k, k, c.j, false, o || null);
   }
+  // Marks what the tapped judge answered (tap it again to clear). A judge who declined frees their place.
+  function setReply(v) {
+    var c = chipParts(), k = selChip, p = c.k.split('|'), now = st.set.rep[k] === v ? '' : v;
+    pushUndo();
+    if (now) st.set.rep[k] = now; else delete st.set.rep[k];
+    fitSlots(c.k);
+    changed.cells[c.k] = 1; changed.judges[c.j] = 1;
+    markChanged('set'); rebuild(); render();
+    status('<b>' + esc(nm(c.j)) + '</b>, ' + esc(EM[p[0]].n) + ' ' + p[1] + ': ' + (now === 'yes' ? 'accepted.' : now === 'no' ? 'declined. Their place is free to fill.' : 'no reply yet.'));
+  }
   function stopMoving() { moving = false; selChip = null; selJ = null; status('Ready.'); render(); }
   function renderMoveBar() {
     var el = $('moveBar');
@@ -322,7 +340,9 @@
     if (!selChip) { el.innerHTML = ''; return; }
     var c = chipParts(), p = c.k.split('|');
     el.innerHTML = '<span>' + (moving ? 'Moving <b>' + esc(nm(c.j)) + '</b>: tap a free place, or a name to swap' : '<b>' + esc(nm(c.j)) + '</b> · ' + esc(EM[p[0]].sh) + ' ' + p[1]) + '</span>' +
-      (moving ? '' : '<button class="ig-btn ig-primary" type="button" id="btnMove">Move or swap</button>') +
+      (moving ? '' : ['yes', 'no'].map(function (v) {
+        return '<button class="al-f al-rep ' + v + '" type="button" data-rep="' + v + '" aria-pressed="' + (st.set.rep[selChip] === v) + '">' + (v === 'yes' ? 'Accepted' : 'Declined') + '</button>';
+      }).join('') + '<button class="ig-btn" type="button" id="btnMove">Move or swap</button>') +
       '<button class="' + (moving ? 'ig-btn' : 'al-x') + '" type="button" id="btnMoveCancel"' + (moving ? '>Cancel' : ' aria-label="Close">×') + '</button>';
   }
   // A note follows its judge to another slot (and is copied with them when copying).
@@ -388,6 +408,7 @@
     var c = M.counts();
     var list = [[c.fill + '/' + c.tot, 'slots filled', false], [c.moLeft, 'of ' + c.mo + ' with no 2025–26 event unplaced', false],
       [c.nd, 'short of keeping a category', false], [c.cl, c.cl === 1 ? 'judge with a clash' : 'judges with a clash', c.cl > 0]];
+    if (c.yes + c.no) list.push([c.yes + '/' + (c.yes + c.wait), 'accepted', false]);
     if (M.hasNoms()) list.push([c.nn, 'allocated without nomination', c.nn > 0]);
     $('stats').innerHTML = list.map(function (s) { return '<div class="al-stat' + (s[2] ? ' alert' : '') + '"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
     $('headSub').textContent = '2027 Australian WGYM judges · ' + c.fill + ' of ' + c.tot + ' slots filled';
@@ -409,15 +430,18 @@
         if (e.d.indexOf(d) < 0) return '<td class="al-cell na" data-d="' + d + '">Not held</td>';
         var k = R.key(e.id, d), a = M.mains(k), full = a.length, r = M.ruleFor(e.id, d), n = M.slotsOf(k);
         var nomN = M.hasNoms() ? M.J.filter(function (j) { return j.b[d] && M.nomFor(j.id, e.id, d); }).length : null;
-        a = a.concat((st.alloc[k] || []).filter(function (j) { return M.isRes(e.id, d, j); }));      // reserves last
+        // reserves after, then anyone who declined
+        a = a.concat(M.active(k).filter(function (j) { return M.isRes(e.id, d, j); }));
+        a = a.concat((st.alloc[k] || []).filter(function (j) { return a.indexOf(j) < 0; }));
         var mv = moving && canMoveTo(k), mvBtn = function (cls) { return '<button class="' + cls + ' on" type="button" data-mv="' + k + '">Move here</button>'; };
         var chips = a.map(function (j) {
           var sw = moving && canSwap(k, j);
-          var rs = M.isRes(e.id, d, j), nt = M.noteFor(e.id, d, j);
-          var ef = M.effect(j, e.id, d), c = M.clash(j, e.id, d), nn = M.hasNoms() && !M.nomFor(j, e.id, d);
-          return '<div class="al-chip' + (sw ? ' sw' : '') + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
+          var rs = M.isRes(e.id, d, j), nt = M.noteFor(e.id, d, j), rp = M.reply(e.id, d, j);
+          var ef = M.effect(j, e.id, d), c = rp !== 'no' && M.clash(j, e.id, d), nn = rp !== 'no' && M.hasNoms() && !M.nomFor(j, e.id, d);
+          return '<div class="al-chip' + (rp === 'no' ? ' no' : '') + (sw ? ' sw' : '') + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
             '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="c">Cat ' + M.brevet(j, d) + '</span></div>' +
-            '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (rs ? '<span class="al-tg rs">Reserve</span>' : /^\s*reserve/i.test(nt) ? '<span class="al-tg" title="The note says reserve, but this still counts as an event. Tap the note icon and tick Reserve.">mark as reserve?</span>' : '') + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
+            '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (rp ? '<span class="al-tg ' + rp + '">' + (rp === 'yes' ? 'Accepted' : 'Declined') + '</span>' : '') +
+            (rs ? '<span class="al-tg rs">Reserve</span>' : rp !== 'no' && /^\s*reserve/i.test(nt) ? '<span class="al-tg" title="The note says reserve, but this still counts as an event. Tap the note icon and tick Reserve.">mark as reserve?</span>' : '') + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
             (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div>' +
             (M.noteFor(e.id, d, j) ? '<div class="nt">' + esc(M.noteFor(e.id, d, j)) + '</div>' : '') + '</div>' +
             (moving ? '<span class="al-cbtn">' + (sw ? '<button class="al-plus on" type="button" data-sw="' + esc(k + '|' + j) + '" aria-label="Swap with ' + esc(nm(j)) + '">Swap</button>' : '') + '</span></div>' :
@@ -437,7 +461,7 @@
     }).join('');
     $('board').innerHTML = h;
   }
-  var FILTERS = [['all', 'All'], ['needs', 'Short of category'], ['missed', 'No event 2025–26'], ['alloc', 'Allocated'], ['none', 'Not allocated'], ['clash', 'Clashes'], ['nom', 'Nominated']];
+  var FILTERS = [['all', 'All'], ['needs', 'Short of category'], ['missed', 'No event 2025–26'], ['alloc', 'Allocated'], ['none', 'Not allocated'], ['clash', 'Clashes'], ['wait', 'Waiting to hear'], ['nom', 'Nominated']];
   function cbadge(j, d) {
     var s = M.dstat(j, d);
     if (s.k === 'no') return '<span class="al-cb no">–</span>';
@@ -463,7 +487,8 @@
         (M.hasNoms() ? (M.nomFor(j, e, d) ? '<span class="al-pill s">Nominated</span> ' : '<span class="al-pill">Not nominated</span> ') : '') + (M.missed(j) ? '<span class="al-pill a">No event 25–26</span> ' : '') + (J1.away ? '<span class="al-pill a">Not available</span>' : '') + '</td>';
     } else mid = D.map(function (d) { return '<td>' + cbadge(j, d) + '</td>'; }).join('') + '<td class="fl">' + flags(j) + '</td>';
     return '<tr class="j' + (selJ === j ? ' sel' : '') + '" draggable="true" data-j="' + esc(j) + '"><td class="n">' + esc(J1.n) +
-      '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d + (a.res ? ' (reserve)' : ''); }).join(', ') : 'Nothing in 2027') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
+      '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d + (a.res ? ' (reserve)' : '') + (a.rep ? ' ✓' : ''); }).join(', ') : 'Nothing in 2027') +
+      M.allocOf(j, true).map(function (a) { return ', declined ' + esc(EM[a.e].sh) + ' ' + a.d; }).join('') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
       mid + '<td class="al-num" title="2027 events">' + M.evCount(j) + '</td><td class="al-num cy" title="Counted events 2025–27">' + cyc + '</td></tr>';
   }
   function renderPanel() {
@@ -491,12 +516,13 @@
     }
     $('target').innerHTML = '';
     $('sideTitle').textContent = 'Judges'; $('sideNote').textContent = 'Category · ✓ kept · −n events short';
-    $('filters').innerHTML = FILTERS.filter(function (f) { return f[0] !== 'nom' || M.hasNoms(); }).map(function (f) {
+    $('filters').innerHTML = FILTERS.filter(function (f) { return f[0] === 'nom' ? M.hasNoms() : f[0] === 'wait' ? jFilter === 'wait' || M.counts().yes + M.counts().no > 0 : true; }).map(function (f) {
       return '<button class="al-f" type="button" data-jf="' + f[0] + '" aria-pressed="' + (jFilter === f[0]) + '">' + f[1] + '</button>';
     }).join('') + '<button class="al-f" type="button" id="btnAddJudge">+ Add judge</button>';
     var tests = {
       needs: function (j) { return M.needs(j.id); }, missed: function (j) { return M.missed(j.id); }, alloc: function (j) { return M.evCount(j.id); },
-      none: function (j) { return !M.evCount(j.id); }, clash: function (j) { return M.judgeClashes(j.id).length; }, nom: function (j) { return st.noms[j.id]; }
+      none: function (j) { return !M.evCount(j.id); }, clash: function (j) { return M.judgeClashes(j.id).length; }, nom: function (j) { return st.noms[j.id]; },
+      wait: function (j) { return M.allocOf(j.id).some(function (a) { return !a.rep; }); }
     };
     var rows = M.J.filter(function (j) { return (!q || j.n.toLowerCase().indexOf(q) > -1) && (!tests[jFilter] || tests[jFilter](j)); });
     $('judges').innerHTML = '<tr><th>Judge · 2027</th>' + D.map(function (d) { return '<th>' + d + '</th>'; }).join('') + '<th class="fl">Flags</th><th title="2027 events">2027</th><th class="cy" title="Counted events 2025–27">Cycle</th></tr>' +
@@ -511,14 +537,14 @@
       var hd = M.hist(selJ, d), ad = al.filter(function (a) { return a.d === d; }), k = M.keepStatus(selJ, d), n = M.nextStatus(selJ, d);
       return '<div class="al-dl"><div class="t"><span>' + d + ' · Cat ' + j.b[d] + '</span><span>' + (hd.filter(function (h) { return h.g; }).length + ad.filter(function (a) { return M.grp(a.e) && !a.res; }).length) + ' counted</span></div><div class="r">' +
         '<span>2025–26</span><span>' + (hd.length ? hd.map(function (x) { return esc(x.ev) + ' ' + x.y + (x.ap ? ' (appointed)' : '') + (x.g ? '' : " (doesn't count)"); }).join(', ') : 'None') + '</span>' +
-        '<span>2027</span><span>' + (ad.length ? ad.map(function (a) { return esc(EM[a.e].n) + (a.res ? ' (reserve)' : M.grp(a.e) ? '' : " (doesn't count)"); }).join(', ') : 'None yet') + '</span>' +
+        '<span>2027</span><span>' + (ad.length ? ad.map(function (a) { return esc(EM[a.e].n) + (a.res ? ' (reserve)' : M.grp(a.e) ? '' : " (doesn't count)") + (a.rep ? ' ✓' : ''); }).join(', ') : 'None yet') + '</span>' +
         '<span>Keep Cat ' + j.b[d] + '</span><span class="' + (k.none || k.met ? '' : 'al-short') + '">' + (k.none ? 'Nothing needed' : k.met ? 'Met' : esc(R.fmt(k.s))) + '</span>' +
         (n ? '<span>Cat ' + n.cat + '</span><span>' + (n.met ? 'Experience met' : esc(R.fmt(n.s))) + '</span>' : '') + '</div></div>';
     }).join('');
     var noms = st.noms[selJ] ? Object.keys(st.noms[selJ]).map(function (e) { var ds = st.noms[selJ][e]; return esc((EM[e] && EM[e].sh) || e) + (ds.indexOf('*') > -1 ? '' : ' ' + ds.join('/')); }).join(', ') : '';
     el.innerHTML = '<div class="al-sh-top"><h3>' + esc(j.n) + '</h3><button class="al-f al-edit" type="button" id="btnEditJudge">Edit</button><button class="al-x" type="button" id="btnCloseDet" aria-label="Close judge details">×</button></div>' +
       '<div>' + flags(selJ) + '</div>' + (j.note ? '<p class="ig-muted">' + esc(j.note) + '</p>' : '') +
-      (M.hasNoms() ? '<p class="ig-muted">Nominated for: ' + (noms || 'nothing') + '</p>' : '') + rows +
+      '<div class="al-nomline"><span class="ig-muted">' + (M.hasNoms() ? 'Nominated for: ' + (noms || 'nothing') : 'No nominations in yet') + '</span><button class="al-f" type="button" id="btnEditNoms">Nominations</button><button class="al-f" type="button" id="btnJHist">History</button></div>' + rows +
       '<p class="ig-muted">On the events: outlined slots suit ' + esc(first(j.n)) + (M.hasNoms() ? ' (bold outline nominated, faint not)' : '') + ', striped would clash, faded have no brevet.</p>';
   }
 
@@ -528,7 +554,7 @@
   /* ---------- email ---------- */
   function today() { var d = new Date(); return d.getDate() + ' ' + R.MON[d.getMonth()] + ' ' + d.getFullYear(); }
   function stamp() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function mail() { return R.summary(M, $('mailNoms').checked, today()); }
+  function mail() { return R.summary(M, $('mailNoms').checked, today(), $('mailReps').checked); }
   function openMail() { $('mailPrev').innerHTML = mail().html; $('mailDialog').showModal(); }
   function copyRich() {
     var s = mail();
@@ -615,6 +641,35 @@
       (gone ? ' <b>' + gone + '</b> allocation' + (gone > 1 ? 's' : '') + ' removed, as the judge isn\'t in the backup.' : '') + ' Undo puts it back.');
   }
 
+  /* ---------- one judge's nominations ---------- */
+  function openNoms(id) {
+    var j = M.JM[id], n = st.noms[id];
+    NF = id;
+    $('nfTitle').textContent = j.n;
+    $('nfFirst').classList.toggle('hidden', M.hasNoms());
+    $('nfRows').innerHTML = R.nomBoxes(j, n).filter(function (r) { return r.boxes.length; }).map(function (r) {
+      var on = M.allocOf(id).filter(function (a) { return a.e === r.e; }).map(function (a) { return a.d + (a.res ? ' reserve' : ''); }).concat(M.allocOf(id, true).filter(function (a) { return a.e === r.e; }).map(function (a) { return a.d + ' (declined)'; }));
+      return '<div class="al-nfrow"><div><b>' + esc(EM[r.e].n) + '</b><small>' + R.dates(EM[r.e]) + (on.length ? ' · on the plan: ' + esc(on.join(', ')) : '') + '</small></div><div class="al-nfbox">' +
+        r.boxes.map(function (b) { return '<label class="ig-check"><input type="checkbox" data-nf="' + r.e + '|' + b.d + '"' + (b.on ? ' checked' : '') + '> ' + b.d + '</label>'; }).join('') + '</div></div>';
+    }).join('') || '<p class="ig-muted">They have no brevets yet. Add one under Edit first.</p>';
+    $('nomDialog').showModal();
+    $('nomDialog').scrollTop = 0;
+  }
+  function saveNoms() {
+    var on = {}, id = NF, old = st.noms[id] || null, now;
+    if (!M.JM[id]) { $('nomDialog').close(); return; }
+    qsa('[data-nf]').forEach(function (c) { if (c.checked) on[c.dataset.nf] = true; });
+    now = R.nomsFromBoxes(M.JM[id], old, on);
+    $('nomDialog').close();
+    if (JSON.stringify(now) === JSON.stringify(old)) return;
+    pushUndo(true);
+    if (now) st.noms[id] = now; else delete st.noms[id];
+    changed.judges[id] = 1;
+    markChanged('noms'); rebuild(); render();
+    var out = M.hasNoms() ? M.allocOf(id).filter(function (a) { return !M.nomFor(id, a.e, a.d); }) : [];
+    status('Nominations saved for <b>' + esc(nm(id)) + '</b>.' + (out.length ? ' <b>Still allocated without a nomination: ' + out.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d; }).join(', ') + '.</b>' : ''));
+  }
+
   /* ---------- editing a judge ---------- */
   function openJudge(id) {
     var j = id ? M.JM[id] : { n: '', em: [], b: {}, note: '' };
@@ -657,7 +712,7 @@
     readPast();
     var b = {}, out, id = JF.id, bad;
     qsa('[data-jb]').forEach(function (s) { b[s.dataset.jb] = +s.value; });
-    if (id) bad = M.allocOf(id).filter(function (a) { return !b[a.d]; })[0];
+    if (id) bad = M.allocOf(id).concat(M.allocOf(id, true)).filter(function (a) { return !b[a.d]; })[0];
     if (bad) { $('jfError').textContent = 'They are on ' + EM[bad.e].n + ' ' + bad.d + ' in 2027. Take them off that first, or keep the ' + bad.d + ' brevet.'; return; }
     try {
       out = R.saveJudge(register, id, { n: $('jfName').value, em: $('jfEmail').value, b: b, up: $('jfUp').checked, away: $('jfAway').checked, note: $('jfNote').value, rows: JF.rows });
@@ -719,7 +774,15 @@
       '<div class="ig-table-wrap"><table class="al-tb"><tr><th>Judge</th><th>Nominated for</th></tr>' + matched.map(function (r) {
         return '<tr><td>' + esc(nm(r.j)) + '</td><td>' + (Object.keys(r.nom).map(function (id) { var ds = r.nom[id]; return esc(EM[id].n) + ' ' + (ds.indexOf('*') > -1 ? '(any)' : ds.join(', ')); }).join('; ') || '<span class="al-error">Nothing read</span>') + '</td></tr>';
       }).join('') + '</table></div>' +
+      (M.hasNoms() ? changesHtml(R.nomChanges(M.J, st.noms, R.nominationsFrom(res))) : '') +
       '<div class="ig-row al-row"><button class="ig-btn ig-primary" type="button" id="btnApplyImp">Use these nominations</button><button class="ig-btn" type="button" id="btnCancelImp">Cancel</button></div>';
+  }
+  // What the new list changes, so a nomination added or withdrawn by hand isn't lost without noticing.
+  function changesHtml(list) {
+    if (!list.length) return '<p><b>Same as the nominations already here.</b></p>';
+    return '<h3>What changes</h3><div class="ig-table-wrap"><table class="al-tb"><tr><th>Judge</th><th>Added</th><th>Removed</th></tr>' + list.map(function (x) {
+      return '<tr><td>' + esc(nm(x.j)) + '</td><td>' + esc(x.add.join(', ')) + '</td><td class="al-short">' + esc(x.drop.join(', ')) + '</td></tr>';
+    }).join('') + '</table></div>';
   }
   function applyImport() {
     pushUndo(true);
@@ -760,11 +823,34 @@
   }
   function setupTab(t) {
     qsa('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['noms', 'rules', 'data'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+    ['noms', 'rules', 'hist', 'data'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
     if (t === 'noms') renderNoms();
     if (t === 'rules') renderRules();
+    if (t === 'hist') loadHistory();
     if (t === 'data') { REST = null; $('restore').innerHTML = ''; $('regError').textContent = ''; }
     if (t === 'data') $('regAsOf').textContent = register && register.asOf ? 'Register as of ' + register.asOf + ', ' + M.J.length + ' judges.' : M.J.length + ' judges.';
+  }
+
+  /* ---------- history: every saved change, newest first (kept by the proxy) ---------- */
+  var LOG = null;
+  function loadHistory() {
+    LOG = null;
+    $('histList').innerHTML = '<p class="ig-muted">Loading…</p>';
+    api('/alloc/log').then(function (r) { LOG = (r.log || []).slice().reverse(); renderHistory(); }, function (e) {
+      $('histList').innerHTML = '<p class="al-error">' + (e.status ? esc(e.message) : "Can't load the history without a connection.") + '</p>';
+    });
+  }
+  function renderHistory() {
+    if (!LOG) return;
+    var q = $('histQ').value.trim().toLowerCase(), day = '';
+    $('histList').innerHTML = LOG.map(function (x) {
+      var lines = x.t.filter(function (l) { return !q || l.toLowerCase().indexOf(q) > -1; });
+      if (!lines.length) return '';
+      var d = new Date(x.at), dt = d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), head = dt === day ? '' : '<h3>' + esc(dt) + '</h3>';
+      day = dt;
+      return head + '<div class="al-hist"><span class="ig-muted">' + esc(d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })) + (x.by ? ' · ' + esc(x.by) : '') + '</span><ul>' +
+        lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>';
+    }).join('') || '<p class="ig-muted">' + (q ? 'Nothing in the history matches.' : 'Nothing yet. Changes from now on are listed here.') + '</p>';
   }
 
   /* ---------- clicks ---------- */
@@ -816,6 +902,7 @@
       if (selChip) { var cp = ck.split('|'); status(describe(cp[2], cp[0], cp[1]) + ' · Delete removes'); }
       render(); return;
     }
+    if (ds.rep) { setReply(ds.rep); return; }
     if (ds.pdel) { readPast(); JF.rows.splice(+ds.pdel, 1); drawPast(); return; }
     if (ds.jf) { jFilter = ds.jf; renderPanel(); return; }
     if (ds.tab) { setupTab(ds.tab); return; }
@@ -832,7 +919,7 @@
       case 'btnUndo': undo(); break;
       case 'btnRedo': redo(); break;
       case 'btnEmail': openMail(); break;
-      case 'btnSetup': setupTab('noms'); $('setupDialog').showModal(); break;
+      case 'btnSetup': $('histQ').value = ''; setupTab('noms'); $('setupDialog').showModal(); break;
       case 'btnCopyRich': copyRich(); break;
       case 'btnCopyText': copyPlain(); break;
       case 'btnMailFile': download('judge-allocations-2027-' + stamp() + '.html', '<!DOCTYPE html><html><head><meta charset="utf-8"><title>2027 judge allocations</title></head><body>' + mail().html + '</body></html>', 'text/html'); break;
@@ -849,6 +936,10 @@
       case 'btnRestAll': restoreBackup(true); break;
       case 'btnRestReg': restoreBackup(false); break;
       case 'btnAddJudge': openJudge(null); break;
+      case 'btnJHist': $('histQ').value = nm(selJ); setupTab('hist'); $('setupDialog').showModal(); break;
+      case 'btnEditNoms': openNoms(selJ); break;
+      case 'btnNfSave': saveNoms(); break;
+      case 'btnNfNone': qsa('[data-nf]').forEach(function (c) { c.checked = false; }); break;
       case 'btnEditJudge': openJudge(selJ); break;
       case 'btnJfSave': saveJudgeForm(); break;
       case 'btnJfDelete': if (sure(t, M.allocOf(JF.id).length ? 'Tap again: also leaves ' + M.allocOf(JF.id).length + ' in 2027' : 'Tap again to delete')) deleteJudge(); break;
@@ -859,7 +950,7 @@
         else { t.dataset.sure = '1'; t.textContent = 'Tap again to clear'; setTimeout(function () { delete t.dataset.sure; t.textContent = 'Clear all allocations'; }, 3000); }
         break;
       case 'btnSignOut':
-        $('setupDialog').close(); cacheClear(); register = null; st = { alloc: {}, noms: {}, set: R.defaultSet(), notes: {} }; plan = { revs: {}, at: '', by: '' }; dirty = {}; M = null;
+        $('setupDialog').close(); cacheClear(); register = null; st = { alloc: {}, noms: {}, set: R.defaultSet(), notes: {} }; plan = { revs: {}, at: '', by: '' }; dirty = {}; known = {}; LOG = null; $('histList').innerHTML = ''; M = null;
         signedOut('Signed out. The plan has been cleared from this device.'); break;
       case 'btnNoteSave': saveNote($('noteText').value); break;
       case 'btnNoteDelete': $('noteText').value = ''; $('noteText').focus(); t.classList.add('hidden'); break;
@@ -879,7 +970,7 @@
     if (ds.ron !== undefined) { pushUndo(true); st.set.rules[+ds.ron].on = t.checked; markChanged('set'); rebuild(); render(); return; }
     if (ds.g) { var v = +t.value; pushUndo(true); if (v === EM[ds.g].g) delete st.set.groups[ds.g]; else st.set.groups[ds.g] = v; markChanged('set'); rebuild(); renderRules(); render(); return; }
     if (t.id === 'link') { pushUndo(true); st.set.link = t.checked; markChanged('set'); return; }
-    if (t.id === 'mailNoms') { $('mailPrev').innerHTML = mail().html; return; }
+    if (t.id === 'mailNoms' || t.id === 'mailReps') { $('mailPrev').innerHTML = mail().html; return; }
     if ((t.id === 'regFile' || t.id === 'firstFile') && t.files[0]) {
       var first1 = t.id === 'firstFile';
       t.files[0].text().then(function (x) { if (first1) { $('firstPaste').value = x; firstRun(); } else readBackup(x); },
@@ -889,6 +980,7 @@
     if (t.id === 'nomFile' && t.files[0]) { readNomFile(t.files[0]); t.value = ''; }
   });
   $('jq').addEventListener('input', renderPanel);
+  $('histQ').addEventListener('input', renderHistory);
   $('btnKeepMine').closest('dialog').addEventListener('cancel', function (e) { e.preventDefault(); });
   document.addEventListener('keydown', function (e) {
     var tag = (document.activeElement && document.activeElement.tagName) || '';
@@ -959,7 +1051,7 @@
       auth = SI.save(KEYS.allocSignin, { token: d.token, name: d.name, expires: d.expires }, remember);
       $('pw').value = '';
       var c = cacheLoad();
-      if (c) { plan = c.plan; register = c.register; st = c.st; dirty = c.dirty || {}; rebuild(); show('app'); render(); }
+      if (c) { plan = c.plan; register = c.register; st = c.st; dirty = c.dirty || {}; known = c.known || clone(Object.assign({}, st, { register: register })); rebuild(); show('app'); render(); }
       return pull(true);
     }).catch(function (e) {
       setSync('', 'Not signed in');
@@ -974,7 +1066,7 @@
     if (!auth) { cacheClear(); show('signin'); return; }
     var c = cacheLoad();
     if (c) {
-      plan = c.plan || plan; register = c.register; st = c.st || st; dirty = c.dirty || {};
+      plan = c.plan || plan; register = c.register; st = c.st || st; dirty = c.dirty || {}; known = c.known || clone(Object.assign({}, st, { register: register }));
       rebuild(); show('app'); render();
       setSync(Object.keys(dirty).length ? 'wait' : 'ok', Object.keys(dirty).length ? 'Unsaved changes' : 'Checking…');
     } else { show('none'); setSync('wait', 'Loading…'); }
