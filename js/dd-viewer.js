@@ -403,6 +403,21 @@
     var R = rollOf(f.el), k = f.foldOff ? a / f.foldOff * R.more : 0;
     return function (u) { var g = Math.max(0, 1 - u / R.a); return (a + k * (1 - g * g)) * (1 - range(u, R.a, R.b)) + b * range(u, 0.8, 1); };
   }
+  /* A forward skill that goes straight into its tuck or pike (801, 803; owner, 24 Dec 2026: a small hitch, the hips need to drive up harder until
+     the shape). The hips closed faster than the body turned, so the legs stopped and swung back for a moment. Now a pike closes (by when, how
+     gently it starts) no faster than the turn, so the legs keep sweeping up behind (in a tuck the bending knees do that, so it closes sooner); and the body turns about its middle, not its hips, so the hips are thrown up over
+     the falling chest (up: how much of that, all of it until hold, gone by gone). Skills that twist first already did this. */
+  var DRIVE = { pike: [0.24, 1.6], tuck: [0.185, 1.4], up: 0.85, hold: 0.2, gone: 0.6 };
+  // How far the body's middle (centre of mass) is above the hips, for a figure as posed and turned.
+  function middleUp(B, f) {
+    var p = f.pose, a = p.hip * DEG, b = (p.hip - p.knee) * DEG, v = new THREE.Vector3(0.22 * B.thigh * Math.sin(a) + 0.12 * (B.thigh * Math.sin(a) + 0.6 * B.shin * Math.sin(b)),
+      0.66 * 0.62 * B.torso - 0.22 * 0.5 * B.thigh * Math.cos(a) - 0.12 * (B.thigh * Math.cos(a) + 0.6 * B.shin * Math.cos(b)), 0);
+    return v.applyQuaternion(f.q).y;
+  }
+  function driveHips(seg, B) {
+    var at = seg.at, m0 = middleUp(B, at(0));
+    seg.at = function (u) { var f = at(u), w = DRIVE.up * (1 - range(u, DRIVE.hold, DRIVE.gone)); if (w > 0) f.y += w * (m0 - middleUp(B, f)); return f; };
+  }
   // How fast (degrees a second) the trunk tips along the bed as a flight starts.
   function tipSpeed(f) {
     var v = new THREE.Vector3(), d = 0.004; function tip(u) { v.set(0, 1, 0).applyQuaternion(f.at(u).q); return Math.atan2(v.x, v.y) / DEG; }
@@ -544,6 +559,7 @@
     var foldLand = fold.land && sees ? fold.land + FOLD.vary * ST.arch : 0, foldOff = fold.off && el.dir === 'F' ? (fold.off === 'bed' ? (twistFirst ? FOLD.offTraTwist : FOLD.offTra) : twistFirst ? FOLD.offTwist : FOLD.off) + FOLD.vary * ST.arch : 0;
     if (foldLand) landP = Object.assign(foldPose(P.landFold, foldLand - (fold.ahead || 0)), { sh: P.landFold.sh + 0.6 * Math.max(0, FOLD.land - foldLand), spine: foldLand < 25 ? 4 : P.landFold.spine });   // the more upright, the higher the arms
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
+    var drive = foldOff && fold.off === 'bed' && rollOf(el) === ROLL.shaped ? el.shape === '<' ? DRIVE.pike : DRIVE.tuck : null;
     if (foldOff) startP = Object.assign(foldPose(P.takeoff, foldOff + 4), { sh: twistFirst ? 160 : 122, spine: 6, head: 4 });
     var h0 = el.from === 'feet' ? standHeight(parts, startP) : 0.14, h1 = el.to === 'feet' ? standHeight(parts, landP) : 0.14;
     var qEnd = orient(yaw, theta0 + sgn * total, 180 * halfs);
@@ -616,7 +632,7 @@
           // the legs come up to the shape first and the arms, still overhead, follow and take hold (real clips); a twist that starts
           // straight away needs the arms in at once
           var early = wins.length && wins[0].k === 0 && wins[0].a < 0.1, wait = early ? 0 : 0.028 * ST.lag;
-          mid = lerpParts(startP, mid, range(u, early ? 0 : 0.008, holdA), range(u, wait, holdA + wait));
+          mid = lerpParts(startP, mid, drive ? Math.pow(range(u, 0, drive[0]), drive[1]) : range(u, early ? 0 : 0.008, holdA), range(u, wait, holdA + wait));
           // while a big twist out is still turning, the arms stay wrapped: the opening pose (arms down) waits for its end
           // Tucked and piked somersaults open by the clock (CoP 20.2.1.3): straight (180 deg) at 12 o'clock is
           // on time; 1, 2 or 3 o'clock is late; never fully open is the worst. Then stay straight to 3 o'clock
@@ -1470,7 +1486,7 @@
       rise(c, chest, f.foldOff * Math.cos(yaw * DEG), f.foldOff ? tipSpeed(f) + 2 * rollOf(el).more * Math.cos(yaw * DEG) / rollOf(el).a / f.dur : 0);
       push(at(f, px, pz, px + tv[0], pz + tv[1], yaw, el.from, f.endYaw, el.to));
       chest = el.exec && el.exec.chest ? el.exec.chest * Math.cos(f.endYaw * DEG) : 0;
-      if (f.foldOff || f.foldLand) { leanSeg(f, rollLean(f, yaw), parts); chest = f.foldLand * Math.cos(f.endYaw * DEG); }
+      if (f.foldOff || f.foldLand) { leanSeg(f, rollLean(f, yaw), parts); if (f.foldOff && rollOf(el) === ROLL.shaped) driveHips(f, parts.B); chest = f.foldLand * Math.cos(f.endYaw * DEG); }
       else if (chest) leanSeg(f, (function (k) { return function (s) { return k * range(s, 0.7, 1); }; })(chest), parts);
       keepFeetUp(f, parts.B); keepToesUp(f, parts.B);
       px += tv[0]; pz += tv[1];

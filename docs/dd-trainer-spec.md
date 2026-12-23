@@ -126,7 +126,10 @@ skill, and the page marks the answers.
 - Forward take-offs, trampoline (owner, 24 Dec 2026: they looked like they paused to lean, then slowed): the chest used to fold down at about 490 degrees a
   second on the bed, drop to 150 after take-off, then speed up again. Now one turn: the fold (38, or 28
   for a skill that twists first) is still growing as the feet leave, at the speed the body is turning, and comes out later in the flight (`ROLL`, `rollLean`, `rise`). A first
-  version still eased off by 18% at take-off, and the owner could see it: doubles and triples now vary by 5% at most (tested). Double mini keeps its own (owner: looks good).
+  version still eased off by 18% at take-off, and the owner could see it: doubles and triples now vary by 5% at most (tested).
+  Still a small hitch in 801 and 803, not 821 (owner): the hips closed faster than the body turned, so in the pike the legs stopped and swung back for 0.14 s, and the
+  hips lost speed. Now (`DRIVE`, `driveHips`) the legs keep sweeping up behind, and the hips are thrown up as the chest falls, for about 0.2 s. The pike is
+  fully closed about 0.1 s later than before; the tuck still closes within a quarter of a second. Double mini keeps its own (owner: looks good).
 - Round-off (owner, 24 Dec 2026: the hands looked stuck to the track; more power): hands on for 0.12 s (was 0.19), 0.43 s in all (was 0.5), 2.4 m. The body is long
   and straight over the hands (`P.roundOn`) and the hips cross at a steady speed; before, they nearly stopped, shot forward, then drifted back.
 - The floor gives (owner, 24 Dec 2026): the tumbling track dips under every landing (`GIVE`: 4 cm before a somersault, 2.8 cm between flics and
