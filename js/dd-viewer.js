@@ -691,12 +691,63 @@
     zones.forEach(function (z) { x.fillStyle = ZONE_COL[z.c]; x.fillRect(z.x0 * k, (W / 2 - z.w / 2) * k, (z.x1 - z.x0) * k, z.w * k); });
     var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
   }
+  /* The tumbling track and the landing mats give under the athlete (owner, 24 Dec 2026). A "touch" is one landing of the feet or hands:
+     { x, z: where, t0, t1: when (seconds), d: how deep (metres), mat }. The track dips a few centimetres, springs back and shivers; a mat
+     dents deeper and stays pressed in while the athlete stands on it. The body goes down with the surface, so feet and hands stay on it. */
+  var GIVE = { salto: 0.04, flic: 0.028, hands: 0.024, jump: 0.018, mat: 0.1, press: 0.055, shiver: 0.3, hz: 8, fade: 9 };
+  function giveAt(k, t) {                                     // metres down at the touch itself (below 0: sprung up past level)
+    if (t <= k.t0) return 0;
+    if (k.mat) return t > k.t1 + 1e-6 ? 0 : k.d * range(t, k.t0, k.t0 + 0.16) - (k.d - GIVE.press) * range(t, k.t0 + 0.16, k.t0 + 0.7);
+    if (t < k.t1) return k.d * Math.pow(Math.sin(Math.PI * (t - k.t0) / (k.t1 - k.t0)), 2);
+    var s = t - k.t1; return s > 0.6 ? 0 : -k.d * GIVE.shiver * Math.exp(-GIVE.fade * s) * Math.sin(2 * Math.PI * GIVE.hz * s);
+  }
+  // How much of the give a point dx, dz away takes: the track bends across most of its width, a mat only close to the feet.
+  function giveShape(dx, dz, mat) {
+    dx = Math.max(0, Math.abs(dx) - (mat ? FOOT_X : 0.15)); dz = Math.max(0, Math.abs(dz) - 0.15);
+    return mat ? 0.85 * Math.exp(-(dx * dx + dz * dz) / 0.045) + 0.15 * Math.exp(-(dx * dx + dz * dz) / 0.4) : Math.exp(-dx * dx / 0.22 - dz * dz / 0.9);
+  }
+  // The body goes down with the surface while segment s is on it. f.give: how far, for the tests.
+  function giveSeg(s, k) {
+    var at = s.at; s.at = function (u) { var f = at(u), t = s.t0 + u * s.dur, d = t <= k.t1 + 1e-6 ? giveAt(k, t) : 0; f.y -= d; f.give = (f.give || 0) + d; return f; };
+    return k;
+  }
+  // Moves the top of the given flat-topped shapes (their points in the apparatus's own space) for the touches at time t.
+  function softTop(geos, mat) {
+    var REACH = 1.6, was = '', lo = 0, hi = -1, list = geos.map(function (g) {
+      var p = g.attributes.position, top = []; g.computeBoundingBox();
+      for (var i = 0; i < p.count; i++) if (p.getY(i) > g.boundingBox.max.y - 1e-4) top.push(i);
+      return { p: p, n: g.attributes.normal, c: g.attributes.color, rest: new Float32Array(p.array), flat: new Float32Array(g.attributes.normal.array), top: top };
+    });
+    return function (touches, t) {
+      var on = (touches || []).map(function (k) { return { x: k.x, z: k.z, d: giveAt(k, t), k: k }; }).filter(function (o) { return !!o.k.mat === mat && Math.abs(o.d) > 0.0005; });
+      var key = on.map(function (o) { return o.x.toFixed(2) + ' ' + o.z.toFixed(2) + ' ' + o.d.toFixed(4); }).join(); if (key === was) return; was = key;
+      var a = Infinity, b = -Infinity; on.forEach(function (o) { a = Math.min(a, o.x - REACH); b = Math.max(b, o.x + REACH); });
+      var from = Math.min(a, lo), to = Math.max(b, hi); lo = a; hi = b;     // also where the last picture's dip was, to put it back
+      function down(x, z) { var s = 0; for (var i = 0; i < on.length; i++) s += on[i].d * giveShape(x - on[i].x, z - on[i].z, mat); return s; }
+      list.forEach(function (g) {
+        for (var j = 0; j < g.top.length; j++) {
+          var i = g.top[j], x = g.rest[i * 3], z = g.rest[i * 3 + 2]; if (x < from || x > to) continue;
+          var d = down(x, z); g.p.array[i * 3 + 1] = g.rest[i * 3 + 1] - d;
+          if (g.c) g.c.array.fill(1 - 3.5 * Math.max(0, d), i * 3, i * 3 + 3);   // a hollow in a mat is a little darker, or it can't be seen
+          if (g.flat[i * 3 + 1] > 0.9) {                         // the light follows the slope
+            var sx = (down(x + 0.01, z) - d) / 0.01, sz = (down(x, z + 0.01) - d) / 0.01, l = Math.sqrt(1 + sx * sx + sz * sz);
+            g.n.array[i * 3] = sx / l; g.n.array[i * 3 + 1] = 1 / l; g.n.array[i * 3 + 2] = sz / l;
+          }
+        }
+        g.p.needsUpdate = g.n.needsUpdate = true; if (g.c) g.c.needsUpdate = true;
+      });
+    };
+  }
   // A landing mat L x W x 30 cm with its zones on top; x0 is the near end, top the height of its upper surface.
   function landingMat(g, x0, top, L, W, zones) {
     var side = root.DDLook.vinyl(THREE, PAD);
-    var m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.3, W), side); m.position.set(x0 + L / 2, top - 0.15, 0); m.receiveShadow = true; m.castShadow = true; g.add(m);
-    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), color: 0xe4e4e4, roughness: 0.95 }));
-    face.rotation.x = -Math.PI / 2; face.position.set(x0 + L / 2, top + 0.002, 0); face.receiveShadow = true; g.add(face);
+    var nx = Math.round(L / 0.08), nz = Math.round(W / 0.08), box = new THREE.BoxGeometry(L, 0.3, W, nx, 1, nz), up = box.groups[2], ix = Array.from(box.index.array);
+    ix.splice(up.start, up.count); box.setIndex(ix); box.clearGroups(); box.translate(x0 + L / 2, top - 0.15, 0);   // no top of its own: the zones are the top
+    var m = new THREE.Mesh(box, side); m.receiveShadow = true; m.castShadow = true; g.add(m);
+    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W, nx, nz), new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), vertexColors: true, color: 0xe4e4e4, roughness: 0.95 }));
+    face.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(face.geometry.attributes.position.count * 3).fill(1), 3));
+    face.geometry.rotateX(-Math.PI / 2); face.geometry.translate(x0 + L / 2, top + 0.002, 0); face.receiveShadow = true; g.add(face);
+    return softTop([box, face.geometry], true);
   }
 
   /* ---------- Double mini ----------
@@ -771,7 +822,7 @@
     var matM = root.DDLook.vinyl(THREE, PAD);
     var ws = new THREE.Shape(); ws.moveTo(DMT.bedX1, DMT.floor); ws.lineTo(DMT.bedX1, -0.06); ws.lineTo(DMT.mat0, DMT.mat); ws.lineTo(DMT.mat0, DMT.floor);
     var wm = new THREE.Mesh(new THREE.ExtrudeGeometry(ws, { depth: 1.2, bevelEnabled: false }), matM); wm.position.z = -0.6; wm.receiveShadow = true; g.add(wm);
-    landingMat(g, DMT.mat0, DMT.mat, 6, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }, { c: 'A', x0: 0.7, x1: 3.2, w: 1 }]);
+    g.userData.setMat = landingMat(g, DMT.mat0, DMT.mat, 6, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }, { c: 'A', x0: 0.7, x1: 3.2, w: 1 }]);
     var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), matM); extra.position.set(DMT.mat0 + 7, DMT.floor + 0.1, 0); extra.receiveShadow = true; g.add(extra);
     // safety mats beside the double mini (20 cm, 300 x 200 cm) and the 25 m run-up
     [1, -1].forEach(function (sz) { var sm = new THREE.Mesh(new THREE.BoxGeometry(3, 0.2, 2), matM); sm.position.set((DMT.bedX0 + DMT.bedX1) / 2, DMT.floor + 0.1, sz * (DMT.halfW + 0.3 + 1.05)); sm.receiveShadow = true; g.add(sm); });
@@ -864,7 +915,7 @@
   }
   var DMT_BED = { on: 0.1, link: 0.15 };
   function buildDMTTimeline(elements, parts, passLens, spotters) {
-    var segs = [], t = 0, skills = [], breaks = [];
+    var segs = [], t = 0, skills = [], breaks = [], touches = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     function still(x, y, yaw, pose, dur) {
       var q = orient(yaw, 0, 0);
@@ -915,11 +966,12 @@
       var land = makeTumContact(parts, x, DMT.mat, yaw, { lean: foldIn, pose: pose }, { lean: 0, midLean: MAT_LEAN * Math.cos(yaw * DEG), pose: P.finish, mid: foldIn ? P.matFold : P.matCrouch, armsBy: 0.17 }, 1.2, ankleHeight(pose));
       land.vIn = vLand; land.vOut = { x: 0, y: 0 }; land.absorb = 0.22; land.sink = 0.22; keepToesUp(land, parts.B, DMT.mat);
       push(driftSeg(land, z, z));
-      driftSeg(still(x - footStep(parts, P.finish, yaw).x, standHeight(parts, P.finish) + DMT.mat, yaw, P.finish, 0.7), z, z);
+      var stood = driftSeg(still(x - footStep(parts, P.finish, yaw).x, standHeight(parts, P.finish) + DMT.mat, yaw, P.finish, 0.7), z, z);
+      var press = { x: x, z: z, t0: land.t0, t1: stood.t1, d: GIVE.mat, mat: true }; giveSeg(land, press); touches.push(giveSeg(stood, press));
       breaks.push(t - 0.02);                                  // pause while still standing on the mat
     });
     breaks.pop();                                            // no stop after the last pass
-    return { segs: segs, total: t, skills: skills, breaks: breaks };
+    return { segs: segs, total: t, skills: skills, breaks: breaks, touches: touches };
   }
 
 
@@ -960,12 +1012,14 @@
   function buildTUM(scene) {
     var g = new THREE.Group();
     var trackM = new THREE.MeshStandardMaterial({ color: PAD, roughness: 0.8 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
-    var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2), trackM);
-    track.position.set(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
+    var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2, 250, 1, 14), trackM), soft = [track.geometry];
+    track.geometry.translate(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
     // markings: the centre line, and the two edge lines that mark the outer edge of the performing area
     [-1, 0, 1].forEach(function (sz) {
-      var l = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, 0.004, 0.05), lineM); l.position.set(TUMT.len / 2, 0.002, sz * (TUMT.lineHalf - 0.025)); g.add(l);
+      var l = new THREE.Mesh(new THREE.PlaneGeometry(TUMT.len, 0.05, 250, 1), lineM); l.geometry.rotateX(-Math.PI / 2);
+      l.geometry.translate(TUMT.len / 2, 0.004, sz * (TUMT.lineHalf - 0.025)); soft.push(l.geometry); g.add(l);
     });
+    g.userData.setTrack = softTop(soft, false);
     var run = new THREE.Mesh(new THREE.BoxGeometry(10, -TUMT.floor, RUN.w), new THREE.MeshStandardMaterial({ color: RUN.red, roughness: 0.9 }));
     run.position.set(-5, TUMT.floor / 2, 0); run.receiveShadow = true; g.add(run);
     // side matting (thin, 1 m wide) along the track and run-up
@@ -974,7 +1028,7 @@
       var sm = new THREE.Mesh(new THREE.BoxGeometry(m[1] - m[0], 0.04, 1), sideM); sm.position.set((m[0] + m[1]) / 2, TUMT.floor + 0.02, sz * (m[2] + 0.5)); sm.receiveShadow = true; g.add(sm);
     }); });
     // the landing mat (level with the track) with its 400 x 200 cm landing zone, and the additional safety mat behind
-    landingMat(g, TUMT.mat0, TUMT.matH, TUMT.mat1 - TUMT.mat0, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }]);
+    g.userData.setMat = landingMat(g, TUMT.mat0, TUMT.matH, TUMT.mat1 - TUMT.mat0, 3, [{ c: 'C', x0: 0, x1: 6, w: 3 }, { c: 'B', x0: 0, x1: 4, w: 2 }]);
     var under = new THREE.Mesh(new THREE.BoxGeometry(TUMT.mat1 - TUMT.mat0, -TUMT.floor - 0.3 + 0.001, 3), sideM);
     if (-TUMT.floor > 0.3) { under.position.set((TUMT.mat0 + TUMT.mat1) / 2, (TUMT.floor + TUMT.matH - 0.3) / 2, 0); g.add(under); }
     var extra = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 3), root.DDLook.vinyl(THREE, PAD));
@@ -1243,9 +1297,19 @@
     return { lean: LEAN.salto.off, pose: P.takeoff, mid: P.block };
   }
   var TUM_BED = { link: 0.125, block: 0.165 };                // seconds on the track
+  // The track gives a little as the feet land from each jump in the Level 1-3 passes.
+  function jumpGive(tl, parts) {
+    tl.touches = (tl.fly || []).map(function (a) {
+      var s = tl.segs[tl.segs.length - 1]; tl.segs.some(function (g) { if (a[1] < g.t1) { s = g; return true; } return false; });
+      var f = s.at(clamp01((a[1] - s.t0) / s.dur));
+      return { x: f.x + ankleLocal(parts.B, f.pose).applyQuaternion(f.q).x, z: f.z || 0, t0: a[1], t1: a[1] + 0.24, d: GIVE.jump };
+    });
+    tl.segs.forEach(function (s) { tl.touches.forEach(function (k) { if (k.t0 < s.t1 && k.t1 > s.t0) giveSeg(s, k); }); });
+    return tl;
+  }
   function buildTUMTimeline(elements, parts) {
     // Level 1-3 passes: rolls, handstands, cartwheels and jumps have their own movements
-    if (elements.some(function (el) { return el.g; })) return root.DDGround.timeline(elements, { THREE: THREE, B: parts.B, SPINE_MID: SPINE_MID, SPINE_K: SPINE_K }, TUMT.len / 2);
+    if (elements.some(function (el) { return el.g; })) return jumpGive(root.DDGround.timeline(elements, { THREE: THREE, B: parts.B, SPINE_MID: SPINE_MID, SPINE_K: SPINE_K }, TUMT.len / 2), parts);
     var segs = [], t = 0, skills = [];
     function push(s) { s.t0 = t; t += s.dur; s.t1 = t; segs.push(s); return s; }
     var travel = elements.map(function (el, i) { return tumTravel(el, i === elements.length - 1); });
@@ -1289,7 +1353,22 @@
       if (s.kind === 'contact' && k <= lastI) k++;
       driftSeg(s, zAt(Math.max(0, k)), zAt(i && s.kind === 'flight' ? k + 1 : Math.max(0, k)));
     });
-    return { segs: segs, total: t, skills: skills, breaks: [] };
+    // where the track and the mat give: under the feet between skills, under the hands, and at the landing
+    var touches = [], nC = 0, still = segs[segs.length - 1];
+    segs.slice(0, -1).forEach(function (s) {
+      var f = s.at(0.5), sp = s.sp;
+      if (s === landC) {
+        var onMat = xs > TUMT.mat0, k = { x: xs, z: f.z || 0, t0: s.t0, t1: onMat ? t : s.t0 + 0.3, d: onMat ? GIVE.mat : GIVE.salto, mat: onMat };
+        touches.push(giveSeg(s, k)); if (onMat) giveSeg(still, k);
+      } else if (s.kind === 'contact') {
+        var next = elements[nC++];
+        touches.push(giveSeg(s, { x: f.x + ankleLocal(parts.B, f.pose).applyQuaternion(f.q).x, z: f.z || 0, t0: s.t0, t1: s.t1, d: next.sp && nC > 1 ? GIVE.flic : GIVE.salto }));
+      } else if (sp && sp.off != null) {
+        f = s.at((sp.on + sp.off) / 2);
+        touches.push(giveSeg(s, { x: f.x + handLocal(parts.B, f.pose).applyQuaternion(f.q).x, z: f.z || 0, t0: s.t0 + sp.on * s.dur, t1: s.t0 + sp.off * s.dur, d: GIVE.hands }));
+      }
+    });
+    return { segs: segs, total: t, skills: skills, breaks: [], touches: touches };
   }
 
   /* A trampoline routine starts at full height (the athlete has bounced up before skill 1) and loses height
@@ -1683,8 +1762,9 @@
       var spring = mode.disc !== 'TUM' && s.kind === 'flight' && i > 0 ? leftFrom(s, segs[i - 1]) : null, ring = spring && bedRing(t - s.t0, s.t1 - t, s.v0 || 0);
       if (mode.disc === 'DMT') dmt.userData.setDip(f.dip || 0, spring ? spring.x : f.dipX || 0, ring);
       else if (mode.disc === 'TRA') tramp.userData.setDip(f.dip || 0, spring ? spring.x : f.footX != null ? f.footX : f.x || 0, spring ? spring.z : f.footZ != null ? f.footZ : f.z || 0, spring ? spring.span : f.span || 0, ring);
+      if (mode.disc !== 'TRA') (mode.disc === 'DMT' ? dmt : tum).userData.setMat(timeline.touches, t);
       if (mode.disc === 'TUM') {                                    // the main light travels down the track with the athlete
-        sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
+        tum.userData.setTrack(timeline.touches, t); sun.position.x = (f.x || 0) + 2; sun.target.position.x = f.x || 0;
       }
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(Math.max(3, landedX() - 0.5), f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1.25), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
       if (parts.tail) parts.tail.update(t, bodyAt);                 // a ponytail or plait swings (js/dd-hair.js)
@@ -1872,6 +1952,7 @@
 
   root.DDViewer = { create: create, _poses: P, _armsDown: armsDown,
     // for the tests: the figure and the bed's hollow, without a page or WebGL
+    _give: { at: giveAt, shape: giveShape, sizes: GIVE, soft: softTop },
     _fig: { build: buildAthlete, applyPose: applyPose, bedProfile: bedProfile, bed: BED, ring: bedRing, pull: edgePull },
     // for the tests: a tumbling pass's timeline and the hand / ankle points, without a page or WebGL
     _tum: { timeline: function (els, sex) { return buildTUMTimeline(els, { B: BODY[sex] || BODY.female }); },
