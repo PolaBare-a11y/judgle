@@ -80,8 +80,13 @@ answers never reach a judge's phone. It has its own storage and its own password
 
 To change the password, edit the secret: that also signs every admin out. Deleting the `judgle-assess` namespace deletes
 every course and result. What's kept: `config` (exam packs, courses, change log), one `sub:<course>:<judge>` entry per
-judge (name, GA judge number, answers, when they started, saved and submitted), `sessionKey` (a random key the Worker
+judge (their autosaved answers: name, GA judge number, answers, when they started and saved), one `done:<course>:<judge>` entry
+per judge who has submitted (the same, plus when they submitted), `sessionKey` (a random key the Worker
 makes to sign admin sign-ins; the `judgle-qualify` namespace has its own for editors) and short-lived `fail:...` counts (below). Results are worked out when they're viewed, not stored.
+
+The submission has its own entry so that a slow autosave arriving late can't undo it: autosaves only ever write `sub:`, and
+`done:` is the one that counts when it's there. Letting a judge change their answers again copies `done:` back to `sub:` and
+deletes `done:`. Submissions made before this change are in `sub:` with a submitted time, and still count.
 
 Free plan limits: 1,000 saves a day. A judge's answers are saved when they pause typing, move to another routine or submit,
 and only when something changed: about 10 to 20 saves per judge, so roughly 50 to 100 judges a day. For bigger courses,

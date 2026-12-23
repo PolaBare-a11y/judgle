@@ -408,7 +408,11 @@ function slimAthlete(a) {
 /* ---------------- Judge assessment (assess.html, assess-admin.html) ----------------
    KV (ASSESS binding):
      config                       { version, packs, courses, log }: exam packs with the panel's answers, courses, change log
-     sub:<courseId>:<judge>       one judge's answers { name, gaNo, answers, startedAt, savedAt, submittedAt }
+     sub:<courseId>:<judge>       one judge's autosaved answers { name, gaNo, answers, startedAt, savedAt, submittedAt }
+     done:<courseId>:<judge>      the same, once submitted. When it's there it is the one that counts, and an autosave never
+                                  writes it: KV has no transactions, so a slow autosave can land after the submission, and
+                                  under one key it would undo it. Reopening copies it back to sub: and deletes it.
+   Submissions from before done: existed are in sub: with submittedAt set, and still count as submitted.
    Judges sign in with a course code plus their name and judge number or email (gaNo). Every request carries them; no password.
    A course can be restricted to a list of judges (restrict, roster [{ name, no, email }]): then the number or email must be on
    the list, the name comes from the list, and the judge's answers are kept under their list entry.
@@ -490,9 +494,7 @@ async function assess(request, env, url, cors, okOrigin) {
     if (name.length < 2) return json({ error: 'Enter your name.' }, 400, cors);
     jKey = judgeKey(name, gaNo);
   }
-  const key = 'sub:' + course.id + ':' + jKey;
-  const raw = await env.ASSESS.get(key);
-  const sub = raw ? JSON.parse(raw) : null;
+  const sub = await readSub(env, course.id, jKey);
   const open = courseOpen(course, now);
 
   if (path === '/assess/join') {
@@ -510,7 +512,7 @@ async function assess(request, env, url, cors, okOrigin) {
   if (sub && sub.submittedAt) return json({ error: 'You have already submitted this assessment.' }, 409, cors);
   const next = { name: name, gaNo: shown, answers: cleanAnswers(pack, body.answers), startedAt: (sub && sub.startedAt) || new Date(now).toISOString(), savedAt: new Date(now).toISOString(), submittedAt: null };
   if (path === '/assess/submit') next.submittedAt = next.savedAt;
-  await env.ASSESS.put(key, JSON.stringify(next));
+  await env.ASSESS.put(path === '/assess/submit' ? doneKey(course.id, jKey) : draftKey(course.id, jKey), JSON.stringify(next));
   if (path === '/assess/save') return json({ ok: true, savedAt: next.savedAt }, 200, cors);
   return json({ ok: true, submittedAt: next.submittedAt, result: feedbackFor(course, pack, next, now) }, 200, cors);
 }
@@ -816,17 +818,37 @@ async function readConfig(env) {
   return c && c.packs ? c : { version: 0, packs: [], courses: [], log: [] };
 }
 
-async function listSubs(env, courseId) {
+// A judge's autosaved answers and their submission are kept apart (see "Judge assessment" above).
+function draftKey(courseId, jKey) { return 'sub:' + courseId + ':' + jKey; }
+function doneKey(courseId, jKey) { return 'done:' + courseId + ':' + jKey; }
+// One judge's answers: the submission if there is one, otherwise the autosaved answers.
+async function readSub(env, courseId, jKey) {
+  const both = await Promise.all([env.ASSESS.get(doneKey(courseId, jKey)), env.ASSESS.get(draftKey(courseId, jKey))]);
+  const raw = both[0] || both[1];
+  return raw ? JSON.parse(raw) : null;
+}
+async function deleteSub(env, courseId, jKey) {
+  await env.ASSESS.delete(doneKey(courseId, jKey));
+  await env.ASSESS.delete(draftKey(courseId, jKey));
+}
+async function listJudgeKeys(env, prefix) {
   const out = [];
   let cursor;
   do {
-    const page = await env.ASSESS.list({ prefix: 'sub:' + courseId + ':', cursor: cursor });
-    for (const k of page.keys) {
-      const v = await env.ASSESS.get(k.name);
-      if (v) out.push(Object.assign({ key: k.name.slice(('sub:' + courseId + ':').length) }, JSON.parse(v)));
-    }
+    const page = await env.ASSESS.list({ prefix: prefix, cursor: cursor });
+    page.keys.forEach(function (k) { out.push(k.name.slice(prefix.length)); });
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
+  return out;
+}
+// Every judge in a course, once each.
+async function listSubs(env, courseId) {
+  const done = await listJudgeKeys(env, doneKey(courseId, '')), drafts = await listJudgeKeys(env, draftKey(courseId, ''));
+  const submitted = new Set(done), out = [];
+  for (const jKey of done.concat(drafts.filter(function (k) { return !submitted.has(k); }))) {
+    const v = await env.ASSESS.get(submitted.has(jKey) ? doneKey(courseId, jKey) : draftKey(courseId, jKey));
+    if (v) out.push(Object.assign({ key: jKey }, JSON.parse(v)));
+  }
   return out;
 }
 
@@ -1026,18 +1048,21 @@ async function applyAssessOp(env, cfg, body, now) {
     const i = cfg.courses.findIndex(function (x) { return x.id === body.id; });
     if (i < 0) return 'That course is no longer there.';
     const subs = await listSubs(env, body.id);
-    for (const s of subs) await env.ASSESS.delete('sub:' + body.id + ':' + s.key);
+    for (const s of subs) await deleteSub(env, body.id, s.key);
     log('course-delete', 'Deleted course ' + cfg.courses[i].name + ' and its ' + subs.length + ' judge result' + (subs.length === 1 ? '' : 's'));
     cfg.courses.splice(i, 1);
   } else if (op === 'reopen' || op === 'deleteJudge') {
     const c = cfg.courses.find(function (x) { return x.id === body.courseId; });
     if (!c) return 'That course is no longer there.';
-    const k = 'sub:' + c.id + ':' + str(body.key, 400);
-    const raw = await env.ASSESS.get(k);
-    if (!raw) return 'That judge\'s answers are no longer there.';
-    const s = JSON.parse(raw);
-    if (op === 'reopen') { s.submittedAt = null; await env.ASSESS.put(k, JSON.stringify(s)); log('reopen', 'Let ' + s.name + ' change their answers in ' + c.name); }
-    else { await env.ASSESS.delete(k); log('judge-delete', 'Deleted ' + s.name + '\'s answers in ' + c.name); }
+    const jKey = str(body.key, 400);
+    const s = await readSub(env, c.id, jKey);
+    if (!s) return 'That judge\'s answers are no longer there.';
+    if (op === 'reopen') {
+      s.submittedAt = null;                          // the submitted answers go back to being autosaved ones, then the submission goes
+      await env.ASSESS.put(draftKey(c.id, jKey), JSON.stringify(s));
+      await env.ASSESS.delete(doneKey(c.id, jKey));
+      log('reopen', 'Let ' + s.name + ' change their answers in ' + c.name);
+    } else { await deleteSub(env, c.id, jKey); log('judge-delete', 'Deleted ' + s.name + '\'s answers in ' + c.name); }
   } else return 'Unknown change.';
   return '';
 }
