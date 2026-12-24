@@ -398,7 +398,7 @@
     viewer.on('state', function (playing) {
       $('vToggle').innerHTML = playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
       $('vBig').classList.toggle('hidden', playing);
-      if (playing) { $('vBig').innerHTML = '<i class="fas fa-play"></i>'; $('vBig').classList.remove('dd-big-label'); }
+      $('vBig').innerHTML = '<i class="fas fa-play"></i>'; $('vBig').classList.remove('dd-big-label');      // also on a new routine: "Pass 2" (below) is only for the stop between passes
     });
     viewer.on('break', function (pass) {
       $('vBig').innerHTML = '<i class="fas fa-play"></i> Pass ' + pass; $('vBig').classList.add('dd-big-label');
