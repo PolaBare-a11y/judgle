@@ -262,5 +262,19 @@ eq('no email addresses in the public files', (pub.match(/[\w.+-]+@[\w-]+\.[\w.]+
     [['Ann Alpha edited: plan tags Olympic selection, Cat 1 next cycle'], ['Reason for Baku WC: "Because"']]);
 }
 
+// Cycle totals
+{
+  const r2 = { judges: reg.judges, hist: [{ j: 'ann', d: 'TRP', ev: 'Worlds', y: 2025, g: 2 }, { j: 'ann', d: 'DMT', ev: 'Worlds', y: 2025, g: 2 }, { j: 'ann', d: 'TRP', ev: 'USA Tour', y: 2026, g: 0 }] };
+  const s = fresh(); s.notes = {}; s.alloc = { 'baku|TRP': ['ann'], 'baku|DMT': ['ann'], 'metz|TRP': ['ann'], 'wch|TRP': ['ann'], 'usa|TRP': ['ann'], 'ric|TRP': ['bob'] };
+  s.set.res = { 'metz|TRP|ann': 1, 'ric|TRP|bob': 1 }; s.set.rep = { 'wch|TRP|ann': 'no' };
+  const x = R.model(r2, s), f = (e, d, o) => x.cycIf('ann', e, d, o).map(y => y.d + y.was + '>' + y.now).join();
+  eq('cycle: by discipline, without reserve, declined or uncounted', [x.cycDisc('ann', 'TRP'), x.cycDisc('ann', 'DMT')], [2, 2]);
+  eq('cycle: each event once', x.cycCount('ann'), 2);
+  eq('cycle: adding an event', [f('cot', 'TRP'), f('tt', 'TRP')], ['TRP2>3', 'TRP2>2']);
+  eq('cycle: moving in a discipline, and to another', [f('cot', 'TRP', { from: 'baku|TRP' }), f('wch', 'DMT', { from: 'baku|TRP' })], ['TRP2>2', 'DMT2>3,TRP2>1']);
+  eq('cycle: moving a reserve, or taking a reserve place, adds nothing', [f('cot', 'TRP', { from: 'metz|TRP' }), f('ric', 'TRP', { onto: 'bob' })], ['TRP2>2', 'TRP2>2']);
+  eq('cycle: Junior Worlds and WAGC filled together', [f('jwc', 'TRP'), f('jwc', 'TRP', { from: 'baku|TRP' })], ['TRP2>4', 'TRP2>2']);
+}
+
 console.log(pass + ' allocation tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

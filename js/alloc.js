@@ -258,9 +258,14 @@
   }
   function can(j, d) { return !!M.brevet(j, d); }
   function nm(j) { return M.JM[j] ? M.JM[j].n : j; }
-  function describe(j, e, d) {
+  // The cycle total in the discipline: as it is now, or with o ({ from, onto }, see cycIf) what it would become.
+  function totals(j, e, d, o) {
+    if (!o) return d + ' ' + M.cycDisc(j, d) + ' this cycle';
+    return M.cycIf(j, e, d, o).map(function (x) { return x.d + ' ' + (x.was === x.now ? 'stays ' + x.now : x.was + ' → ' + x.now); }).join(', ') + ' this cycle';
+  }
+  function describe(j, e, d, o) {
     var ef = M.effect(j, e, d), c = M.clash(j, e, d);
-    var p = ['<b>' + esc(nm(j)) + '</b> → ' + esc(EM[e].n) + ' ' + d + ': ' + esc(ef.long)];
+    var p = ['<b>' + esc(nm(j)) + '</b> → ' + esc(EM[e].n) + ' ' + d + ': ' + esc(ef.long), '<b>' + totals(j, e, d, o) + '</b>'];
     if (M.hasNoms()) p.push(M.nomFor(j, e, d) ? 'nominated' : '<b>not nominated</b>');
     if (c) p.push('<b>clashes with ' + esc(c) + '</b>');
     return p.join(' · ');
@@ -268,7 +273,7 @@
   function noBrevet(j, d) { status('<b>' + esc(nm(j)) + ' has no ' + d + ' brevet.</b>'); }
   function assign(e, d, j, idx) {
     if (!can(j, d)) return noBrevet(j, d);
-    commit(function () { setRes(R.key(e, d) + '|' + j, false); delete st.set.rep[R.key(e, d) + '|' + j]; put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d));
+    commit(function () { setRes(R.key(e, d) + '|' + j, false); delete st.set.rep[R.key(e, d) + '|' + j]; put(e, d, j, idx); linkPair(e, d, j); }, describe(j, e, d, idx != null ? { onto: (st.alloc[R.key(e, d)] || [])[idx] } : {}));
   }
   function trimSlots(k) {
     var n = nMains(k);
@@ -457,7 +462,7 @@
           var rs = M.isRes(e.id, d, j), nt = M.noteFor(e.id, d, j), rp = M.reply(e.id, d, j);
           var ef = M.effect(j, e.id, d), c = rp !== 'no' && M.clash(j, e.id, d), nn = rp !== 'no' && M.hasNoms() && !M.nomFor(j, e.id, d);
           return '<div class="al-chip' + (rp === 'no' ? ' no' : '') + (sw ? ' sw' : '') + (nn ? ' nn' : '') + (selChip === k + '|' + j ? ' sel' : '') + '" draggable="true" data-chip="' + esc(k + '|' + j) + '" title="' + esc(ef.long) + '">' +
-            '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="c">Cat ' + M.brevet(j, d) + '</span></div>' +
+            '<div><div class="l1"><span class="nm">' + esc(nm(j)) + '</span> <span class="cl"><span class="c">Cat ' + M.brevet(j, d) + '</span> <span class="cyc" title="' + d + ' events that count, 2025–27">' + M.cycDisc(j, d) + ' this cycle</span></span></div>' +
             '<div class="ef' + (ef.k === 1 ? ' k' : ef.k === 2 ? ' s' : '') + '">' + (rp ? '<span class="al-tg ' + rp + '">' + (rp === 'yes' ? 'Accepted' : 'Declined') + '</span>' : '') +
             (rs ? '<span class="al-tg rs">Reserve</span>' : rp !== 'no' && /^\s*reserve/i.test(nt) ? '<span class="al-tg" title="The note says reserve, but this still counts as an event. Tap the note icon and tick Reserve.">mark as reserve?</span>' : '') + (nn ? '<span class="al-tg" title="Not nominated for this">not nom.</span>' : '') +
             (c ? '<span class="al-tg" title="Clashes with ' + esc(c) + '">clash: ' + esc(c) + '</span>' : '') + esc(ef.txt) + '</div>' +
@@ -498,17 +503,23 @@
     if (M.hasNoms() && !st.noms[j]) f.push('<span class="al-pill">No nominations</span>');
     return f.join(' ');
   }
+  // Under the category badge: how many events count in that discipline this cycle
+  function cycNote(j, d) {
+    if (!M.brevet(j, d)) return '';
+    var n = M.cycDisc(j, d);
+    return '<small class="al-cyc" title="' + d + ' events that count, 2025–27">' + n + (n === 1 ? ' event' : ' events') + '</small>';
+  }
   function jrow(j, tg) {
-    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.hist(j).filter(function (h) { return h.g; }).length + al.filter(function (a) { return M.grp(a.e) && !a.res; }).length, mid;
+    var J1 = M.JM[j], al = M.allocOf(j), cyc = M.cycCount(j), mid;
     if (tg) {
       var p = tg.split('|'), e = p[0], d = p[1], ef = M.effect(j, e, d), c = M.clash(j, e, d);
-      mid = '<td>' + cbadge(j, d) + '</td><td><div class="al-eff' + (ef.k === 1 ? ' k' : '') + '">' + esc(ef.long) + '</div>' + (c ? '<div class="al-wr">Clashes with ' + esc(c) + '</div>' : '') +
+      mid = '<td>' + cbadge(j, d) + cycNote(j, d) + '</td><td><div class="al-eff' + (ef.k === 1 ? ' k' : '') + '">' + esc(ef.long) + '</div>' + (c ? '<div class="al-wr">Clashes with ' + esc(c) + '</div>' : '') +
         (M.hasNoms() ? (M.nomFor(j, e, d) ? '<span class="al-pill s">Nominated</span> ' : '<span class="al-pill">Not nominated</span> ') : '') + (M.missed(j) ? '<span class="al-pill a">No event 25–26</span> ' : '') + (J1.away ? '<span class="al-pill a">Not available</span> ' : '') + tagPills(j).join(' ') + '</td>';
-    } else mid = D.map(function (d) { return '<td>' + cbadge(j, d) + '</td>'; }).join('') + '<td class="fl">' + flags(j) + '</td>';
+    } else mid = D.map(function (d) { return '<td>' + cbadge(j, d) + cycNote(j, d) + '</td>'; }).join('') + '<td class="fl">' + flags(j) + '</td>';
     return '<tr class="j' + (selJ === j ? ' sel' : '') + '" draggable="true" data-j="' + esc(j) + '"><td class="n">' + esc(J1.n) +
       '<small>' + (al.length ? al.map(function (a) { return esc(EM[a.e].sh) + ' ' + a.d + (a.res ? ' (reserve)' : '') + (a.rep ? ' ✓' : ''); }).join(', ') : 'Nothing in 2027') +
       M.allocOf(j, true).map(function (a) { return ', declined ' + esc(EM[a.e].sh) + ' ' + a.d; }).join('') + '</small>' + (tg ? '' : '<div class="fl-in">' + flags(j) + '</div>') + '</td>' +
-      mid + '<td class="al-num" title="2027 events">' + M.evCount(j) + '</td><td class="al-num cy" title="Counted events 2025–27">' + cyc + '</td></tr>';
+      mid + '<td class="al-num" title="2027 events">' + M.evCount(j) + '</td><td class="al-num cy" title="Events that count, 2025–27. Each event once, however many disciplines">' + cyc + '</td></tr>';
   }
   function renderPanel() {
     var q = $('jq').value.trim().toLowerCase();
@@ -525,7 +536,7 @@
       if (M.hasNoms() && st.set.nomOnly) { var before = rest.length; rest = rest.filter(function (j) { return M.nomFor(j.id, e, d); }); hidden = before - rest.length; }
       var by = function (a, b) { return M.score(b.id, e, d) - M.score(a.id, e, d); };
       pick.sort(by); rest.sort(by);
-      var h = '<tr><th>Judge</th><th>' + d + '</th><th>If allocated</th><th title="2027 events">2027</th><th class="cy" title="Counted events 2025–27">Cycle</th></tr>';
+      var h = '<tr><th>Judge</th><th>' + d + '</th><th>If allocated</th><th title="2027 events">2027</th><th class="cy" title="Events that count, 2025–27. Each event once, however many disciplines">Cycle</th></tr>';
       if (pick.length) h += '<tr class="sec"><td colspan="5">Pick list: ' + esc(r.label) + '</td></tr>' + pick.map(function (j) { return jrow(j.id, target); }).join('');
       if (rest.length) h += '<tr class="sec"><td colspan="5">' + (pick.length ? 'Everyone else' : 'Judges') + ' with a ' + d + ' brevet</td></tr>' + rest.map(function (j) { return jrow(j.id, target); }).join('');
       if (hidden) h += '<tr class="sec"><td colspan="5">' + hidden + ' more with a ' + d + ' brevet didn\'t nominate. Turn off "Nominated only" to see them.</td></tr>';
@@ -547,7 +558,7 @@
     };
     if (jFilter.indexOf('tag:') === 0) tests[jFilter] = function (j) { return (j.tags || []).indexOf(jFilter.slice(4)) > -1; };
     var rows = M.J.filter(function (j) { return (!q || j.n.toLowerCase().indexOf(q) > -1) && (!tests[jFilter] || tests[jFilter](j)); });
-    $('judges').innerHTML = '<tr><th>Judge · 2027</th>' + D.map(function (d) { return '<th>' + d + '</th>'; }).join('') + '<th class="fl">Flags</th><th title="2027 events">2027</th><th class="cy" title="Counted events 2025–27">Cycle</th></tr>' +
+    $('judges').innerHTML = '<tr><th>Judge · 2027</th>' + D.map(function (d) { return '<th>' + d + '</th>'; }).join('') + '<th class="fl">Flags</th><th title="2027 events">2027</th><th class="cy" title="Events that count, 2025–27. Each event once, however many disciplines">Cycle</th></tr>' +
       (rows.map(function (j) { return jrow(j.id); }).join('') || '<tr class="sec"><td colspan="7">No judge matches.</td></tr>');
   }
   function renderDetail() {
@@ -1046,7 +1057,7 @@
     td.classList.add('over');
     var k = td.dataset.cell.split('|'), onto = e.target.closest('.al-chip');
     var swap = onto && onto.dataset.chip.split('|')[2] !== drag.j;
-    status(!can(drag.j, k[1]) ? '<b>' + esc(nm(drag.j)) + ' has no ' + k[1] + ' brevet.</b>' : (swap ? (drag.from ? 'Swap · ' : 'Replace · ') : copy ? 'Copy · ' : '') + describe(drag.j, k[0], k[1]));
+    status(!can(drag.j, k[1]) ? '<b>' + esc(nm(drag.j)) + ' has no ' + k[1] + ' brevet.</b>' : (swap ? (drag.from ? 'Swap · ' : 'Replace · ') : copy ? 'Copy · ' : '') + describe(drag.j, k[0], k[1], { from: drag.from && !copy ? drag.from : null, onto: swap ? onto.dataset.chip.split('|')[2] : null }));
   });
   document.addEventListener('dragleave', function (e) {
     var td = e.target.closest && e.target.closest('.al-cell.over');
@@ -1063,7 +1074,7 @@
     if (d.from) move(d.from, to, d.j, copy, ontoJ && ontoJ !== d.j ? ontoJ : null);
     else if (ontoJ && ontoJ !== d.j) {
       if (!can(d.j, k[1])) { noBrevet(d.j, k[1]); render(); return; }
-      commit(function () { var a = (st.alloc[to] || []).filter(function (x) { return x !== d.j; }); a[a.indexOf(ontoJ)] = d.j; st.alloc[to] = a; setRes(to + '|' + d.j, st.set.res[to + '|' + ontoJ]); }, 'Replaced ' + esc(nm(ontoJ)) + ' · ' + describe(d.j, k[0], k[1]));
+      commit(function () { var a = (st.alloc[to] || []).filter(function (x) { return x !== d.j; }); a[a.indexOf(ontoJ)] = d.j; st.alloc[to] = a; setRes(to + '|' + d.j, st.set.res[to + '|' + ontoJ]); }, 'Replaced ' + esc(nm(ontoJ)) + ' · ' + describe(d.j, k[0], k[1], { onto: ontoJ }));
     } else assign(k[0], k[1], d.j);
   });
   document.addEventListener('dragend', function () {

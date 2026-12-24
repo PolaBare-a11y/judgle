@@ -234,6 +234,8 @@ search engines skip it.
   who is moved, and print under the name in the email summary. Removing a judge from an event deletes their note there (`tidy`).
 - **Summary** button: Plan by event (`planSummary`: who nominated, who was selected with the note on each, and the event's reason, then
   anyone nominated but not selected) or Overview (`summary`). Reasons are typed under each event's name (`set.why`).
+- **Cycle totals:** events that count in 2025-26 plus the plan. By discipline on each name, under each category badge and in the message
+  while dragging (`cycDisc`, `cycIf`). The Cycle column counts each event once (`cycCount`). Reserves, declined and uncounted events are left out.
 - **Plan tags:** the owner's plan for each judge this cycle (`TAGS` in `js/alloc-rules.js`; a judge's `tags` are in the private
   register). Ticked on the judge's form, or set by a patch (`{ op: 'tag', judge, tags }`). For show and filtering only.
 - **Replies:** the owner hears back outside Judgle and marks each one: tap a name, then Accepted or Declined (`set.rep`:

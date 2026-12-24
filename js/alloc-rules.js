@@ -106,6 +106,32 @@
     }
     // Appointments that aren't as reserve.
     function judging(j) { return allocOf(j).filter(function (a) { return !a.res; }); }
+    // Events that count this cycle (2025-26 plus the plan). cycDisc: in one discipline. cycCount: each event once,
+    // however many disciplines they judge at it.
+    function cycDisc(j, d) { return hist(j, d).filter(function (h) { return h.g; }).length + judging(j).filter(function (a) { return a.d === d && grp(a.e); }).length; }
+    function cycCount(j) {
+      var s = {};
+      judging(j).forEach(function (a) { if (grp(a.e)) s[a.e] = 1; });
+      return eventRows(hist(j).filter(function (h) { return h.g; })).length + Object.keys(s).length;
+    }
+    // The discipline totals if j were put on e d: [{ d, was, now }] for each that is shown. o.from: the slot they leave
+    // ('event|disc'), o.onto: the judge whose place they take.
+    function cycIf(j, e, d, o) {
+      o = o || {};
+      var fp = (o.from || '').split('|'), onto = key(e, d), p = EM[e].pair;
+      var res = o.onto ? isRes(e, d, o.onto) : !!o.from && isRes(fp[0], fp[1], j);
+      function counts(x) { return judging(j).some(function (a) { return key(a.e, a.d) === x; }); }
+      var out = [{ d: d, was: cycDisc(j, d), now: cycDisc(j, d) }];
+      if (o.from && counts(o.from) && grp(fp[0])) {
+        if (fp[1] !== d) out.push({ d: fp[1], was: cycDisc(j, fp[1]), now: cycDisc(j, fp[1]) });
+        out[out.length - 1].now--;
+      }
+      if (counts(onto) && onto !== o.from && grp(e)) out[0].now--;
+      if (grp(e) && !res) out[0].now++;
+      // Junior Worlds and WAGC filled together
+      if (!o.from && !o.onto && p && st.set.link && grp(p) && EM[p].d.indexOf(d) > -1 && !mains(key(p, d)).length && (st.alloc[key(p, d)] || []).indexOf(j) < 0) out[0].now++;
+      return out;
+    }
     function evCount(j) { var s = {}; judging(j).forEach(function (a) { s[a.e] = 1; }); return Object.keys(s).length; }
     function hist(j, d) { return H.filter(function (h) { return h.j === j && (!d || h.d === d); }); }
     function missed(j) { return hist(j).length === 0; }
@@ -235,7 +261,7 @@
     }
     return {
       J: J, JM: JM, H: H, st: st, grp: grp, noteFor: noteFor, isRes: isRes, reply: reply, active: active, mains: mains, slotsOf: slotsOf, hasNoms: hasNoms, nomFor: nomFor, brevet: brevet,
-      allocOf: allocOf, evCount: evCount, hist: hist, missed: missed, keepStatus: keepStatus, nextStatus: nextStatus,
+      allocOf: allocOf, evCount: evCount, cycDisc: cycDisc, cycCount: cycCount, cycIf: cycIf, hist: hist, missed: missed, keepStatus: keepStatus, nextStatus: nextStatus,
       dstat: dstat, needs: needs, clash: clash, judgeClashes: judgeClashes, ruleFor: ruleFor, effect: effect, score: score,
       suggest: suggest, counts: counts
     };

@@ -611,6 +611,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       await p.tap('#btnEmail');
       check('alloc phone: the plan by event has the reason, and Overview is there too', /Cottbus World Cup[^]*Nominated:[^]*Reason: Events for next cycle/.test(await p.textContent('#mailPrev')), await p.textContent('#mailPrev'));
       await p.tap('[data-mt="all"]'); check('alloc phone: Overview', /judge allocations/.test(await p.textContent('#mailPrev')));
+      // Cycle totals: on the name, under the badge, and in the message while dragging
+      await p.tap('#mailDialog [data-close]'); await p.setViewportSize({ width: 1366, height: 900 });
+      await p.click('[data-jf="all"]');
+      const tot = await p.evaluate(() => {
+        const row = document.querySelector('tr.j[data-j="bob"]'), cell = document.querySelector('[data-cell="baku|TRP"]'), dt = new DataTransfer(), ev = (el, t) => el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
+        ev(row, 'dragstart'); ev(cell, 'dragover'); const over = document.getElementById('st').textContent; ev(cell, 'drop'); ev(row, 'dragend');
+        return { over, after: document.getElementById('st').textContent, chip: (document.querySelector('[data-chip="baku|TRP|bob"] .cyc') || {}).textContent, row: document.querySelector('tr.j[data-j="bob"] .al-cyc').textContent };
+      });
+      check('alloc: cycle total while dragging, on the name and in the list', /TRP 0 → 1 this cycle/.test(tot.over) && tot.chip === '1 this cycle' && tot.row === '1 event', tot);
       await m.close(); } }
 
   // 3f. Difficulty Trainer camera: the whole athlete stays in shot through real senior routines and passes, on a computer
