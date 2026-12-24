@@ -7,7 +7,7 @@ Checks:
   2. Skill-count estimates (estimate_trp / estimate_dmt / estimate_tum) at their limits, including the dates the rules change.
   3. Every event file in data/events: the shape the Athlete Dashboard reads, index.json in step with the files, no full
      dates of birth, sensible skill counts, and the skills done still match what today's rules work out (golden check),
-     except books that print the skills done (Arosa, Riccione), where the book's count is kept.
+     except books that give the skills done (Arosa, Riccione, Junior Worlds and WAGC 2026), where the book's count is kept.
 """
 import copy, glob, json, os, sys, types
 
@@ -127,6 +127,42 @@ eq('TUM: E 16.5 is full whatever the DD', model(3, '2025-05-01', {'a': [tum(16.5
 eq('TUM: very low E is at least one skill', model(3, '2025-05-01', {'a': [tum(1.0, 0.5)]}), [[1]])
 
 
+# ---------- Gaofei pages (Junior Worlds and WAGC 2026), made-up athletes ----------
+def gaofei(title, *rows):
+    b = C.Book('Test', '2026-11-12', None, 'u')
+    C.gaofei(['Revised\n%s\nPlace Surname Given name Repr Year Level S1 L E D P Total Score\n%s\nLegend\n1 2 3.0 4.0' % (title, '\n'.join(rows))], b)
+    b.finish()
+    return b.m
+
+
+def gf_marks(m):
+    return [[(f['MarkTTT_G'], f['DifficultyT_G'], f['NElements']) for f in (m['Frames'][i] for i in p['Frames'])]
+            for p in m['Performances'].values()]
+
+
+g = gaofei('Individual trampoline \u2014 AG1 WOMEN \u2014 Qualification',
+           '1. Q1 (2) #11111 VAN TEST Mia Jo AUS 2014 0 0 0 2 2 2 2 2 0 3 0 18.7 9.70 17.37 45.77 105.10',
+           '4 4 4 4 4 6 4 6 4 5 0 15.5 17.4 9.50 16.93 59.33',
+           '2. #22222 SAMPLE Ana NZL 2013 8 4 6 6 6 4 6 6 6 8 2 13.8 9.00 13.60 34.40 74.00',
+           '8 6 6 8 8 5 7 6 8 8 20 11.0 -2.0 9.40 13.60 39.60', '5.6',
+           '3. #33333 EXAMPLE Zoe GBR 2013 6 9 2.5 1.50 3.12 0.2 6.92 6.92', '0')
+eq('Gaofei: competition and round', ([c['Title'] for c in g['Competitions'].values()], [s['Name'] for s in g['Stages'].values()]),
+   (['Youth U13 Women TRP'], ['Qualification']))
+eq('Gaofei: name, country, year of birth', g['Athletes'][1],
+   {'GivenName': 'Mia Jo', 'Surname': 'Van Test', 'Representing': 'AUS', 'Sex': 'female', 'YearOfBirth': 2014})
+eq('Gaofei TRP: full routines; -2.0 for the 1st routine printed in the 2nd one\'s row; stopped after 2 skills, then not started',
+   gf_marks(g), [[(45770, 0, 10), (59330, 174, 10)], [(34400, 0, 10), (39600, 56, 10)], [(6920, 0, 2), (0, 0, 0)]])
+eq('Gaofei DMT: penalty, one-skill pass, DNS',
+   gf_marks(gaofei('Double mini-trampoline \u2014 JUNIOR MEN \u2014 Qualification',
+                   '1. #44444 TEST Sam AUS 2010 9 10 6 17.5 6.8 0.6 23.70 42.90', '4 15.6 3.6 19.20',
+                   '2. #55555 SAMPLE Lee NZL 2010 DNS 0', 'DNS')),
+   [[(23700, 68, 2), (19200, 36, 1)], [(0, 0, 0), (0, 0, 0)]])
+eq('Gaofei TUM: 8 and 7 skills', gf_marks(gaofei('Tumbling \u2014 AG3 MEN \u2014 Final 1',
+   '1. #66666 TEST Max AUS 2008 1 0 4 2 2 0 0 5 0 18.6 8.8 27.40 27.40', '2. #77777 SAMPLE Kim NZL 2008 1 4 4 4 2 2 1 16.2 3.3 19.50 19.50')),
+   [[(27400, 88, 8)], [(19500, 33, 7)]])
+eq('Gaofei: synchro is skipped', gaofei('Synchronised trampoline \u2014 AG1 MIXED \u2014 Final', '1. #1 TEST Max AUS 2008 1 2.0 3.0')['Performances'], {})
+
+
 # ---------- 3. the event files in data/events ----------
 EVENTS = os.path.join(ROOT, 'data', 'events')
 files = sorted(p for p in glob.glob(os.path.join(EVENTS, '*.json')) if not p.endswith('index.json'))
@@ -141,7 +177,8 @@ for e in index:
           and e.get('source') == 'results book', e)
 
 MAX_SKILLS = {0: 10, 2: 2, 3: 8}
-BOOK_GIVES_SKILLS = ('Arosa', 'Nissen', 'Riccione')     # Arosa and GymResult books print each routine's skills done
+# Arosa, GymResult and Gaofei (Nanjing 2026 Junior Worlds and WAGC, not the senior Worlds) books give each routine's skills done
+BOOK_GIVES_SKILLS = ('Arosa', 'Nissen', 'Riccione', 'Junior World Championships Nanjing', 'Age Group Competitions Nanjing')
 for path in files:
     tag = os.path.basename(path)[-11:-5]
     m = json.load(open(path, encoding='utf-8'))

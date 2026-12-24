@@ -1,5 +1,23 @@
 [
  {
+  "id": "b0000000-2026-4000-8000-000000000003",
+  "name": "3rd Trampoline & Tumbling Junior World Championships Nanjing 2026",
+  "begin": "2026-11-12",
+  "end": "2026-11-15",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18557"
+ },
+ {
+  "id": "b0000000-2026-4000-8000-000000000032",
+  "name": "32nd World Age Group Competitions Nanjing 2026",
+  "begin": "2026-11-12",
+  "end": "2026-11-15",
+  "host": "Other",
+  "source": "results book",
+  "fig": "18190"
+ },
+ {
   "id": "b0000000-2026-4000-8000-000000000039",
   "name": "39th Trampoline & Tumbling World Championships Nanjing 2026",
   "begin": "2026-11-04",
