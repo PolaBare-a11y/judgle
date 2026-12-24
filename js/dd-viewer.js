@@ -1985,6 +1985,7 @@
       get total() { return timeline ? timeline.total : 0; },
       get time() { return state.t; },
       get skills() { return timeline ? timeline.skills : []; },
+      get breaks() { return timeline ? timeline.breaks : []; },   // the stops between passes (seconds)
       on: function (name, fn) { listeners.push({ name: name, fn: fn }); },
       resize: resize
     };

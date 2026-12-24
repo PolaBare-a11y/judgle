@@ -746,7 +746,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // Two passes: the big button says "Pass 2" between them, and is a plain play button again after New routine or dragging the time bar (owner, 24 Dec 2026)
     const p2 = await m.newPage(); watch(p2); await p2.goto(base + 'dd.html?d=DMT&min=3&max=6&pair=1&seed=5'); await p2.waitForTimeout(900);
     const big = () => p2.evaluate(() => { const b = document.getElementById('vBig'); return [b.textContent.trim(), b.classList.contains('dd-big-label'), b.classList.contains('hidden')].join() + ' ' + document.getElementById('vSkill').textContent; });
-    const toBreak = async () => { await p2.evaluate(() => { const v = window.__ddViewer; v.seek(v.skills[2].start - 2.5); v.setSpeed(1); v.play(); }); await p2.waitForSelector('#vBig.dd-big-label', { timeout: 20000 }); return big(); };
+    // from just before the stop: a slow computer moves the video on by at most 0.05 s a picture
+    const toBreak = async () => { await p2.evaluate(() => { const v = window.__ddViewer; v.seek(v.breaks[0] - 0.02); v.setSpeed(1); v.play(); }); await p2.waitForSelector('#vBig.dd-big-label', { timeout: 20000 }); return big(); };
     const pass2 = [await toBreak()]; await p2.click('#btnGenerate'); await p2.waitForTimeout(500); pass2.push(await big());
     pass2.push(await toBreak()); await p2.evaluate(() => { const s = document.getElementById('vScrub'); s.value = 100; s.dispatchEvent(new Event('input')); }); pass2.push(await big());
     check('dd phone: the Pass 2 button goes with a new routine', pass2[0] === 'Pass 2,true,false Ready for pass 2' && pass2[1] === ',false,false Ready', pass2.join(' | '));
