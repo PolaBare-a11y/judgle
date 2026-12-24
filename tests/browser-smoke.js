@@ -743,6 +743,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd phone: double mini levels show the athlete they name', !wrong.length, wrong.join('; '));
     const titles = await mp.evaluate(() => [...document.querySelectorAll('.dd-skill')].map(r => r.querySelector('.dd-desc').textContent + (r.querySelector('.dd-num').offsetParent ? ' and a number' : '')).join());
     check('dd phone: double mini skills are titled Skill 1 and Skill 2, nothing more', titles === 'Skill 1,Skill 2,Skill 1,Skill 2', titles); await mp.close();
+    // Two passes: the big button says "Pass 2" between them, and is a plain play button again after New routine or dragging the time bar (owner, 24 Dec 2026)
+    const p2 = await m.newPage(); watch(p2); await p2.goto(base + 'dd.html?d=DMT&min=3&max=6&pair=1&seed=5'); await p2.waitForTimeout(900);
+    const big = () => p2.evaluate(() => { const b = document.getElementById('vBig'); return [b.textContent.trim(), b.classList.contains('dd-big-label'), b.classList.contains('hidden')].join() + ' ' + document.getElementById('vSkill').textContent; });
+    const toBreak = async () => { await p2.evaluate(() => { const v = window.__ddViewer; v.seek(v.skills[2].start - 2.5); v.setSpeed(1); v.play(); }); await p2.waitForSelector('#vBig.dd-big-label', { timeout: 20000 }); return big(); };
+    const pass2 = [await toBreak()]; await p2.click('#btnGenerate'); await p2.waitForTimeout(500); pass2.push(await big());
+    pass2.push(await toBreak()); await p2.evaluate(() => { const s = document.getElementById('vScrub'); s.value = 100; s.dispatchEvent(new Event('input')); }); pass2.push(await big());
+    check('dd phone: the Pass 2 button goes with a new routine', pass2[0] === 'Pass 2,true,false Ready for pass 2' && pass2[1] === ',false,false Ready', pass2.join(' | '));
+    check('dd phone: the Pass 2 button goes when the time bar is moved', /^Pass 2,true,false/.test(pass2[2]) && /^,false,false/.test(pass2[3]), pass2.join(' | ')); await p2.close();
     // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     const tops = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 500)); out.push(document.querySelector('#ddLevel option').value); } return out.join(); });
