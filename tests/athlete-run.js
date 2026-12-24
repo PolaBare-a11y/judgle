@@ -227,6 +227,9 @@ eq('visiting nations: codes and names', ['NZL', 'New Zealand', 'Team Japan', 'GB
   eq('book: WAGC age group read as Youth U13', who('Katerina Goranova').records[0].source.div, 'Y13');
   eq('book: WAGC finals (Izvekava 50.880)', who('Emiliya Izvekava').records.filter(r => r.phase === 'F').map(r => r.routines[0].mark), [50880]);
   eq('book: Junior Worlds read as Junior U17, two-line surname joined', [who('Xoey Butterworth Pascoe').records.find(r => /Junior World Championships 2025/.test(r.event.title)).source.div, who('Xoey Butterworth Pascoe').yob], ['JU17', 2009]);
+  const kach = who('Alexsa Kachan').records.filter(r => /Junior World Championships Nanjing 2026/.test(r.event.title));
+  eq('book: Junior Worlds 2026 (Kachan): divisions, double mini and tumbling rounds', [kach.map(r => r.source.div).filter((d, i, a) => a.indexOf(d) === i), kach.map(r => r.disc + ' ' + r.phase).sort()], [['JU17'], ['DMT F', 'DMT F', 'DMT Q', 'TUM F', 'TUM F', 'TUM Q']]);
+  eq('book: WAGC 2026 double mini Q (Scott)', who('Jack Scott').records.some(r => /World Age Group Competitions Nanjing 2026/.test(r.event.title) && r.disc === 'DMT' && r.phase === 'Q'), true);
   eq('book: Worlds flagged as a world event', who('Brock Batty').records.find(r => /World Championships 2025/.test(r.event.title)).event.world, true);
 }
 

@@ -172,9 +172,10 @@ results-book PDFs (events on Sporttech don't need one):
 
 It writes `data/events/<id>.json` (Sporttech-shaped) and adds it to `data/events/index.json`; editors then tick it under
 the Results books chip on the Events page. Needs pdfplumber. Reads Swiss Timing books (World Championships, WAGC 2022-23),
-the WAGC / Alkmaar layout, Arosa, GymResult (Riccione), Palm Beach 2023 and World Games 2025 books; the script's header lists
+the WAGC / Alkmaar layout, Arosa, GymResult (Riccione), Palm Beach 2023, World Games 2025 and Gaofei
+(Junior Worlds and WAGC, Nanjing 2026) books; the script's header lists
 them and the `--only` / `--division` options for a book holding two events. Skills done aren't in most books, so complete
-routines are estimated (see the script's header).
+routines are estimated (see the script's header); Arosa, Riccione, Junior Worlds 2026 and WAGC 2026 give them.
 
 ## Judge Assessment (assess.html, assess-admin.html)
 

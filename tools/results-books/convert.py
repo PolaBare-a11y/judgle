@@ -30,6 +30,9 @@ Layouts read:
   * A text copy of a book (a .txt file in place of the PDF; Baku World Cup 2024, whose book isn't on WGYM): the
     "Entry List by NOC" lines and the "Qualification 1 / TRA - Women's Individual / Results" sections, a blank line
     between sections. Each routine's parts are checked against its score; a mismatch is printed ("check: ...").
+  * Gaofei books (Junior World Championships and WAGC, Nanjing 2026): "Individual trampoline — AG1 MEN — Qualification"
+    pages with each skill's deductions (S1..S10, L), so the skills done are counted, not estimated. Each routine's E is
+    checked against its deductions and its parts against its score; a mismatch is printed ("check: ...").
   * GymResult books (Riccione World Cup 2025, 2026): "INDIVIDUAL #1 total # E H D ToF" lines, with the skills done (#).
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
@@ -737,6 +740,92 @@ def arosa_routine(toks, first):
     return fr
 
 
+# ---------- Gaofei (Junior World Championships and WAGC, Nanjing 2026) ----------
+GF_DISC = {'Individual trampoline': 0, 'Double mini-trampoline': 2, 'Tumbling': 3}
+GF_DIV = {'JUNIOR': 'Junior U17', 'AG1': AGE_GROUP['Age Group 1'], 'AG2': AGE_GROUP['Age Group 2'], 'AG3': AGE_GROUP['Age Group 3']}
+GF_ROUND = {'Qualification': (0, 'Qualification'), 'Qualification2': (6, 'Qualification 2'), 'Final': (3, 'Final'),
+            'Final 1': (8, 'Final 1'), 'Final 2': (7, 'Final 2')}
+GF_SKILLS = {0: 10, 2: 2, 3: 8}
+
+
+def gaofei(pages, book):
+    """Each round has a results table (which can run on to pages with no title), then the E judges' marks, then a shorter
+    table of who goes through. The first table is the full one; perform() ignores an athlete's repeat in the last."""
+    sec = None                          # (title match, discipline) of the round being read
+    for t in pages:
+        lines = [l.strip() for l in t.split('\n')]
+        title = next((l for l in lines[:6] if ' — ' in l), None)
+        if title:
+            sec = None
+            m = re.match(r'^(.+?) — (JUNIOR|AG\d) (MEN|WOMEN) — (.+)$', title)
+            if m and m.group(1) in GF_DISC:             # not synchro
+                sec = (m, GF_DISC[m.group(1)])
+        if not sec or not any(re.match(r'^Place\b.*\bScore$', l) for l in lines):
+            continue                                    # judges, start lists, E judges' marks
+        m, disc = sec
+        gender = 'M' if m.group(3) == 'MEN' else 'F'
+        cid = book.comp('%s %s %s' % (GF_DIV[m.group(2)], 'Men' if gender == 'M' else 'Women', DISC_TAG[disc]), disc)
+        sid = book.stage(cid, *GF_ROUND[m.group(4)])
+        rows = []                       # [aid, line, 1st routine, 2nd routine, spill]
+        for l in lines:
+            # "23. Q22 (24) #63292 SKLAVOS Efstathios GRE 2010 <routine> Score", then "<routine>" for the 2nd one
+            a = re.match(r'^.*?#\d+ (.+?) ([A-Z]{3}) (\d{4})\b ?(.*)$', l)
+            if a:
+                given, sur = split_name(a.group(1), True)
+                rows.append([book.athlete([], a.group(2), given, sur, gender, int(a.group(3))), l, a.group(4).split()[:-1]])
+            elif l.startswith('Legend'):
+                break
+            elif rows and re.match(r'^(DNS|(-?\d+(\.\d+)? ?)+)$', l):
+                rows[-1].append(l.split())
+        for aid, l, *routines in rows:
+            book.perform(sid, aid, gf_frames(disc, routines, l))
+
+
+def gf_frames(disc, routines, line):
+    """A trampoline athlete's 1st routine can lose 2.0 per missing requirement. The "-2.0" doesn't fit in its row: it is
+    printed in the 2nd routine's D column, and pushes that D on to a line of its own."""
+    less = 0.0
+    if disc == 0 and len(routines) > 1:
+        k = next((i for i, x in enumerate(routines[1]) if x.startswith('-')), None)
+        if k is not None:
+            less = float(routines[1][k])
+            routines[1][k:k + 1] = routines[2] if len(routines) > 2 else []
+            routines = routines[:2]
+        k = next((i for i, x in enumerate(routines[0]) if x.startswith('-')), None)
+        if k is not None:                               # it stays in its own row when the 2nd routine has no D
+            less += float(routines[0].pop(k))
+    if len(routines) > 2:
+        print('  check: extra line for %s' % line, file=sys.stderr)
+    return [gf_routine(disc, r, less if i == 0 else 0.0, line) for i, r in enumerate(routines[:2])]
+
+
+def gf_routine(disc, toks, less, line):
+    """S1..Sn [L] E [D] [HD ToF] [P] Total. Deductions are whole numbers (tenths); L is only given for a full routine.
+    A blank D (e.g. most 1st trampoline routines) is 0."""
+    n = next((i for i, x in enumerate(toks) if '.' in x), len(toks))
+    if n == len(toks):
+        return frame(disc, dns=True)                    # "0" or "DNS": no routine
+    ded, v = [int(x) for x in toks[:n]], [float(x) for x in toks[n:]]
+    full = GF_SKILLS[disc]
+    skills = min(len(ded), full)
+    e, mark, mid = v[0], v[-1], v[1:-1]
+    ok = lambda d, h, tof, pen: abs(e + d + h + tof + less - pen - mark) < 0.011
+    fits = []                                           # D and P can each be blank: keep the reading that adds up
+    for hasd in (1, 0):
+        rest = mid[hasd:]
+        ht, rest = (rest[:2], rest[2:]) if disc == 0 and rest else ([0.0, 0.0], rest)   # HD and ToF both blank: 0
+        if len(mid) >= hasd and len(ht) == 2 and len(rest) <= 1:
+            fits.append((mid[0] if hasd else 0.0, ht[0], ht[1], sum(rest)))
+    good = [f for f in fits if ok(*f)]
+    top = 2 * skills if disc == 0 else 20 - (full - skills) * (4 if disc == 2 else 2)
+    if not good or abs(top - sum(ded) / 10 - e) > 0.011 or len(ded) not in (skills, full + 1):
+        print('  check: %s: %s' % (line, ' '.join(toks)), file=sys.stderr)
+    d, h, tof, _ = (good or fits or [(0.0, 0.0, 0.0, 0.0)])[0]
+    fr = frame(disc, d, e, tof, h, mark=mark)
+    fr['NElements'] = skills
+    return fr
+
+
 # ---------- GymResult (e.g. Riccione World Cup) ----------
 GR_ROUND = {'Q1': (0, 'Qualification'), 'Q2': (6, 'Qualification 2'), 'Final': (3, 'Final'), 'F1': (8, 'Final 1'), 'F2': (7, 'Final 2')}
 
@@ -837,11 +926,15 @@ def main():
     else:
         with pdfplumber.open(a.pdf) as pdf:
             pages = [(p.extract_text() or '') for p in pdf.pages]
+            if any('Gaofei official scoring system' in t for t in pages):    # tight columns: "10 6" would read "106"
+                pages = [(p.extract_text(x_tolerance=1.5) or '') for p in pdf.pages]
     entries = read_entries(pages)
     if not pages:
         pass                                             # text copy: read above
     elif any('Powered by GymResult' in t for t in pages):
         gymresult(pages, book)
+    elif any('Gaofei official scoring system' in t for t in pages):
+        gaofei(pages, book)
     elif any(re.search(r'Rank FIG ID Last Name First Name NOC Year S1', t) for t in pages):
         arosa(pages, book)
     elif any('Timing and Results provided by Tissot' in t for t in pages):
