@@ -750,7 +750,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const pass2 = [await toBreak()]; await p2.click('#btnGenerate'); await p2.waitForTimeout(500); pass2.push(await big());
     pass2.push(await toBreak()); await p2.evaluate(() => { const s = document.getElementById('vScrub'); s.value = 100; s.dispatchEvent(new Event('input')); }); pass2.push(await big());
     check('dd phone: the Pass 2 button goes with a new routine', pass2[0] === 'Pass 2,true,false Ready for pass 2' && pass2[1] === ',false,false Ready', pass2.join(' | '));
-    check('dd phone: the Pass 2 button goes when the time bar is moved', /^Pass 2,true,false/.test(pass2[2]) && /^,false,false/.test(pass2[3]), pass2.join(' | ')); await p2.close();
+    check('dd phone: the Pass 2 button goes when the time bar is moved', /^Pass 2,true,false/.test(pass2[2]) && /^,false,false/.test(pass2[3]), pass2.join(' | '));
+    const left = {};
+    for (const [name, go] of [['tumbling', () => p2.click('[data-disc="TUM"]')], ['trampoline', () => p2.click('[data-disc="TRA"]')], ['a level', () => p2.selectOption('#ddLevel', { index: 2 })]]) {
+      await p2.goto(base + 'dd.html?d=DMT&min=3&max=6&pair=1&seed=5'); await p2.waitForTimeout(900);
+      const was = await toBreak(); await go(); await p2.waitForTimeout(700); left[name] = /^Pass 2,true,false/.test(was) ? await big() : 'no stop: ' + was;
+    }
+    check('dd phone: the Pass 2 button goes when the discipline or level changes', Object.values(left).every(x => x === ',false,false Ready'), JSON.stringify(left)); await p2.close();
     // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     const tops = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 500)); out.push(document.querySelector('#ddLevel option').value); } return out.join(); });
