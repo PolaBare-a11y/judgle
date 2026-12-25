@@ -69,6 +69,14 @@ but their shared data stays behind the Worker passwords.
   Setup offers it: Resume or Discard. It is cleared once the routine is in the log.
 - Reset mid-routine asks first, a deleted log entry can be undone, and a message shows if the device's storage is full.
 
+## Explanations (landings.html)
+
+After each ruling, `explainRuling` in `js/landings.js` builds two texts. The main one is written as a CJP talking to a newer judge:
+what happened, what we take and why, then the total. Keep it in short, plain sentences with no formulas or coordinates. The exact rule,
+newsletter note and foot measurements go behind the **Why?** link. Each fault has its own `say` (main text) and `rule` (behind Why?).
+On trampoline, a foot or a fall on the end deck is 1.0 and only a hand is 0.5 (TRA 20.2.2.3). Passes added to a package start with
+an empty coach note.
+
 ## Shared links (landings.html)
 
 `?s=` (one pass) and `?pkg=` (a package) links can be written by anyone, so `cleanBlueprint` and `cleanPackageItems` in

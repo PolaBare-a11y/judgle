@@ -345,3 +345,7 @@ input::placeholder{color:var(--text-muted)}
   .jg-header .jg-header-title { margin-left: 40px; margin-right: 84px; flex: 1 1 100%; min-height: 36px; }
   .jg-header .jg-header-actions { flex: 1 1 100%; justify-content: flex-start; }
 }
+
+/* "Why?" under the explanation: a text link instead of the ? icon */
+.jg-info.lt-why { width: auto; height: auto; margin: 0; padding: 6px 0; border-radius: 4px; color: var(--text-main); font-size: .75rem; font-weight: 700; text-decoration: underline; }
+#rule-why { color: inherit; }   /* .jg-info-text grey is too faint on this card */
