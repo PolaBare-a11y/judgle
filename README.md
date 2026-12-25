@@ -80,7 +80,7 @@ Coaching for the start (Left / Right) and the skill count (Up / Down) shows abov
 Windows-style window. Confirm checks both; Review stays open until they're right. Space during the routine ends the recording:
 the judge confirms the part score, then finds the full routine as the last one in Recovery (ESC three times).
 **Guided** is the lesson to do first. It takes the judge through one routine (4 warm-up jumps, 10 skills, one out-bounce): signal
-the athlete, start recording, stop recording, details, fewer skills, more skills, shift left, shift right, save. Skill 1 goes in slow motion and
+the athlete, start recording, stop recording, details, fewer skills, more skills, shift left, shift right, save. Skill 1 takes off at normal speed, goes into slow motion a quarter of the way through and
 stops near the top with the feet at 1:30 (a straight back somersault, so it's clearly a skill) until Space is pressed. Skills 2 to 10 take 1.2 s each, so there's less waiting. The next key is ringed and the others do nothing. The steps are `GUIDE` in the rules file.
 The routine, the checks and the wording are in `js/qira-rules.js`. Page code is in `js/qira.js`.
 
