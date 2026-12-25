@@ -472,4 +472,6 @@ and the rest of the screen is the pad. **Another screen** gives the whole screen
 - A pause ends a skill (0.3 to 1.2 seconds, chosen on the page; a clear pike needs less). It always moves on: a skill that can't be read is left blank, with its ink. One buzz: read. Two: unsure. No sounds. More than ten skills means a pause split one, so the best pair is joined.
 - After the routine, Misread (or typing over the reading) corrects what Judgle read, so its reading and the judge's own accuracy are scored apart.
 - The last 20 routines stay on the device with their ink. **Save my writing** makes a file of them, to tune the reader on real writing.
+- It learns: `learn` takes the judge's marks from saved routines (skills that match the answer, or that were corrected), a few of each, so rushed
+  writing is read from rushed writing. A poor fit is still kept, as unsure, when no other code comes close.
 - The made-up writing in the tests can't show how well a real hand is read.

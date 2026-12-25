@@ -12,10 +12,13 @@
   var SAY = { '-': ['A dash', 'no twist'], '1': ['1', 'half twist'], '2': ['2', ''], '3': ['3', ''], '4': ['4', ''], '5': ['5', ''], 'o': ['Tuck', 'your circle'], '<': ['Pike', 'however you write it'], '/': ['Straight', 'your stroke'] };
 
   var prefs = S.getJSON(K.ddPadPrefs, null) || {}, marks = list(K.ddPadMarks), tries = list(K.ddPadTries);
-  var reader = R.reader(marks), viewer = null;
+  var reader = null, viewer = null;
   var run = null;                   // while writing: { mode: 'routine' | 'teach', entries, strokes, ... }
   var done = null;                  // the routine being reviewed
   function list(key) { var v = S.getJSON(key, []); return Array.isArray(v) ? v : []; }
+
+  // The reader knows the standard marks, the ones taught, and the ones in the routines already written and checked.
+  function ready() { var own = R.learn(tries, marks); reader = R.reader(marks.concat(own)); return own.length; }
 
   /* ---------- Setup ---------- */
   $('source').value = prefs.source || 'elite'; $('speed').value = prefs.speed || '1'; $('pause').value = prefs.pause || '700';
@@ -23,8 +26,9 @@
     $(id).addEventListener('change', function () { prefs[id] = $(id).value; S.setJSON(K.ddPadPrefs, prefs); sync(); });
   });
   function sync() {
+    var n = ready();
     $('speedField').classList.toggle('hidden', $('source').value === 'none');
-    $('marksState').textContent = marks.length ? 'Judgle is using your own marks.' : 'Judgle is using its standard marks.';
+    $('marksState').textContent = marks.length ? 'Judgle is using your own marks.' + (n ? ' It has also learned from your routines.' : '') : n ? 'Judgle has learned from your routines.' : 'Judgle is using its standard marks.';
     $('btnForget').classList.toggle('hidden', !marks.length);
     showHistory();
   }
@@ -53,6 +57,7 @@
   function start() {
     var level = $('source').value, speed = Number($('speed').value);
     $('error').classList.add('hidden');
+    sync();                                                               // the routine just checked is learned from
     open({ mode: 'routine', level: level, speed: speed, pause: Number($('pause').value), entries: [], index: null, els: null });
     if (level !== 'none') {
       var p = pick(level); run.index = p.index; run.els = p.els;
@@ -258,7 +263,7 @@
   });
   $('btnClear').addEventListener('click', function () {
     if (!confirm('Clear the routines and writing saved on this device? Your taught marks are kept.')) return;
-    tries = []; S.remove(K.ddPadTries); done = null; $('review').classList.add('hidden'); showHistory();
+    tries = []; S.remove(K.ddPadTries); done = null; $('review').classList.add('hidden'); sync();
   });
 
   /* ---------- Teaching ---------- */
@@ -272,11 +277,11 @@
     run.samples.push({ name: R.TEACH[Math.floor(run.step / TEACH_EACH)], strokes: run.strokes.map(function (s) { return s.pts; }) });
     run.strokes = []; run.step++; buzz(30); redraw();
     if (run.step < R.TEACH.length * TEACH_EACH) { prompt(); return; }
-    marks = run.samples; S.setJSON(K.ddPadMarks, marks); reader = R.reader(marks);
+    marks = run.samples; S.setJSON(K.ddPadMarks, marks);
     close(); sync();
   }
   $('btnTeach').addEventListener('click', teach);
-  $('btnForget').addEventListener('click', function () { marks = []; S.remove(K.ddPadMarks); reader = R.reader(marks); sync(); });
+  $('btnForget').addEventListener('click', function () { marks = []; S.remove(K.ddPadMarks); sync(); });
 
   $('btnStart').addEventListener('click', start); $('btnAgain').addEventListener('click', start);
   $('btnStop').addEventListener('click', finish);

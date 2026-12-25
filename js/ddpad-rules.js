@@ -22,10 +22,12 @@
   var TEACH = ['-', '1', '2', '3', '4', '5', 'o', '<', '/'];   // the marks a judge can teach (0 is the same circle as o)
   var MAX_MARKS = 4, MAX_STROKES = 8;    // a triple: three twists and a shape
   var SPREAD = 1.6;                      // how far a mark can be from its pattern before it costs a full point
-  var JOIN_MS = 450, JOIN_COST = 0.8;    // two strokes make one mark only when written quickly one after the other
+  var JOIN_MS = 300, JOIN_COST = 0.8;    // two strokes make one mark only when written quickly one after the other
   var SEEN = 0, RARE = 0.5, NEVER = 1.6; // cost for how often the skill turns up in real routines
-  var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly (then the skill is left blank)
-  var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
+  var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly. Both at once: left blank
+  var BLANK_FIT = 5;                     // or one mark fits this badly, however far off the next best is
+  var LEARN_EACH = 6, LEARN_FIT = 6;     // examples kept of each mark from the judge's own routines; worse fits than this aren't learnt from
+  var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5, LINE = 0.7; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
   var PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
   var MIN_SIZE = 9;                      // smaller than this (pixels) is a palm or a slip, not a mark
 
@@ -50,26 +52,33 @@
     '4': [line([[0.6, 0], [0.1, 0.65], [0.9, 0.65]]).concat(line([[0.65, 0.35], [0.65, 1]], 2)), line([[0.2, 0], [0.15, 0.5], [0.85, 0.5]]).concat(line([[0.7, 0], [0.7, 1]], 2)),
       line([[0.2, 0], [0.15, 0.55], [0.8, 0.5], [0.75, 0], [0.7, 1]]), line([[0.7, 1], [0.7, 0], [0.1, 0.65], [0.95, 0.65]])],
     '5': [line([[0.8, 0], [0.25, 0], [0.2, 0.45], [0.6, 0.4], [0.8, 0.7], [0.55, 1], [0.15, 0.92]]), line([[0.25, 0], [0.2, 0.45], [0.6, 0.4], [0.8, 0.7], [0.55, 1], [0.15, 0.92]]).concat(line([[0.25, 0], [0.85, 0]], 2))],
-    'o': [ring(0.45), ring(0.3)],
+    'o': [ring(0.45), ring(0.3), ring(0.1),
+      // written fast with a thumb: a downstroke, then back up and over the top, never closed
+      line([[0.85, 0.12], [0.9, 0.5], [0.92, 0.95], [1, 0.6], [0.95, 0.15], [0.6, 0], [0.25, 0.3], [0, 0.75]])],
     '<': [line([[0.9, 0], [0.1, 0.5], [0.9, 1]]), line([[0.8, 0.1], [0, 0.5], [0.8, 0.9]]), line([[0.85, 0.12], [0.45, 0], [0.12, 0.3], [0.12, 0.7], [0.45, 1], [0.85, 0.88]])],   // also a c
     '/': [line([[0.8, 0], [0.2, 1]]), line([[0.5, 0], [0.5, 1]]), line([[1, 0], [0, 1]])]
   };
   function strokesIn(points) { return points.length && points[points.length - 1].strokeId !== points[0].strokeId ? 2 : 1; }
-  function pattern(name, points, taught) { return { name: name, taught: !!taught, strokes: strokesIn(points), set: new Rec.PDollarPointSet(name, points) }; }
+  function pattern(name, points, taught) { return { name: name, taught: !!taught || name === 'o' && points === SHAPES_DRAWN.o[3], strokes: strokesIn(points), set: new Rec.PDollarPointSet(name, points) }; }
 
-  /* taught: [{ name, strokes: [[ [x, y], ... ], ...] }]. A mark the judge has taught is read from their own writing only
-     (some write pike like an "a", which the drawn patterns would take for a circle). */
+  /* taught: [{ name, strokes: [[ [x, y], ... ], ...] }], from Teach my marks and from routines already written (learn).
+     The judge's own marks are used beside the standard ones, except pike: a taught pike is read from their own only. */
   function reader(taught) {
-    var own = {}, list = [];
+    var own = {}, list = [], seen = new Map();                 // seen: a stroke's costs, so each is worked out once
     (taught || []).forEach(function (t) {
       var pts = toPoints(t.strokes || []); if (!pts.length || TEACH.indexOf(t.name) < 0) return;
       (own[t.name] = own[t.name] || []).push(pattern(t.name, pts, true));
       if (t.name === 'o') (own['0'] = own['0'] || []).push(pattern('0', pts, true));
     });
     TWISTS.concat(SHAPES).forEach(function (n) {
-      (own[n] || SHAPES_DRAWN[n].map(function (p) { return pattern(n, p); })).forEach(function (p) { list.push(p); });
+      (n === '<' && own[n] || SHAPES_DRAWN[n].map(function (p) { return pattern(n, p); }).concat(own[n] || [])).forEach(function (p) { list.push(p); });
     });
-    return { read: function (strokes) { return read(list, strokes); }, cost: function (strokes) { return costs(list, strokes); } };
+    function cost(strokes) {
+      if (strokes.length > 1) return costs(list, strokes);
+      if (!seen.has(strokes[0])) seen.set(strokes[0], costs(list, strokes));
+      return seen.get(strokes[0]);
+    }
+    return { read: function (strokes, only) { return read(cost, strokes, only); }, cost: function (strokes) { return costs(list, strokes); } };
   }
   function toPoints(strokes) {
     var out = [];
@@ -89,7 +98,7 @@
     list.forEach(function (p) {
       if (strokes.length > 1 && p.strokes !== strokes.length) return;      // two strokes only fit a mark written in two
       var d = Rec.distance(set, p.set) / SPREAD, c = d * d + (p.strokes !== strokes.length ? 1 : 0);
-      if (gap !== null && !p.taught) c += GAP_COST * (p.name === 'o' || p.name === '0' ? Math.max(0, gap - CLOSED) : p.name === '<' ? Math.max(0, OPEN - gap) : 0);
+      if (gap !== null && !p.taught) c += GAP_COST * (p.name === 'o' || p.name === '0' ? Math.max(0, gap - CLOSED) : p.name === '<' ? Math.max(0, OPEN - gap) : p.name === '/' || p.name === '1' ? Math.max(0, LINE - gap) : 0);
       if (out[p.name] === undefined || c < out[p.name]) out[p.name] = c;
     });
     return out;
@@ -98,16 +107,16 @@
   /* ---------- Reading a skill ----------
      strokes: [{ pts: [[x, y], ...], t0, t1 }] (times in ms). Gives null when they can't be a whole skill yet, else
      { code: '001<', full: '12001<', sure: true / false, next: the second best code, fit: the worst mark's cost }. */
-  function read(list, strokes) {
+  function read(cost, strokes, only) {                 // only: work out how this code was written, instead of which code it is
     var n = strokes.length;
     if (n < 2 || n > MAX_STROKES) return null;
-    var one = strokes.map(function (s) { return costs(list, [s]); }), two = [];
+    var one = strokes.map(function (s) { return cost([s]); }), two = [];
     for (var i = 0; i < n - 1; i++) {
       var gap = strokes[i + 1].t0 - strokes[i].t1;
-      two.push(gap > JOIN_MS ? null : costs(list, [strokes[i], strokes[i + 1]]));
+      two.push(gap > JOIN_MS ? null : cost([strokes[i], strokes[i + 1]]));
     }
     var best = {};
-    (function walk(at, code, sum, worst, marks) {
+    (function walk(at, code, sum, worst, marks, parts) {
       if (at === n) return;
       [1, 2].forEach(function (len) {
         var c = len === 1 ? one[at] : two[at], end = at + len === n;
@@ -115,16 +124,19 @@
         (end ? SHAPES : TWISTS).forEach(function (name) {
           if (c[name] === undefined) return;
           var total = sum + c[name] + (len === 2 ? JOIN_COST : 0), bad = Math.max(worst, c[name]), next = code + (name === '-' ? '0' : name);
-          if (!end) { walk(at + len, next, total, bad, marks + 1); return; }
+          if (only && only.slice(0, next.length) !== next) return;
+          var used = parts.concat([{ name: name, strokes: strokes.slice(at, at + len) }]);
+          if (!end) { walk(at + len, next, total, bad, marks + 1, used); return; }
+          if (only && only !== next) return;
           total += familiar(next);
-          if (!best[next] || total < best[next].total) best[next] = { code: next, total: total, fit: bad };
+          if (!best[next] || total < best[next].total) best[next] = { code: next, total: total, fit: bad, parts: used };
         });
       });
-    })(0, '', 0, 0, 0);
+    })(0, '', 0, 0, 0, []);
     var order = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return a.total - b.total; });
     if (!order.length) return null;
     var a = order[0], b = order[1];
-    return { code: a.code, full: fullCode(a.code), fit: a.fit, total: a.total, next: b ? b.code : null, sure: a.fit < UNSURE_FIT && (!b || b.total - a.total > UNSURE_GAP) };
+    return { code: a.code, full: fullCode(a.code), fit: a.fit, total: a.total, clear: !b || b.total - a.total > UNSURE_GAP, parts: a.parts, next: b ? b.code : null, sure: a.fit < UNSURE_FIT && (!b || b.total - a.total > UNSURE_GAP) };
   }
 
   /* Is the skill finished? Asked while the finger is up, with how long that has been (ms) and the judge's own pause setting.
@@ -134,8 +146,27 @@
     var pike = reading && reading.sure && reading.fit < CLEAR_FIT && /<$/.test(reading.code);
     return quietMs >= (pike ? Math.min(PIKE_MS, pauseMs) : pauseMs);
   }
-  // The code to keep for a skill: blank when the marks don't fit any code well enough.
-  function codeFor(reading) { return reading && reading.fit < UNSURE_FIT ? reading.code : ''; }
+  // The code to keep for a skill. Blank when the marks fit no code well. A poor fit is kept (as unsure) when no other code comes close:
+  // a rushed circle fits badly, but it fits nothing else at all.
+  function codeFor(reading) { return reading && (reading.fit < UNSURE_FIT || reading.clear && reading.fit < BLANK_FIT) ? reading.code : ''; }
+
+  /* The judge's marks as they really write them mid-routine, from routines already written: skills whose code is one of the
+     routine's, or that the judge corrected. Newest first, a few of each mark. tries: as saved by js/ddpad.js. */
+  function learn(tries, taught) {
+    var rd = reader(taught), out = [], n = {};
+    (tries || []).slice().reverse().forEach(function (t) {
+      t.entries.forEach(function (x) {
+        if (!x.code || !(t.answer ? t.answer.indexOf(x.code) >= 0 : x.code !== x.first)) return;
+        var r = rd.read(x.strokes, x.code);
+        if (!r || r.fit > LEARN_FIT) return;
+        r.parts.forEach(function (p) {
+          var name = p.name === '0' ? 'o' : p.name;
+          if ((n[name] = (n[name] || 0) + 1) <= LEARN_EACH) out.push({ name: name, strokes: p.strokes.map(function (s) { return s.pts; }) });
+        });
+      });
+    });
+    return out;
+  }
 
   /* A routine has ten skills at most, so an eleventh means a pause split one in two (11 then < was read as 1/ and <).
      Joins the neighbours that read best together (closer in time counts too) until there are ten.
@@ -214,6 +245,6 @@
     return out;
   }
 
-  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, rejoin: rejoin, joined: joined, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
+  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, rejoin: rejoin, joined: joined, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
   if (node) module.exports = API; else root.DDPadRules = API;
 })(this);
