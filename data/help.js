@@ -314,7 +314,7 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'Guided', items: [
         ['Guided button', 'Above the window. It takes you through one routine, step by step. Tap Standard to go back.'],
-        ['What to press', 'The next key has an orange ring. Other keys do nothing until you press it.'],
+        ['What to press', 'The speech bubble tells you what to do. It isn\'t a button. The next key has an orange ring. Other keys do nothing until you press it.'],
         ['First skill', 'It goes into slow motion and stops upside down until you press Space to start recording.'],
         ['Review', 'You try fewer skills (Down), more skills (Up) and moving the start (Left / Right), then save with Space.']
       ] },

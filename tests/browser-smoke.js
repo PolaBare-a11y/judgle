@@ -304,7 +304,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qira timing: every message fits the strip', await p.evaluate(() => { const e = document.getElementById('timingCoach');
       return Object.values(QiraRules.TEXT).concat(QiraRules.GUIDE.steps.map(s => s.text), QiraRules.GUIDE.saved, QiraRules.GUIDE.early, QiraRules.GUIDE.recording, 'You pressed 3 jumps early. Press Down 4 times first, then Right 3 times.', 'Recovered. HD is out of 10. Next time, let the athlete finish before you press Space.').every(t => { e.textContent = t; return e.scrollHeight <= e.clientHeight; }); }));
     const faint = await p.evaluate(() => { const e = document.getElementById('timingCoach'), h = document.documentElement, was = h.dataset.theme, bad = [];
-      const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { if (!/^color/.test(c)) x /= 255; else x = +x; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
       for (const th of ['dark', 'light', 'mono']) for (const tone of ['', 'warn', 'good']) { h.dataset.theme = th; e.className = 'timing-coach ' + tone;
         const s = getComputedStyle(e), a = lum(s.color), b = lum(s.backgroundColor), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (r < 4.5) bad.push(th + ' ' + tone + ' ' + r.toFixed(1)); }
       h.dataset.theme = was; return bad.join(', '); });

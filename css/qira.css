@@ -1865,37 +1865,51 @@ html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-
 
 .mode-switch button[aria-pressed="true"] { background: var(--text-main); color: var(--bg-dark); }
 
-/* Fixed height: the buttons below must not move while a judge is about to press one */
+/* A speech bubble from the athlete, not a button: no blue (that's the Space key), text on the left, a tail pointing away
+   from the keys. Fixed height: the buttons below must not move while a judge is about to press one */
 .timing-coach {
       box-sizing: border-box;
       width: 100%;
       max-width: 1060px;
+      position: relative;
       height: 84px;
-      margin: 0 auto;
-      padding: 0 12px;
+      margin: 6px auto 0;
+      padding: 0 16px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      text-align: center;
       font-size: 1.05rem;
       font-weight: 700;
       line-height: 1.25;
-      color: var(--bg-dark);   /* dark on the bright colours of dark and mono, near-white in light */
-      background: var(--wgym-blue);
-      border-radius: 10px;
+      color: var(--on-accent);
+      background: color-mix(in srgb, var(--wgym-purple) 88%, #000);   /* the page's own accent, a touch deeper */
+      border-radius: 4px;
+    }
+
+.timing-coach::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 26px;
+      width: 16px;
+      height: 16px;
+      background: inherit;
+      transform: rotate(45deg);
     }
 
 /* Skill 3 of 10: read at a glance while watching the athlete */
 .gymnast-stage-ftr .skill-count { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
 
 .timing-coach[hidden] { display: none; }
+/* Text: dark on the bright colours of dark and mono, near-white in light */
+.timing-coach.warn, .timing-coach.good { color: var(--bg-dark); }
 .timing-coach.warn { background: var(--wgym-orange); }
 .timing-coach.good { background: var(--wgym-green); }
 
 /* On a computer the keys are below the fold (judges use the real keyboard), so the coaching sits above the window */
 @media (min-width: 781px) {
       body > .jg-header, .mode-switch { order: -2; }
-      .timing-coach { order: -1; height: 52px; font-size: 1.2rem; }
+      .timing-coach { order: -1; height: 52px; margin: 0 auto 6px; font-size: 1.2rem; }
+      .timing-coach::before { top: auto; bottom: -7px; }
     }
 
 /* Guided: the key to press next */
