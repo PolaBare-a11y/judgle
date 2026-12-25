@@ -25,14 +25,20 @@
   function available(disc) { return disc === DISC; }
 
   /* What was typed in a DD box -> { v: tenths, key: which skill it is }, or null when it can't be read.
-     Takes a DD code (42/, 801<, 8-1<), a triple without its somersault count (001< for 12001<), or a plain DD (1.1). */
+     Takes a DD code (42/, 801<, 8-1<), a code without its somersault count (001< for 12001<, 01< for 801<), or a plain DD (1.1). */
   function readDD(text) {
     var s = String(text || '').trim();
     if (!s) return null;
     if (Object.prototype.hasOwnProperty.call(cache, s)) return cache[s];
     var out = null, m = s.match(/^(\d)[.,](\d)$/);
     if (m) out = { v: Number(m[1]) * 10 + Number(m[2]), key: null };
-    else out = fromCode(s) || (/^[\d\-–—−]{3}[o<>\/\\]?$/i.test(s) ? fromCode('12' + s) : null);
+    else {
+      // Shorthand without the somersault count: 001< is 12001<, 01< is 801<, 1/ is 41/. Only when the code as typed isn't a
+      // skill (30/ stays a 3/4 back); 0 then a digit and a shape is always a double, as jumps with a twist have no shape.
+      var t = DD.normCode(s), digits = t.replace(/[o<\/]$/, ''), full = { 1: '4', 2: '8', 3: '12' }[digits.length];
+      var short = /^\d{1,3}$/.test(digits) && t !== digits && full ? full + t : '';
+      out = short && /^0\d$/.test(digits) ? fromCode(short) : fromCode(s) || (short ? fromCode(short) : null);
+    }
     return (cache[s] = out);
   }
   function fromCode(s) {

@@ -131,56 +131,67 @@
     // Why Judgle gives the +0.2 when a double mini athlete leaves the mat (owner's ruling, Dec 2026)
     const DMT_EXIT_NOTE = 'Newsletter 31 drops the +0.2 only if the athlete reaches the floor without touching another zone. Judgle assumes a zone was touched, as it nearly always is.';
 
+    const GREATER_FAULT = 'TRA 20.2.2: only one deduction is taken, for the greater fault.';
+
+    // The explanation shown after a ruling. main: a CJP talking to a newer judge. why: the exact rules and the measurements, behind "Why?".
+    function explainRuling(say, total, only, rules, measured, coachNote) {
+      const note = coachNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach note: ${JudgleUtils.escapeHtml(coachNote)}</span>` : '';
+      return {
+        main: `${note}${say.join(' ')} <strong class="text-white">Total: ${total.toFixed(1)}.</strong>${only ? ` This drill only scores the ${only}.`.replace('the stability', 'stability') : ''}`,
+        why: rules.filter(Boolean).concat(`Measured: ${measured}`).map(r => `<span class="block mb-1">${JudgleUtils.escapeHtml(r)}</span>`).join('')
+      };
+    }
+
     // Curated Deliberate Teaching Presets for the Package Builder
     const DELIBERATE_PRESETS = [
       {
         label: 'DMT: Zone A → Zone B Same-Leg Return (0.0 +0.2 + 0.1 = 0.3)',
-        note: 'Athlete lands inside Zone A, steps back into Zone B (+0.2 worse zone), and returns the same foot together (0.1 stability).',
+        note: 'The athlete lands in Zone A, steps back into Zone B, then brings the same foot back. We take 0.1 for the step and 0.2 for moving into a worse zone. Total: 0.3.',
         bp: { d: 'DMT', f: -1, tx: 2.90, ty: 0.0, sx: 0.62, sy: 0.0, st: 'ONE_STEP_RETURN' }
       },
       {
         label: 'DMT: Zone C → Completely Off Mat (1.0 +0.0 + 1.0 = 2.0)',
-        note: 'Stepping outside the 3.0m × 6.0m mat is a 1.0 Stability deduction. Starting in Zone C there is no worse zone to move into, so there is no zone change (+0.0).',
+        note: 'The athlete lands in Zone C, then steps off the mat. We take 1.0 for the zone and 1.0 for leaving the landing area. Zone C is already the worst zone, so there\'s no 0.2 to add. Total: 2.0.',
         bp: { d: 'DMT', f: -1, tx: 3.50, ty: 1.24, sx: 0.0, sy: 0.48, st: 'COMPLETELY_OUT_STABILITY' }
       },
       {
         label: 'DMT: Step + Pause + Body Sway + Return (0.2 Stability)',
-        note: 'Notice the pause after stepping out before the upper-body counterbalance wave occurs (0.1 step + 0.1 body = 0.2).',
+        note: 'The athlete steps, pauses, then sways before the foot comes back. We take 0.1 for the step and 0.1 for the sway. Total: 0.2.',
         bp: { d: 'DMT', f: -1, tx: 1.85, ty: 0.0, sx: -0.34, sy: 0.0, st: 'STEP_BODY_RETURN' }
       },
       {
         label: 'TUM: Track → Landing Zone Step (0.4 +0.0 + 0.1 = 0.5)',
-        note: 'Lands on the Track (0.4) and steps forward into the better Landing Zone (+0.0 worse-zone change) with a closed finish (0.1).',
+        note: 'The athlete lands on the track, then steps forward into the landing zone. We take 0.4 for the track and 0.1 for the step. It\'s a better zone, so there\'s no 0.2 to add. Total: 0.5.',
         bp: { d: 'TUM', f: -1, tx: -0.36, ty: 0.0, sx: 0.74, sy: 0.0, st: 'ONE_STEP_RETURN' }
       },
       {
         label: 'TUM: 2 Steps, Not Stable Before Turning (0.0 +0.0 + 0.3 = 0.3)',
-        note: 'Turning to the judges before being totally stable evaluates to 0.3 on TUM/DMT (0.2 on TRP), however many steps were taken.',
+        note: 'The athlete takes two steps and turns to us before they are steady. On tumbling and double mini we take 0.3 for that, and it covers the steps. On trampoline it\'s 0.2. Total: 0.3.',
         bp: { d: 'TUM', f: -1, tx: 1.75, ty: 0.0, sx: -0.68, sy: 0.0, st: 'UNCLOSED_FINISH', sub: 'TWO_STEPS_APART' }
       },
       {
         label: 'TRP: Rebound Hop + Step Return (0.0 + 0.2 = 0.2)',
-        note: '0.26m vertical rebound bounce/hop (0.1) followed immediately by a corrective step and return together (0.1) = 0.2 stability.',
+        note: 'The athlete makes a small hop on the bed, then steps and brings the foot back. We take 0.1 for the hop and 0.1 for the step. Total: 0.2.',
         bp: { d: 'TRP', f: 1, ob: true, obt: 'CLEAN_STRAIGHT', tx: 2.10, ty: 0.0, sx: 0.32, sy: 0.0, st: 'TRP_HOP_STEP_RETURN' }
       },
       {
         label: 'TRP: 3-Movement 0.2 Stability Cap Test (0.0 + 0.2 = 0.2)',
-        note: '2 corrective steps + arm circles = 3 movements, capped at 0.2 max stability on Trampoline (0.3 is a distractor).',
+        note: 'The athlete takes two steps and circles their arms. That\'s three movements, but on trampoline 0.2 is the most we take for landing movements. Total: 0.2.',
         bp: { d: 'TRP', f: -1, ob: true, obt: 'CLEAN_STRAIGHT', tx: 2.30, ty: 0.0, sx: -0.54, sy: 0.0, st: 'TWO_STEPS_ARM_CIRCLES' }
       },
       {
         label: 'TRP: Outbounce Shape Break + End-Deck Step (0.1 + 1.0 → 1.0, greater fault only)',
-        note: 'Outbounce pike break (0.1) + stepping onto the end deck (1.0): a single deduction for the greater fault only applies, so the total is 1.0.',
+        note: 'The athlete bends their body in the outbounce, then steps onto the end deck. We only take the bigger fault, so it\'s 1.0 for the end deck and nothing for the outbounce. Total: 1.0.',
         bp: { d: 'TRP', f: 1, ob: true, obt: 'BODY_SHAPE_BREAK', tx: 3.92, ty: 0.0, sx: 0.56, sy: 0.0, st: 'ONE_STEP_RETURN' }
       },
       {
         label: 'TRP: Outbounce Shape Break + Hand Touch (0.1 + 0.5 → 0.5, greater fault only)',
-        note: 'A hand touch (0.5) is a greater fault than the outbounce shape break (0.1). A single deduction for the greater fault only applies, so the total is 0.5, not 0.6.',
+        note: 'The athlete bends their body in the outbounce, then puts a hand down. We only take the bigger fault, so it\'s 0.5 for the hand and nothing for the outbounce. Total: 0.5.',
         bp: { d: 'TRP', f: 1, ob: true, obt: 'BODY_SHAPE_BREAK', tx: 2.05, ty: 0.0, sx: 0.0, sy: 0.0, st: 'STEPS_TO_HAND_TOUCH', sub: 'HAND_TOUCH' }
       },
       {
         label: 'DMT: Zone A → Off the Mat (0.0 +0.2 + 1.0 = 1.2)',
-        note: 'Leaving the landing area from Zone A means a worse zone was crossed on the way out (+0.2 zone change), plus 1.0 stability for leaving the landing area. ' + DMT_EXIT_NOTE,
+        note: 'The athlete lands in Zone A, then goes off the mat. We take 1.0 for leaving the landing area. They crossed a worse zone on the way out, so we add 0.2. Total: 1.2.',
         bp: { d: 'DMT', f: -1, tx: 2.00, ty: 0.30, sx: 0.0, sy: 1.40, st: 'COMPLETELY_OUT_STABILITY' }
       }
     ];
@@ -540,7 +551,7 @@
       state.pkgBuilder.items.push({
         id: 'item_' + Date.now() + '_' + Math.floor(Math.random() * 999),
         label,
-        note: sc.telemetryStr,
+        note: '',   // the coach writes their own
         bp: { ...sc.blueprint }
       });
       savePackageToStorage();
@@ -1036,116 +1047,118 @@
       const unclosedDed = isTRP ? 0.2 : 0.3;
       const threeMoveDed = isTRP ? 0.2 : 0.3;
 
+      // say: what the CJP tells a newer judge ({A} is "The athlete" or "They"). rule: the exact rule, behind "Why?".
+      const sec = isTRP ? 'Code of Points TRA 20.2.2' : `Code of Points ${discipline} 19.2.2`;
+      const code = `${sec}.1`;
+      const stepRule = `${code}: each step, bounce or slide is 0.1.`;
+      const greater = 'Only one deduction is taken, for the greater fault.';
+
       const archetypes = {
         CLEAN_STICK: {
           key: 'CLEAN_STICK',
           ded: 0.0,
           type: 'STICK',
           label: 'Clean Stick (0.0)',
-          formula: 'Stability: 0.0 = Clean Stick with 2 Feet Together (0.0)',
-          desc: 'Clean stick finishing with 2 feet together and motionless upon touchdown (0.0 stability).'
+          say: '{A} stuck it: feet together, no movement. There\'s nothing to take for stability.',
+          rule: ''
         },
         ONE_STEP_RETURN: {
           key: 'ONE_STEP_RETURN',
           ded: 0.1,
           type: 'STEP_RETURN',
           label: '1 Step + Same-Leg Return (0.1)',
-          formula: 'Stability: 0.1 = 1 Step (0.1) + Same Foot Returned Together (0.0)',
-          desc: 'Takes 1 step out (0.1) and brings the same foot back to finish with 2 feet together (0.0 extra) = 0.1 stability.'
+          say: '{A} took one step, then brought the same foot back. We take 0.1 for the step. Bringing that foot back costs nothing.',
+          rule: `${stepRule} Coming back with the same foot to a stable position isn't another step.`
         },
         BODY_SWAY: {
           key: 'BODY_SWAY',
           ded: 0.1,
           type: 'BODY_SWAY',
           label: 'Body Sway (0.1)',
-          formula: 'Stability: 0.1 = Upper-Body / Trunk Sway Without Stepping (0.1)',
-          desc: 'Feet remain planted together while the torso/arms make a distinct balance recovery sway (0.1 stability).'
+          say: '{A} kept their feet still, but swayed to find their balance. We take 0.1 for the sway.',
+          rule: `${code}: uncontrolled movements while standing are 0.1 each.`
         },
         STEP_BODY_RETURN: {
           key: 'STEP_BODY_RETURN',
           ded: 0.2,
           type: 'STEP_BODY_RETURN',
           label: 'Step + Body + Return (0.2)',
-          formula: 'Stability: 0.2 = 1 Step (0.1) + Body Sway (0.1) + Foot Returned Together (0.0)',
-          desc: 'Steps out (0.1), pauses briefly and makes a distinct upper-body/arm sway (0.1), then returns the same foot to finish with 2 feet together (0.0) = 0.2 stability.'
+          say: '{A} took one step, swayed, then brought the same foot back. We take 0.1 for the step and 0.1 for the sway. Bringing that foot back costs nothing.',
+          rule: `${code}: steps and uncontrolled movements are 0.1 each. Coming back with the same foot to a stable position isn't another step.`
         },
         TWO_STEPS_RETURN: {
           key: 'TWO_STEPS_RETURN',
           ded: 0.2,
           type: 'TWO_STEPS_RETURN',
           label: '2 Steps + Return Closed (0.2)',
-          formula: 'Stability: 0.2 = Step 1 (0.1) + Step 2 (0.1) + Closed Finish (0.0)',
-          desc: 'Takes 2 corrective steps (0.2) and closes feet together at the finish (0.0 extra) = 0.2 stability.'
+          say: '{A} took two steps and finished with their feet together. We take 0.1 for each step.',
+          rule: stepRule
         },
         UNCLOSED_FINISH: {
           key: 'UNCLOSED_FINISH',
           ded: unclosedDed,
           type: forcedSubType || (Math.random() < 0.5 ? 'ONE_STEP_APART' : 'TWO_STEPS_APART'),
           label: `Not Stable Before Turning (${unclosedDed.toFixed(1)})`,
-          formula: isTRP
-            ? 'Stability: 0.2 = Turned to the Judges Before Being Totally Stable (TRP = 0.2)'
-            : 'Stability: 0.3 = Turned to the Judges Before Being Totally Stable (DMT/TUM = 0.3)',
-          desc: isTRP
-            ? 'Turning to the judges before being totally stable (not corrected, or not held about 3 seconds): 0.2 on TRP (0.3 is a distractor).'
-            : 'Turning to the judges before being totally stable (not corrected, or not held about 3 seconds): 0.3 on DMT/TUM (0.2 on TRP).'
+          say: '',   // filled in below: one step or two
+          rule: `${code}: turning to the judges before being totally stable is ${unclosedDed.toFixed(1)}. Stable means standing still for about 3 seconds. Newsletter 32, Q&A 1, gives the same figure.`
         },
         TWO_STEPS_ARM_CIRCLES: {
           key: 'TWO_STEPS_ARM_CIRCLES',
           ded: threeMoveDed,
           type: 'TWO_STEPS_ARM_CIRCLES',
           label: isTRP ? '2 Steps + Arm Circles (0.2 Max)' : '2 Steps + Arm Circles (0.3)',
-          formula: isTRP
-            ? 'Stability: 0.2 = 2 Steps + Arm Circles (3 Movements → Capped at 0.2 Max on TRP)'
-            : 'Stability: 0.3 = Step 1 (0.1) + Step 2 (0.1) + Arm Circles (0.1)',
-          desc: isTRP
-            ? '3 instability movements occurred, capped at 0.2 max stability on Trampoline (0.3 is a distractor).'
-            : 'Two corrective steps (0.2) combined with arm circles (0.1, counted once) = 0.3 maximum stability deduction.'
+          say: isTRP
+            ? '{A} took two steps and circled their arms. That\'s three movements, but on trampoline 0.2 is the most we take for landing movements. So we take 0.2.'
+            : '{A} took two steps and circled their arms. That\'s three movements, and we take 0.1 for each.',
+          rule: `${code}: steps and arm movements are 0.1 each, up to ${threeMoveDed.toFixed(1)}.`
         },
         TRP_SOLO_HOP: {
           key: 'TRP_SOLO_HOP',
           ded: 0.1,
           type: 'HOP',
           label: 'Rebound Hop (0.1)',
-          formula: 'Stability: 0.1 = Small Rebound Hop on Bed (0.1)',
-          desc: 'Vertical rebound bounce/hop after touchdown before settling with 2 feet together (0.1 stability).'
+          say: '{A} made a small extra hop on the bed before they settled. We take 0.1 for the hop.',
+          rule: `${code}: a bounce is 0.1. It counts when a foot completely leaves the bed.`
         },
         TRP_HOP_STEP_RETURN: {
           key: 'TRP_HOP_STEP_RETURN',
           ded: 0.2,
           type: 'HOP_STEP_RETURN',
           label: 'Rebound Hop + Step Return (0.2)',
-          formula: 'Stability: 0.2 = Rebound Hop (0.1) + Corrective Step & Return (0.1)',
-          desc: 'Vertical rebound hop upon landing (0.1) followed immediately by a corrective step and return together (0.1) = 0.2 stability.'
+          say: '{A} made a small hop on the bed, took one step, then brought the foot back. We take 0.1 for the hop and 0.1 for the step.',
+          rule: `${code}: steps and bounces are 0.1 each. A bounce counts when a foot completely leaves the bed.`
         },
         STEPS_TO_HAND_TOUCH: {
           key: 'STEPS_TO_HAND_TOUCH',
           ded: 0.5,
           type: forcedSubType || (Math.random() < 0.65 ? 'STEPS_INTO_HAND_TOUCH' : 'HAND_TOUCH'),
           label: 'Hand Touch (0.5)',
-          formula: 'Stability: 0.5 = Steps → Hand Touch (0.5; greater deduction counts)',
-          desc: 'Greater-deduction rule: steps preceding a hand touch count as 0.5 only (never steps + touch).'
+          say: '{A} took steps, then put a hand down. We take 0.5 for the hand. That\'s the bigger fault, so we don\'t add the steps.',
+          rule: `${sec}.2: a hand touch after landing is 0.5. ${greater}`
         },
         STEPS_TO_FALL: {
           key: 'STEPS_TO_FALL',
           ded: 1.0,
           type: forcedSubType || (Math.random() < 0.65 ? 'STEPS_INTO_FALL' : 'FALL_TO_BACK'),
           label: 'Fall to Back / Seat (1.0)',
-          formula: 'Stability: 1.0 = Steps → Fall to Back (1.0; greater deduction counts)',
-          desc: 'Greater-deduction rule: steps preceding a fall to back/seat count as 1.0 only (never steps + fall).'
+          say: '{A} took steps, then fell. We take 1.0 for the fall. That\'s the bigger fault, so we don\'t add the steps.',
+          rule: `${sec}.${isTRP ? 4 : 3}: a fall after landing is 1.0. ${greater}`
         },
         COMPLETELY_OUT_STABILITY: {
           key: 'COMPLETELY_OUT_STABILITY',
           ded: 1.0,
           type: 'ONE_STEP_APART',
           label: 'Stepped Out (1.0)',
-          formula: 'Stability: 1.0 = Touched Outside the Landing Area (1.0)',
-          desc: 'Leaving the 3.0m × 6.0m landing area, or touching outside it with any part of the body, is a 1.0 stability deduction.'
+          say: '{A} touched outside the landing area. We always take 1.0 for that, even if it\'s only part of a foot.',
+          rule: `${sec}.5: leaving the landing area, or touching outside it with any part of the body, is 1.0.`
         }
       };
+      const early = archetypes.UNCLOSED_FINISH, two = early.type === 'TWO_STEPS_APART';
+      early.say = `{A} took ${two ? 'two steps' : 'a step'} and turned to us before they were steady. We take ${unclosedDed.toFixed(1)} for turning too early. That covers the step${two ? 's' : ''} as well.`;
       // Straight to a hand touch or fall: no steps to mention
       const touch = archetypes.STEPS_TO_HAND_TOUCH, fall = archetypes.STEPS_TO_FALL;
-      if (touch.type === 'HAND_TOUCH') Object.assign(touch, { formula: 'Stability: 0.5 = Hand Touch (0.5)', desc: 'A hand touches down on landing, with no steps first.' });
-      if (fall.type === 'FALL_TO_BACK') Object.assign(fall, { formula: 'Stability: 1.0 = Fall to Back / Seat (1.0)', desc: 'Falls to back or seat on landing, with no steps first.' });
+      if (touch.type === 'HAND_TOUCH') touch.say = '{A} put a hand down on landing. We take 0.5 for the hand.';
+      if (fall.type === 'FALL_TO_BACK') fall.say = '{A} fell on landing. We take 1.0 for the fall.';
       return archetypes;
     }
 
@@ -1178,11 +1191,11 @@
         const cfg = DISCIPLINE_CONFIG.TRP;
         const hasOutbounce = !!bp.ob;
         const obMap = {
-          NONE: { hasOutbounce: false, type: 'NONE', ded: 0.0, label: 'No Outbounce (0.0)', desc: 'Direct landing from final skill without an outbounce (0.0 outbounce deduction).' },
-          CLEAN_STRAIGHT: { hasOutbounce: true, type: 'CLEAN_STRAIGHT', ded: 0.0, label: 'Clean Outbounce (0.0)', desc: 'Clean straight-body outbounce with controlled arm swing (0.0 outbounce deduction).' },
-          SINGLE_ARM_CIRCLE: { hasOutbounce: true, type: 'SINGLE_ARM_CIRCLE', ded: 0.0, label: 'Outbounce + 1 Arm Circle (0.0)', desc: 'Straight outbounce with a single (1) arm circle — allowed without deduction (0.0 outbounce).' },
-          BODY_SHAPE_BREAK: { hasOutbounce: true, type: 'BODY_SHAPE_BREAK', ded: 0.1, label: 'Outbounce Shape Break (0.1)', desc: 'Noticeable hip pike / knee break during the outbounce jump (0.1 outbounce deduction).' },
-          MULTI_ARM_CIRCLES: { hasOutbounce: true, type: 'MULTI_ARM_CIRCLES', ded: 0.1, label: 'Outbounce + 2+ Arm Circles (0.1)', desc: 'Multiple (2+) arm circles during the outbounce jump (0.1 outbounce deduction).' }
+          NONE: { hasOutbounce: false, type: 'NONE', ded: 0.0, label: 'No Outbounce (0.0)', say: 'There was no outbounce, so there\'s nothing to take for it.', rule: '' },
+          CLEAN_STRAIGHT: { hasOutbounce: true, type: 'CLEAN_STRAIGHT', ded: 0.0, label: 'Clean Outbounce (0.0)', say: 'The outbounce was clean, so there\'s nothing to take for it.', rule: '' },
+          SINGLE_ARM_CIRCLE: { hasOutbounce: true, type: 'SINGLE_ARM_CIRCLE', ded: 0.0, label: 'Outbounce + 1 Arm Circle (0.0)', say: 'The athlete circled their arms once in the outbounce. One circle is allowed, so there\'s nothing to take for it.', rule: 'Code of Points TRA 20.2.2.1.1: one arm circle in the outbounce is acceptable.' },
+          BODY_SHAPE_BREAK: { hasOutbounce: true, type: 'BODY_SHAPE_BREAK', ded: 0.1, label: 'Outbounce Shape Break (0.1)', saw: 'The athlete bent their body in the outbounce.', take: 'We take 0.1 because it should be straight.', rule: 'Code of Points TRA 20.2.2.1.1: bent legs or a bent body in the outbounce is 0.1.' },
+          MULTI_ARM_CIRCLES: { hasOutbounce: true, type: 'MULTI_ARM_CIRCLES', ded: 0.1, label: 'Outbounce + 2+ Arm Circles (0.1)', saw: 'The athlete circled their arms more than once in the outbounce.', take: 'One circle is fine. For more than one, we take 0.1.', rule: 'Code of Points TRA 20.2.2.1.1: more than one arm circle in the outbounce is 0.1.' }
         };
         const outbounceInfo = obMap[hasOutbounce ? (bp.obt || 'CLEAN_STRAIGHT') : 'NONE'];
 
@@ -1222,22 +1235,30 @@
         const steppedToEndDeck = !landedOnEndDeck && (
           isOffBed(peakLeadX, peakLeadY + rightLatOffset) ||
           isOffBed(peakTrailX, peakTrailY + leftLatOffset) ||
-          (handX !== null && isOffBed(handX, handY)) ||
           (backX !== null && isOffBed(backX, backY))
         );
 
+        // Only a hand on the end deck or pads: 0.5 (TRA 20.2.2.3), the same as a hand on the bed. A foot or a fall there is 1.0.
+        const handOnEndDeck = !landedOnEndDeck && !steppedToEndDeck && handX !== null && isOffBed(handX, handY);
+
         let officialStability = stab.ded;
-        let trpEndDeckNote = '';
+        let deckSay = '', deckRule = '';
         if (landedOnEndDeck && !hasOutbounce) {
           // The 10th skill never landed on the bed, so it isn't counted and there is no landing to judge (TRA 15.1.6, 20.2.2)
           officialStability = 0.0;
-          trpEndDeckNote = 'The 10th skill landed on the End Deck / frame pads, not the bed. It is not counted, so the exercise is interrupted at 9 skills and there is no landing deduction (0.0).';
+          deckSay = 'The 10th skill landed on the end deck or pads, not the bed. So that skill doesn\'t count and the routine stops at 9 skills. There\'s no landing to judge, so we take nothing.';
+          deckRule = 'Code of Points TRA 15.1.6 and 15.3: touching anything but the bed interrupts the routine, and only skills completed on the bed are judged.';
         } else if (landedOnEndDeck) {
           officialStability = 1.0;
-          trpEndDeckNote = 'Landed directly on the End Deck / frame pads → automatic 1.0 landing deduction.';
+          deckSay = 'They came down on the end deck or pads, not the bed. We always take 1.0 for that.';
+          deckRule = `Code of Points TRA 20.2.2.5: landing outside the bed is 1.0. ${GREATER_FAULT}`;
         } else if (steppedToEndDeck) {
           officialStability = 1.0;
-          trpEndDeckNote = 'Landed on the bed then stepped onto the End Deck / frame pads → 1.0 landing deduction.';
+          deckSay = '{A} landed on the bed, then went onto the end deck or pads. We always take 1.0 for that. It covers any other landing movements too.';
+          deckRule = `Code of Points TRA 20.2.2.5: leaving the trampoline area is 1.0. Judgle rules any step onto the end deck this way. ${GREATER_FAULT}`;
+        } else if (handOnEndDeck) {
+          deckSay = stab.say.replace(/put a hand down( on landing)?/, 'put a hand down on the end deck or pads');
+          deckRule = `Code of Points TRA 20.2.2.3: after landing, touching anything other than the bed is 0.5. ${GREATER_FAULT}`;
         }
         if (state.mode === 'PRIMARY') officialStability = 0.0;
 
@@ -1250,18 +1271,24 @@
         const skillTouchY = touchY;
 
         const telemetryStr = `${outbounceInfo.label} • Bed Touchdown: (${touchX.toFixed(2)}m, ${touchY.toFixed(2)}m) → Final: (${peakLeadX.toFixed(2)}m, ${peakLeadY.toFixed(2)}m)`;
-        const obPart = state.mode === 'STABILITY'
-          ? 'Stability-Only Drill: Outbounce deductions excluded.'
-          : `<strong class="text-white">Outbounce: ${outbounceInfo.ded.toFixed(1)}</strong> (${outbounceInfo.desc})`;
-        const stPart = state.mode === 'PRIMARY'
-          ? 'Outbounce-Only Drill: Bed stability deductions excluded.'
-          : (trpEndDeckNote
-              ? `<strong class="text-rose-400">${trpEndDeckNote}</strong>`
-              : `<strong class="text-white">${stab.formula}.</strong> ${stab.desc}`);
-        const capPart = greaterFaultApplied
-          ? ` <strong class="text-amber-300">TRP rule: a single deduction for the greater fault only. The ${officialStability.toFixed(1)} fault replaces the ${officialOutbounceRaw.toFixed(1)} outbounce deduction, so the total is ${officialTotal.toFixed(1)}.</strong>`
-          : '';
-        const coachPrefix = customNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach Note: ${JudgleUtils.escapeHtml(customNote)}</span>` : '';
+        const only = !hasOutbounce && landedOnEndDeck;   // the 10th skill isn't counted: nothing else to say
+        const scoreOb = state.mode !== 'STABILITY' && !only, scoreBed = state.mode !== 'PRIMARY';
+        const bedSay = deckSay || stab.say, bedRule = deckRule || stab.rule;
+        const say = [], rules = [];
+        if (scoreOb) {
+          say.push(outbounceInfo.say || (greaterFaultApplied
+            ? `${outbounceInfo.saw} That\'s normally ${outbounceInfo.ded.toFixed(1)}.`
+            : `${outbounceInfo.saw} ${outbounceInfo.take}`));
+          rules.push(outbounceInfo.rule);
+        }
+        if (scoreBed) {
+          const first = !scoreOb || /^(There|The outbounce)/.test(say[0]);
+          say.push(bedSay.replace('{A}', first ? 'The athlete' : 'They'));
+          rules.push(bedRule);
+        }
+        if (greaterFaultApplied) say.push(`${/bigger fault/.test(bedSay) ? 'We drop' : 'That\'s the bigger fault, so we drop'} the ${officialOutbounceRaw.toFixed(1)} for the outbounce${/bigger fault/.test(bedSay) ? ' too' : ''}.`);
+        if (greaterFaultApplied && !/greater fault/.test(bedRule)) rules.push(GREATER_FAULT);
+        const words = explainRuling(say, officialTotal, state.mode === 'PRIMARY' ? 'outbounce' : (state.mode === 'STABILITY' ? 'stability' : ''), rules, telemetryStr, customNote);
 
         return {
           discipline: 'TRP',
@@ -1286,13 +1313,15 @@
           backY,
           landedOnEndDeck,
           steppedToEndDeck,
+          handOnEndDeck,
           stability: stab,
           zoneEval: null,
           officialOutbounce,
           officialStability,
           officialTotal,
           telemetryStr,
-          explanation: `${coachPrefix}${obPart} ${stPart}${capPart}`,
+          explanation: words.main,
+          why: words.why,
           entryLeanDeg: isHandTouch ? 18 : (isBackFall ? -14 : (stab.ded >= 0.2 ? 13 : 6))
         };
       }
@@ -1355,38 +1384,56 @@
         telemetryStr = `${facingNote} • Planted 2 Feet Together at x=${touchX.toFixed(2)}m, y=${touchY.toFixed(2)}m (${zoneEval.initZone.name})`;
       }
 
-      let zoneRuleNote = '';
-      if (state.mode === 'STABILITY') {
-        zoneRuleNote = 'Stability-Only Drill: Zone deductions excluded.';
-      } else {
-        const clipPrefix = zoneEval.initZone.boundaryNote ? `${zoneEval.initZone.boundaryNote} ` : '';
-        if (zoneEval.steppedCompletelyOut) {
-          const outStart = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}).`;
-          const outEnd = 'Leaving the landing area is 1.0 in Stability.';
-          if (disc === 'TUM') {
-            zoneRuleNote = zoneEval.movedToWorseZone
-              ? `${outStart} Stepping from the landing zone through the landing area to the floor is a zone change (+0.2). ${outEnd}`
-              : `${outStart} The +0.2 is only for leaving the landing zone, so there is no zone change (+0.0). ${outEnd}`;
-          } else {
-            zoneRuleNote = zoneEval.movedToWorseZone
-              ? `${outStart} A worse zone was crossed on the way out (+0.2 Moved to Worse Zone). ${outEnd} ${DMT_EXIT_NOTE}`
-              : `${outStart} Already in the worst zone, so there is no zone change (+0.0). ${outEnd}`;
-          }
-        } else if (zoneEval.movedToWorseZone) {
-          zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), then stepped/moved into worse ${zoneEval.worstSubsequent.name} (+0.2 Moved to Worse Zone).`;
-        } else if (zoneEval.movedToBetterZone) {
-          zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), stepped into better ${zoneEval.worstSubsequent.name} (+0.0 worse-zone change).`;
-        } else if (zoneEval.worstSubsequent.rank > zoneEval.initZone.rank) {
-          zoneRuleNote = `${clipPrefix}Initial ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}), then stepped into the ${zoneEval.worstSubsequent.name}. The +0.2 is only for leaving the landing zone, so there is no zone change (+0.0).`;
+      const say = [], rules = [], isDMT = disc === 'DMT';
+      const from = zoneEval.initZone, to = zoneEval.worstSubsequent;
+      const zoneCode = isDMT ? 'Code of Points DMT 18.8' : 'Code of Points TUM 18.8';
+      const zoneWords = z => ({ A: 'in Zone A (red)', B: 'in Zone B (yellow)', C: 'in Zone C (blue)', LZ: 'in the landing zone (yellow)', LA: 'on the landing area (blue)', TRACK: 'on the track' })[z.code];
+      const into = z => zoneWords(z).replace(/^in /, 'into ').replace(/^on /, 'onto ');
+
+      if (state.mode !== 'STABILITY') {
+        const ded = from.ded.toFixed(1);
+        if (from.isCompletelyOut || from.isPartlyOut) {
+          say.push(`The athlete landed ${from.isCompletelyOut ? 'off' : 'with part of a foot off'} the edge of the mat. We take ${ded} for the worst zone.`);
+        } else if (from.overlapCm) {
+          say.push(`The athlete landed with part of a foot over the line, ${zoneWords(from)}. The worse zone counts, so we take ${ded}.`);
+        } else if (from.ded === 0) {
+          say.push(`The athlete landed ${zoneWords(from)}, so there's nothing to take for the zone.`);
+        } else if (from.code === 'TRACK') {
+          say.push(`The athlete landed on the track, short of the landing zone. We take ${ded} for that.`);
         } else {
-          zoneRuleNote = `${clipPrefix}Landed and remained in ${zoneEval.initZone.name} (${zoneEval.initZone.ded.toFixed(1)}, +0.0 zone change).`;
+          say.push(isDMT ? `The athlete landed ${zoneWords(from)}. We take ${ded} for that zone.` : `The athlete missed the landing zone and landed ${zoneWords(from)}. We take ${ded} for that.`);
+        }
+        rules.push({ A: '', LZ: '', B: `${zoneCode}.1: landing in Zone B is 0.6.`, C: `${zoneCode}.2: landing in Zone C is 1.0.`,
+          LA: `${zoneCode}.1: landing outside the lines of the track or landing zone is 1.0.`,
+          TRACK: 'Code of Points TUM 15.3: the last skill must land on the landing area. If it doesn\'t, the CJP takes 0.4.' }[from.code]);
+        if (from.overlapCm) rules.push(`${zoneCode}: the outer edge of the line is the boundary. The worse zone counts only when part of the foot is past it.`);
+      }
+      if (state.mode !== 'PRIMARY') {
+        say.push(stab.say.replace('{A}', say.length ? 'They' : 'The athlete').replace('They touched', 'They then touched'));
+        rules.push(stab.rule);
+      }
+      if (state.mode !== 'STABILITY') {
+        const out = zoneEval.steppedCompletelyOut, zoneOnly = state.mode === 'PRIMARY';
+        const changeRule = isDMT ? `${zoneCode}.3: moving from Zone A to B or C, or from B to C, is 0.2.` : `${zoneCode}.2: moving out of the landing zone, onto the landing area or the track, is 0.2.`;
+        if (out && zoneOnly) say.push('They then left the landing area.');
+        if (out && zoneEval.movedToWorseZone) {
+          say.push(isDMT ? 'They crossed a worse zone on the way out, so we add 0.2.' : 'They also left the landing zone, so we add 0.2.');
+          rules.push(changeRule, isDMT ? DMT_EXIT_NOTE : 'Newsletter 31 confirms the 0.2 when the athlete crosses the landing area to the floor.');
+        } else if (out) {
+          say.push(isDMT ? 'They were already in the worst zone, so there\'s no 0.2 to add for changing zones.' : 'They didn\'t start in the landing zone, so there\'s no 0.2 to add for leaving it.');
+          rules.push(changeRule);
+        } else if (zoneEval.movedToWorseZone) {
+          say.push(`${zoneOnly ? 'They then moved' : 'The move took them'} ${into(to)}. It's a worse zone, so we add 0.2.`);
+          rules.push(changeRule);
+        } else if (zoneEval.movedToBetterZone) {
+          say.push(`${zoneOnly ? 'They then moved' : 'The move took them'} ${into(to)}. It's a better zone, so there's nothing to add. The first landing still counts.`);
+          rules.push(changeRule);
+        } else if (to.rank > from.rank) {
+          say.push(`${zoneOnly ? 'They then moved' : 'The move took them'} ${into(to)}. We only add 0.2 for leaving the landing zone, and they didn't start there. So there's nothing to add.`);
+          rules.push(changeRule);
         }
       }
-
-      const coachPrefix = customNote ? `<span class="block text-amber-300 font-semibold mb-1">Coach Note: ${JudgleUtils.escapeHtml(customNote)}</span>` : '';
-      const fullExplanation = state.mode === 'PRIMARY'
-        ? `${coachPrefix}${zoneRuleNote}`
-        : `${coachPrefix}${zoneRuleNote} <strong class="text-white">${stab.formula}.</strong> ${stab.desc}`;
+      const words = explainRuling(say, officialTotal, state.mode === 'PRIMARY' ? 'zone' : (state.mode === 'STABILITY' ? 'stability' : ''), rules, telemetryStr, customNote);
 
       return {
         discipline: disc,
@@ -1413,7 +1460,8 @@
         officialStability,
         officialTotal,
         telemetryStr,
-        explanation: fullExplanation,
+        explanation: words.main,
+        why: words.why,
         entryLeanDeg: isHandTouch ? 20 : (isBackFall ? -14 : (stab.ded >= 0.2 ? 15 : 8))
       };
     }
@@ -1956,7 +2004,7 @@
 
         const endDeckTag = state.scenario.landedOnEndDeck
           ? 'End Deck Land (1.0)'
-          : (state.scenario.steppedToEndDeck ? 'End Deck Step (1.0)' : state.scenario.stability.label);
+          : (state.scenario.steppedToEndDeck ? 'End Deck Step (1.0)' : (state.scenario.handOnEndDeck ? 'Hand on End Deck (0.5)' : state.scenario.stability.label));
         document.getElementById('var-clearance-badge').textContent =
           `${state.scenario.outbounceInfo.label} • ${endDeckTag}`;
       } else {
@@ -2055,9 +2103,9 @@
       }
 
       document.getElementById('official-total-pill').textContent = oTot.toFixed(1);
-      document.getElementById('rule-explanation').innerHTML =
-        `<span class="font-mono text-[10.5px] font-bold text-sky-200 block mb-1">${state.scenario.telemetryStr}</span>` +
-        `<span>${state.scenario.explanation}</span>`;
+      document.getElementById('rule-explanation').innerHTML = state.scenario.explanation;
+      document.getElementById('rule-why').innerHTML = state.scenario.why;
+      JudgleHelp.closeInfo(document.getElementById('result-panel'));
 
       document.getElementById('judging-form').classList.add('hidden');
       document.getElementById('result-panel').classList.remove('hidden');

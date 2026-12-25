@@ -9,6 +9,8 @@ const dd = s => { const r = L.readDD(s); return r && r.v; };
 eq('40o', dd('40o'), 5); eq('41/', dd('41/'), 6); eq('42/', dd('42/'), 7); eq('801<', dd('801<'), 13);
 eq('8-1< is 801<', L.readDD('8-1<'), L.readDD('801<')); eq('001< is 12001<', L.readDD('001<'), L.readDD('12001<'));
 eq('--1< is 12001<', L.readDD('--1<'), L.readDD('12001<')); eq('001< reads as a triple', dd('001<') > 15, true);
+eq('01< is 801<, 1/ is 41/', [L.readDD('01<'), L.readDD('1/')], [L.readDD('801<'), L.readDD('41/')]);
+eq('a real short code stays as typed', [dd('30/') < 8, dd('01'), dd('10/') < 5], [true, 1, true]);
 eq('plain DD', dd('1.3'), 13); eq('rubbish', dd('banana'), null); eq('blank', dd(''), null); eq('tuck jump (TRA 17.1.2)', dd('o'), 1);
 
 // Time of flight
