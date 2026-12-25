@@ -4,7 +4,7 @@
    - /vendor (Font Awesome, mp4-muxer, MediaPipe): cache first. The big pose files are cached the first time
      the Position Analyser uses them.
    - Other websites (e.g. video links, the Sporttech proxy) are never touched. */
-var VERSION = 'judgle-2026-12-25-8';
+var VERSION = 'judgle-2026-12-25-10';
 var NETWORK_TIMEOUT_MS = 4000;
 
 var PRECACHE = [
@@ -15,7 +15,7 @@ var PRECACHE = [
   'css/landings.css', 'css/qira.css', 'css/position.css', 'css/about.css', 'css/integrity.css', 'css/qualify.css', 'css/athlete.css', 'css/events.css', 'css/dd.css', 'css/resources.css', 'css/assess.css', 'css/alloc.css', 'css/judge-history.css',
   'js/theme.js', 'js/register-sw.js', 'js/judgle-rules.js', 'js/judgle-storage.js', 'js/judgle-signin.js', 'js/judgle-sporttech.js', 'js/judgle-utils.js',
   'js/judgle-recognizer.js', 'js/judgle-trainer.js', 'js/judgle-help.js',
-  'js/index.js', 'js/jed.js', 'js/rtinput.js', 'js/judgle.js', 'js/landings.js', 'js/qira-rules.js', 'js/qira.js', 'js/position.js',
+  'js/index.js', 'js/live-score-rules.js', 'js/jed.js', 'js/rtinput.js', 'js/judgle.js', 'js/landings.js', 'js/qira-rules.js', 'js/qira.js', 'js/position.js',
   'js/integrity-rules.js', 'js/integrity.js', 'js/qualify-rules.js', 'js/qualify.js', 'js/athlete-data.js', 'js/athlete-rules.js', 'js/selection-rules.js', 'js/selection.js', 'js/athlete.js', 'js/events.js', 'js/dd-rules.js', 'js/dd-look.js', 'js/dd-outfit.js', 'data/dd-body.js', 'js/dd-hair.js', 'js/dd-body.js', 'js/dd-ground.js', 'js/dd-viewer.js', 'js/dd.js', 'js/resources.js', 'js/assess-rules.js', 'js/assess-video.js', 'js/assess.js', 'js/assess-admin.js', 'js/alloc-rules.js', 'js/alloc.js', 'js/xlsx-lite.js', 'js/judge-history-rules.js', 'js/judge-history.js',
   'data/help.js', 'data/meta.js', 'data/videos.js', 'data/resources.js',
   'vendor/fontawesome/css/all.min.css',

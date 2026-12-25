@@ -444,6 +444,15 @@ it downloads the clips from a Google Drive folder shared as "Anyone with the lin
 videos stay on the owner's computer. How to use it, and how to read codes from the strips, is in
 `.claude/skills/read-routine-videos/SKILL.md`. No footage or names ever go in the repo: only codes, positions and times.
 
+## Judge Education Designer: live score
+
+On Review, trampoline routines have **Live score on the video**. The parts of the score build up after each skill, in the preview and in
+the exported video, always marked Demo and Provisional: E-Score, HD, ToF, DD and the total bottom left, and the bed map with that skill's
+ToF above it bottom right. HD zones and DD codes are entered on Review (one judge's deductions count twice, so E is out of 20). HD or DD with
+a gap stays off the video. **Time of flight is made up** (`demoTof`: random times around the usual for the DD, the same each time for a routine)
+and is never saved to the .json or .csv. The sums are in `js/live-score-rules.js` (`tests/live-score-run.js`), the drawing is `drawLiveScore`
+in `js/jed.js`, and DD codes are read with `js/dd-rules.js`. It is a demonstration of the idea on video, not a live feed.
+
 ## Rules version and About page
 
 `data/meta.js` says which Code of Points and newsletters the suite follows, and when it was last checked.

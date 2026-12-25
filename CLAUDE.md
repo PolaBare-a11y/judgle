@@ -64,7 +64,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 3. **Run the tests** (Node 20, as in `.github/workflows/tests.yml`):
    ```
    node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/selection-run.js && node tests/qira-run.js \
-     && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/judge-history-run.js && node tests/dd-run.js && node tests/dd-bulk-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js \
+     && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/judge-history-run.js && node tests/dd-run.js && node tests/dd-bulk-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js && node tests/live-score-run.js \
      && node tests/precache-check.js && node tests/css-check.js && node tests/pick-run.js && python3 tests/results-books-run.py
    ```
    Changed `tools/results-books/convert.py`'s skill-count rules? Re-run it for the books it affects, or the golden check in

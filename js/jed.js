@@ -300,6 +300,9 @@
   let skillMatchScores = new Array(10).fill(null);
   let skillDDs = new Array(10).fill('');
   let skillFaults = Array.from({ length: 10 }, () => []);
+  /* Live score (trampoline): the HD zone (cell id) of each skill. Sums and the made-up ToF: js/live-score-rules.js */
+  let skillHD = new Array(10).fill('');
+  let liveScoreOn = false;
 
   let landingDeduction = 0;
   let landingTimestamp = 0;
@@ -451,6 +454,8 @@
       skillTimestamps: skillTimestamps.slice(0, maxSkills),
       skillDDs: skillDDs.slice(0, maxSkills),
       skillFaults: skillFaults.slice(0, maxSkills).map(arr => [...arr]),
+      skillHD: skillHD.slice(0, maxSkills),
+      liveScore: liveScoreActive(),
       landingDeduction: landingDeduction,
       landingTimestamp: landingTimestamp,
       landingFaults: [...landingFaults],
@@ -585,6 +590,8 @@
     skillMatchScores = new Array(maxSkills).fill(null);
     skillDDs = new Array(maxSkills).fill('');
     skillFaults = Array.from({ length: maxSkills }, () => []);
+    skillHD = new Array(maxSkills).fill('');
+    clearLiveList();
 
     landingDeduction = 0;
     landingTimestamp = 0;
@@ -918,6 +925,7 @@
 
   function updateSkillDD(index, rawValue) {
     skillDDs[index] = String(rawValue || '').slice(0, 20);
+    renderLiveScoreStatus();
   }
 
   function toggleSkillFault(skillIdx, faultTag, btnEl) {
@@ -947,16 +955,180 @@
 
   /* HD: tap the cell where the skill landed. One tap sets the zone tag and the deduction together. */
   function zonePickerHtml(i, isPerformed) {
-    const sel = JudgleRules.hdCellFromTags(skillFaults[i]);
-    const val = skillDeductions[i];
+    return zoneCellsHtml(i, isPerformed, JudgleRules.hdCellFromTags(skillFaults[i]), skillDeductions[i], 'setSkillZone', '');
+  }
+  function zoneCellsHtml(i, isPerformed, sel, val, handler, extra) {
     const cols = JudgleRules.HD_MAP_COLS.map(f => `${f}fr`).join(' ');
     const cells = JudgleRules.HD_CELLS.map(c => {
       const isSel = sel && sel.id === c.id;
-      const isCandidate = !sel && Math.round(c.value * 10) === Math.round(val * 10);
-      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)};grid-column:${c.col + 1} / span ${c.colSpan};grid-row:${c.row + 1}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" data-on-click='["setSkillZone", ${i}, "${c.id}"]'></button>`;
+      const isCandidate = !sel && val !== null && Math.round(c.value * 10) === Math.round(val * 10);
+      return `<button type="button" class="zone-cell${isSel ? ' selected' : ''}${isCandidate ? ' candidate' : ''}" style="--zc:${getHdZoneColor(c.value)};grid-column:${c.col + 1} / span ${c.colSpan};grid-row:${c.row + 1}" ${isPerformed ? '' : 'disabled'} title="${c.label} (-${c.value.toFixed(1)})" aria-label="${c.label}, minus ${c.value.toFixed(1)}" aria-pressed="${isSel ? 'true' : 'false'}" data-on-click='["${handler}", ${i}, "${c.id}"]'></button>`;
     }).join('');
     const name = sel ? `${sel.label} (-${sel.value.toFixed(1)})` : 'Tap where it landed';
-    return `<div class="zone-picker-strip"><div class="zone-picker" style="grid-template-columns:${cols}">${cells}</div><span class="zone-picker-name${sel ? ' set' : ''}">${name}</span></div>`;
+    return `<div class="zone-picker-strip"><div class="zone-picker" style="grid-template-columns:${cols}">${cells}</div><div class="zone-picker-side"><span class="zone-picker-name${sel ? ' set' : ''}">${name}</span>${extra}</div></div>`;
+  }
+
+  /* ==========================================================================
+     LIVE SCORE (trampoline): E, HD, ToF, DD and the total build up on the video as the routine goes on
+     ========================================================================== */
+  function liveScoreActive(disc = currentDiscipline) { return liveScoreOn && LiveScore.available(disc); }
+  function liveRowHtml(i, isPerformed) {
+    const extra = `<span class="live-dd" id="liveDD${i}"></span>`;
+    return zoneCellsHtml(i, isPerformed, LiveScore.zone(skillHD[i]), null, 'setLiveZone', extra);
+  }
+  function setLiveZone(i, cellId) {
+    if (i < 0 || i >= skillsPerformed || !LiveScore.zone(cellId)) return;
+    skillHD[i] = skillHD[i] === cellId ? '' : cellId;         // HD only: the execution deduction is not touched
+    renderReviewSummary();
+    triggerFeedback('tap');
+  }
+  function clearLiveList() { document.getElementById('liveDDList').value = ''; }
+  function toggleLiveScore(on) { liveScoreOn = Boolean(on); renderReviewSummary(); }
+  /* Paste a whole routine's DD codes: they go to the skills in order. The rows are updated in place, so typing isn't interrupted. */
+  function fillLiveList(text) {
+    LiveScore.splitList(text).forEach((v, i) => {
+      const box = document.getElementById(`ddInput${i}`);
+      skillDDs[i] = v.slice(0, 20);
+      if (box) box.value = skillDDs[i];
+    });
+    renderLiveScoreStatus();
+  }
+  function renderLiveScoreStatus() {
+    const card = document.getElementById('liveScoreCard');
+    if (!card) return;
+    card.classList.toggle('hidden', !LiveScore.available(currentDiscipline));
+    document.getElementById('liveScoreCheckbox').checked = liveScoreOn;
+    document.getElementById('liveScoreBody').classList.toggle('hidden', !liveScoreOn);
+    if (!liveScoreActive()) return;
+    const data = getActiveRoutineSnapshot();
+    let hd = 0, dd = 0;
+    for (let i = 0; i < skillsPerformed; i++) {
+      if (LiveScore.zone(skillHD[i])) hd++;
+      const d = LiveScore.readDD(skillDDs[i]);
+      if (d) dd++;
+      const note = document.getElementById(`liveDD${i}`);
+      if (note) {
+        const typed = (skillDDs[i] || '').trim();
+        note.textContent = d ? `DD ${(d.v / 10).toFixed(1)}` : (typed ? 'DD code not read' : '');
+        note.classList.toggle('bad', !d && Boolean(typed));
+      }
+    }
+    const landed = landingActive(currentDiscipline, skillsPerformed);
+    const p = LiveScore.partsAfter(data, skillsPerformed, landed);
+    p.show = LiveScore.ready(data);
+    const missing = [['HD', hd], ['DD', dd]].filter(x => x[1] < skillsPerformed)
+      .map(x => `${x[0]} ${x[1]} of ${skillsPerformed}`);
+    document.getElementById('liveScoreStatus').textContent = LiveScore.cells(p).map(c => `${c.label} ${c.text}`).join('  ·  ') +
+      (missing.length ? `. Not on the video until filled in: ${missing.join(', ')}` : '');
+  }
+
+  function liveScoreMetrics(scale, pad, w, h) {
+    const m = hdZoneMapMetrics(scale, pad, w, h);
+    const tofH = 38 * scale, gap = 8 * scale;
+    return { map: m, tofX: m.panelX, tofY: m.panelY - gap - tofH, tofW: m.panelW, tofH, gap, blockH: m.panelH + gap + tofH };
+  }
+
+  /* Bottom right: the bed with the last skill's zone, its time of flight above. Bottom left: the parts of the score
+     (a bar, or a column on a narrow, upright video). w and h are the picture's size; the exported video and the preview share this. */
+  function drawLiveScore(ctx, w, h, scale, pad, currentTime, isEnded, data) {
+    const p = LiveScore.at(data, currentTime, isEnded);
+    const cols = getThemeCanvasColors();
+    const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const lm = liveScoreMetrics(scale, pad, w, h);
+    const colourOf = { e: cols.green, h: cols.blue, tof: cols.orange, dd: cols.pink, total: '#ffffff' };
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+
+    if (p.show.h) {
+      const cell = p.n ? LiveScore.zone(data.skillHD[p.n - 1]) : null;
+      drawHdZoneMap(ctx, w, h, scale, pad, cell ? { key: `skill_${p.n - 1}`, val: cell.value, faults: [cell.label], alpha: 1 } : null);
+    }
+    {
+      const y = p.show.h ? lm.tofY : h - pad - lm.tofH;
+      ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
+      drawRoundedRect(ctx, lm.tofX, y, lm.tofW, lm.tofH, 9 * scale);
+      ctx.fill();
+      ctx.textAlign = 'left';
+      ctx.font = `700 ${12 * scale}px ${font}`;
+      ctx.fillStyle = '#c9c9d6';
+      ctx.fillText(p.n ? `ToF skill ${p.n}` : 'ToF', lm.tofX + 11 * scale, y + 24 * scale);
+      ctx.textAlign = 'right';
+      ctx.font = `800 ${20 * scale}px ${font}`;
+      ctx.fillStyle = p.fresh && !p.landed ? cols.orange : '#ffffff';
+      ctx.fillText(p.n ? `${LiveScore.fmtTof(LiveScore.demoTof(data)[p.n - 1])} s` : '–', lm.tofX + lm.tofW - 11 * scale, y + 26.5 * scale);
+    }
+
+    const list = LiveScore.cells(p), right = lm.tofX - 12 * scale;
+    const room = right - pad, lift = String(data.watermarkText || '').trim() ? 24 * scale : 0;
+    const cellW = Math.min(112 * scale, room / list.length), bar = cellW >= 78 * scale;
+    const boxW = bar ? cellW * list.length : Math.min(room, 150 * scale);
+    const tagH = 20 * scale, tagW = bar ? 142 * scale : Math.min(142 * scale, boxW);
+    const boxH = bar ? 62 * scale : (list.length * 25 + 12) * scale;
+    const x = pad, y = h - pad - lift - boxH;
+
+    ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
+    drawRoundedRect(ctx, x, y, Math.max(boxW, bar ? tagW + 20 * scale : 0), boxH, 10 * scale);
+    ctx.fill();
+    ctx.fillStyle = '#ffb020';                                // always there: the times of flight are made up
+    drawRoundedRect(ctx, x, y - tagH - 5 * scale, tagW, tagH, 5 * scale);
+    ctx.fill();
+    ctx.fillStyle = '#111111';
+    ctx.textAlign = 'center';
+    ctx.font = `800 ${12.5 * scale}px ${font}`;
+    ctx.fillText('DEMO · PROVISIONAL', x + tagW / 2, y - 5 * scale - tagH / 2 + 4.5 * scale, tagW - 8 * scale);
+
+    list.forEach((c, i) => {
+      const changed = p.fresh && (!p.landed || c.id === 'e' || c.id === 'total');
+      ctx.font = `800 ${(bar ? 11.5 : 12) * scale}px ${font}`;
+      ctx.fillStyle = c.id === 'total' ? '#ffffff' : colourOf[c.id];
+      if (bar) {
+        const cx = x + cellW * (i + 0.5);
+        ctx.textAlign = 'center';
+        ctx.fillText(c.label, cx, y + 20 * scale, cellW - 8 * scale);
+        ctx.font = `800 ${25 * scale}px ${font}`;
+        ctx.fillStyle = changed ? colourOf[c.id] : '#ffffff';
+        ctx.fillText(c.text, cx, y + 48 * scale, cellW - 8 * scale);
+        if (c.id === 'total') { ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'; ctx.fillRect(x + cellW * i, y + 12 * scale, Math.max(1, scale), boxH - 24 * scale); }
+      } else {
+        const by = y + (24 + i * 25) * scale;
+        ctx.textAlign = 'left';
+        ctx.fillText(c.label, x + 10 * scale, by);
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${17 * scale}px ${font}`;
+        ctx.fillStyle = changed ? colourOf[c.id] : '#ffffff';
+        ctx.fillText(c.text, x + boxW - 10 * scale, by);
+      }
+    });
+    ctx.restore();
+  }
+
+  /* The closing card's score box: the live total (or E out of 20), so it matches the live score just shown. */
+  function closingScore(data, netScore, totalDeduct) {
+    if (!data.liveScore) return { label: 'Net ' + scoreName(data.discipline), value: netScore.toFixed(1), sub: `Deductions: -${totalDeduct.toFixed(1)}` };
+    const cells = LiveScore.cells(LiveScore.at(data, 0, true)), total = cells.find(c => c.id === 'total');
+    return total
+      ? { label: 'Demo total', value: total.text, sub: cells.filter(c => c !== total).map(c => `${c.id === 'e' ? 'E' : c.label} ${c.text}`).join(' · ') }
+      : { label: 'Demo E-Score', value: cells[0].text, sub: `Deductions: 2 × -${totalDeduct.toFixed(1)}` };
+  }
+
+  /* Preview: the same drawing on a canvas over the video, clear of the player's buttons. */
+  let lastLiveKey = '';
+  function updateLiveScorePreview(cur, isEnded, hide) {
+    const el = document.getElementById('overlayLiveScore');
+    const list = document.getElementById('overlayRightListPanel');
+    const show = liveScoreActive() && !hide;
+    el.classList.toggle('visible', show);
+    list.classList.toggle('live-score-on', show);
+    if (!show) { lastLiveKey = ''; return; }
+    const data = getActiveRoutineSnapshot(), p = LiveScore.at(data, cur, isEnded);
+    const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const key = [p.n, p.landed, p.fresh, p.e, p.h, p.tof, p.dd, w, h, dpr, currentColorScheme].join('|');
+    if (key === lastLiveKey) return;
+    lastLiveKey = key;
+    el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
+    const ctx = el.getContext('2d');
+    ctx.scale(dpr, dpr);
+    drawLiveScore(ctx, w, h - 54, 1, 16, cur, isEnded, data);
   }
 
   function setSkillZone(i, cellId) {
@@ -1017,7 +1189,7 @@
             </div>
             <div class="dd-input-wrapper">
               <span class="dd-prefix-lbl">DD</span>
-              <input type="text" maxlength="20" class="dd-text-input" placeholder="—" value="${ddValue}" ${isPerformed ? '' : 'disabled'} data-on-input='["updateSkillDD", ${i}, "$value"]'>
+              <input type="text" maxlength="20" class="dd-text-input" id="ddInput${i}" placeholder="—" value="${ddValue}" ${isPerformed ? '' : 'disabled'} data-on-input='["updateSkillDD", ${i}, "$value"]'>
             </div>
           </div>
 
@@ -1029,6 +1201,7 @@
         </div>
         ${hasFaultPills() ? `<div class="fault-pills-strip">${pillsHtml}</div>` : ''}
         ${hasZoneMap() ? zonePickerHtml(i, isPerformed) : ''}
+        ${liveScoreActive() ? liveRowHtml(i, isPerformed) : ''}
       `;
       listContainer.appendChild(row);
     });
@@ -1060,6 +1233,7 @@
       <div class="fault-pills-strip">${landingPillsHtml}</div>
     `;
     if (hasLanding()) listContainer.appendChild(landingRow);
+    renderLiveScoreStatus();
   }
 
   function adjustSkillsCount(delta) {
@@ -1106,6 +1280,8 @@
       skillTimestamps: [...skillTimestamps],
       skillDDs: [...skillDDs],
       skillFaults: skillFaults.map(arr => [...arr]),
+      skillHD: [...skillHD],
+      liveScore: liveScoreActive(),
       landingDeduction,
       landingTimestamp,
       landingFaults: [...landingFaults],
@@ -1392,7 +1568,8 @@
         timestampFormatted: formatTime(tsVal),
         dd: ddStr || null,
         deduction: Number(deductVal.toFixed(1)),
-        faults: faultsArr
+        faults: faultsArr,
+        hdZone: LiveScore.zone(routineData.skillHD?.[i])?.label || null
       });
     }
 
@@ -1403,6 +1580,7 @@
       sourceVideoName: routineData.rawVideoBaseName || null,
       exportedVideoFileName: exportedVideoFileName || null,
       discipline: routineData.discipline,
+      liveScore: Boolean(routineData.liveScore),
       maxSkills,
       skillsPerformed: performed,
       summary: {
@@ -1478,10 +1656,12 @@
       'SlateDurationSec',
       'EndSlateEnabled',
       'EndSlateDurationSec',
-      'WatermarkText'
+      'WatermarkText',
+      'LiveScore',
+      'HDZone'
     ];
 
-    const makeRow = (entryType, skillNum, tsSec, tsFmt, dd, deduct, faultsArr) => [
+    const makeRow = (entryType, skillNum, tsSec, tsFmt, dd, deduct, faultsArr, hdZone) => [
       p.schemaVersion,
       p.exportedAt,
       p.exportMode,
@@ -1505,7 +1685,9 @@
       p.branding.slateDurationSec,
       p.branding.endSlateEnabled ? 'true' : 'false',
       p.branding.endSlateDurationSec,
-      p.branding.watermarkText
+      p.branding.watermarkText,
+      p.liveScore ? 'true' : 'false',
+      hdZone || ''
     ].map(escapeCsvCell).join(',');
 
     const lines = [headers.join(',')];
@@ -1521,7 +1703,8 @@
           sk.timestampFormatted,
           sk.dd || '',
           sk.deduction,
-          sk.faults
+          sk.faults,
+          sk.hdZone
         ));
       });
       if (p.landing) {
@@ -1633,7 +1816,8 @@
           timestampSec: tsSec,
           dd: (row[idxOf('DD')] || '').trim() || null,
           deduction: deduct,
-          faults
+          faults,
+          hdZone: (row[idxOf('HDZone')] || '').trim() || null
         });
       } else if (entryType === 'landing') {
         landing = {
@@ -1659,6 +1843,7 @@
       discipline,
       skillsPerformed: skillsPerformed || skills.length,
       sourceVideoName,
+      liveScore: String(firstData[idxOf('LiveScore')] || '').toLowerCase() === 'true',
       skills,
       landing,
       branding
@@ -1695,6 +1880,9 @@
         skillMatchScores = new Array(maxSkills).fill(null);
         skillDDs = new Array(maxSkills).fill('');
         skillFaults = Array.from({ length: maxSkills }, () => []);
+        skillHD = new Array(maxSkills).fill('');
+        liveScoreOn = parsed.liveScore === true;
+        clearLiveList();
 
         parsed.skills.forEach((sk, idx) => {
           const slot = (typeof sk.skillNumber === 'number' && sk.skillNumber >= 1 && sk.skillNumber <= maxSkills)
@@ -1705,6 +1893,7 @@
             skillTimestamps[slot] = Number(sk.timestampSec || 0);
             skillDDs[slot] = sk.dd ? String(sk.dd) : '';
             skillFaults[slot] = Array.isArray(sk.faults) ? sk.faults.map(String) : [];
+            skillHD[slot] = (JudgleRules.hdCellByLabel(sk.hdZone) || {}).id || '';
           }
         });
 
@@ -2078,15 +2267,16 @@
     ctx.textAlign = 'right';
     ctx.font = `800 ${10.5 * scale}px ${fontFamily}`;
     ctx.fillStyle = themeCols.green;
-    ctx.fillText(('Net ' + scoreName(routineData.discipline)).toUpperCase(), pillX + pillW - 12 * scale, pillY + 7 * scale);
+    const closing = closingScore(routineData, netScore, totalDeduct);
+    ctx.fillText(closing.label.toUpperCase(), pillX + pillW - 12 * scale, pillY + 7 * scale);
 
     ctx.font = `900 ${28 * scale}px ${fontFamily}`;
     ctx.fillStyle = themeCols.green;
-    ctx.fillText(netScore.toFixed(1), pillX + pillW - 12 * scale, pillY + 20 * scale);
+    ctx.fillText(closing.value, pillX + pillW - 12 * scale, pillY + 20 * scale);
 
     ctx.font = `700 ${11.5 * scale}px ${fontFamily}`;
     ctx.fillStyle = themeCols.pink;
-    ctx.fillText(`Deductions: -${totalDeduct.toFixed(1)}`, pillX + pillW - 12 * scale, pillY + 50 * scale);
+    ctx.fillText(closing.sub, pillX + pillW - 12 * scale, pillY + 50 * scale, pillW - 24 * scale);
 
     const divY = headerTop + headerH - 6 * scale;
     ctx.beginPath();
@@ -2328,9 +2518,10 @@
 
     const showZoneMap = hdMapShouldShow(routineData.discipline, routineData.skillTimestamps, routineData.skillsPerformed, currentTime, isEnded);
     if (showZoneMap) drawHdZoneMap(ctx, w, h, scale, pad, activeEvent);
+    if (routineData.liveScore) drawLiveScore(ctx, w, h, scale, pad, currentTime, isEnded, routineData);
 
     if (shouldShowRunningList(currentTime, isEnded, routineData)) {
-      const listTop = pad + 152 * scale;
+      const listTop = pad + (routineData.liveScore ? 108 : 152) * scale;
       const itemW = 235 * scale;
       const itemH = 31 * scale;
       const itemGap = 6 * scale;
@@ -2358,7 +2549,7 @@
         });
       }
 
-      const reservedBottom = isEnded ? (145 * scale) : (showZoneMap ? hdZoneMapMetrics(scale, pad, w, h).panelH + pad + 12 * scale : 24 * scale);
+      const reservedBottom = routineData.liveScore ? liveScoreMetrics(scale, pad, w, h).blockH + pad + 12 * scale : isEnded ? (145 * scale) : (showZoneMap ? hdZoneMapMetrics(scale, pad, w, h).panelH + pad + 12 * scale : 24 * scale);
       const maxAvailableH = Math.max(itemH, h - listTop - reservedBottom);
       const maxVisibleCount = Math.max(1, Math.floor((maxAvailableH + itemGap) / (itemH + itemGap)));
       const itemsToDraw = visibleItems.slice(-maxVisibleCount);
@@ -2395,7 +2586,7 @@
       });
     }
 
-    if (isEnded) {
+    if (isEnded && !routineData.liveScore) {
       const { totalDeduct, netScore } = computeRoutineScores(
         routineData.discipline,
         routineData.skillsPerformed,
@@ -2911,6 +3102,7 @@
 
       const singleSkillData = {
         ...routineData,
+        liveScore: false,                      // a clip of one skill has no running score
         skillsPerformed: skillNumIdx + 1,
         skillTimestamps: routineData.skillTimestamps.map((t, idx) => (idx === skillNumIdx ? t : 0)),
         landingTimestamp: 0
@@ -3155,6 +3347,7 @@
     phaseBadge.className = 'phase-badge badge-overlay';
 
     lastAnimatedSkillKey = null;
+    lastLiveKey = '';
     renderRunningListItems();
 
     const maxSkills = getMaxSkills();
@@ -3202,9 +3395,10 @@
     document.getElementById('endSlateKicker').textContent = `${discFull} • ROUTINE SUMMARY`;
     document.getElementById('endSlateTitle').textContent = customTitle || defaultSlateTitle(currentDiscipline);
     document.getElementById('endSlateSubMeta').textContent = `${skillsPerformed} Skill${skillsPerformed === 1 ? '' : 's'}${routineSuffix(currentDiscipline, skillsPerformed)}`;
-    document.getElementById('endSlateScoreLabel').textContent = 'Net ' + scoreName(currentDiscipline);
-    document.getElementById('endSlateNetScore').textContent = netScore.toFixed(1);
-    document.getElementById('endSlateTotalDeduct').textContent = `Deductions: -${totalDeduct.toFixed(1)}`;
+    const closing = closingScore(getActiveRoutineSnapshot(), netScore, totalDeduct);
+    document.getElementById('endSlateScoreLabel').textContent = closing.label;
+    document.getElementById('endSlateNetScore').textContent = closing.value;
+    document.getElementById('endSlateTotalDeduct').textContent = closing.sub;
 
     const gridEl = document.getElementById('endSlateGrid');
     gridEl.innerHTML = '';
@@ -3474,6 +3668,7 @@
       updateOverlayZoneMap(activeEvent, cur, isEnded);
 
       const showEndSlateNow = !isIntroSlatePlaying && isEnded && isEndSlateActive();
+      updateLiveScorePreview(cur, isEnded, isIntroSlatePlaying || showEndSlateNow);
       if (showEndSlateNow) {
         endSlateEl.classList.add('visible');
         listPanel.classList.remove('visible');
@@ -3486,7 +3681,7 @@
           listPanel.classList.remove('visible');
         }
 
-        if (!isIntroSlatePlaying && isEnded) {
+        if (!isIntroSlatePlaying && isEnded && !liveScoreActive()) {
           summaryCard.classList.add('visible');
         } else {
           summaryCard.classList.remove('visible');
