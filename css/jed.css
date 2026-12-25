@@ -1691,6 +1691,28 @@ canvas#bsWaveCanvas {
 .overlay-zone-map.visible { opacity: 1; }
 .overlay-right-list-panel.zone-map-on { bottom: 186px; }
 
+/* ---- Live score (trampoline): Review entry, and the canvas over the preview ---- */
+/* The live score card scrolls away with the skills, so a phone keeps room for them */
+.review-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 8px; }
+.review-scroll .review-list { overflow: visible; margin-bottom: 0; }
+.live-score-card { margin-bottom: 8px; padding: 8px 10px; background: var(--card-bg); border: 1px solid var(--border-col); border-radius: 10px; }
+.live-score-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.live-score-head .branding-toggle-lbl { min-height: 32px; font-size: .85rem; }
+.live-score-body { margin-top: 6px; }
+.live-score-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.live-score-lists label { font-size: .72rem; font-weight: 700; color: var(--text-sub); }
+.live-score-lists input { margin-top: 3px; box-sizing: border-box; }
+.live-score-status { margin-top: 7px; font-size: .76rem; font-weight: 700; color: var(--text-main); line-height: 1.4; }
+.zone-picker-side { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.live-row-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.live-tof .dd-text-input { width: 46px; }
+.live-tof.live-bad { border-color: var(--wgym-red); }
+.live-dd { font-size: .72rem; font-weight: 700; color: var(--text-sub); }
+.live-dd.bad { color: var(--wgym-orange); }
+.overlay-live-score { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 25; opacity: 0; pointer-events: none; }
+.overlay-live-score.visible { opacity: 1; }
+.overlay-right-list-panel.live-score-on { top: 124px; bottom: 236px; }
+
 
 /* ---- Header (PR: JED phone header) ----
    New Video is hidden while a routine is being judged, so it can't be tapped by accident mid-routine

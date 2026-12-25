@@ -1459,6 +1459,25 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('jed HD overlay: 0.1 lights both inner boxes yellow and 0.0 lights the centre green', z.yellow.every(c => near(c, [255, 210, 63])) && near(z.green, [53, 208, 127]), JSON.stringify([z.yellow, z.green]));
     check('jed HD overlay: map hidden before the first skill and on the closing card', z.hiddenBefore.every(v => v < 60) && z.hiddenEnded.every(v => v < 60), JSON.stringify([z.hiddenBefore, z.hiddenEnded]));
     check('jed HD live preview: same bed, tagged corner red, untagged edges orange, hides at the end and for TRP', z.domVisible && near(z.domRed, [244, 67, 54]) && white(z.domOtherCorner) && z.domEdges.every(c => near(c, [255, 159, 28])) && white(z.domCentre) && z.domHiddenEnd && z.domHiddenTrp, JSON.stringify([z.domVisible, z.domRed, z.domOtherCorner, z.domEdges, z.domCentre, z.domHiddenEnd, z.domHiddenTrp]));
+    // Live score (trampoline): entry on Review, saved with the routine, drawn on the video
+    { const lp = await hdCtx.newPage(); watch(lp); await lp.goto(base + 'jed.html'); await lp.waitForTimeout(400);
+      await lp.evaluate(() => { selectDiscipline('TRP', document.getElementById('discTrpCard')); skillDeductions = [.2, .1, .2, .1, .3, .2, .1, .2, .2, .3]; skillTimestamps = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]; landingDeduction = .2; landingTimestamp = 22; skillsPerformed = 10; enterReviewPhase(); });
+      check('jed live score: off to start with, no extra boxes', !(await lp.isVisible('#liveScoreBody')) && await lp.locator('#reviewList .zone-picker').count() === 0);
+      await lp.check('#liveScoreCheckbox'); await lp.fill('#liveDDList', '801< 811< 803< 800< 801o 811o 40/ 41/ 42/ 43/'); await lp.fill('#liveToFList', '1.78 1.8 1.82 1.79 1.75 1.74 1.72 1.7 1.71 1.69');
+      check('jed live score: a pasted list fills the skills; HD still missing', await lp.inputValue('#ddInput9') === '43/' && await lp.inputValue('#tofInput1') === '1.8' && /HD 0 of 10/.test(await lp.textContent('#liveScoreStatus')));
+      for (let i = 0; i < 10; i++) await lp.locator('#reviewList .review-row').nth(i).locator('.zone-cell[aria-label^="' + (i === 9 ? 'Top Left Corner' : 'Centre') + '"]').click();
+      const s = await lp.evaluate(async () => {
+        const d = getActiveRoutineSnapshot('x'), back = parseRoutineCsvToStructuredObject(await buildRoutineFlatCsvPayload(d).blob.text());
+        const draw = t => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), said = [], f = g.fillText.bind(g); g.fillText = (x, ...a) => { said.push(String(x)); f(x, ...a); }; drawBurnedOverlays(g, 1280, 720, t, t > 23, d); return said; };
+        const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), end = [], f = g.fillText.bind(g); g.fillText = (x, ...a) => { end.push(String(x)); f(x, ...a); }; drawEndSlateFrame(g, 1280, 720, d, null, 1);
+        return { ded: skillDeductions.join(), status: document.getElementById('liveScoreStatus').textContent, live: back.liveScore, sk: back.skills[9], mid: draw(8.1), final: draw(24), end }; });
+      check('jed live score: total of the four parts; tapping HD leaves the E deductions alone', /E-SCORE 15.8.*HD 9.5.*ToF 17.50.*TOTAL/.test(s.status) && s.ded === '0.2,0.1,0.2,0.1,0.3,0.2,0.1,0.2,0.2,0.3', s.status);
+      check('jed live score: saved in the CSV', s.live === true && s.sk.hdZone === 'Top Left Corner' && s.sk.tof === '1.69', JSON.stringify(s.sk));
+      check('jed live score: after skill 4 the video says Provisional, E 6.8, HD 4.0 and that skill\'s ToF', ['PROVISIONAL', '6.8', '4.0', '7.19', 'ToF skill 4', '1.79 s'].every(x => s.mid.includes(x)), s.mid.join('|'));
+      check('jed live score: at the end every skill is listed and the old score card is gone', s.final.includes('Skill 1 (801<)') && s.final.includes('15.8') && !s.final.includes('ROUTINE SCORE'), s.final.join('|'));
+      check('jed live score: closing card shows the provisional total', s.end.includes('PROVISIONAL TOTAL'), s.end.slice(0, 8).join('|'));
+      check('jed live score: trampoline only', await lp.evaluate(() => { currentDiscipline = 'DMT'; renderReviewSummary(); const a = document.getElementById('liveScoreCard').classList.contains('hidden') && !getActiveRoutineSnapshot().liveScore; currentDiscipline = 'TRP'; return a; }));
+      await lp.close(); }
     // Loading a saved routine file from the setup screen goes straight to Review
     { const lp = await hdCtx.newPage(); watch(lp); lp.on('dialog', d => d.dismiss());
       await lp.goto(base + 'jed.html'); await lp.waitForTimeout(400);

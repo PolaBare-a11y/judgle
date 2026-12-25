@@ -94,6 +94,7 @@ window.JUDGLE_HELP = {
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
         ['HD', 'Ten skills, no landing. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5, or write or type 0, 1, 3 or 5'],
         ['HD zone map', 'On Review, tap where each skill landed. It sets the deduction too (centre 0.0, sides 0.1, ends and edges 0.3, corners 0.5). Tap again to clear. The overlay shows the zone on a small bed map'],
+        ['Live score (TRP)', 'On Review, tick Live score on the video. Then tap where each skill landed (HD), and type each skill\'s time of flight and DD code. You can type or paste all ten in one box. E-Score, HD, ToF, DD and the total build up on the video, marked Provisional'],
         ['Pause / Restart', 'Buttons at the bottom of the video'],
         ['Finish Early', 'Stop after the skills so far, then Start Screen for a new video']
       ] },
@@ -105,6 +106,7 @@ window.JUDGLE_HELP = {
     tips: [
       'Title cards, watermark and overlay colours are in Video options (section 3).',
       'Training video: a clean pass to judge first, then the same pass with overlays.',
+      'Live score: E-Score is your deductions counted twice, so it is out of 20. A part shows once every skill has a value, and the total needs all four. A repeated skill\'s DD is not counted. Penalties and the DD bonus for extra triples are not included.',
       'MP4 export needs a recent Chrome, Edge or Safari (16.4 or later). Keep the tab open while it renders.',
       'Each export also downloads a .json and .csv copy of the routine (HD zones included) so you can reload it later.'
     ]
