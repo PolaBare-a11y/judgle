@@ -1880,8 +1880,8 @@ html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-
       font-size: 1.05rem;
       font-weight: 700;
       line-height: 1.25;
-      color: var(--bg-dark);   /* dark on the bright colours of dark and mono, near-white in light */
-      background: var(--text-main);
+      color: var(--on-accent);
+      background: color-mix(in srgb, var(--wgym-purple) 88%, #000);   /* the page's own accent, a touch deeper */
       border-radius: 4px;
     }
 
@@ -1900,6 +1900,8 @@ html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-
 .gymnast-stage-ftr .skill-count { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
 
 .timing-coach[hidden] { display: none; }
+/* Text: dark on the bright colours of dark and mono, near-white in light */
+.timing-coach.warn, .timing-coach.good { color: var(--bg-dark); }
 .timing-coach.warn { background: var(--wgym-orange); }
 .timing-coach.good { background: var(--wgym-green); }
 
