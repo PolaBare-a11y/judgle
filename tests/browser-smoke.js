@@ -762,17 +762,33 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd phone: the Pass 2 button goes with a new routine', pass2[0] === 'Pass 2,true,false Ready for pass 2' && pass2[1] === ',false,false Ready', pass2.join(' | '));
     check('dd phone: the Pass 2 button goes when the time bar is moved', /^Pass 2,true,false/.test(pass2[2]) && /^,false,false/.test(pass2[3]), pass2.join(' | '));
     const left = {};
-    for (const [name, go] of [['tumbling', () => p2.click('[data-disc="TUM"]')], ['trampoline', () => p2.click('[data-disc="TRA"]')], ['a level', () => p2.selectOption('#ddLevel', { index: 2 })]]) {
+    for (const [name, go] of [['tumbling', () => p2.click('[data-disc="TUM"]')], ['trampoline', () => p2.click('[data-disc="TRA"]')], ['a DD range', () => p2.selectOption('#ddLevel', 'P1')]]) {
       await p2.goto(base + 'dd.html?d=DMT&min=3&max=6&pair=1&seed=5'); await p2.waitForTimeout(900);
       const was = await toBreak(); await go(); await p2.waitForTimeout(700); left[name] = /^Pass 2,true,false/.test(was) ? await big() : 'no stop: ' + was;
     }
-    check('dd phone: the Pass 2 button goes when the discipline or level changes', Object.values(left).every(x => x === ',false,false Ready'), JSON.stringify(left)); await p2.close();
-    // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
+    check('dd phone: the Pass 2 button goes when the discipline or DD range changes', Object.values(left).every(x => x === ',false,false Ready'), JSON.stringify(left)); await p2.close();
+    // Level 1 to 3 tumbling: opened from a link (levels are off the menu), answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     const tops = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 500)); out.push(document.querySelector('#ddLevel option').value); } return out.join(); });
     check('dd: real competition routines are first in the list on every discipline', tops === 'R,R,R', tops);
-    await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
-    await lp.selectOption('#ddLevel', 'L3-2'); await lp.waitForTimeout(900);
+    // ALP levels are off the menu (owner, Dec 2026): links to one still open it, and a level saved before gives real routines
+    const menu = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 400)); out.push([...document.querySelectorAll('#ddLevel option')].filter(o => /^L/.test(o.value)).length + '/' + document.querySelectorAll('#ddLevel option').length); } return out.join(); });
+    check('dd: no ALP levels in the menu on any discipline', menu === '0/7,0/6,0/6', menu);
+    const saved = [];
+    for (const d of ['TRA', 'DMT', 'TUM']) {
+      await lp.evaluate(d => localStorage.setItem(JudgleStorage.KEYS.ddPrefs, JSON.stringify({ disc: d, routine: 2, [d]: { level: 3, min: '5', max: '8' } })), d);
+      await lp.goto(base + 'dd.html'); await lp.waitForTimeout(700);
+      saved.push(await lp.evaluate(() => [document.getElementById('ddLevel').value, document.getElementById('quizTitle').textContent, /real=1/.test(location.search)].join('|')));
+    }
+    check('dd: a saved level falls back to real routines', saved.every(x => /^R\|Real competition (routine|passes|pass)\|true$/.test(x)), saved.join(' ; '));
+    const links = [];
+    for (const q of ['d=TRA&lvl=5&rt=2&seed=9&ath=female', 'd=DMT&lvl=4&seed=9&ath=male', 'd=TRA&min=5&max=8&seed=42&ath=female', 'd=TRA&min=5&max=8&seed=42&ath=female&v=2']) {
+      await lp.goto(base + 'dd.html?' + q); await lp.waitForTimeout(700);
+      links.push(await lp.evaluate(q => [location.search === '?' + q, document.getElementById('ddLevel').selectedOptions[0].textContent].join(), q));
+    }
+    await lp.selectOption('#ddLevel', 'P1'); await lp.waitForTimeout(500); links.push(await lp.evaluate(() => [/&v=2$/.test(location.search), document.querySelectorAll('#ddLevel option').length].join()));
+    check('dd: old links keep their routine and level, new ones say v=2', /^true,Level 5 · 2nd routine;true,Level 4;true,Intermediate.*;true,Intermediate.*;true,7$/.test(links.join(';')), links.join(';'));
+    await lp.goto(base + 'dd.html?d=TUM&lvl=3&rt=2&seed=3&ath=female'); await lp.waitForTimeout(900);
     const wideNow = () => lp.evaluate(() => document.documentElement.scrollWidth - innerWidth), named = ['round off', 'half turn step out', '(', 'flic', 'straight jump'], boxes = await lp.$$('#skills .dd-code');
     for (let i = 0; i < boxes.length; i++) await boxes[i].fill(named[i] || '');
     const lvl = { n: boxes.length, url: lp.url(), wide: await wideNow() };
