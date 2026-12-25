@@ -141,7 +141,8 @@
         const events = [];
         let cursorT = 2.0;
 
-        const routinesSpec = trampNum === 2
+        const backup = backupRound && backupRound.tramp === trampNum ? backupRound : null;
+        let routinesSpec = trampNum === 2
           ? [
               {
                 routineNum: 1,
@@ -188,6 +189,9 @@
                 breakAfter: 3.0
               }
             ];
+
+        // Timing practice: the routine that was cut short takes the place of the last one
+        if (backup) routinesSpec = routinesSpec.slice(0, 2);
 
         routinesSpec.forEach((spec) => {
           // 1. Start / Warm-up jumps ramping up in height
@@ -236,6 +240,14 @@
           // 4. Flatline break between routines
           cursorT += spec.breakAfter;
         });
+
+        if (backup) {
+          backup.contacts.forEach((c) => {
+            events.push({ t: +cursorT.toFixed(2), x: c.x, y: c.y, tof: c.tof, amp: c.amp, phase: c.phase, routineNum: 3, athlete: backup.athlete, mine: true });
+            cursorT += c.ms / 1000;
+          });
+          cursorT += 3;
+        }
 
         recoveryTimeline = events;
         recoveryTotalDuration = Math.ceil(cursorT);
@@ -310,6 +322,94 @@
       let deductionFrom = 10;     // Adjusted via ArrowUp / ArrowDown in REVIEW
       let routineShifted = 0;     // Adjusted via ArrowLeft / ArrowRight in REVIEW
       let showDetailsView = false;// Toggled via 'D' key or toolbar button
+
+      // --- Timing practice (routine, checks and wording: js/qira-rules.js) ---
+      let timingMode = false;
+      let round = null;           // The routine being judged; stays set through REVIEW
+      let contactTimer = null;
+      let backupRound = null;     // A routine whose recording was stopped early: Recovery holds all of it
+
+      function setCoach(text, tone = "") {
+        const el = document.getElementById("timingCoach");
+        el.textContent = text;
+        el.className = `timing-coach ${tone}`;
+      }
+
+      function setMode(timing) {
+        timingMode = timing;
+        round = null;
+        backupRound = null;
+        document.getElementById("modeStandard").setAttribute("aria-pressed", String(!timing));
+        document.getElementById("modeTiming").setAttribute("aria-pressed", String(timing));
+        document.getElementById("timingCoach").hidden = !timing;
+        if (recoveryOpen) closeRecoveryModal();
+        resetToReady();
+        if (timing) setCoach(QiraRules.TEXT.ready);
+      }
+
+      function startTimingRound() {
+        round = QiraRules.makeRound();
+        round.tramp = getSelectedTrampNum();
+        round.athlete = ATHLETES[athleteIdx % ATHLETES.length];
+        round.contacts.forEach((c) => {
+          const zone = c.phase === "routine" ? routineZonePool[c.n - 1] : c.phase === "extra" ? 0.1 : [0.0, 0.1, 0.3][Math.floor(Math.random() * 3)];
+          Object.assign(c, generateLandingInZone(zone, c.phase === "routine" ? ROUTINE_TOFS[c.n - 1] : c.tof));
+        });
+        backupRound = null;
+        setCoach(QiraRules.TEXT.start);
+        landTimingContact();
+      }
+
+      // The athlete keeps going whatever the judge does: each landing is recorded, then the next one is booked
+      function landTimingContact() {
+        contactTimer = null;
+        const c = round.contacts[recordedJumps.length];
+        const next = round.contacts[recordedJumps.length + 1];
+        recordedJumps.push(c);
+        const flight = next && next.phase === "routine" ? ROUTINE_SKILLS[next.n - 1] : { flips: 0, pose: "straight" };
+        triggerGymnastLandingSpike(c, c.ms || 600, { name: next ? "Watch the athlete" : "Finished", flips: flight.flips, pose: flight.pose });
+        if (next) nextLandingX = next.x;
+        else round.finished = true;
+
+        if (currentState === "ROUTINE") {
+          capturedCount = Math.min(10, capturedCount + 1);
+          const slice = getWindowSlice(warmupSpikesCount, capturedCount);
+          beep(calcHdDed(c.x, c.y) === 0 ? 640 : 460, 0.05);
+          renderSkillTable("liveTableBody", slice, false);
+        } else {
+          warmupSpikesCount = recordedJumps.length;
+          if (!next) setCoach(QiraRules.TEXT.missed, "warn");
+        }
+        if (next) contactTimer = setTimeout(landTimingContact, c.ms);
+      }
+
+      function pressTimingStart() {
+        currentState = "ROUTINE";
+        clearInterval(timerInterval);
+        timerInterval = null;
+        round.offset = QiraRules.pressOffset(round, recordedJumps.length);
+        beep(740, 0.08);
+        renderSkillTable("liveTableBody", [], false);
+        setCoach(QiraRules.TEXT.routine);
+        syncStateUI();
+      }
+
+      // What Review shows now, next to what it should show
+      function timingState() {
+        return {
+          start: warmupSpikesCount + routineShifted, count: deductionFrom, total: recordedJumps.length,
+          first: round.first, skills: round.skills, offset: round.offset, recovered: round.recovered, held: round.held
+        };
+      }
+
+      function coachReview() {
+        if (!timingMode) return;
+        if (!round) return setCoach(QiraRules.TEXT.other);
+        if (round.stopped) return setCoach(QiraRules.TEXT.stopped, "warn");
+        if (round.problem) return setCoach(round.problem, "warn");
+        const s = timingState();
+        setCoach(QiraRules.reviewText(s, round.held), QiraRules.fix(s).shift || (round.held && !QiraRules.fix(s).ok) ? "warn" : "");
+      }
 
       function syncTrampolinePanels(skills) {
         const activeTramp = getSelectedTrampNum();
@@ -437,6 +537,7 @@
         document.getElementById("recoveryModal").classList.remove("open");
         if (currentState === "START" || currentState === "ROUTINE") {
           resetToReady();
+          if (timingMode) setCoach(QiraRules.TEXT.ready);
         } else {
           syncStateUI();
         }
@@ -774,6 +875,11 @@
         warmupSpikesCount = sel.warmupCount;
         capturedCount = Math.max(1, Math.min(10, sel.skills.length));
         startedAfterSec = +(sel.warmupCount * 1.45).toFixed(1);
+        round = null;
+        if (backupRound) {
+          const found = QiraRules.findRecovered(sel.allInWindow, backupRound.skills, sel.warmupCount);
+          round = { recovered: true, skills: backupRound.skills, first: found.first, problem: found.problem, offset: 0 };
+        }
 
         enterReviewState(sel.athlete);
         document.getElementById("sbHint").textContent =
@@ -794,8 +900,13 @@
         if (currentState === "READY") {
           enterStartState();
         } else if (currentState === "START") {
-          enterRoutineState();
+          if (timingMode) pressTimingStart();
+          else enterRoutineState();
         } else if (currentState === "ROUTINE") {
+          if (timingMode && recordedJumps.length < round.first + round.skills) {
+            round.stopped = true;
+            backupRound = round;
+          }
           enterReviewState();
         } else if (currentState === "REVIEW") {
           confirmReviewResult();
@@ -847,7 +958,8 @@
         document.getElementById("startTimerText").textContent = "0.0";
         beep(520, 0.07);
 
-        appendWarmupJump();
+        if (timingMode) startTimingRound();
+        else appendWarmupJump();
 
         timerInterval = setInterval(() => {
           const dt = (performance.now() - startTimestamp) / 1000;
@@ -855,9 +967,11 @@
           document.getElementById("startTimerText").textContent = startedAfterSec.toFixed(1);
         }, 100);
 
-        warmupInterval = setInterval(() => {
-          appendWarmupJump();
-        }, WARMUP_BOUNCE_MS);
+        if (!timingMode) {
+          warmupInterval = setInterval(() => {
+            appendWarmupJump();
+          }, WARMUP_BOUNCE_MS);
+        }
 
         syncStateUI();
         startCanvasLoop();
@@ -973,6 +1087,22 @@
       }
 
       function confirmReviewResult() {
+        let feedback = QiraRules.TEXT.ready, tone = "";
+        if (timingMode && round) {
+          if (round.stopped) {
+            feedback = QiraRules.TEXT.backup;
+            tone = "warn";
+          } else if (round.problem || !QiraRules.fix(timingState()).ok) {
+            round.held = true;   // Not right yet: Review stays open and the coach says exactly what to press
+            beep(300, 0.1);
+            coachReview();
+            return;
+          } else {
+            feedback = QiraRules.doneText(timingState());
+            tone = "good";
+            backupRound = null;
+          }
+        }
         const lastName = document.getElementById("athLast").textContent;
         const firstName = document.getElementById("athFirst").textContent;
         const effectiveCount = Math.min(deductionFrom, recordedJumps.length);
@@ -998,9 +1128,10 @@
         row.replaceChildren(icon, fname);
         logList.prepend(row);
 
-        athleteIdx++;
+        if (!(round && round.recovered)) athleteIdx++;   // A recovered routine belongs to the athlete already counted
         beep(980, 0.08);
         resetToReady();
+        if (timingMode) setCoach(feedback, tone);
       }
 
       function dismissReviewResult() {
@@ -1008,6 +1139,7 @@
         flashHardware("keyX");
         beep(300, 0.1);
         resetToReady();
+        if (timingMode) setCoach(backupRound ? QiraRules.TEXT.backup : QiraRules.TEXT.ready, backupRound ? "warn" : "");
       }
 
       function resetToReady() {
@@ -1027,6 +1159,7 @@
         if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
         if (warmupInterval) { clearInterval(warmupInterval); warmupInterval = null; }
         if (skillInterval) { clearInterval(skillInterval); skillInterval = null; }
+        if (contactTimer) { clearTimeout(contactTimer); contactTimer = null; }
         if (animId) { cancelAnimationFrame(animId); animId = null; }
       }
 
@@ -1048,6 +1181,7 @@
         document.getElementById("revRoutineShifted").textContent = String(routineShifted);
         document.getElementById("revHdBig").textContent = finalHd.toFixed(1);
         document.getElementById("revTofBig").textContent = sumTof.toFixed(3);
+        coachReview();
 
         document.getElementById("reviewOverviewLower").style.display = showDetailsView ? "none" : "grid";
         document.getElementById("reviewDetailsLower").classList.toggle("active", showDetailsView);
@@ -1137,8 +1271,8 @@
 
         const statusHints = {
           READY: "Press SPACE to start (or ESC × 3 for Data Recovery)",
-          START: "Athlete bouncing — press SPACE whenever ready for first skill",
-          ROUTINE: "Recording live — press SPACE at end of routine to go to REVIEW",
+          START: timingMode ? "Press SPACE for ROUTINE" : "Athlete bouncing — press SPACE whenever ready for first skill",
+          ROUTINE: timingMode ? "Press SPACE for REVIEW" : "Recording live — press SPACE at end of routine to go to REVIEW",
           REVIEW: "Reviewing routine — press SPACE to confirm or X to dismiss"
         };
         document.getElementById("sbHint").textContent = statusHints[currentState];
@@ -1388,6 +1522,7 @@
               rotationRad = 0;
             }
           }
+          if (round && round.finished && phase >= contactEnd) { gymnastY = bedRestY; pose = "salute"; rotationRad = 0; }   // Timing practice: stands still
         } else if (currentState === "REVIEW") {
           pose = "salute";
         }
@@ -1672,6 +1807,7 @@
 
         if (e.code === "Space") {
           e.preventDefault();
+          if (e.repeat && timingMode) return;   // Holding Space down is one press
           handleSpaceAction();
         } else if (e.code === "KeyX" && currentState === "REVIEW") {
           e.preventDefault();
@@ -1697,6 +1833,13 @@
       });
 
       setupRecoverySliderInteractions();
+
+      [["modeStandard", false], ["modeTiming", true]].forEach(([id, timing]) => {
+        document.getElementById(id).addEventListener("click", (e) => {
+          e.currentTarget.blur();   // So the Space key goes to the simulator, not this button
+          if (timingMode !== timing) setMode(timing);
+        });
+      });
 
       document.getElementById("recBtnTramp1").addEventListener("click", () => {
         beep(620, 0.04);

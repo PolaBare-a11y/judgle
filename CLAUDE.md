@@ -63,7 +63,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 2. **Any file changed?** Bump `VERSION` in `sw.js` (format `judgle-YYYY-MM-DD-N`) so phones pick up the new copy.
 3. **Run the tests** (Node 20, as in `.github/workflows/tests.yml`):
    ```
-   node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/selection-run.js \
+   node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/selection-run.js && node tests/qira-run.js \
      && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/judge-history-run.js && node tests/dd-run.js && node tests/dd-bulk-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js \
      && node tests/precache-check.js && node tests/css-check.js && node tests/pick-run.js && python3 tests/results-books-run.py
    ```

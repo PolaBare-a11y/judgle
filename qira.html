@@ -30,6 +30,12 @@
     </div>
   </header>
 
+  <!-- Mode switch. Timing practice coaching shows in #timingCoach, never inside the Qira window -->
+  <div class="mode-switch" role="group" aria-label="Mode">
+    <button type="button" id="modeStandard" aria-pressed="true">Standard</button>
+    <button type="button" id="modeTiming" aria-pressed="false">Timing practice</button>
+  </div>
+
   <!-- Main Stage: HD Monitor on Left + Animated Trampoline & Gymnast on Right -->
   <div class="stage-arena">
 
@@ -414,6 +420,8 @@
 
   </div>
 
+  <p class="timing-coach" id="timingCoach" role="status" hidden></p>
+
   <!-- Physical Controls: Keyboard + Eurotramp Red USB Button -->
   <div class="hardware-deck">
     <div class="keyboard-box">
@@ -477,6 +485,7 @@
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
 <script src="data/resources.js"></script>
+<script src="js/qira-rules.js"></script>
 <script src="js/qira.js"></script>
 <script src="js/register-sw.js"></script>
 </body>

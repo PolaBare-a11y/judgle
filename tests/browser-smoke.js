@@ -208,6 +208,74 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qira: page uses the suite font, the window keeps Segoe UI', await p.evaluate(() => /^-apple-system/.test(getComputedStyle(document.body).fontFamily) && /^"Segoe UI", Tahoma/.test(getComputedStyle(document.querySelector('.qira-app')).fontFamily)));
     await p.close(); }
 
+  // 2c-2. Qira Timing practice on a phone, with the on-screen buttons. Time is stepped by hand; a fixed "random" number makes
+  // the routine known: 0.3 = 4 warm-up jumps, 10 skills, 2 out-bounces; 0.2 = the same but it stops after 5 skills.
+  if (want('small')) { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const p = await c.newPage(); watch(p); await p.route(/youtube|ytimg/, r => r.abort());
+    await p.addInitScript(() => { window.__r = 0.3; Math.random = () => window.__r; });
+    await p.clock.install({ time: 1000 }); await p.goto(base + 'qira.html'); await p.clock.pauseAt(5000);
+    const run = ms => p.clock.runFor(ms), txt = s => p.textContent(s), coach = () => txt('#timingCoach');
+    const state = () => txt('#gymPhaseBadge'), rows = () => p.$$eval('#liveTableBody tr:not(.tot-row) td:nth-child(2)', t => t.filter(x => x.textContent).length);
+    const spaceTop = () => p.evaluate(() => document.querySelector('.hardware-deck').getBoundingClientRect().top + scrollY);
+    const tap = async (id, n = 1) => { for (let i = 0; i < n; i++) await p.tap(id); };
+    const SKILL1 = 5500, END = 25000;                         // skill 1 is in the air from 4.9 s to 6.4 s
+
+    check('qira: opens in Standard, no coaching strip', await p.getAttribute('#modeStandard', 'aria-pressed') === 'true' && await p.isHidden('#timingCoach'));
+    await tap('#keySpace'); await run(20000);
+    check('qira standard: warm-ups go on until Space is pressed', await state() === 'START' && /Warm-up #2\d/.test(await txt('#gymSkillLabel')), await txt('#gymSkillLabel'));
+    await tap('#keySpace'); check('qira standard: Space starts skill 1 straight away', await rows() === 1 && /^1:/.test(await txt('#gymSkillLabel')));
+    await run(2600); await tap('#keySpace');
+    check('qira standard: Space mid-routine opens Review with the skills so far', await state() === 'REVIEW' && await txt('#revDeductionFrom') === '3');
+    await tap('#btnConfirm'); check('qira standard: Confirm accepts any count', await state() === 'READY' && await p.isVisible('#prevResultBar'));
+
+    await tap('#modeTiming'); await tap('#keySpace'); const top = await spaceTop();
+    await run(SKILL1); await tap('#usbButtonInline');
+    check('qira timing: skill names stay hidden and nothing is counted until skill 1 lands', await txt('#gymSkillLabel') === 'Watch the athlete' && await rows() === 0);
+    await run(1000); check('qira timing: skill 1 counts when it lands', await rows() === 1, await rows());
+    await run(END); check('qira timing: the Space key never moves while recording', await spaceTop() === top, await spaceTop() + ' was ' + top);
+    await tap('#keySpace'); const right = await coach();
+    check('qira timing: on time, ten skills', await txt('#revRoutineShifted') === '0' && await txt('#revDeductionFrom') === '10' && /^Good start/.test(right), right);
+    await tap('#keySpace'); check('qira timing: spot on', await state() === 'READY' && /^Spot on/.test(await coach()), await coach());
+
+    await tap('#keySpace'); await run(SKILL1 + 3000); await tap('#keySpace'); await run(END); await tap('#keySpace');
+    check('qira timing: two skills late says Left twice', /2 skills late\. Press Left twice/.test(await coach()), await coach());
+    await tap('#keyLeft'); check('qira timing: coaching counts down', /Press Left once/.test(await coach()), await coach());
+    await tap('#btnConfirm'); check('qira timing: Confirm keeps Review open until it is right', await state() === 'REVIEW' && /^Not quite\. Press Left once\.$/.test(await coach()), await coach());
+    await tap('#keyLeft'); await tap('#btnConfirm'); check('qira timing: then it is fixed', await state() === 'READY' && /^Fixed/.test(await coach()), await coach());
+
+    await p.evaluate(() => { window.__r = 0.2; });
+    await tap('#keySpace'); await run(2500); await tap('#keySpace'); await run(END); await tap('#keySpace');
+    check('qira timing: early on a short routine says Down first, then Right', /2 jumps early\. Press Down 4 times first, then Right twice/.test(await coach()), await coach());
+    await tap('#keyDown', 4); await tap('#keyRight', 2); await tap('#keySpace');
+    check('qira timing: HD out of 5', /HD is out of 5/.test(await coach()), await coach());
+
+    await tap('#keySpace'); await run(END); check('qira timing: missed the start', await state() === 'START' && /wasn't pressed/.test(await coach()), await coach());
+    await tap('#keySpace', 2); check('qira timing: Review still fixes a missed start', /^You missed the start\. Press Left 6 times/.test(await coach()), await coach());
+    await tap('#keyLeft', 6); await tap('#keySpace'); check('qira timing: a wrong count is caught on Confirm', /Press Up 4 times/.test(await coach()), await coach());
+    await tap('#keyUp', 4); await tap('#keySpace'); check('qira timing: missed start put right', await state() === 'READY' && /^Fixed/.test(await coach()), await coach());
+
+    // Space too soon ends the recording; the whole routine is the last one in Recovery
+    await p.evaluate(() => { window.__r = 0.3; });
+    await tap('#keySpace'); await run(SKILL1); await tap('#keySpace'); await run(4000); await tap('#keySpace');
+    check('qira timing: Space mid-routine opens Review and says the recording stopped', await state() === 'REVIEW' && /stopped early.*backup/.test(await coach()), await coach());
+    await tap('#keySpace'); check('qira timing: the part score can be confirmed, then use the backup', await state() === 'READY' && /ESC 3 times/.test(await coach()), await coach());
+    await tap('#keyEsc', 3); await run(100); await tap('#recOkBtn');
+    check('qira timing: the wrong routine from Recovery is spotted', /isn't your routine/.test(await coach()), await coach());
+    await tap('#keyX'); await tap('#keyEsc', 3); await run(100);
+    await p.evaluate(() => document.getElementById('recSliderTrack').scrollIntoView({ block: 'center' }));
+    const h = await (await p.$('#recHandleLeft')).boundingBox(), t = await (await p.$('#recSliderTrack')).boundingBox();
+    await p.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await p.mouse.down(); await p.mouse.move(t.x + t.width * 0.72, h.y + h.height / 2, { steps: 5 }); await p.mouse.up();
+    await tap('#recOkBtn'); check('qira timing: the full routine comes back', await txt('#revDeductionFrom') === '10' && /^Routine recovered/.test(await coach()), await coach());
+    await tap('#keySpace'); check('qira timing: recovered', /^Recovered\. HD is out of 10/.test(await coach()), await coach());
+
+    // Nothing carries on after switching back mid-routine, and the strip's longest line fits
+    await tap('#keySpace'); await run(3000); await tap('#modeStandard'); await run(5000);
+    check('qira: switching mode mid-routine goes back to READY', await state() === 'READY' && await p.isHidden('#timingCoach') && await txt('#gymSkillLabel') === 'Standing');
+    await tap('#modeTiming');
+    check('qira timing: every message fits the strip', await p.evaluate(() => { const e = document.getElementById('timingCoach');
+      return Object.values(QiraRules.TEXT).concat('You pressed 3 jumps early. Press Down 4 times first, then Right 3 times.', 'Recovered. HD is out of 10. Next time, let the athlete finish before you press Space.').every(t => { e.textContent = t; return e.scrollHeight <= e.clientHeight; }); }));
+    await c.close(); }
+
   // 2d. Shared data-on-* actions (replaced the inline onclick / oninput attributes)
   if (want('small')) { const p = await ctx.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ rtinput: 1, landings: 1, position: 1, judgle: 1, jed: 1 })); } catch (e) {} });

@@ -260,7 +260,7 @@ window.JUDGLE_HELP = {
 
   qira: {
     title: 'Qira HD Simulator',
-    purpose: 'Practise operating the Eurotramp HD software: START, ROUTINE, REVIEW, adjusting a result and data recovery.',
+    purpose: 'Practise operating the Eurotramp HD software: START, ROUTINE, REVIEW, adjusting a result and data recovery. Timing practice also trains when to press Space.',
     quick: [
       'In READY, press Space (or the red USB button) to start. Warm-up bounces appear.',
       'Press Space when the first skill begins. The state changes to ROUTINE.',
@@ -277,6 +277,15 @@ window.JUDGLE_HELP = {
       { heading: 'Recovery', items: [
         ['ESC three times', 'Opens data recovery'], ['Top slider', 'Drag the handles to choose the time window'],
         ['Lower slider', 'Set where Skill 1 starts, then OK']
+      ] },
+      { heading: 'Timing practice', items: [
+        ['Timing practice button', 'Above the window. Tap Standard to go back.'],
+        ['First Space', 'Starts recording. The athlete does 3 to 8 warm-up jumps, then starts the routine without waiting for you.'],
+        ['Second Space', 'Press it during the first skill, after take-off and before it lands.'],
+        ['Third Space', 'Press it when the routine is over. Some routines stop early, after 4 to 9 skills.'],
+        ['Review', 'Coaching shows outside the Qira window. Fix the start with Left / Right. Set Deduction from to the number of skills you saw with Up / Down.'],
+        ['Confirm', 'If something is still wrong, Review stays open and tells you what to press. X skips the routine.'],
+        ['Stopped too soon?', 'Space during the routine ends the recording. Confirm the score, then press ESC three times. Your full routine is the last one in Recovery.']
       ] }
     ],
     tips: [
