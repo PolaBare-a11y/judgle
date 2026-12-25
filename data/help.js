@@ -293,8 +293,9 @@ window.JUDGLE_HELP = {
 
   qira: {
     title: 'Qira HD Simulator',
-    purpose: 'Practise operating the Eurotramp HD software: START, ROUTINE, REVIEW, adjusting a result and data recovery. Timing practice also trains when to press Space.',
+    purpose: 'Practise operating the Eurotramp HD software: START, ROUTINE, REVIEW, adjusting a result and data recovery. Guided shows you each step. Timing practice trains when to press Space.',
     quick: [
+      'New to it? Tap Guided above the window and follow the prompts.',
       'In READY, press Space (or the red USB button) to start. Warm-up bounces appear.',
       'Press Space when the first skill begins. The state changes to ROUTINE.',
       'Press Space again at the end of the routine to open REVIEW.',
@@ -310,6 +311,12 @@ window.JUDGLE_HELP = {
       { heading: 'Recovery', items: [
         ['ESC three times', 'Opens data recovery'], ['Top slider', 'Drag the handles to choose the time window'],
         ['Lower slider', 'Set where Skill 1 starts, then OK']
+      ] },
+      { heading: 'Guided', items: [
+        ['Guided button', 'Above the window. It takes you through one routine, step by step. Tap Standard to go back.'],
+        ['What to press', 'The speech bubble tells you what to do. It isn\'t a button. The next key has an orange ring. Other keys do nothing until you press it.'],
+        ['First skill', 'It goes into slow motion and stops upside down until you press Space to start recording.'],
+        ['Review', 'You try fewer skills (Down), more skills (Up) and moving the start (Left / Right), then save with Space.']
       ] },
       { heading: 'Timing practice', items: [
         ['Timing practice button', 'Above the window. Tap Standard to go back.'],

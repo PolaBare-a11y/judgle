@@ -1841,7 +1841,7 @@ body > .jg-header { margin: -10px -14px 0; }
 /* Recovery window open: the fixed page buttons would cover its title bar on a phone */
 html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-toggle]) { visibility: hidden; }
 
-/* Mode switch and Timing practice coaching (outside the Qira window, so they follow the suite theme) */
+/* Mode switch, Timing practice and Guided coaching (outside the Qira window, so they follow the suite theme) */
 .mode-switch {
       display: flex;
       align-self: center;
@@ -1865,37 +1865,65 @@ html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-
 
 .mode-switch button[aria-pressed="true"] { background: var(--text-main); color: var(--bg-dark); }
 
-/* Fixed height: the buttons below must not move while a judge is about to press one */
+/* A speech bubble from the athlete, not a button: no blue (that's the Space key), text on the left, a tail pointing away
+   from the keys. Fixed height: the buttons below must not move while a judge is about to press one */
 .timing-coach {
       box-sizing: border-box;
       width: 100%;
       max-width: 1060px;
-      height: 66px;
-      margin: 0 auto;
-      padding: 0 12px;
+      position: relative;
+      height: 84px;
+      margin: 6px auto 0;
+      padding: 0 16px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      text-align: center;
-      font-size: 0.92rem;
-      font-weight: 600;
-      line-height: 1.3;
-      color: var(--text-main);
-      background: var(--card-bg);
-      border: 1px solid var(--border-col);
-      border-left: 4px solid var(--wgym-blue);
-      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--on-accent);
+      background: color-mix(in srgb, var(--wgym-purple) 88%, #000);   /* the page's own accent, a touch deeper */
+      border-radius: 4px;
+    }
+
+.timing-coach::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 26px;
+      width: 16px;
+      height: 16px;
+      background: inherit;
+      transform: rotate(45deg);
     }
 
 /* Skill 3 of 10: read at a glance while watching the athlete */
 .gymnast-stage-ftr .skill-count { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
 
 .timing-coach[hidden] { display: none; }
-.timing-coach.warn { border-left-color: var(--wgym-orange); }
-.timing-coach.good { border-left-color: var(--wgym-green); }
+/* Text: dark on the bright colours of dark and mono, near-white in light */
+.timing-coach.warn, .timing-coach.good { color: var(--bg-dark); }
+.timing-coach.warn { background: var(--wgym-orange); }
+.timing-coach.good { background: var(--wgym-green); }
 
 /* On a computer the keys are below the fold (judges use the real keyboard), so the coaching sits above the window */
 @media (min-width: 781px) {
       body > .jg-header, .mode-switch { order: -2; }
-      .timing-coach { order: -1; height: 44px; }
+      .timing-coach { order: -1; height: 52px; margin: 0 auto 6px; font-size: 1.2rem; }
+      .timing-coach::before { top: auto; bottom: -7px; }
+    }
+
+/* Guided: the key to press next */
+.guide-next { outline: 3px solid var(--wgym-orange); outline-offset: 2px; animation: guide-next 1.1s ease-in-out infinite; }
+@keyframes guide-next { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .guide-next { animation: none; } }
+
+/* Three modes on one line on a phone */
+@media (max-width: 420px) { .mode-switch button { padding: 0 11px; } }
+
+/* Guided on a phone: a taller athlete panel, so the slow-motion skill is easy to see. In Review the panel steps aside,
+   so the graph's yellow box sits just above the coaching and the keys. */
+@media (max-width: 780px) {
+      .guided .gymnast-canvas-holder { height: 135px; min-height: 135px; }
+      .guided-review .gymnast-stage-card { display: none; }
+      .hardware-deck { scroll-margin-bottom: 8px; }
     }

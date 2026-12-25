@@ -320,32 +320,102 @@
       let showDetailsView = false;// Toggled via 'D' key or toolbar button
 
       // --- Timing practice (routine, checks and wording: js/qira-rules.js) ---
-      let timingMode = false;
+      // Guided runs on the same routine, one step at a time (steps and wording: QiraRules.GUIDE)
+      let timingMode = false;     // Timing practice or Guided: the athlete keeps going whatever the judge does
+      let guided = false;
+      let guideAt = 0;            // Step in QiraRules.GUIDE.steps
+      let guideClock = 0;         // Guided: ms since the last landing, slowed down during skill 1
+      let guideFrame = 0;
       let round = null;           // The routine being judged; stays set through REVIEW
       let contactTimer = null;
       let backupRound = null;     // A routine whose recording was stopped early: Recovery holds all of it
 
+      // Timing practice's coaching. Guided has its own words, so it skips these.
       function setCoach(text, tone = "") {
+        if (!guided) showCoach(text, tone);
+      }
+
+      function showCoach(text, tone = "") {
         const el = document.getElementById("timingCoach");
         el.textContent = text;
         el.className = `timing-coach ${tone}`;
       }
 
-      function setMode(timing) {
+      // --- Guided ---
+      const GUIDE_KEYS = { space: ["keySpace", "usbButton", "usbButtonInline"], d: ["keyD"], up: ["keyUp"], down: ["keyDown"], left: ["keyLeft"], right: ["keyRight"] };
+
+      function guideStep() { return QiraRules.GUIDE.steps[guideAt]; }
+
+      function setGuide(id, text, tone) {
+        const steps = QiraRules.GUIDE.steps;
+        guideAt = id ? steps.findIndex((s) => s.id === id) : (guideAt + 1) % steps.length;
+        showCoach(text || guideStep().text, tone);
+        markGuideKey();
+        document.body.classList.toggle("guided-review", currentState === "REVIEW");
+        requestAnimationFrame(showGuideKeys);   // Once the new state is laid out
+      }
+
+      // On a phone, bring the keys and the coaching into view. On a computer the coaching is already at the top.
+      function showGuideKeys() {
+        if (guided && window.matchMedia("(max-width: 780px)").matches) document.querySelector(".hardware-deck").scrollIntoView({ block: "end" });
+      }
+
+      // The key to press next is ringed on the keyboard below the window
+      function markGuideKey() {
+        const on = guided && guideStep().key ? GUIDE_KEYS[guideStep().key] : [];
+        Object.values(GUIDE_KEYS).flat().forEach((id) => document.getElementById(id).classList.toggle("guide-next", on.includes(id)));
+      }
+
+      // Only the key the step asks for does anything. True: carry on.
+      function guideAllows(key) {
+        if (!guided || guideStep().key === key) return true;
+        beep(300, 0.1);
+        const id = guideStep().id;
+        const early = key === "space" && { warmup: QiraRules.GUIDE.early, watch: QiraRules.GUIDE.recording }[id];
+        showCoach(early || guideStep().text, "warn");
+        return false;
+      }
+
+      // Runs every frame. Skill 1 goes in slow motion and waits upside down near the top until Space starts the recording.
+      function runGuideClock(now) {
+        const c = recordedJumps[recordedJumps.length - 1];
+        let dt = Math.min(100, now - guideFrame);   // Coming back to the tab doesn't skip ahead
+        guideFrame = now;
+        if (guideStep().id === "record") {
+          const G = QiraRules.GUIDE, takeOff = c.ms * G.takeOff;
+          if (guideClock + dt > takeOff) {
+            const fast = Math.max(0, takeOff - guideClock);
+            dt = fast + (dt - fast) * G.slow;
+          }
+          guideClock = Math.min(c.ms * G.top, guideClock + dt);
+          return;
+        }
+        guideClock += dt;
+        if (c.ms && guideClock >= c.ms) landTimingContact();
+      }
+
+      function setMode(mode) {
+        const timing = mode !== "standard";
         timingMode = timing;
+        guided = mode === "guided";
+        document.body.classList.toggle("guided", guided);
+        document.body.classList.remove("guided-review");
         round = null;
         backupRound = null;
         document.getElementById("modeStandard").setAttribute("aria-pressed", String(!timing));
-        document.getElementById("modeTiming").setAttribute("aria-pressed", String(timing));
+        document.getElementById("modeTiming").setAttribute("aria-pressed", String(timing && !guided));
+        document.getElementById("modeGuided").setAttribute("aria-pressed", String(guided));
         document.getElementById("timingCoach").hidden = !timing;
         document.getElementById("gymSkillLabel").classList.toggle("skill-count", timing);
         if (recoveryOpen) closeRecoveryModal();
         resetToReady();
         if (timing) setCoach(QiraRules.TEXT.ready);
+        if (guided) setGuide("signal");
+        else markGuideKey();
       }
 
       function startTimingRound() {
-        round = QiraRules.makeRound();
+        round = guided ? QiraRules.makeRound(null, QiraRules.GUIDE.round) : QiraRules.makeRound();
         round.tramp = getSelectedTrampNum();
         round.athlete = ATHLETES[athleteIdx % ATHLETES.length];
         round.contacts.forEach((c) => {
@@ -353,6 +423,7 @@
         });
         backupRound = null;
         setCoach(QiraRules.TEXT.start);
+        if (guided) { guideFrame = performance.now(); setGuide("warmup"); }
         landTimingContact();
       }
 
@@ -362,7 +433,8 @@
         const c = round.contacts[recordedJumps.length];
         const next = round.contacts[recordedJumps.length + 1];
         recordedJumps.push(c);
-        const flight = next && next.phase === "routine" ? ROUTINE_SKILLS[next.n - 1] : { flips: 0, pose: "straight" };
+        let flight = next && next.phase === "routine" ? ROUTINE_SKILLS[next.n - 1] : { flips: 0, pose: "straight" };
+        if (guided && next && next.phase === "routine" && next.n === 1) flight = QiraRules.GUIDE.first;
         triggerGymnastLandingSpike(c, c.ms || 600, { name: QiraRules.skillLabel(round, c, next), flips: flight.flips, pose: flight.pose });
         if (next) nextLandingX = next.x;
         else routineOver = true;
@@ -376,7 +448,11 @@
           warmupSpikesCount = recordedJumps.length;
           if (!next) setCoach(QiraRules.TEXT.missed, "warn");
         }
-        if (next) contactTimer = setTimeout(landTimingContact, c.ms);
+        if (guided) {
+          guideClock = 0;
+          if (recordedJumps.length === round.first) setGuide("record");
+          else if (recordedJumps.length === round.first + round.skills) setGuide("stop");
+        } else if (next) contactTimer = setTimeout(landTimingContact, c.ms);
       }
 
       function pressTimingStart() {
@@ -387,6 +463,7 @@
         beep(740, 0.08);
         renderSkillTable("liveTableBody", [], false);
         setCoach(QiraRules.TEXT.routine);
+        if (guided) setGuide("watch");
         syncStateUI();
       }
 
@@ -489,6 +566,7 @@
 
       // --- ESC × 3 Recovery Dialogue Logic ---
       function handleEscPress() {
+        if (guided) { guideAllows("esc"); return; }
         flashHardware("keyEsc");
 
         if (recoveryOpen) {
@@ -889,6 +967,7 @@
           return;
         }
 
+        if (!guideAllows("space")) return;
         flashHardware("keySpace");
         flashHardware("usbButton");
         flashHardware("usbButtonInline");
@@ -904,6 +983,7 @@
             backupRound = round;
           }
           enterReviewState();
+          if (guided) setGuide("details");
         } else if (currentState === "REVIEW") {
           confirmReviewResult();
         }
@@ -1128,10 +1208,11 @@
         beep(980, 0.08);
         resetToReady();
         if (timingMode) setCoach(feedback, tone);
+        if (guided) setGuide("signal", QiraRules.GUIDE.saved, "good");
       }
 
       function dismissReviewResult() {
-        if (currentState !== "REVIEW") return;
+        if (currentState !== "REVIEW" || !guideAllows("x")) return;
         flashHardware("keyX");
         beep(300, 0.1);
         resetToReady();
@@ -1456,7 +1537,7 @@
         ctx.clearRect(0, 0, w, h);
 
         const compact = h < 140;
-        const figScale = compact ? 0.62 : 1.0;
+        const figScale = compact ? (guided ? 0.85 : 0.62) : 1.0;
         const floorY = h - (compact ? 10 : 18);
         const trampW = Math.min(w - (compact ? 36 : 24), compact ? 220 : 188);
         const trampLeft = (w - trampW) / 2;
@@ -1482,7 +1563,7 @@
         const isActiveBounce = (currentState === "START" || currentState === "ROUTINE") && lastSpikeTime > 0 && !recoveryOpen;
 
         if (isActiveBounce) {
-          const elapsed = now - lastSpikeTime;
+          const elapsed = guided ? guideClock : now - lastSpikeTime;
           const phase = Math.min(1, Math.max(0, elapsed / currentCycleDuration));
           const contactEnd = 0.24;
 
@@ -1750,6 +1831,7 @@
       function startCanvasLoop() {
         function tick(now) {
           if ((currentState === "START" || currentState === "ROUTINE") && !recoveryOpen) {
+            if (guided) runGuideClock(now);
             const activeSlice = currentState === "ROUTINE"
               ? getWindowSlice(warmupSpikesCount, capturedCount)
               : [];
@@ -1769,21 +1851,31 @@
 
       // --- Event Bindings ---
       function shiftRoutine(delta) {
-        if (currentState !== "REVIEW") return;
+        if (currentState !== "REVIEW" || !guideAllows(delta < 0 ? "left" : "right")) return;
         flashHardware(delta < 0 ? "keyLeft" : "keyRight");
         const { minShift, maxShift } = getShiftBounds(deductionFrom);
         routineShifted = Math.max(minShift, Math.min(maxShift, routineShifted + delta));
         beep(540, 0.04);
         refreshReviewCalculations();
+        if (guided) setGuide();
       }
 
       function adjustDeductionFrom(delta) {
-        if (currentState !== "REVIEW") return;
+        if (currentState !== "REVIEW" || !guideAllows(delta > 0 ? "up" : "down")) return;
         flashHardware(delta > 0 ? "keyUp" : "keyDown");
         const maxSelectable = Math.min(10, recordedJumps.length);
         deductionFrom = Math.max(1, Math.min(maxSelectable, deductionFrom + delta));
         beep(delta > 0 ? 600 : 480, 0.04);
         refreshReviewCalculations();
+        if (guided) setGuide();
+      }
+
+      function toggleDetails() {
+        if (currentState !== "REVIEW" || !guideAllows("d")) return;
+        flashHardware("keyD");
+        showDetailsView = !showDetailsView;
+        refreshReviewCalculations();
+        if (guided) setGuide();
       }
 
       window.addEventListener("keydown", (e) => {
@@ -1810,9 +1902,7 @@
           dismissReviewResult();
         } else if (e.code === "KeyD" && currentState === "REVIEW") {
           e.preventDefault();
-          flashHardware("keyD");
-          showDetailsView = !showDetailsView;
-          refreshReviewCalculations();
+          toggleDetails();
         } else if (e.code === "ArrowUp" && currentState === "REVIEW") {
           e.preventDefault();
           adjustDeductionFrom(1);
@@ -1830,10 +1920,10 @@
 
       setupRecoverySliderInteractions();
 
-      [["modeStandard", false], ["modeTiming", true]].forEach(([id, timing]) => {
+      [["modeStandard", "standard"], ["modeTiming", "timing"], ["modeGuided", "guided"]].forEach(([id, mode]) => {
         document.getElementById(id).addEventListener("click", (e) => {
           e.currentTarget.blur();   // So the Space key goes to the simulator, not this button
-          if (timingMode !== timing) setMode(timing);
+          if (e.currentTarget.getAttribute("aria-pressed") !== "true") setMode(mode);
         });
       });
 
@@ -1855,30 +1945,14 @@
       document.getElementById("usbButton").addEventListener("click", handleSpaceAction);
       document.getElementById("usbButtonInline").addEventListener("click", handleSpaceAction);
       document.getElementById("btnConfirm").addEventListener("click", () => {
-        if (currentState === "REVIEW") confirmReviewResult();
+        if (currentState === "REVIEW" && guideAllows("space")) confirmReviewResult();
       });
       document.getElementById("btnDismiss").addEventListener("click", dismissReviewResult);
       document.getElementById("keyX").addEventListener("click", dismissReviewResult);
 
-      document.getElementById("keyD").addEventListener("click", () => {
-        if (currentState === "REVIEW") {
-          flashHardware("keyD");
-          showDetailsView = !showDetailsView;
-          refreshReviewCalculations();
-        }
-      });
-      document.getElementById("tbDetailsBtn").addEventListener("click", () => {
-        if (currentState === "REVIEW") {
-          showDetailsView = !showDetailsView;
-          refreshReviewCalculations();
-        }
-      });
-      document.getElementById("swapDetailsBtn").addEventListener("click", () => {
-        if (currentState === "REVIEW") {
-          showDetailsView = !showDetailsView;
-          refreshReviewCalculations();
-        }
-      });
+      document.getElementById("keyD").addEventListener("click", toggleDetails);
+      document.getElementById("tbDetailsBtn").addEventListener("click", toggleDetails);
+      document.getElementById("swapDetailsBtn").addEventListener("click", toggleDetails);
 
       document.getElementById("keyUp").addEventListener("click", () => adjustDeductionFrom(1));
       document.getElementById("keyDown").addEventListener("click", () => adjustDeductionFrom(-1));

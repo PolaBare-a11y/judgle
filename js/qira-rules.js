@@ -1,5 +1,5 @@
 /* ==========================================================================
-   QIRA TIMING PRACTICE - the made-up routine, the check on it and the coaching words.
+   QIRA TIMING PRACTICE AND GUIDED - the made-up routine, the check on it and the coaching words.
    Page code is in js/qira.js. Tests: node tests/qira-run.js
    ========================================================================== */
 (function (root) {
@@ -24,17 +24,18 @@
   }
 
   /* A routine is a list of bed contacts, in order. ms = time until the next contact (0: the athlete stops).
-     The first contact is the push-off. first = the contact that is the landing of skill 1. */
-  function makeRound(rand) {
+     The first contact is the push-off. first = the contact that is the landing of skill 1.
+     fixed (Guided): { warmups, skills, skillMs } instead of random ones. skillMs is for skill 2 onwards. */
+  function makeRound(rand, fixed) {
     rand = rand || Math.random;
-    var L = LIMITS, warmups = between(rand, L.warmupMin, L.warmupMax);
-    var skills = rand() < L.shortChance ? between(rand, L.shortMin, L.shortMax) : 10;
+    var L = LIMITS, warmups = fixed ? fixed.warmups : between(rand, L.warmupMin, L.warmupMax);
+    var skills = fixed ? fixed.skills : rand() < L.shortChance ? between(rand, L.shortMin, L.shortMax) : 10;
     var outs = skills === 10 ? 1 : between(rand, L.outMin, L.outMax), contacts = [], i;
     for (i = 0; i <= warmups; i++) {
       contacts.push({ phase: 'warmup', n: i, amp: 0.18 + 0.4 * i / warmups, tof: +(1.1 + 0.45 * i / warmups).toFixed(3),
         ms: i === warmups ? L.skillMs : Math.round(L.warmupMs[0] + (L.warmupMs[1] - L.warmupMs[0]) * i / (warmups - 1)) });
     }
-    for (i = 1; i <= skills; i++) contacts.push({ phase: 'routine', n: i, amp: 0.62, tof: 0, ms: i === skills ? 1100 : L.skillMs });
+    for (i = 1; i <= skills; i++) contacts.push({ phase: 'routine', n: i, amp: 0.62, tof: 0, ms: i === skills ? 1100 : fixed ? fixed.skillMs : L.skillMs });
     for (i = 1; i <= outs; i++) contacts.push({ phase: 'extra', n: i, amp: skills === 10 ? 0.4 : 0.36 - i * 0.09, tof: +(1.12 - i * 0.18).toFixed(3), ms: i === outs ? 0 : 900 });
     // Small drifts that pull back to the cross, so the athlete never flies from one end to the other
     var spot = { x: 0, y: 0 };
@@ -105,6 +106,32 @@
     other: 'This one isn\'t checked. Press Space to confirm, or X to dismiss.'
   };
 
+  /* Guided: one routine, one step at a time. key = the only key that works in that step (none: just watch).
+     The page moves on when the key is pressed, or from a watching step when the athlete gets there. */
+  var GUIDE = {
+    round: { warmups: 4, skills: 10, skillMs: 1200 },   // skills 2 to 10 are quicker than in Timing practice: nothing to press
+    slow: 0.35,        // speed of skill 1 until recording starts...
+    takeOff: 0.24,     // ...from here (share of the time between two landings)...
+    top: 0.548,        // ...to near the top, where the athlete waits for Space with the feet at 1:30 on the clock,
+    first: { flips: 1, pose: 'straight' },   // ...in a straight back somersault, so it can't be taken for a warm-up jump
+    steps: [
+      { id: 'signal', key: 'space', text: 'Press Space as you signal the athlete to start.' },
+      { id: 'warmup', text: 'The athlete is warming up. Get ready to press Space in the first skill.' },
+      { id: 'record', key: 'space', text: 'This is the first skill. Press Space now to start recording.' },
+      { id: 'watch', text: 'Recording. Let the athlete finish all 10 skills.' },
+      { id: 'stop', key: 'space', text: 'Skill 10 has landed. Press Space to stop recording.' },
+      { id: 'details', key: 'd', text: 'This is Review. Press D to see every skill and the graph.' },
+      { id: 'fewer', key: 'down', text: 'The yellow box holds the 10 skills that count. Fewer skills? Press Down.' },
+      { id: 'more', key: 'up', text: 'HD is now out of 9. One missing? Press Up to put skill 10 back.' },
+      { id: 'left', key: 'left', text: 'Pressed Space a skill late? Left moves the box back one jump. Press Left.' },
+      { id: 'right', key: 'right', text: 'Now it starts on a warm-up, as if you pressed early. Press Right to move it forward.' },
+      { id: 'save', key: 'space', text: 'Skills 1 to 10 are in the box. Press Space to confirm and save.' }
+    ],
+    saved: 'Saved. The score and the Log are up to date. Press Space to go again, or try Timing practice.',
+    early: 'Not yet. Wait for the first skill, then press Space.',
+    recording: 'Not yet. Wait for skill 10 to land, then press Space.'
+  };
+
   /* A recovered window: list of contacts (mine: from the judge's own routine), start: where the judge put skill 1.
      Finds the routine, or says what's wrong. */
   function findRecovered(list, skills, start) {
@@ -115,7 +142,7 @@
   }
 
   var api = { LIMITS: LIMITS, TEXT: TEXT, makeRound: makeRound, drift: drift, pressOffset: pressOffset, fix: fix, skillLabel: skillLabel, endLabel: endLabel, reviewText: reviewText, doneText: doneText,
-    findRecovered: findRecovered };
+    findRecovered: findRecovered, GUIDE: GUIDE };
   root.QiraRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
