@@ -126,7 +126,7 @@ window.JUDGLE_HELP = {
         ['Codes', '001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0'],
         ['Shape, always last', 'Circle for tuck, < for pike, a stroke for straight'],
         ['Mistakes', 'Keep going and fix them at the end. Your ink is always kept'],
-        ['Pause that ends a skill', 'Longer if your skills are being split, shorter if two are running together'],
+        ['Pause that ends a skill', '0.3 to 1.2 seconds. Longer if your skills are being split, shorter if the pad doesn\'t clear before the next one. Marks Judgle can\'t read clear after four pauses'],
         ['Finish', 'Ends early. A routine from Judgle finishes by itself; on Another screen, tap Finish']
       ] },
       { heading: 'After the routine', items: [

@@ -74,6 +74,8 @@ const pike = rd.read(write('01<', .2)), tuck = rd.read(write('01o', .2));
 check('a clear pike ends sooner than a tuck', R.finished(pike, 400, 700) && !R.finished(tuck, 400, 700) && R.finished(tuck, 700, 700), JSON.stringify([pike, tuck]));
 check('half a skill waits, but not for ever', !R.finished(null, 1500, 700) && R.finished(null, 3000, 700));
 
+check('a short pause also clears unreadable marks sooner', !R.finished(null, 1100, 300) && R.finished(null, 1200, 300) && R.finished(tuck, 300, 300) && !R.finished(tuck, 250, 300));
+
 // A skill split by a pause
 const codes = pools[0][0].map(R.short), entry = st => { const r = rd.read(st); return { strokes: st, code: r ? r.code : '', first: r ? r.code : '', sure: !!r && r.sure, vt: st[0].t0 }; };
 const split = []; codes.forEach((c, i) => { const st = write(c, .2, { at: i * 2500 }); if (i === 2) { st[st.length - 1].t0 += 900; st[st.length - 1].t1 += 900; split.push(entry(st.slice(0, -1)), entry(st.slice(-1))); } else split.push(entry(st)); });

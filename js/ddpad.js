@@ -71,7 +71,7 @@
     $('prompt').classList.toggle('hidden', run.mode !== 'teach');
     $('count').textContent = '';
     sizePad();
-    run.timer = setInterval(tick, 60);
+    run.timer = setInterval(tick, 30);
   }
   function close() {
     clearInterval(run && run.timer); run = null;

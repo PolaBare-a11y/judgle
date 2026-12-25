@@ -26,7 +26,7 @@
   var SEEN = 0, RARE = 0.5, NEVER = 1.6; // cost for how often the skill turns up in real routines
   var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly
   var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
-  var LONG_WAIT_MS = 3000, PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
+  var WAIT_PAUSES = 4, MOST_WAIT_MS = 3000, PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
   var MIN_SIZE = 9;                      // smaller than this (pixels) is a palm or a slip, not a mark
 
   /* ---------- The patterns ---------- */
@@ -128,9 +128,10 @@
   }
 
   /* Is the skill finished? Asked each time the finger lifts, with how long ago that was (ms) and the judge's own pause setting.
-     A clear pike can only come last, so it needs less of a pause. Marks that don't read as a whole skill wait longer. */
+     A clear pike can only come last, so it needs less of a pause. Marks that don't read as a whole skill wait four pauses (3 seconds at most), so one
+     Judgle can't read doesn't stay on the pad and run into the next skill. */
   function finished(reading, quietMs, pauseMs) {
-    if (quietMs >= LONG_WAIT_MS) return true;
+    if (quietMs >= Math.min(MOST_WAIT_MS, WAIT_PAUSES * pauseMs)) return true;
     if (!reading || reading.fit >= UNSURE_FIT) return false;
     if (reading.sure && reading.fit < CLEAR_FIT && /<$/.test(reading.code)) return quietMs >= Math.min(PIKE_MS, pauseMs);
     return quietMs >= pauseMs;
