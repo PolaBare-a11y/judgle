@@ -20,6 +20,7 @@
     ddPadMarks: 'judgle_ddpad_marks',              // DD Pad: the judge's own marks, taught on the page [{name, strokes}]
     ddPadTries: 'judgle_ddpad_tries',              // DD Pad: the last routines written, with the ink, so the reader can be improved
     qiraAudio: 'judgle_qira_audio',
+    qiraVisited: 'judgle_qira_visited',            // Qira opened before: Guided is first, and already on, only on the first visit
     assessJudge: 'judgle_assess_judge',            // judge assessment sign-in: course code, name, GA number (js/judgle-signin.js)
     assessDrafts: 'judgle_assess_drafts',          // answers typed but not yet saved to the server, per course and judge
     assessAdmin: 'judgle_assess_admin',            // GA admin sign-in and name (js/judgle-signin.js); never the password

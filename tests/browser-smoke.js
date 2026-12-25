@@ -214,6 +214,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const p = await c.newPage(); watch(p); await p.route(/youtube|ytimg/, r => r.abort());
     await p.addInitScript(() => { window.__r = 0.3; Math.random = () => window.__r; });
     await p.clock.install({ time: 1000 }); await p.goto(base + 'qira.html'); await p.clock.pauseAt(5000);
+    const modes = () => p.$$eval('.mode-switch button', b => b.map(x => x.textContent + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')).join());
+    check('qira: first visit, Guided is first and already on', await modes() === 'Guided*,Standard,Timing practice' && /signal the athlete/.test(await p.textContent('#timingCoach')), await modes());
+    await p.reload(); await p.clock.runFor(100);
+    check('qira: after that, Guided is last and Standard opens', await modes() === 'Standard*,Timing practice,Guided', await modes());
     const run = ms => p.clock.runFor(ms), txt = s => p.textContent(s), coach = () => txt('#timingCoach');
     const state = () => txt('#gymPhaseBadge'), rows = () => p.$$eval('#liveTableBody tr:not(.tot-row) td:nth-child(2)', t => t.filter(x => x.textContent).length);
     const spaceTop = () => p.evaluate(() => document.querySelector('.hardware-deck').getBoundingClientRect().top + scrollY);
@@ -475,6 +479,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.evaluate(() => startRoutine('grid')); await p.tap('#btnFinishRoutine');
     check('rtinput: Finish with no skills does not make an empty routine', await p.evaluate(() => phase === 'routine' && !!document.querySelector('.rt-notice')));
     await p.tap('.rt-notice button'); check('rtinput: its button goes back to Setup, nothing logged', await p.evaluate(() => phase === 'setup' && routineLogHistory.length === 0));
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_qira_visited', 'true'); } catch (e) {} });   // Guided (first visit) has no Recovery
     await p.goto(base + 'qira.html'); await p.waitForTimeout(150);
     for (let i = 0; i < 3; i++) await p.tap('#keyEsc');
     check('qira: three ESC presses open Recovery, with a sensible hint and a clear title bar', await p.evaluate(() => document.getElementById('recoveryModal').classList.contains('open') && !/ 0 more/.test(document.getElementById('sbHint').textContent) && getComputedStyle(document.querySelector('.jg-home')).visibility === 'hidden'));

@@ -313,7 +313,7 @@ window.JUDGLE_HELP = {
         ['Lower slider', 'Set where Skill 1 starts, then OK']
       ] },
       { heading: 'Guided', items: [
-        ['Guided button', 'Above the window. It takes you through one routine, step by step. Tap Standard to go back.'],
+        ['Guided button', 'Above the window. It is already on the first time you open the page. It takes you through one routine, step by step. Tap Standard to go back.'],
         ['What to press', 'The speech bubble tells you what to do. It isn\'t a button. The next key has an orange ring. Other keys do nothing until you press it.'],
         ['First skill', 'It goes into slow motion and stops upside down until you press Space to start recording.'],
         ['Review', 'You try fewer skills (Down), more skills (Up) and moving the start (Left / Right), then save with Space.']
