@@ -178,7 +178,7 @@ window.JUDGLE_HELP = {
       'Watch the pass. Use Replay (1x) or Slow-Mo (0.5x) as often as you like.',
       'Select the landing zone (or the outbounce deduction on TRP). Switch on Worse Zone +0.2 if the athlete moved into a worse zone.',
       'Select the stability deduction, then Submit.',
-      'Compare with the panel ruling and read the explanation. Tap Next Pass to continue.'
+      'Compare with the panel ruling and read the explanation. Tap Why? for the exact rule and the foot measurements. Tap Next Pass to continue.'
     ],
     controls: [
       { heading: 'Keys', items: [
@@ -189,7 +189,7 @@ window.JUDGLE_HELP = {
         ['Stability', 'Practise only the stability ruling']
       ] },
       { heading: 'Sharing', items: [
-        ['Share Scenario', 'Copies a link to this exact pass'], ['Package', 'Collect passes, add coaching notes and share a playlist link']
+        ['Share Scenario', 'Copies a link to this exact pass'], ['Package', 'Collect passes, add your own coaching notes and share a playlist link']
       ] }
     ],
     tips: [
@@ -198,7 +198,7 @@ window.JUDGLE_HELP = {
       'Double mini: Newsletter 31 drops that +0.2 only if the athlete reaches the floor without touching another zone. Judgle assumes a zone was touched, as it nearly always is.',
       'Tumbling: the +0.2 is only for leaving the landing zone. Track, then landing area, stays at 0.4.',
       'A line belongs to the better zone: its outer edge is the boundary. The worse zone counts only when part of the foot is past the line.',
-      'On TRP, landing or stepping onto the end deck after the 10th skill is 1.0.',
+      'On TRP, landing or stepping onto the end deck after the 10th skill is 1.0. If only a hand touches it, it is 0.5.',
       'On TRP only the greater fault counts: a hand touch (0.5) or a fall (1.0) replaces the outbounce and movement deductions.',
       'Explanations follow the trainer\'s current rule set. Check them against the latest Code of Points.'
     ]

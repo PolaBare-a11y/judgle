@@ -331,7 +331,16 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     });
     check('landings: rulings (DMT A to floor, half over, A to B; TUM zone to floor, track to area; TRP end deck)',
       rul === '0/0.2/1 0/0.2/1 0/0.2/0.1 0/0.2/1 0.4/0/0.1 0/0 0/1 0/1 0', rul);
-    check('landings: a double mini exit explains the +0.2 (Newsletter 31)', await p.evaluate(() => { state.mode = 'COMBINED'; const s = tx => buildScenarioFromBlueprint({ d: 'DMT', f: -1, tx: 2, ty: tx, sx: 0, sy: 1.6 - tx, st: 'COMPLETELY_OUT_STABILITY' }).explanation; return /Newsletter 31/.test(s(0.2)) && !/Newsletter 31/.test(s(1.24)); }));
+    check('landings: a double mini exit explains the +0.2 (Newsletter 31)', await p.evaluate(() => { state.mode = 'COMBINED'; const s = tx => buildScenarioFromBlueprint({ d: 'DMT', f: -1, tx: 2, ty: tx, sx: 0, sy: 1.6 - tx, st: 'COMPLETELY_OUT_STABILITY' }); return /Newsletter 31/.test(s(0.2).why) && !/Newsletter 31/.test(s(0.2).explanation) && !/Newsletter 31/.test(s(1.24).why); }));
+    const deckHand = await p.evaluate(() => { state.mode = 'COMBINED'; state.discipline = 'TRP'; const s = (tx, sx, sub) => { const r = buildScenarioFromBlueprint({ d: 'TRP', f: 1, ob: true, obt: 'BODY_SHAPE_BREAK', tx, ty: 0, sx, sy: 0, st: 'STEPS_TO_HAND_TOUCH', sub }); return [r.officialOutbounce, r.officialStability, r.officialTotal, r.handOnEndDeck].join('/') + (/hand down on the end deck/.test(r.explanation) ? ' deck' : '') + (/20\.2\.2\.3/.test(r.why) ? ' .3' : ''); }; return [s(2, 0, 'HAND_TOUCH'), s(3.95, 0, 'HAND_TOUCH'), s(3.6, 0.42, 'STEPS_INTO_HAND_TOUCH'), s(3.92, 0.42, 'STEPS_INTO_HAND_TOUCH')].join(' | '); });
+    check('landings: only a hand on the end deck is 0.5, a foot there is 1.0', deckHand === '0/0.5/0.5/false | 0/0.5/0.5/true deck .3 | 0/0.5/0.5/true deck .3 | 0/1/1/false', deckHand);
+    const plain = await p.evaluate(() => { const bad = []; for (const d of ['DMT', 'TUM', 'TRP']) for (const m of ['COMBINED', 'PRIMARY', 'STABILITY']) { state.discipline = d; state.mode = m; for (let i = 0; i < 300; i++) { generateScenario(); const s = state.scenario, e = document.createElement('div'); e.innerHTML = s.explanation; const t = e.textContent; if (!t.includes('Total: ' + s.officialTotal.toFixed(1) + '.') || /undefined|\{A\}|[=→•]|\dm\b|\d ?cm|Code of Points|Newsletter|[Gg]reater|distractor/.test(t) || !/Measured: /.test(s.why)) bad.push(t); } } return bad; });
+    check('landings: every explanation is plain words with the right total, and the rule is behind Why?', plain.length === 0, plain[0]);
+    await p.evaluate(() => { setMode('COMBINED'); setDiscipline('DMT'); selectZone('A'); selectStability(0); submitRuling(); });
+    const why = () => p.evaluate(() => !document.getElementById('rule-why').classList.contains('hidden'));
+    const w0 = await why(); await p.click('.lt-why'); const w1 = await why(); await p.evaluate(() => { nextScenario(); selectZone('A'); selectStability(0); submitRuling(); });
+    check('landings: Why? opens the rule and closes for the next pass', !w0 && w1 && !(await why()));
+    check('landings: a pass added to a package starts with a blank coach note', await p.evaluate(() => { addCurrentScenarioToPackage(); const n = state.pkgBuilder.items.pop().note; savePackageToStorage(); return n === ''; }));
     check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
 
     // Readable text in every theme
@@ -374,7 +383,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
         out[d] = ruler.every((g, i) => !i || g[1] >= ruler[i - 1][1] + ruler[i - 1][2]); }
       const cv = document.getElementById('simCanvas'); out.w = cv.clientWidth; return out; });
     check('landings phone: ruler numbers never overlap', txt.DMT && txt.TUM && txt.TRP, JSON.stringify(txt));
-    check('landings: a direct hand touch or fall is not described as steps', await p.evaluate(() => { const a = getStabilityArchetypes('DMT', 'HAND_TOUCH').STEPS_TO_HAND_TOUCH, b = getStabilityArchetypes('DMT', 'STEPS_INTO_HAND_TOUCH').STEPS_TO_HAND_TOUCH, f = getStabilityArchetypes('TRP', 'FALL_TO_BACK').STEPS_TO_FALL; return !/Steps/.test(a.formula) && /Steps/.test(b.formula) && !/Steps/.test(f.formula) && a.ded === 0.5 && f.ded === 1; }));
+    check('landings: a direct hand touch or fall is not described as steps', await p.evaluate(() => { const a = getStabilityArchetypes('DMT', 'HAND_TOUCH').STEPS_TO_HAND_TOUCH, b = getStabilityArchetypes('DMT', 'STEPS_INTO_HAND_TOUCH').STEPS_TO_HAND_TOUCH, f = getStabilityArchetypes('TRP', 'FALL_TO_BACK').STEPS_TO_FALL; return !/steps/.test(a.say) && /steps/.test(b.say) && !/steps/.test(f.say) && a.ded === 0.5 && f.ded === 1; }));
     await c.close(); }
 
   // 2e. JED: HD routines show an H-Score on the end card, other disciplines an E-Score
