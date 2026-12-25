@@ -90,6 +90,7 @@ G.steps.forEach(st => { if (KEY[st.key]) { KEYS[KEY[st.key]](at); clamp(at); see
 ok('guided: fewer, more, left, right, and back where it started', seenAt.join() === '0/9,0/10,-1/10,0/10', seenAt.join());
 const turn = ((G.top - 0.24) / 0.76 - 0.12) / 0.76 * 360;   // the drawing's own timing (renderGymnastStage)
 ok('guided: skill 1 stops with the feet at 1:30', Math.abs(turn - 135) < 1, turn);
+ok('guided: skill 1 keeps its full time, skills 2 to 10 are quicker', g.contacts[g.first - 1].ms === L.skillMs && g.contacts.slice(g.first, g.first + 9).every(c => c.ms === 1200));
 ok('guided: every step names its key', G.steps.every(st => !st.key || new RegExp('press ' + st.key + '\\b', 'i').test(st.text)));
 ok('guided: the words fit the strip', G.steps.map(st => st.text).concat(G.saved, G.early, G.recording).every(t => t.length <= 110));
 
