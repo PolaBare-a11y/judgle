@@ -4,7 +4,11 @@ const Q = require('../js/qira-rules.js'), L = Q.LIMITS;
 let pass = 0, fail = 0;
 const ok = (name, good, detail) => { good ? pass++ : fail++; if (!good) console.log('FAIL ' + name + (detail ? '  -> ' + detail : '')); };
 
-// Made-up routines stay inside the limits
+// Routines that stop early are off for now (owner, 26 Dec 2026)
+ok('every routine is 10 skills and one out-bounce', Array.from({ length: 5000 }, () => Q.makeRound()).every(r => r.skills === 10 && r.contacts.length === r.first + 11));
+
+// Made-up routines stay inside the limits, with the ones that stop early switched on
+L.shortChance = 0.25;
 const N = 20000, seen = { warm: new Set(), skills: new Set() }; let short = 0, shapes = true, jump = 0, far = 0, off = 0, spots = 0;
 for (let i = 0; i < N; i++) {
   const r = Q.makeRound(); seen.warm.add(r.warmups); seen.skills.add(r.skills); if (r.skills < 10) short++;

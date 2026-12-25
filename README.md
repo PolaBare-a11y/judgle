@@ -73,8 +73,8 @@ but their shared data stays behind the Worker passwords.
 
 Two modes, chosen above the window. **Standard** waits for the judge: the first skill starts when Space is pressed.
 **Timing practice** doesn't: 3-8 warm-up jumps, then the routine starts by itself, about 1.7 s per skill. The judge presses
-Space during skill 1. The skill (Skill 3 of 10) shows under the athlete. A full routine has one out-bounce.
-About 1 routine in 4 stops after 4-9 skills and dies away in 2 or 3 low bounces, which get counted as skills until the judge presses Down.
+Space during skill 1. The skill (Skill 3 of 10) shows under the athlete. In both modes a routine is 10 skills and one
+out-bounce, with small drifts round the cross. Routines that stop early (4-9 skills) are switched off for now: `shortChance` in the rules file.
 Coaching for the start (Left / Right) and the skill count (Up / Down) shows above the keys (above the window on a computer), never in the
 Windows-style window. Confirm checks both; Review stays open until they're right. Space during the routine ends the recording:
 the judge confirms the part score, then finds the full routine as the last one in Recovery (ESC three times).
@@ -444,6 +444,15 @@ it downloads the clips from a Google Drive folder shared as "Anyone with the lin
 `tools/dd-clips/strips.js` makes strips of still pictures from a video, so skills can be counted and timed by eye. The
 videos stay on the owner's computer. How to use it, and how to read codes from the strips, is in
 `.claude/skills/read-routine-videos/SKILL.md`. No footage or names ever go in the repo: only codes, positions and times.
+
+## Judge Education Designer: live score
+
+On Review, trampoline routines have **Live score on the video**. The parts of the score build up after each skill, in the preview and in
+the exported video, always marked Demo and Provisional: E-Score, HD, ToF, DD and the total bottom left, and the bed map with that skill's
+ToF above it bottom right. HD zones and DD codes are entered on Review (one judge's deductions count twice, so E is out of 20). HD or DD with
+a gap stays off the video. **Time of flight is made up** (`demoTof`: random times around the usual for the DD, the same each time for a routine)
+and is never saved to the .json or .csv. The sums are in `js/live-score-rules.js` (`tests/live-score-run.js`), the drawing is `drawLiveScore`
+in `js/jed.js`, and DD codes are read with `js/dd-rules.js`. It is a demonstration of the idea on video, not a live feed.
 
 ## Rules version and About page
 

@@ -7,7 +7,7 @@
 
   var LIMITS = {
     warmupMin: 3, warmupMax: 8,        // warm-up jumps before skill 1
-    shortChance: 0.25,                 // about 1 routine in 4 stops early...
+    shortChance: 0,                    // routines that stop early: off for now (0.25 = about 1 in 4)...
     shortMin: 4, shortMax: 9,          // ...after this many skills
     outMin: 2, outMax: 3,              // a routine that stops early dies away in this many low bounces; a full one has one out-bounce
     skillMs: 1700,                     // time from one landing to the next during the routine
@@ -16,6 +16,12 @@
   };
 
   function between(rand, lo, hi) { return lo + Math.floor(rand() * (hi - lo + 1)); }
+
+  /* The next landing: half way back to the cross, plus a small random drift. Both modes use it. */
+  function drift(from, phase, rand) {
+    var t = LIMITS.travel[phase]; rand = rand || Math.random;
+    return { x: Math.round(from.x / 2 + (rand() * 2 - 1) * t[0]), y: Math.round(from.y / 2 + (rand() * 2 - 1) * t[1]) };
+  }
 
   /* A routine is a list of bed contacts, in order. ms = time until the next contact (0: the athlete stops).
      The first contact is the push-off. first = the contact that is the landing of skill 1. */
@@ -31,12 +37,8 @@
     for (i = 1; i <= skills; i++) contacts.push({ phase: 'routine', n: i, amp: 0.62, tof: 0, ms: i === skills ? 1100 : L.skillMs });
     for (i = 1; i <= outs; i++) contacts.push({ phase: 'extra', n: i, amp: skills === 10 ? 0.4 : 0.36 - i * 0.09, tof: +(1.12 - i * 0.18).toFixed(3), ms: i === outs ? 0 : 900 });
     // Small drifts that pull back to the cross, so the athlete never flies from one end to the other
-    var x = 0, y = 0;
-    contacts.forEach(function (c) {
-      var t = L.travel[c.phase];
-      x = x / 2 + (rand() * 2 - 1) * t[0]; y = y / 2 + (rand() * 2 - 1) * t[1];
-      c.x = Math.round(x); c.y = Math.round(y);
-    });
+    var spot = { x: 0, y: 0 };
+    contacts.forEach(function (c) { spot = drift(spot, c.phase, rand); c.x = spot.x; c.y = spot.y; });
     return { warmups: warmups, skills: skills, first: warmups + 1, contacts: contacts };
   }
 
@@ -112,7 +114,7 @@
     return idx.length < skills ? { problem: TEXT.cutOff } : { first: idx[0] };
   }
 
-  var api = { LIMITS: LIMITS, TEXT: TEXT, makeRound: makeRound, pressOffset: pressOffset, fix: fix, skillLabel: skillLabel, endLabel: endLabel, reviewText: reviewText, doneText: doneText,
+  var api = { LIMITS: LIMITS, TEXT: TEXT, makeRound: makeRound, drift: drift, pressOffset: pressOffset, fix: fix, skillLabel: skillLabel, endLabel: endLabel, reviewText: reviewText, doneText: doneText,
     findRecovered: findRecovered };
   root.QiraRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

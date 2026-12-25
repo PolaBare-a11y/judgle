@@ -115,14 +115,12 @@
         return { x: Math.round(sx * u * 214), y: Math.round(sy * v * 107), tof };
       }
 
-      let routineZonePool = [];
-      function resetRoutineZonePool() {
-        const baseZones = [0.0, 0.0, 0.0, 0.1, 0.1, 0.1, 0.3, 0.3, 0.5, 0.5];
-        for (let i = baseZones.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [baseZones[i], baseZones[j]] = [baseZones[j], baseZones[i]];
-        }
-        routineZonePool = baseZones;
+      // Live landings drift a little round the cross. The next one is chosen early, so the athlete flies to where they land.
+      let nextSpot = { x: 0, y: 0 };
+      function landNext(phase, nextPhase) {
+        const spot = nextSpot;
+        nextSpot = QiraRules.drift(spot, nextPhase);
+        return { x: spot.x, y: spot.y, phase };
       }
 
       // =========================================================================
@@ -223,19 +221,16 @@
             cursorT += 1.85;
           }
 
-          // 3. 2 Out-bounce / kill jumps
-          for (let e = 0; e < 2; e++) {
-            const tof = +(1.05 - e * 0.26).toFixed(3);
-            events.push({
-              t: +cursorT.toFixed(2),
-              ...generateLandingInZone(0.1, tof),
-              phase: "extra",
-              amp: +(0.36 - e * 0.14).toFixed(2),
-              routineNum: spec.routineNum,
-              athlete: spec.athlete
-            });
-            cursorT += 1.25;
-          }
+          // 3. One out-bounce
+          events.push({
+            t: +cursorT.toFixed(2),
+            ...generateLandingInZone(0.1, 1.05),
+            phase: "extra",
+            amp: 0.36,
+            routineNum: spec.routineNum,
+            athlete: spec.athlete
+          });
+          cursorT += 1.25;
 
           // 4. Flatline break between routines
           cursorT += spec.breakAfter;
@@ -319,6 +314,7 @@
       let warmupSpikesCount = 0;  // Index where ROUTINE begins inside recordedJumps
       let capturedCount = 0;      // Skills counted in live table during ROUTINE (max 10)
       let totalRoutinePulses = 0; // Total jumps recorded after Spacebar pressed in START
+      let routineOver = false;    // The athlete has finished and stands still
       let deductionFrom = 10;     // Adjusted via ArrowUp / ArrowDown in REVIEW
       let routineShifted = 0;     // Adjusted via ArrowLeft / ArrowRight in REVIEW
       let showDetailsView = false;// Toggled via 'D' key or toolbar button
@@ -369,7 +365,7 @@
         const flight = next && next.phase === "routine" ? ROUTINE_SKILLS[next.n - 1] : { flips: 0, pose: "straight" };
         triggerGymnastLandingSpike(c, c.ms || 600, { name: QiraRules.skillLabel(round, c, next), flips: flight.flips, pose: flight.pose });
         if (next) nextLandingX = next.x;
-        else round.finished = true;
+        else routineOver = true;
 
         if (currentState === "ROUTINE") {
           capturedCount = Math.min(10, capturedCount + 1);
@@ -925,13 +921,11 @@
 
       function appendWarmupJump() {
         const idx = warmupSpikesCount;
-        const zoneChoices = [0.0, 0.1, 0.3];
-        const z = zoneChoices[Math.floor(Math.random() * zoneChoices.length)];
         const tof = +(1.18 + Math.min(0.46, idx * 0.06)).toFixed(3);
         const amp = Math.min(0.56, 0.18 + idx * 0.055);
         const jump = {
-          ...generateLandingInZone(z, tof),
-          phase: "warmup",
+          ...landNext("warmup", "warmup"),
+          tof,
           amp
         };
         recordedJumps.push(jump);
@@ -942,12 +936,14 @@
           flips: 0,
           pose: "straight"
         });
+        nextLandingX = nextSpot.x;
       }
 
       function enterStartState() {
         stopTimers();
         currentState = "START";
-        resetRoutineZonePool();
+        nextSpot = { x: 0, y: 0 };
+        routineOver = false;
         recordedJumps = [];
         warmupSpikesCount = 0;
         capturedCount = 0;
@@ -996,34 +992,33 @@
 
       function processRoutinePulse() {
         const pulseIdx = totalRoutinePulses;
+        if (pulseIdx > 10) {   // Ten skills and one out-bounce, then the athlete stands still
+          clearInterval(skillInterval);
+          skillInterval = null;
+          routineOver = true;
+          document.getElementById("gymSkillLabel").textContent = "Finished";
+          return;
+        }
         totalRoutinePulses++;
 
         let jump;
         let skillMeta;
 
         if (pulseIdx < 10) {
-          const zone = routineZonePool[pulseIdx] ?? 0.1;
-          const tof = ROUTINE_TOFS[pulseIdx];
           jump = {
-            ...generateLandingInZone(zone, tof),
-            phase: "routine",
+            ...landNext("routine", pulseIdx < 9 ? "routine" : "extra"),
+            tof: ROUTINE_TOFS[pulseIdx],
             amp: 0.62
           };
           skillMeta = ROUTINE_SKILLS[pulseIdx];
         } else {
-          const extraIdx = pulseIdx - 10;
-          const tof = +Math.max(0.65, 1.120 - extraIdx * 0.18).toFixed(3);
-          const amp = Math.max(0.14, 0.46 - extraIdx * 0.09);
-          jump = {
-            ...generateLandingInZone(0.1, tof),
-            phase: "extra",
-            amp
-          };
-          skillMeta = { name: `Out-bounce #${extraIdx + 1}`, flips: 0, pose: "straight" };
+          jump = { ...landNext("extra", "extra"), tof: 1.12, amp: 0.46 };
+          skillMeta = { name: "Out-bounce", flips: 0, pose: "straight" };
         }
 
         recordedJumps.push(jump);
         triggerGymnastLandingSpike(jump, ROUTINE_BOUNCE_MS, skillMeta);
+        nextLandingX = nextSpot.x;
 
         if (capturedCount < 10) {
           capturedCount++;
@@ -1523,7 +1518,7 @@
               rotationRad = 0;
             }
           }
-          if (round && round.finished && phase >= contactEnd) { gymnastY = bedRestY; pose = "salute"; rotationRad = 0; }   // Timing practice: stands still
+          if (routineOver && phase >= contactEnd) { gymnastY = bedRestY; pose = "salute"; rotationRad = 0; }   // Stands still
         } else if (currentState === "REVIEW") {
           pose = "salute";
         }
