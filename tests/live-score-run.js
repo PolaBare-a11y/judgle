@@ -11,6 +11,13 @@ eq('8-1< is 801<', L.readDD('8-1<'), L.readDD('801<')); eq('001< is 12001<', L.r
 eq('--1< is 12001<', L.readDD('--1<'), L.readDD('12001<')); eq('001< reads as a triple', dd('001<') > 15, true);
 eq('01< is 801<, 1/ is 41/', [L.readDD('01<'), L.readDD('1/')], [L.readDD('801<'), L.readDD('41/')]);
 eq('a real short code stays as typed', [dd('30/') < 8, dd('01'), dd('10/') < 5], [true, 1, true]);
+const DD = require('../js/dd-rules.js'), short = c => c.replace(/^(12(?=\d{3})|8(?=\d\d)|4(?=\d\D))/, '');
+['831<', '821<', '813<', '811o', '822/', '823/', '833/', '12101o', '12201<', '12103o', '12000<'].forEach(c => eq(short(c) + ' is ' + c, L.readDD(short(c)), L.readDD(c)));
+eq('31<, 11o and 22/ are doubles', [dd('31<'), dd('11o'), dd('22/')], [17, 13, 17]);
+eq('singles and 1 1/4 stay as typed', [L.readDD('44/').key.split('|')[0], L.readDD('41/').key.split('|')[0], L.readDD('51<').key.split('|')[0]], ['4', '4', '5']);
+// every double and triple in the real senior routines, written short (44/ aside: that is also a single)
+const real = {}; DD.REAL_TRA.forEach((x, i) => DD.realRoutine(i).forEach(el => { if (el.q > 4) real[DD.code('TRA', el)] = 1; }));
+eq('real routines written short', Object.keys(real).filter(c => { const a = L.readDD(short(c)), b = L.readDD(c); return !a || a.v !== b.v || a.key !== b.key; }), ['844/']);
 eq('plain DD', dd('1.3'), 13); eq('rubbish', dd('banana'), null); eq('blank', dd(''), null); eq('tuck jump (TRA 17.1.2)', dd('o'), 1);
 
 eq('list', L.splitList('801< 811<,40/\n41/'), ['801<', '811<', '40/', '41/']);

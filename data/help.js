@@ -94,7 +94,7 @@ window.JUDGLE_HELP = {
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
         ['HD', 'Ten skills, no landing. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5, or write or type 0, 1, 3 or 5'],
         ['HD zone map', 'On Review, tap where each skill landed. It sets the deduction too (centre 0.0, sides 0.1, ends and edges 0.3, corners 0.5). Tap again to clear. The overlay shows the zone on a small bed map'],
-        ['Live score (TRP)', 'For demonstration videos. On Review, tick Live score on the video. Then tap where each skill landed (HD) and type the DD codes (all ten can go in one box). E-Score, HD, ToF, DD and the total build up on the video, marked Demo and Provisional'],
+        ['Live score (TRP)', 'For demonstration videos. On Review, tick Live score on the video. Then tap where each skill landed (HD) and type the DD codes (all ten can go in one box; 31< is read as 831< and 001< as 12001<, but 41/ stays a single). E-Score, HD, ToF, DD and the total build up on the video, marked Demo and Provisional'],
         ['Pause / Restart', 'Buttons at the bottom of the video'],
         ['Finish Early', 'Stop after the skills so far, then Start Screen for a new video']
       ] },
