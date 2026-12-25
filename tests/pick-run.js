@@ -8,8 +8,8 @@ const go = (...files) => pick(files.map(f => (typeof f === 'string' ? { file: f,
 const is = (name, got, want) => check(name, got === want, got + ' (expected ' + want + ')');
 const all = ALL.join(), version = { file: 'sw.js', added: [7], lines: ["var VERSION = 'a';", "var VERSION = 'b';"] };
 
-is('Difficulty Trainer file: its own groups', go('js/dd-viewer.js', version, 'README.md', 'data/help.js'), 'pages,dd,dd-camera,dd-travel');
-is('DD rules are used by the assessments and JED too', go('js/dd-rules.js'), 'pages,small,jed,dd,dd-camera,dd-travel,assess');
+is('Difficulty Trainer file: its own groups', go('js/dd-viewer.js', version, 'README.md', 'data/help.js'), 'pages,ddpad,dd,dd-camera,dd-travel');
+is('DD rules are used by the assessments and JED too', go('js/dd-rules.js'), 'pages,small,jed,ddpad,dd,dd-camera,dd-travel,assess');
 is('JED file', go('js/jed.js'), 'pages,small,jed');
 is('AGC file', go('js/qualify.js'), 'pages,events');
 is('shared theme: everything the pages use', ALL.filter(g => !go('css/theme.css').split(',').includes(g)).join(), '');

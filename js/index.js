@@ -122,6 +122,7 @@
             { id: "integrity",  title: "Results Integrity",    description: "Check Sporttech results for scoring problems",          url: "integrity.html",        icon: "fas fa-scale-balanced" },
             { id: "history",    title: "Judge History",        description: "Judges' panel roles over time",                         url: "judge-history.html",    icon: "fas fa-clock-rotate-left" },
             { id: "alloc",      title: "Judge Allocation",     description: "Plan judges for WGYM events",                           url: "judge-allocation.html", icon: "fas fa-users-gear",      ownSignin: "allocSignin" },
+            { id: "ddpad",      title: "DD Pad",               description: "Test: write DD codes by hand, eyes up",                url: "ddpad.html",            icon: "fas fa-pen" },
             { id: "assessAdm",  title: "Assessment Admin",     description: "Set up and mark GA judge assessments",                  url: "assess-admin.html",     icon: "fas fa-clipboard-check", ownSignin: "assessAdmin" },
             { id: "assess",     title: "Judge Assessment",     description: "The page judges sit an assessment on",                  url: "assess.html",           icon: "fas fa-pen-to-square" }
         ];

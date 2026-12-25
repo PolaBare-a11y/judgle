@@ -254,6 +254,9 @@
     shared.initTemplates();
   }
 
-  root.JudgleRecognizer = { Point: Point, PDollarPointSet: PDollarPointSet, PDollarRecognizer: PDollarRecognizer,
+  // How far apart two PDollarPointSets are (0 = the same mark). Used by the DD Pad, which weighs up several marks at once.
+  function distance(a, b) { return pGreedyMatch(a.Points, b.Points); }
+
+  root.JudgleRecognizer = { Point: Point, distance: distance, PDollarPointSet: PDollarPointSet, PDollarRecognizer: PDollarRecognizer,
     shared: shared, trained: trained, loadSaved: loadSaved, saveTemplate: saveTemplate, resetSaved: resetSaved };
 })(window);

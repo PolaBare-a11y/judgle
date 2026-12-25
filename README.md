@@ -10,6 +10,7 @@ assess.html      Judge Assessment for GA Education: course code sign-in, routine
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (Admin tools only)
 judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (Admin tools only)
 judge-history.html  Judge History: private record of who sat on which state, national and national clubs panels (editors only, Admin tools only)
+ddpad.html       DD Pad: a test of writing DD codes by hand while watching a routine (Admin tools only)
 
 css/   theme.css (colour tokens: dark / light / mono, header, footer, help) on every page
        integrity.css (shared cards, buttons, tables: the admin tools)
@@ -458,3 +459,16 @@ in `js/jed.js`, and DD codes are read with `js/dd-rules.js`. It is a demonstrati
 `data/meta.js` says which Code of Points and newsletters the suite follows, and when it was last checked.
 It feeds the footer on every page and `about.html`. Update it whenever you check the suite against a new document.
 
+## DD Pad (ddpad.html)
+
+A test of live DD input: can a judge write DD codes on a phone without looking down, and can Judgle read them? The 3D routine plays on top
+and the rest of the screen is the pad. **Another screen** gives the whole screen to the pad, for writing along to a video elsewhere.
+
+- Shorthand: the somersault count is left off (001< is 12001<). A dash or 0, then half twists, then always the shape. Feet-to-feet somersaults only.
+- Reading (`js/ddpad-rules.js`, `tests/ddpad-run.js`): strokes are grouped into marks every sensible way and the best fit wins. Only the last mark
+  can be a shape. Codes seen in real routines cost a little less. It uses the $P recogniser in `js/judgle-recognizer.js`, but its own patterns: marks taught
+  here don't change the digits trained in the other tools.
+- A pause ends a skill (a clear pike needs less). One buzz: read. Two: unsure. No sounds. More than ten skills means a pause split one, so the best pair is joined.
+- After the routine, Misread (or typing over the reading) corrects what Judgle read, so its reading and the judge's own accuracy are scored apart.
+- The last 20 routines stay on the device with their ink. **Save my writing** makes a file of them, to tune the reader on real writing.
+- The made-up writing in the tests can't show how well a real hand is read.
