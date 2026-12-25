@@ -72,13 +72,16 @@ but their shared data stays behind the Worker passwords.
 
 ## Qira HD Simulator (qira.html)
 
-Two modes, chosen above the window. **Standard** waits for the judge: the first skill starts when Space is pressed.
+Three modes, chosen above the window. **Standard** waits for the judge: the first skill starts when Space is pressed.
 **Timing practice** doesn't: 3-8 warm-up jumps, then the routine starts by itself, about 1.7 s per skill. The judge presses
-Space during skill 1. The skill (Skill 3 of 10) shows under the athlete. In both modes a routine is 10 skills and one
+Space during skill 1. The skill (Skill 3 of 10) shows under the athlete. In every mode a routine is 10 skills and one
 out-bounce, with small drifts round the cross. Routines that stop early (4-9 skills) are switched off for now: `shortChance` in the rules file.
 Coaching for the start (Left / Right) and the skill count (Up / Down) shows above the keys (above the window on a computer), never in the
 Windows-style window. Confirm checks both; Review stays open until they're right. Space during the routine ends the recording:
 the judge confirms the part score, then finds the full routine as the last one in Recovery (ESC three times).
+**Guided** is the lesson to do first. It takes the judge through one routine (4 warm-up jumps, 10 skills, one out-bounce): signal
+the athlete, start recording, stop recording, details, fewer skills, more skills, shift left, shift right, save. Skill 1 goes in slow motion and
+stops near the top with the feet at 1:30 (a straight back somersault, so it's clearly a skill) until Space is pressed. The next key is ringed and the others do nothing. The steps are `GUIDE` in the rules file.
 The routine, the checks and the wording are in `js/qira-rules.js`. Page code is in `js/qira.js`.
 
 ## Explanations (landings.html)
@@ -321,7 +324,7 @@ and marked so search engines skip it.
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
-  following the coaching always ends with the right start and skill count.
+  following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
   judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split).
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
