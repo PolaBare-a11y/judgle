@@ -34,11 +34,12 @@
     var out = null, m = s.match(/^(\d)[.,](\d)$/);
     if (m) out = { v: Number(m[1]) * 10 + Number(m[2]), key: null };
     else {
-      // Shorthand without the somersault count: 001< is 12001<, 01< is 801<, 1/ is 41/. Only when the code as typed isn't a
-      // skill (30/ stays a 3/4 back); 0 then a digit and a shape is always a double, as jumps with a twist have no shape.
+      // Shorthand without the somersault count: 001< is 12001<, 01< is 801<, 1/ is 41/, 31< is 831<, 101o is 12101o.
+      // A few could also be a 1/4, 1/2 or 3/4 somersault. With a twist they are read as the double or triple (31<, 11o, 22/, 101o);
+      // with none they stay as typed (30/ is a 3/4 back). A 4 or 5 in front stays as typed too: 41/ is a single, so 841/ needs its 8.
       var t = DD.normCode(s), digits = t.replace(/[o<\/]$/, ''), full = { 1: '4', 2: '8', 3: '12' }[digits.length];
       var short = /^\d{1,3}$/.test(digits) && t !== digits && full ? full + t : '';
-      out = short && /^0\d$/.test(digits) ? fromCode(short) : fromCode(s) || (short ? fromCode(short) : null);
+      out = short && /^(0\d|[1-3][1-5]|[0-3]\d\d)$/.test(digits) ? fromCode(short) : fromCode(s) || (short ? fromCode(short) : null);
     }
     return (cache[s] = out);
   }
