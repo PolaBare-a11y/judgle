@@ -208,7 +208,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qira: page uses the suite font, the window keeps Segoe UI', await p.evaluate(() => /^-apple-system/.test(getComputedStyle(document.body).fontFamily) && /^"Segoe UI", Tahoma/.test(getComputedStyle(document.querySelector('.qira-app')).fontFamily)));
     await p.close(); }
 
-  // 2c-2. Qira Timing practice on a phone, with the on-screen buttons. Time is stepped by hand; a fixed "random" number makes
+  // 2c-2. Qira Timing practice and Guided on a phone, with the on-screen buttons. Time is stepped by hand; a fixed "random" number makes
   // the routine known: 0.3 = 4 warm-up jumps, 10 skills, 1 out-bounce; 0.2 = it stops after 5 skills, then 2 low bounces.
   if (want('small')) { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const p = await c.newPage(); watch(p); await p.route(/youtube|ytimg/, r => r.abort());
@@ -275,12 +275,34 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await tap('#recOkBtn'); check('qira timing: the full routine comes back', await txt('#revDeductionFrom') === '10' && /^Routine recovered/.test(await coach()), await coach());
     await tap('#keySpace'); check('qira timing: recovered', /^Recovered\. HD is out of 10/.test(await coach()), await coach());
 
+    // Guided: every step in order, wrong keys do nothing, and skill 1 waits near the top for Space
+    const ring = () => p.$$eval('.guide-next', e => e.map(x => x.id).join()), label = () => txt('#gymSkillLabel');
+    const athlete = () => p.evaluate(() => document.getElementById('gymnastStageCanvas').toDataURL()), SPACE = 'keySpace,usbButtonInline,usbButton';
+    await tap('#modeGuided'); check('qira guided: starts with the signal, Space is ringed', /signal the athlete/.test(await coach()) && await ring() === SPACE, await ring());
+    await tap('#keySpace'); await run(2000); check('qira guided: nothing to press in the warm-ups', await ring() === '' && /warming up/.test(await coach()), await coach());
+    await tap('#keySpace'); check('qira guided: Space too early does nothing', await state() === 'START' && /^Not yet/.test(await coach()), await coach());
+    await run(4500); const slow = await athlete(); await run(500);
+    check('qira guided: the first skill asks for Space', /first skill\. Press Space now/.test(await coach()) && await label() === 'Skill 1 of 10' && await ring() === SPACE, await coach());
+    check('qira guided: the first skill is in slow motion', slow !== await athlete()); await run(6000); const held = await athlete(); await run(20000);
+    check('qira guided: the athlete waits near the top', held === await athlete() && await label() === 'Skill 1 of 10' && await state() === 'START');
+    await tap('#keySpace'); await run(3000); check('qira guided: then the routine goes on', await state() === 'ROUTINE' && await rows() === 2, await rows());
+    await tap('#keySpace'); check('qira guided: Space mid-routine does nothing', await state() === 'ROUTINE' && /^Not yet/.test(await coach()), await coach());
+    await run(20000); check('qira guided: skill 10 has landed, stop recording', await rows() === 10 && /stop recording/.test(await coach()) && await label() === 'Finished: 10 of 10', await coach());
+    await tap('#keySpace'); await tap('#keyDown'); check('qira guided: Review asks for D, and Down waits its turn', await txt('#revDeductionFrom') === '10' && await ring() === 'keyD', await ring());
+    await tap('#keyX'); await tap('#keyEsc', 3); check('qira guided: X and ESC do nothing', await state() === 'REVIEW' && !(await p.$('#recoveryModal.open')));
+    const seen = []; for (const k of ['#keyD', '#keyDown', '#keyUp', '#keyLeft', '#keyRight']) { await tap(k); seen.push(await txt('#revDeductionFrom') + '/' + await txt('#revRoutineShifted') + ' ' + await ring()); }
+    check('qira guided: fewer, more, left, right', seen.join('|') === '10/0 keyDown|9/0 keyUp|10/0 keyLeft|10/-1 keyRight|10/0 ' + SPACE, seen.join('|'));
+    await run(100); check('qira guided: the graph and the keys are on screen together', await p.evaluate(() => { const top = document.querySelector('.jg-header').getBoundingClientRect().bottom, g = document.getElementById('revDetailChartCanvas').getBoundingClientRect(), k = document.querySelector('.hardware-deck').getBoundingClientRect();
+      return g.top >= top && g.height > 40 && k.bottom <= innerHeight; }));
+    await tap('#btnConfirm'); check('qira guided: saved, ready to go again', await state() === 'READY' && /^Saved/.test(await coach()) && await ring() === SPACE && await p.isVisible('#prevResultBar'), await coach());
+    await tap('#modeTiming'); check('qira guided: Timing practice takes over cleanly', await ring() === '' && await coach() === await p.evaluate(() => QiraRules.TEXT.ready), await coach());
+
     // Nothing carries on after switching back mid-routine, and the strip's longest line fits
     await tap('#keySpace'); await run(3000); await tap('#modeStandard'); await run(5000);
     check('qira: switching mode mid-routine goes back to READY', await state() === 'READY' && await p.isHidden('#timingCoach') && await txt('#gymSkillLabel') === 'Standing');
     await tap('#modeTiming');
     check('qira timing: every message fits the strip', await p.evaluate(() => { const e = document.getElementById('timingCoach');
-      return Object.values(QiraRules.TEXT).concat('You pressed 3 jumps early. Press Down 4 times first, then Right 3 times.', 'Recovered. HD is out of 10. Next time, let the athlete finish before you press Space.').every(t => { e.textContent = t; return e.scrollHeight <= e.clientHeight; }); }));
+      return Object.values(QiraRules.TEXT).concat(QiraRules.GUIDE.steps.map(s => s.text), QiraRules.GUIDE.saved, QiraRules.GUIDE.early, QiraRules.GUIDE.recording, 'You pressed 3 jumps early. Press Down 4 times first, then Right 3 times.', 'Recovered. HD is out of 10. Next time, let the athlete finish before you press Space.').every(t => { e.textContent = t; return e.scrollHeight <= e.clientHeight; }); }));
     await c.close(); }
 
   // 2d. Shared data-on-* actions (replaced the inline onclick / oninput attributes)

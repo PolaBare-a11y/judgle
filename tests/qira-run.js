@@ -82,5 +82,16 @@ ok('recovered: whole graph left selected, so an earlier routine is counted', Q.f
 ok('recovered: cut off', Q.findRecovered(mine.slice(0, 2), 2, 1).problem === Q.TEXT.cutOff);
 ok('coaching fits the strip (3 short lines on a phone)', longest <= 110 && Object.values(Q.TEXT).every(t => t.length <= 110), longest);
 
+// Guided
+const G = Q.GUIDE, g = Q.makeRound(null, G.round);
+ok('guided: always 4 warm-ups, 10 skills and one out-bounce, even with short routines switched on', Array.from({ length: 500 }, () => Q.makeRound(null, G.round)).every(r => r.warmups === 4 && r.skills === 10 && r.contacts.length === 16));
+const at = clamp({ start: g.first, count: 10, total: g.contacts.length }), KEY = { up: 'Up', down: 'Down', left: 'Left', right: 'Right' }, seenAt = [];
+G.steps.forEach(st => { if (KEY[st.key]) { KEYS[KEY[st.key]](at); clamp(at); seenAt.push((at.start - g.first) + '/' + at.count); } });
+ok('guided: fewer, more, left, right, and back where it started', seenAt.join() === '0/9,0/10,-1/10,0/10', seenAt.join());
+const turn = ((G.top - 0.24) / 0.76 - 0.12) / 0.76 * 360;   // the drawing's own timing (renderGymnastStage)
+ok('guided: skill 1 stops with the feet at 1:30', Math.abs(turn - 135) < 1, turn);
+ok('guided: every step names its key', G.steps.every(st => !st.key || new RegExp('press ' + st.key + '\\b', 'i').test(st.text)));
+ok('guided: the words fit the strip', G.steps.map(st => st.text).concat(G.saved, G.early, G.recording).every(t => t.length <= 110));
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
