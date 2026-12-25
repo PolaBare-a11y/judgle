@@ -469,7 +469,7 @@ and the rest of the screen is the pad. **Another screen** gives the whole screen
 - Reading (`js/ddpad-rules.js`, `tests/ddpad-run.js`): strokes are grouped into marks every sensible way and the best fit wins. Only the last mark
   can be a shape. Codes seen in real routines cost a little less. It uses the $P recogniser in `js/judgle-recognizer.js`, but its own patterns: marks taught
   here don't change the digits trained in the other tools.
-- A pause ends a skill (a clear pike needs less). One buzz: read. Two: unsure. No sounds. More than ten skills means a pause split one, so the best pair is joined.
+- A pause ends a skill (0.3 to 1.2 seconds, chosen on the page; a clear pike needs less). Marks that don't read as a skill clear after four pauses. One buzz: read. Two: unsure. No sounds. More than ten skills means a pause split one, so the best pair is joined.
 - After the routine, Misread (or typing over the reading) corrects what Judgle read, so its reading and the judge's own accuracy are scored apart.
 - The last 20 routines stay on the device with their ink. **Save my writing** makes a file of them, to tune the reader on real writing.
 - The made-up writing in the tests can't show how well a real hand is read.
