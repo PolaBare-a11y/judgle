@@ -161,6 +161,7 @@ window.JUDGLE_HELP = {
       'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men). The DD range includes the bonus.',
       'Up to half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones copy how real ones are built: a forward somersault first, then alternating forward and backward, triples together at the start, straight doubles at the end, and no untwisted front somersaults.',
       'Some real routines are men\'s: they always show a male figure, so the men\'s triple bonus is right. One has a repeat, so watch for it.',
+      'Made-up double mini and tumbling passes copy the DD pattern of real Australian passes, filled with skills athletes do. Nobody mounts the double mini with an untwisted front somersault. With repeats on, the DD range is for pass 2 before the repeat is taken off.',
       'Double mini and tumbling passes land in different places: mostly the best zone, some in the worse zones, and some short on the track in tumbling. The landing never changes the DD.',
       'Athletes fold at the hips as their feet meet the bed or mat, and as they leave it for a forward skill. That is normal technique, not a pike.',
       'To count twist, watch the front and back of the outfit and the stripe down each side. Each half twist swaps front for back.',

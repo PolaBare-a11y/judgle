@@ -166,6 +166,10 @@ skill, and the page marks the answers.
   a mid DD of 8.5; first and last skills as in real routines from 9; at most one single from 12.5. Links without `v` keep the old rules.
   The JPN World Cup routine ends 12000o 12000<, both backward (owner): the one real exception to forward/backward.
   Club routines: a plain somersault is read as a back (four had been read as fronts).
+- Realistic double mini and tumbling passes (owner, Dec 2026; `v=2`): each pass copies the skill DDs of a real Australian pass
+  (data/dd-real.json, done twice or more) or a listed real pass, weighted by the square root of how often it was done, then picks skills that fit.
+  Nobody mounts double mini with an untwisted front (owner): a plain first skill is a backward spotter skill. No jumps, no singles over a double
+  twist, triples last only. Repeats across two passes: pass 2 is in the range before the repeat comes off.
 - ALP levels hidden from the menu (owner, Dec 2026): `SHOW_ALP_LEVELS` in js/dd.js. Links with `lvl` still open; a saved level gives real routines.
 - Figure touches (Dec 2026): women wear a bun or a ponytail (`hairStyle`, drawn after the other looks so old routine
   numbers keep their colours); a hint of a mouth; glutes so the side view has shape; shoulders taper into the arm.

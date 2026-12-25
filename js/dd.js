@@ -17,7 +17,7 @@
   var PREF_KEY = JudgleStorage.KEYS.ddPrefs;
 
   var state = { disc: 'TRA', athlete: 'random', level: 0, routine: 1, round: null, scored: null, checked: false };
-  var RULES_V = 2;               // today's rules for made-up trampoline routines (js/dd-rules.js). A link without v= was made before them
+  var RULES_V = 2;               // today's rules for made-up routines and passes (js/dd-rules.js). A link without v= was made before them
   var SHOW_ALP_LEVELS = false;   // ALP levels are off the menu (owner, Dec 2026). Links to a level still open; true puts them back
 
   /* ---------- Preferences ---------- */

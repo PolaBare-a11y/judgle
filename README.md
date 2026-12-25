@@ -366,7 +366,11 @@ the athlete stands out (a light from behind edges dark leotards and hair) (`QUIE
 
 Made-up trampoline routines follow what real ones do (`realisticAt`, `realisticOrder` in `js/dd-rules.js`): no untwisted front somersaults, only
 somersaults found in real routines, triples together from skill 1, straight doubles in the last two skills, and no singles to speak of in
-elite routines. New links carry `v=2`; a link without it was made before these rules and still gives its old routine.
+elite routines. New links carry `v=2`; a link without it was made before these rules and still gives its old routine or pass.
+
+Made-up double mini and tumbling passes take the DD of each skill from a real Australian pass, then fill it with skills athletes do
+(`generateDMT2`, `generateTUM2`, `DMT_SKILLS`, `TUM_SKILLS`). `node tools/dd-real/patterns.js` prints the pattern tables from
+`data/dd-real.json`. New tables change what `v=2` links give, so raise the link version (`RULES_V` in `js/dd.js`) with them.
 
 **ALP levels are off the menu** on all three disciplines, but all their code is kept: set `SHOW_ALP_LEVELS` to `true` in `js/dd.js` to bring them
 back. A link to a level (`lvl=`) still opens it, and a level saved on a device gives real routines instead.

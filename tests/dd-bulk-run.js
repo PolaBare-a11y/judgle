@@ -58,7 +58,8 @@ Object.keys(RANGES).forEach(d => {
   RANGES[d].forEach(([min, max]) => {
     cfg.push([d, { min, max }]);
     if (d === 'TRA') cfg.push([d, { min, max, repeats: true }], [d, { min, max, v: 2 }], [d, { min, max, v: 2, repeats: true }]);   // v 2: today's rules; without it, links made before them
-    if (d === 'DMT') cfg.push([d, { min, max, pair: true }], [d, { min, max, pair: true, repeats: true }]);
+    else cfg.push([d, { min, max, v: 2 }]);
+    if (d === 'DMT') cfg.push([d, { min, max, pair: true }], [d, { min, max, pair: true, repeats: true }], [d, { min, max, v: 2, pair: true }], [d, { min, max, v: 2, pair: true, repeats: true }]);
   });
 });
 const known = { TRA: {}, DMT: {} }, skill = (d, e) => [D.code(d, e), e.dir, e.from, e.to].join('|');
@@ -83,6 +84,28 @@ function unreal(p, min, max) {
   if (mid >= 9 && (!starts.has(name(p[0])) || !ends.has(name(p[9])))) out.push('starts or ends with a skill real routines do not');
   if (mid >= 9 && p.slice(1, 9).some(e => tra(e) > tra(p[0]) + 1)) out.push('a middle skill bigger than the first');
   if (mid >= 12.5 && n(e => e.q === 4) > 1) out.push('singles in an elite routine');
+  return out;
+}
+
+/* Double mini and tumbling (v 2): the DD of each skill is one a real pass had, skill by skill, and nothing athletes don't do */
+const donePass = { DMT: new Set(), TUM: new Set() };
+require('../data/dd-real.json').routines.forEach(x => { if (donePass[x.d]) donePass[x.d].add(x.dd.join()); });
+D.REAL_DMT.forEach((x, i) => donePass.DMT.add(D.realPass(i).map(dmt).join())); D.REAL_TUM.forEach((x, i) => donePass.TUM.add(D.realTUM(i).map(tum).join()));
+const offPattern = { DMT: 0, TUM: 0 }, passesSeen = { DMT: 0, TUM: 0 };
+function unrealPass(d, p) {
+  const out = [], T = e => sum(e.tw); passesSeen[d]++;
+  if (!donePass[d].has(p.map(DD[d]).join())) offPattern[d]++;     // counted, not failed: data/dd-real.json is rebuilt each month
+  if (d === 'DMT') {
+    if (p.some(e => e.dir === 'F' && !T(e))) out.push('an untwisted front somersault on double mini');
+    if (p.some(e => !e.q)) out.push('a jump used as a double mini skill');
+    if (p.some(e => e.q === 4 && T(e) > 4)) out.push('a single with more than a double twist on double mini');
+  } else {
+    if (p.some((e, i) => !e.sp && e.q === 4 && T(e) > 4)) out.push('a single with more than a double twist in tumbling');
+    if (p.slice(0, 7).some(e => !e.sp && e.q >= 12)) out.push('a triple in the middle of a tumbling pass');
+    if (p.some((e, i) => !e.sp && i && i < 7 && T(e) % 2)) out.push('an odd twist in the middle of a tumbling pass');
+    if (p[7].sp || (p[7].q >= 12 && (p[7].shape === '/' || T(p[7]) % 2))) out.push('a last tumbling skill nobody does');
+    if (p[0].sp !== '(' && D.code('TUM', p[0]) !== '.1') out.push('a tumbling pass that starts with neither a round-off nor a barani');
+  }
   return out;
 }
 
@@ -121,8 +144,11 @@ cfg.forEach(([d, o]) => {
       if (d === 'TRA') bonus = 3 * Math.max(0, triples - (m.athlete === 'female' ? 2 : 5));
       if (sc[pi].total !== total + bonus) flag('wrong total', where + ' ' + sc[pi].total + ', should be ' + (total + bonus));
       all += total + bonus;
-      if (m.inRange && !m.combined && (total + bonus < Math.round(m.min * 10) - (m.real && d === 'DMT' ? 999 : 0) || total + bonus > Math.round(m.max * 10))) flag('total outside the chosen range', where + ' ' + (total + bonus) / 10);
-      if (o.v === 2 && !m.realPick) unreal(p, o.min, o.max).forEach(w => flag('not realistic: ' + w, where));
+      // two realistic double mini passes with a repeat: pass 2 is in the range before the repeat comes off
+      const before = o.v === 2 && d === 'DMT' && o.repeats ? sum(p.map(dmt)) - total : 0;
+      if (m.inRange && !m.combined && (total + before + bonus < Math.round(m.min * 10) - (m.real && d === 'DMT' ? 999 : 0) || total + before + bonus > Math.round(m.max * 10))) flag('total outside the chosen range', where + ' ' + (total + bonus) / 10);
+      if (o.v === 2 && d !== 'TRA') unrealPass(d, p).forEach(w => flag('not realistic: ' + w, where));
+      if (o.v === 2 && d === 'TRA' && !m.realPick) unreal(p, o.min, o.max).forEach(w => flag('not realistic: ' + w, where));
       if (d === 'TRA' && o.routine === 1 && !meets(o.level, p)) flag('level requirement missed', where);
       if (d === 'DMT') {
         const [a, b] = p, back = a.dir === 'F' && sum(a.tw) % 2;          // which way round the mount leaves the athlete
@@ -147,6 +173,11 @@ D.realPool().forEach(r => r.slice(1, 9).forEach(e => { if (feet(e) && e.dir === 
 // Adding a real routine changes it too (it can be picked): then put the new number here.
 let old = 0; [[2, 4], [5, 8], [9, 12], [13, 17]].forEach(([min, max]) => [false, true].forEach(repeats => { for (let s = 1; s <= 200; s++) { const m = D.generate({ disc: 'TRA', min, max, repeats, seed: s * 4931 }); if (m.v) flag('old link got the new rules', String(s)); for (const ch of m.passes[0].map(name).join(' ')) old = (Math.imul(old, 31) + ch.charCodeAt(0)) | 0; } }));
 if (old !== 570927845) flag('routines from old links have changed', String(old));
+let oldPass = 0; [['DMT', {}], ['DMT', { pair: true }], ['DMT', { pair: true, repeats: true }], ['TUM', {}]].forEach(([d, o]) => RANGES[d].forEach(([min, max]) => { for (let s = 1; s <= 150; s++) { const m = D.generate(Object.assign({ disc: d, min, max, seed: s * 4931 }, o)); if (m.v) flag('old link got the new rules', d + s); for (const ch of m.passes.map(p => p.map(e => D.code(d, e)).join(' ')).join('|')) oldPass = (Math.imul(oldPass, 31) + ch.charCodeAt(0)) | 0; } }));
+if (oldPass !== 1137685357) flag('double mini or tumbling passes from old links have changed', String(oldPass));
+Object.keys(offPattern).forEach(d => { if (!passesSeen[d] || offPattern[d] > passesSeen[d] * 0.05) flag('passes with a DD pattern no real pass had', d + ' ' + offPattern[d] + ' of ' + passesSeen[d]); });
+// Variety: one pass is never more than 1 in 6 on double mini, or 1 in 8 in tumbling, in any range on the menu
+['DMT', 'TUM'].forEach(d => RANGES[d].forEach(([min, max]) => { const n = {}; for (let s = 1; s <= 600; s++) { const k = D.generate({ disc: d, min, max, v: 2, seed: s * 37 }).passes[0].map(e => D.code(d, e)).join(' '); n[k] = (n[k] || 0) + 1; } const top = Math.max(...Object.values(n)); if (top > (d === 'DMT' ? 100 : 75) || Object.keys(n).length < 25) flag('same pass too often', d + ' ' + min + '-' + max + ' ' + top + ' in 600, ' + Object.keys(n).length + ' different'); }));
 // Skill lab: real codes play, typing slips don't.
 ['40o', '42/', '46/', '801<', '825o', '12222o', '160000o', '844/'].forEach(c => { if (!D.possible('TRA', D.parseCode(c))) flag('lab refuses a real skill', c); });
 ['499', '4123', '899o'].forEach(c => { if (D.possible('TRA', D.parseCode(c))) flag('lab plays nonsense', c); });
