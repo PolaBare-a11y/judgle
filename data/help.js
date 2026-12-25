@@ -381,7 +381,7 @@ window.JUDGLE_HELP = {
       { heading: 'Judges list', items: [
         ['2 ✓ (plain)', 'Keeps that category from their 2025–26 events'], ['2 ✓ (filled)', 'Keeps it with this allocation'],
         ['2 −1 (orange)', 'Still 1 event short of keeping it'], ['4', 'Category 4: nothing needed to keep it'],
-        ['2027 / Cycle', 'Events in 2027, and counted events across 2025–27']
+        ['2027 / Cycle', 'Events in 2027, and events that count across 2025–27. Each event counts once, however many disciplines'], ['3 events (under a category badge), 3 this cycle (on a name)', 'Events that count in that discipline across 2025–27. While you drag, the message at the bottom shows the change, e.g. TRP 2 → 3']
       ] }
     ],
     tips: [
