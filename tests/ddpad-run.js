@@ -72,9 +72,9 @@ check('a tap or a resting finger is not a mark', !R.isMark({ pts: [[5, 5], [9, 8
 // Ending a skill
 const pike = rd.read(write('01<', .2)), tuck = rd.read(write('01o', .2));
 check('a clear pike ends sooner than a tuck', R.finished(pike, 400, 700) && !R.finished(tuck, 400, 700) && R.finished(tuck, 700, 700), JSON.stringify([pike, tuck]));
-check('half a skill waits, but not for ever', !R.finished(null, 1500, 700) && R.finished(null, 3000, 700));
+check('the pause ends the skill even when nothing can be read', !R.finished(null, 250, 300) && R.finished(null, 300, 300) && R.finished(null, 700, 700));
+check('what can\'t be read is left blank', R.codeFor(null) === '' && R.codeFor({ code: '55/', fit: 9 }) === '' && R.codeFor(tuck) === '01o');
 
-check('a short pause also clears unreadable marks sooner', !R.finished(null, 1100, 300) && R.finished(null, 1200, 300) && R.finished(tuck, 300, 300) && !R.finished(tuck, 250, 300));
 
 // A skill split by a pause
 const codes = pools[0][0].map(R.short), entry = st => { const r = rd.read(st); return { strokes: st, code: r ? r.code : '', first: r ? r.code : '', sure: !!r && r.sure, vt: st[0].t0 }; };

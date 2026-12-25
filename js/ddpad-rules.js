@@ -24,9 +24,9 @@
   var SPREAD = 1.6;                      // how far a mark can be from its pattern before it costs a full point
   var JOIN_MS = 450, JOIN_COST = 0.8;    // two strokes make one mark only when written quickly one after the other
   var SEEN = 0, RARE = 0.5, NEVER = 1.6; // cost for how often the skill turns up in real routines
-  var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly
+  var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly (then the skill is left blank)
   var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
-  var WAIT_PAUSES = 4, MOST_WAIT_MS = 3000, PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
+  var PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
   var MIN_SIZE = 9;                      // smaller than this (pixels) is a palm or a slip, not a mark
 
   /* ---------- The patterns ---------- */
@@ -127,15 +127,15 @@
     return { code: a.code, full: fullCode(a.code), fit: a.fit, total: a.total, next: b ? b.code : null, sure: a.fit < UNSURE_FIT && (!b || b.total - a.total > UNSURE_GAP) };
   }
 
-  /* Is the skill finished? Asked each time the finger lifts, with how long ago that was (ms) and the judge's own pause setting.
-     A clear pike can only come last, so it needs less of a pause. Marks that don't read as a whole skill wait four pauses (3 seconds at most), so one
-     Judgle can't read doesn't stay on the pad and run into the next skill. */
+  /* Is the skill finished? Asked while the finger is up, with how long that has been (ms) and the judge's own pause setting.
+     The pause ALWAYS ends the skill, read or not (owner, Dec 2026): the next skill is already coming.
+     A clear pike can only come last, so it can end a little sooner. */
   function finished(reading, quietMs, pauseMs) {
-    if (quietMs >= Math.min(MOST_WAIT_MS, WAIT_PAUSES * pauseMs)) return true;
-    if (!reading || reading.fit >= UNSURE_FIT) return false;
-    if (reading.sure && reading.fit < CLEAR_FIT && /<$/.test(reading.code)) return quietMs >= Math.min(PIKE_MS, pauseMs);
-    return quietMs >= pauseMs;
+    var pike = reading && reading.sure && reading.fit < CLEAR_FIT && /<$/.test(reading.code);
+    return quietMs >= (pike ? Math.min(PIKE_MS, pauseMs) : pauseMs);
   }
+  // The code to keep for a skill: blank when the marks don't fit any code well enough.
+  function codeFor(reading) { return reading && reading.fit < UNSURE_FIT ? reading.code : ''; }
 
   /* A routine has ten skills at most, so an eleventh means a pause split one in two (11 then < was read as 1/ and <).
      Joins the neighbours that read best together (closer in time counts too) until there are ten.
@@ -159,7 +159,7 @@
   // Two entries as one; the time written is the second one's.
   function joined(a, b, r) {
     var out = {}; for (var k in b) out[k] = b[k];
-    out.strokes = a.strokes.concat(b.strokes); out.code = out.first = r ? r.code : ''; out.sure = !!r && r.sure; out.joined = true;
+    out.strokes = a.strokes.concat(b.strokes); out.code = out.first = codeFor(r); out.sure = !!r && r.sure; out.joined = true;
     return out;
   }
 
@@ -214,6 +214,6 @@
     return out;
   }
 
-  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, rejoin: rejoin, joined: joined, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
+  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, rejoin: rejoin, joined: joined, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
   if (node) module.exports = API; else root.DDPadRules = API;
 })(this);

@@ -145,10 +145,10 @@
     }
   }
   function endSkill() {
-    var r = run.reading;
-    run.entries.push({ strokes: run.strokes, code: r ? r.code : '', first: r ? r.code : '', sure: !!r && r.sure, vt: run.vt });
+    var r = run.reading, code = R.codeFor(r);              // blank when it can't be read: the ink is kept to look at afterwards
+    run.entries.push({ strokes: run.strokes, code: code, first: code, sure: !!r && r.sure, vt: run.vt });
     buzz(r && r.sure ? 30 : [40, 70, 40]);
-    $('count').textContent = run.entries.length + '  ' + (r ? r.code : '?') + (r && !r.sure ? ' ?' : '');
+    $('count').textContent = run.entries.length + '  ' + code + (code && !r.sure ? ' ?' : '');
     run.strokes = []; run.reading = null; redraw();
   }
 
