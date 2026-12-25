@@ -1,0 +1,103 @@
+/* ==========================================================================
+   QIRA TIMING PRACTICE - the made-up routine, the check on it and the coaching words.
+   Page code is in js/qira.js. Tests: node tests/qira-run.js
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var LIMITS = {
+    warmupMin: 3, warmupMax: 8,        // warm-up jumps before skill 1
+    shortChance: 0.25,                 // about 1 routine in 4 stops early...
+    shortMin: 4, shortMax: 9,          // ...after this many skills
+    outMin: 2, outMax: 3,              // out-bounces after the last skill
+    skillMs: 1500,                     // time from one landing to the next during the routine
+    warmupMs: [1050, 1400]             // first and last warm-up jump (they get higher)
+  };
+
+  function between(rand, lo, hi) { return lo + Math.floor(rand() * (hi - lo + 1)); }
+
+  /* A routine is a list of bed contacts, in order. ms = time until the next contact (0: the athlete stops).
+     The first contact is the push-off. first = the contact that is the landing of skill 1. */
+  function makeRound(rand) {
+    rand = rand || Math.random;
+    var L = LIMITS, warmups = between(rand, L.warmupMin, L.warmupMax);
+    var skills = rand() < L.shortChance ? between(rand, L.shortMin, L.shortMax) : 10;
+    var outs = between(rand, L.outMin, L.outMax), contacts = [], i;
+    for (i = 0; i <= warmups; i++) {
+      contacts.push({ phase: 'warmup', n: i, amp: 0.18 + 0.4 * i / warmups, tof: +(1.1 + 0.45 * i / warmups).toFixed(3),
+        ms: i === warmups ? L.skillMs : Math.round(L.warmupMs[0] + (L.warmupMs[1] - L.warmupMs[0]) * i / (warmups - 1)) });
+    }
+    for (i = 1; i <= skills; i++) contacts.push({ phase: 'routine', n: i, amp: 0.62, tof: 0, ms: i === skills ? 1100 : L.skillMs });
+    for (i = 1; i <= outs; i++) contacts.push({ phase: 'extra', n: i, amp: 0.46 - i * 0.09, tof: +(1.12 - i * 0.18).toFixed(3), ms: i === outs ? 0 : 900 });
+    return { warmups: warmups, skills: skills, first: warmups + 1, contacts: contacts };
+  }
+
+  /* Where Space was pressed. recorded = contacts already recorded at that moment.
+     0 = during skill 1, below 0 = that many jumps early, above 0 = that many skills late. */
+  function pressOffset(round, recorded) { return recorded - round.first; }
+
+  /* s: { start, count, first, skills, total } - where the counted window starts, how many skills it holds, and what's right.
+     shift: + is Right, - is Left. count: + is Up, - is Down.
+     countFirst: the window is too long to move far enough Right until the count comes down. */
+  function fix(s) {
+    var shift = s.first - s.start, count = s.skills - s.count;
+    return { shift: shift, count: count, ok: !shift && !count, countFirst: shift > 0 && count < 0 && s.first + s.count > s.total };
+  }
+
+  function times(n) { return n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function press(n, up, down) { return (n > 0 ? up : down) + ' ' + times(Math.abs(n)); }
+
+  function pressWords(offset, skills) {
+    if (offset >= skills) return 'You missed the start.';
+    if (offset < 0) return 'You pressed ' + plural(-offset, 'jump') + ' early.';
+    return offset ? 'You pressed ' + plural(offset, 'skill') + ' late.' : 'Good start.';
+  }
+
+  /* Coaching while Review is open. held: Confirm was pressed and something is still wrong, so spell it all out. */
+  function reviewText(s, held) {
+    var f = fix(s), shift = f.shift && press(f.shift, 'Right', 'Left'), count = f.count && press(f.count, 'Up', 'Down');
+    var why = s.recovered ? 'The start is off.' : pressWords(s.offset, s.skills);
+    if (held) {
+      if (f.ok) return 'That\'s it. Press Space to confirm.';
+      return 'Not quite. Press ' + (f.countFirst ? [count, shift] : [shift, count]).filter(Boolean).join(', then ') + '.';
+    }
+    if (f.countFirst) return why + ' Press ' + count + ' first, then ' + shift + '.';
+    if (f.shift) return (s.offset || s.recovered ? why : 'The start has moved.') + ' Press ' + shift + '.';
+    // Same words whether the count is right or wrong: spotting it is the judge's job until Confirm
+    return (s.recovered ? 'Routine recovered.' : s.offset ? 'Start fixed.' : 'Good start.') + ' Check the skill count, then press Space to confirm.';
+  }
+
+  function doneText(s) {
+    var out = 'HD is out of ' + s.skills + '.';
+    if (s.recovered) return 'Recovered. ' + out + ' Next time, let the athlete finish before you press Space.';
+    if (s.offset) return 'Fixed. ' + pressWords(s.offset, s.skills) + ' ' + out;
+    return (s.held ? 'Got there. ' : 'Spot on. ') + 'You started in skill 1 and ' + out;
+  }
+
+  var TEXT = {
+    ready: 'Press Space to start recording. Then watch the athlete.',
+    start: 'Press Space during the first skill.',
+    routine: 'Press Space when the routine is over.',
+    missed: 'The routine is over and Space wasn\'t pressed. Press it twice to open Review.',
+    stopped: 'Recording stopped early, so the rest is missing. Confirm this score, then use the backup: ESC 3 times.',
+    backup: 'Use the backup: press ESC 3 times. Your routine is the last one. Close the top slider in on it, then OK.',
+    wrongRoutine: 'That isn\'t your routine. Press X, then ESC 3 times. Yours is the last one.',
+    cutOff: 'Part of your routine is outside the window. Press X, then ESC 3 times and make it wider.',
+    other: 'This one isn\'t checked. Press Space to confirm, or X to dismiss.'
+  };
+
+  /* A recovered window: list of contacts (mine: from the judge's own routine), start: where the judge put skill 1.
+     Finds the routine, or says what's wrong. */
+  function findRecovered(list, skills, start) {
+    var idx = [], at = list[Math.min(start, list.length - 1)];
+    list.forEach(function (c, i) { if (c.mine && c.phase === 'routine') idx.push(i); });
+    if (!idx.length || !at.mine) return { problem: TEXT.wrongRoutine };
+    return idx.length < skills ? { problem: TEXT.cutOff } : { first: idx[0] };
+  }
+
+  var api = { LIMITS: LIMITS, TEXT: TEXT, makeRound: makeRound, pressOffset: pressOffset, fix: fix, reviewText: reviewText, doneText: doneText,
+    findRecovered: findRecovered };
+  root.QiraRules = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -69,6 +69,16 @@ but their shared data stays behind the Worker passwords.
   Setup offers it: Resume or Discard. It is cleared once the routine is in the log.
 - Reset mid-routine asks first, a deleted log entry can be undone, and a message shows if the device's storage is full.
 
+## Qira HD Simulator (qira.html)
+
+Two modes, chosen above the window. **Standard** waits for the judge: the first skill starts when Space is pressed.
+**Timing practice** doesn't: 3-8 warm-up jumps, then the routine starts by itself, about 1.5 s per skill. The judge presses
+Space during skill 1. About 1 routine in 4 stops after 4-9 skills, and out-bounces can be counted as skills, as on the real bed.
+Coaching for the start (Left / Right) and the skill count (Up / Down) shows above the keys (above the window on a computer), never in the
+Windows-style window. Confirm checks both; Review stays open until they're right. Space during the routine ends the recording:
+the judge confirms the part score, then finds the full routine as the last one in Recovery (ESC three times).
+The routine, the checks and the wording are in `js/qira-rules.js`. Page code is in `js/qira.js`.
+
 ## Shared links (landings.html)
 
 `?s=` (one pass) and `?pkg=` (a package) links can be written by anyone, so `cleanBlueprint` and `cleanPackageItems` in
@@ -300,6 +310,8 @@ and marked so search engines skip it.
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
+- `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
+  following the coaching always ends with the right start and skill count.
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
   judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split).
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
