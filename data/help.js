@@ -114,8 +114,8 @@ window.JUDGLE_HELP = {
     title: 'Difficulty Trainer',
     purpose: 'Practise DD codes and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
     quick: [
-      'Choose Trampoline (10 skills), Double mini (one pass, or two with Competition pair in Options) or Tumbling (an 8-element pass, or a Level 1 to 3 pass of 5 skills).',
-      'Pick an ALP level and routine, a DD range, or Custom DD range. A new routine starts straight away.',
+      'Choose Trampoline (10 skills), Double mini (one pass, or two with Competition pair in Options) or Tumbling (an 8-element pass).',
+      'Pick real competition routines, a DD range, or Custom DD range. A new routine starts straight away.',
       'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its DD code and its DD value. Playing from a row further down shows a small video at the top, so you can watch and type.',
       'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
     ],
@@ -146,11 +146,11 @@ window.JUDGLE_HELP = {
         ['Slow twists', 'Plays at normal speed and slows down only while the athlete is twisting'],
         ['Skill lab', 'Type any whole-somersault code (e.g. 820o), pick forward or backward, and watch it. Codes nobody could do are refused. Type several with spaces (41 43 803o) to play them in a row; forward or backward is worked out for you'],
         ['Skill progression', 'Trampoline, in the drop-down at the top. For watching, not marking: 35 skills building up from 40o to 844/, tuck then pike then straight, each with its DD code and DD. Good with Slow twists, the frame arrows and the repeat button. The link button beside the title copies a link that opens straight onto it'],
-        ['Level', 'Custom DD range or an ALP level. TRP Levels 1-2: compulsory routine; Level 3: set 1st routine; Levels 4-7: a 1st routine to the level\'s requirements, 2nd routines in its DD band. DMT: two passes at the level\'s combined DD (Levels 1-2: spotter passes)'],
+        ['Level links', 'ALP levels are not in the drop-down, but a link to one still opens it. TRP Levels 1-2: compulsory routine; Level 3: set 1st routine; Levels 4-7: a 1st routine to the level\'s requirements, 2nd routines in its DD band. DMT: two passes at the level\'s combined DD (Levels 1-2: spotter passes)'],
         ['Tumbling Levels 1 to 3', 'The set passes from the ALP: rolls, handstand, cartwheels, round-offs and jumps. Type the skill\'s name or a short form: forward roll or FR, backward roll or BR, cartwheel or CW, handstand roll or HS, half turn, straight jump, round-off or (, flic or F. Rolls, cartwheels and jumps have no difficulty, so their DD is 0. The skills are always shown done cleanly'],
         ['Repeats & look-alikes', 'TRA: adds a repeated skill (DD not counted) and a near-copy that is not a repeat. Near-copies are always skills athletes really do'],
         ['Competition pair', 'DMT: two passes, repeats checked across both (§13.1). Tap Pass 2 when ready'],
-        ['Routine #', 'Load a routine by its number, or tap the link icon to share it. The same number can give a different routine after an update']
+        ['Routine #', 'Load a routine by its number, or tap the link icon to share it. Links keep their routine. A number typed in later can give a different one after an update']
       ] }
     ],
     tips: [
@@ -159,8 +159,9 @@ window.JUDGLE_HELP = {
       'Full in (820) and full out (802) are different elements, so neither repeats the other, in any shape. Judgle takes it that tucked and piked twisters show a clear pause, so where the twist goes counts. With no clear pause the Code treats the same twist as a repeat (§14.5.4).',
       'Double mini: mounts are forward, usually twisting. Forward twisting is odd halves, backward even. Spotter passes are a straight jump (a half turn is a skill) then a backward spotter element on the spot.',
       'Tumbling DD: specials 0.1, whip 0.2, each somersault 0.5 plus twist and shape bonus; doubles and triples multiply the whole element. Bonus +1.0 for each 2nd and later element of 2.0+ (women) or 4.4+ (men). The DD range includes the bonus.',
-      'Up to half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones open with a forward somersault, then alternate forward and backward.',
+      'Up to half the trampoline routines are real competed routines (marked "a real routine"). Made-up ones copy how real ones are built: a forward somersault first, then alternating forward and backward, triples together at the start, straight doubles at the end, and no untwisted front somersaults.',
       'Some real routines are men\'s: they always show a male figure, so the men\'s triple bonus is right. One has a repeat, so watch for it.',
+      'Made-up double mini and tumbling passes copy the DD pattern of real Australian passes, filled with skills athletes do. Nobody mounts the double mini with an untwisted front somersault. With repeats on, the DD range is for pass 2 before the repeat is taken off.',
       'Double mini and tumbling passes land in different places: mostly the best zone, some in the worse zones, and some short on the track in tumbling. The landing never changes the DD.',
       'Athletes fold at the hips as their feet meet the bed or mat, and as they leave it for a forward skill. That is normal technique, not a pike.',
       'To count twist, watch the front and back of the outfit and the stripe down each side. Each half twist swaps front for back.',

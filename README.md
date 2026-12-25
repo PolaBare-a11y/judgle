@@ -328,7 +328,7 @@ and marked so search engines skip it.
 - `node tests/judge-history-run.js` - Judge History: reading state and national clubs panel sheets and panel PDFs, roles,
   apparatus, dates, name matching, merges, suggested merges, time since, filters and counts (made-up judges only).
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats, real routines (World Cup men's bonus).
-- `node tests/dd-bulk-run.js` - Difficulty Trainer bulk check: thousands of routines and passes at every level and DD range. DDs, links between skills, level requirements, repeats, totals.
+- `node tests/dd-bulk-run.js` - Difficulty Trainer bulk check: thousands of routines and passes at every level and DD range. DDs, links between skills, level requirements, repeats, totals, and that made-up trampoline routines are realistic.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure on all three apparatus: hands and feet stay put, nobody goes through the bed or track, nothing jumps between frames,
   twist speed and the clock positions where twists start and finish, and outfits (front and back differ, shorts never match the top).
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events
@@ -381,6 +381,19 @@ Men, women and each kind of hair have their own short drawing code: one long ver
 the 3D with it, on every Windows PC. `tests/windows-smoke.js` checks this on a Windows machine on GitHub for every pull request.
 How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
 the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
+
+## Difficulty Trainer made-up routines and levels
+
+Made-up trampoline routines follow what real ones do (`realisticAt`, `realisticOrder` in `js/dd-rules.js`): no untwisted front somersaults, only
+somersaults found in real routines, triples together from skill 1, straight doubles in the last two skills, and no singles to speak of in
+elite routines. New links carry `v=2`; a link without it was made before these rules and still gives its old routine or pass.
+
+Made-up double mini and tumbling passes take the DD of each skill from a real Australian pass, then fill it with skills athletes do
+(`generateDMT2`, `generateTUM2`, `DMT_SKILLS`, `TUM_SKILLS`). `node tools/dd-real/patterns.js` prints the pattern tables from
+`data/dd-real.json`. New tables change what `v=2` links give, so raise the link version (`RULES_V` in `js/dd.js`) with them.
+
+**ALP levels are off the menu** on all three disciplines, but all their code is kept: set `SHOW_ALP_LEVELS` to `true` in `js/dd.js` to bring them
+back. A link to a level (`lvl=`) still opens it, and a level saved on a device gives real routines instead.
 
 ## Difficulty Trainer faults on trampoline Levels 1 to 3
 
