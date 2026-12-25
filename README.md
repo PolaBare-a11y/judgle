@@ -79,6 +79,14 @@ Windows-style window. Confirm checks both; Review stays open until they're right
 the judge confirms the part score, then finds the full routine as the last one in Recovery (ESC three times).
 The routine, the checks and the wording are in `js/qira-rules.js`. Page code is in `js/qira.js`.
 
+## Explanations (landings.html)
+
+After each ruling, `explainRuling` in `js/landings.js` builds two texts. The main one is written as a CJP talking to a newer judge:
+what happened, what we take and why, then the total. Keep it in short, plain sentences with no formulas or coordinates. The exact rule,
+newsletter note and foot measurements go behind the **Why?** link. Each fault has its own `say` (main text) and `rule` (behind Why?).
+On trampoline, a foot or a fall on the end deck is 1.0 and only a hand is 0.5 (TRA 20.2.2.3). Passes added to a package start with
+an empty coach note.
+
 ## Shared links (landings.html)
 
 `?s=` (one pass) and `?pkg=` (a package) links can be written by anyone, so `cleanBlueprint` and `cleanPackageItems` in
