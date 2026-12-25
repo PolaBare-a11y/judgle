@@ -112,6 +112,37 @@ window.JUDGLE_HELP = {
     ]
   },
 
+  ddpad: {
+    title: 'DD Pad',
+    purpose: 'A test of live DD input. Watch a routine and write each DD code with your finger or a pen, without looking down. Judgle reads your writing.',
+    quick: [
+      'Tap Teach my marks first, so Judgle learns how you write.',
+      'Choose what to watch and tap Start. The routine plays at the top. Write anywhere below it.',
+      'Write each code without its somersault count, then pause. One buzz means it was read, two means it is unsure.',
+      'At the end, tap Misread on any skill Judgle read wrongly. Leave the ones you wrote wrongly.'
+    ],
+    controls: [
+      { heading: 'Writing', items: [
+        ['Codes', '001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0'],
+        ['Shape, always last', 'Circle for tuck, < for pike, a stroke for straight'],
+        ['Mistakes', 'Keep going and fix them at the end. Your ink is always kept'],
+        ['Pause that ends a skill', 'Longer if your skills are being split, shorter if two are running together'],
+        ['Finish', 'Ends early. A routine from Judgle finishes by itself; on Another screen, tap Finish']
+      ] },
+      { heading: 'After the routine', items: [
+        ['Misread', 'You wrote the right code and Judgle read it wrongly'],
+        ['Read as box', 'Type what you really wrote, if it was something else'],
+        ['Join to next, Remove', 'For a skill that was split in two, or an extra one'],
+        ['Orange box', 'Judgle was unsure of this one'],
+        ['Behind', 'How long after landing you finished writing, on average'],
+        ['Save my writing', 'Makes a file of your ink, to help improve the reading']
+      ] }
+    ],
+    tips: [
+      'Somersaults from feet to feet only for now. Skills landing on the back, front or seat can\'t be written yet.',
+      'Buzzing depends on the phone. iPhones don\'t buzz from a web page.'
+    ]
+  },
   dd: {
     title: 'Difficulty Trainer',
     purpose: 'Practise DD codes and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DD Pad - Judgle</title>
+  <meta name="jg-footer" content="A test of writing DD codes by hand without looking down. Your writing stays on this device.">
+  <meta name="jg-help" content="ddpad">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/ddpad.css">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-green)">
+    <div class="jg-header-title">
+      <h1>DD Pad</h1>
+      <span class="jg-header-tag">Testing</span>
+      <p class="jg-header-sub">Watch the routine and write each DD code without looking down.</p>
+    </div>
+    <div class="jg-header-actions">
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="ig-card" id="setup">
+      <h2>Write a routine <button type="button" class="jg-info" data-info="writeInfo" aria-label="How to write"></button></h2>
+      <p class="jg-info-text hidden" id="writeInfo">Leave off the somersault count: 001&lt; is 12001&lt;, 01&lt; is 801&lt; and 1/ is 41/. A dash is the same as 0, and is easier to tell from a tuck. Write the marks on top of each other or side by side, as big as you like. Finish every skill with its shape: a circle for tuck, &lt; for pike, a stroke for straight. Then pause and it moves on. Don't stop to fix a mistake: you can do that at the end.</p>
+      <div class="dp-fields">
+        <label>Watch <select id="source">
+          <option value="elite">Senior routines</option>
+          <option value="club">Club routines</option>
+          <option value="none">Another screen (pad only)</option>
+        </select></label>
+        <label id="speedField">Speed <select id="speed"><option value="1">Full speed</option><option value="0.75">&frac34; speed</option><option value="0.5">&frac12; speed</option></select></label>
+        <label>Pause that ends a skill <select id="pause"><option value="500">0.5 seconds</option><option value="700">0.7 seconds</option><option value="900">0.9 seconds</option><option value="1200">1.2 seconds</option></select></label>
+      </div>
+      <button type="button" class="ig-btn ig-primary dp-start" id="btnStart"><i class="fas fa-pen" aria-hidden="true"></i> Start</button>
+      <p class="dp-error hidden" id="error" role="alert"></p>
+    </section>
+
+    <section class="ig-card hidden" id="review">
+      <h2>What Judgle read <button type="button" class="jg-info" data-info="reviewInfo" aria-label="About the results"></button></h2>
+      <p class="jg-info-text hidden" id="reviewInfo">Each row shows your ink, what Judgle read and the answer. If Judgle read your ink wrongly, tap Misread, or type what you wrote. If you wrote the wrong code, leave it. That keeps the two scores apart: how well Judgle reads you, and how many codes you got right.</p>
+      <div class="dp-scores" id="scores" aria-live="polite"></div>
+      <div id="rows"></div>
+      <button type="button" class="ig-btn ig-primary dp-start" id="btnAgain"><i class="fas fa-pen" aria-hidden="true"></i> Next routine</button>
+    </section>
+
+    <section class="ig-card">
+      <h2>My marks <button type="button" class="jg-info" data-info="marksInfo" aria-label="About my marks"></button></h2>
+      <p class="jg-info-text hidden" id="marksInfo">Teach Judgle how you write each mark, twice. It takes about a minute. It then reads those marks from your writing only, so do this first if you write pike like an &ldquo;a&rdquo; or a &ldquo;c&rdquo;.</p>
+      <p class="ig-muted" id="marksState"></p>
+      <div class="dp-buttons">
+        <button type="button" class="ig-btn" id="btnTeach">Teach my marks</button>
+        <button type="button" class="ig-btn hidden" id="btnForget">Forget my marks</button>
+      </div>
+    </section>
+
+    <section class="ig-card hidden" id="history">
+      <h2>So far <button type="button" class="jg-info" data-info="historyInfo" aria-label="About so far"></button></h2>
+      <p class="jg-info-text hidden" id="historyInfo">Your last 20 routines on this device. Save my writing makes a file with your ink, what was read and the answers. Send it to whoever is improving the reader. Nothing is sent by itself.</p>
+      <p id="historyText"></p>
+      <div class="dp-buttons">
+        <button type="button" class="ig-btn" id="btnSave">Save my writing</button>
+        <button type="button" class="ig-btn" id="btnClear">Clear</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- While writing: the routine on top, the pad below -->
+  <div class="dp-live hidden" id="live">
+    <div id="viewerMount"></div>
+    <div class="dp-prompt hidden" id="prompt" aria-live="polite"></div>
+    <div class="dp-pad" id="padBox">
+      <canvas id="pad" aria-label="Write here"></canvas>
+      <span class="dp-count" id="count" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="ig-btn dp-stop" id="btnStop">Finish</button>
+  </div>
+
+<script src="js/judgle-storage.js"></script>
+<script src="js/judgle-utils.js"></script>
+<script src="js/judgle-recognizer.js"></script>
+<script src="data/help.js"></script>
+<script src="js/judgle-help.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="js/dd-rules.js"></script>
+<script src="js/dd-look.js"></script>
+<script src="js/dd-outfit.js"></script>
+<script src="data/dd-body.js"></script>
+<script src="js/dd-hair.js"></script>
+<script src="js/dd-body.js"></script>
+<script src="js/dd-ground.js"></script>
+<script src="js/dd-viewer.js"></script>
+<script src="js/ddpad-rules.js"></script>
+<script src="js/ddpad.js"></script>
+<script src="js/register-sw.js"></script>
+</body>
+</html>

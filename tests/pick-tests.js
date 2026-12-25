@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const root = path.join(__dirname, '..');
 
 // Each group in browser-smoke.js and roughly how many seconds it takes on GitHub (only used to share them out evenly).
-const GROUPS = { pages: 29, small: 18, jed: 4, position: 8, offline: 30, alloc: 7, dd: 51, 'dd-camera': 31, 'dd-travel': 34,
+const GROUPS = { pages: 29, small: 18, jed: 4, position: 8, offline: 30, alloc: 7, ddpad: 25, dd: 51, 'dd-camera': 31, 'dd-travel': 34,
   integrity: 25, events: 26, assess: 17 };
 const ALL = Object.keys(GROUPS), DD = ['dd', 'dd-camera', 'dd-travel'];
 // Which groups open each page. "small" covers the pages with only a few checks each. "events" is every tool that shares the
@@ -18,7 +18,7 @@ const ALL = Object.keys(GROUPS), DD = ['dd', 'dd-camera', 'dd-travel'];
 const PAGE_GROUPS = { index: ['small'], resources: ['small'], judgle: ['small'], qira: ['small'], rtinput: ['small'], landings: ['small'],
   jed: ['small', 'jed'], position: ['small', 'position', 'offline'], dd: DD, integrity: ['integrity'], qualify: ['events'],
   athlete: ['events'], events: ['events'], assess: ['assess'], 'assess-admin': ['assess'], 'judge-allocation': ['alloc'],
-  'judge-history': ['events'], about: [], '404': [] };
+  'judge-history': ['events'], ddpad: ['ddpad'], about: [], '404': [] };
 const BATCH_SECONDS = 80;
 
 // Files with no page that lists them. First match wins; [] means "pages" is enough.

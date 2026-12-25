@@ -107,8 +107,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', 'ddpad', '404'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer', ddpad: 'DD Pad' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 // Groups: every section below starts with want('<group>'). No names given: all of them run.
 // node tests/browser-smoke.js dd jed   runs just those two. tests/pick-tests.js chooses the groups a change needs.
@@ -156,7 +156,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('index: wrong admin password is refused', /not right|wait|many/i.test(await p.textContent('#adminError')), await p.textContent('#adminError'));
     await p.fill('#adminPassword', 'jump'); await p.click('#adminSubmit'); await p.waitForSelector('.admin-group');
     const adm = await p.$$eval('.admin-group .project-card', cs => cs.map(c => c.getAttribute('href')));
-    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 10, adm.join(','));
+    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html', 'ddpad.html'].every(h => adm.indexOf(h) > -1) && adm.length === 11, adm.join(','));
     check('index: own-password admin cards show a lock', await p.$$eval('.admin-group .admin-lock', ls => ls.length) === 2);
     const cards2 = await p.$$eval('.project-group:not(.admin-group)', gs => gs.map(g => g.querySelectorAll('.project-card').length).join(','));
     check('index: other groups unchanged when signed in', cards2 === '1,3,1,1', cards2);
@@ -921,6 +921,40 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   }
 
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
+  // DD Pad: a routine is written with the mouse, one code at a time, and marked
+  if (want('ddpad')) { const c = await browser.newContext({ viewport: { width: 390, height: 780 } }); const p = await c.newPage(); watch(p);
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ ddpad: 1 })); } catch (e) {} });
+    await p.goto(base + 'ddpad.html');
+    const stroke = async pts => { const b = await p.locator('#pad').boundingBox(), at = q => [b.x + 60 + q[0] * 130, b.y + 50 + q[1] * 130];
+      await p.mouse.move(...at(pts[0])); await p.mouse.down(); for (const q of pts.slice(1)) await p.mouse.move(...at(q), { steps: 6 }); await p.mouse.up(); };
+    const ring = Array.from({ length: 17 }, (x, i) => [.5 + .45 * Math.sin(i / 8 * Math.PI), .5 - .45 * Math.cos(i / 8 * Math.PI)]);
+    const M = { '-': [[0, .5], [1, .5]], 1: [[.5, 0], [.5, 1]], o: ring, '<': [[.9, 0], [.1, .5], [.9, 1]], '/': [[.8, 0], [.2, 1]] };
+    const write = async code => { const n = await p.textContent('#count'); for (const m of code) await stroke(M[m]); await p.waitForFunction(x => document.getElementById('count').textContent !== x, n, { timeout: 6000 }); };
+    // pad only: no answers to mark against
+    await p.selectOption('#source', 'none'); await p.click('#btnStart');
+    check('ddpad: pad only gives the pad nearly the whole screen', (await p.locator('#pad').boundingBox()).height > 700);
+    for (const w of ['--1<', '1-1o', '1/', '-1<']) await write(w);
+    await p.click('#btnStop');
+    const got = await p.$$eval('#rows input', xs => xs.map(x => x.value).join(' '));
+    check('ddpad: four written codes are read', got === '001< 101o 1/ 01<', got);
+    await p.fill('#rows input >> nth=2', '801o'); await p.press('#rows input >> nth=2', 'Enter');
+    check('ddpad: typing over a reading counts it as misread', /3 of 4/.test(await p.textContent('#scores')) && await p.inputValue('#rows input >> nth=2') === '01o', await p.textContent('#scores'));
+    // a routine from Judgle
+    await p.selectOption('#source', 'elite'); await p.selectOption('#speed', '1'); await p.click('#btnStart');
+    await p.waitForFunction(() => window.__ddViewer && window.__ddViewer.time > 0.1, null, { timeout: 30000 });
+    const v = await p.locator('#viewerMount canvas').boundingBox(), d = await p.locator('#pad').boundingBox();
+    check('ddpad: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 781, JSON.stringify([v, d]));
+    await write('--1<'); await p.click('#btnStop');
+    check('ddpad: marked against the ten skills', / of 10codes right/.test(await p.textContent('#scores')) && await p.locator('#rows .dp-row:not(.dp-head)').count() >= 10, await p.textContent('#scores'));
+    check('ddpad: both routines are kept', /^2 routines/.test(await p.textContent('#historyText')));
+    // teaching: nine marks, twice each
+    await p.click('#btnTeach');
+    for (const m of ['-', '1', '1', '1', '1', '1', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const t = await p.textContent('#prompt'); await stroke(M[m]);
+      await p.waitForFunction(x => document.getElementById('live').classList.contains('hidden') || document.getElementById('prompt').textContent !== x, t); }
+    check('ddpad: taught marks are used and kept', /your own marks/.test(await p.textContent('#marksState')) && await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_marks')).length) === 18);
+    check('ddpad: no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await c.close(); }
+
   if (want('integrity')) { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });
     const p = await ic.newPage(); watch(p); await p.goto(base + 'integrity.html'); await p.waitForSelector('.ig-event', { timeout: 5000 }).catch(() => {});
