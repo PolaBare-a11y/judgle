@@ -17,6 +17,8 @@
   var PREF_KEY = JudgleStorage.KEYS.ddPrefs;
 
   var state = { disc: 'TRA', athlete: 'random', level: 0, routine: 1, round: null, scored: null, checked: false };
+  var RULES_V = 2;               // today's rules for made-up routines and passes (js/dd-rules.js). A link without v= was made before them
+  var SHOW_ALP_LEVELS = false;   // ALP levels are off the menu (owner, Dec 2026). Links to a level still open; true puts them back
 
   /* ---------- Preferences ---------- */
   function loadPrefs() {
@@ -43,7 +45,9 @@
       $('optRepeats').checked = !!p.repeats;
       $('optPair').checked = !!p.pair;
       state.custom = !!p.custom;
-      state.level = p.level || 0; state.real = !!p.real; state.prog = disc === 'TRA' && !!p.prog;
+      state.level = SHOW_ALP_LEVELS ? p.level || 0 : 0;
+      state.real = !!p.real || !!p.level && !SHOW_ALP_LEVELS;      // a level saved before they went off the menu: real routines instead
+      state.prog = disc === 'TRA' && !!p.prog;
     }
     $('optPairWrap').classList.toggle('hidden', disc !== 'DMT');
     buildPicker();
@@ -52,7 +56,25 @@
   /* One dropdown picks what to practise: real competition routines (first in the list: owner, Dec 2026), an ALP level and routine (trampoline), a preset DD range, or a
      custom range (shows the min/max boxes). */
   function buildPicker() {
-    var sel = $('ddLevel'), html = '';
+    var sel = $('ddLevel'), html = levelOptions();
+    if (!SHOW_ALP_LEVELS) html = html.replace(/<optgroup label="ALP levels.*?<\/optgroup>/, '');
+    html += '<optgroup label="DD range">';
+    PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
+    html += '<option value="custom">Custom DD range…</option></optgroup>';
+    sel.innerHTML = html;
+  }
+  // A link to a level that is off the menu: the menu names it while it is open, and drops it once something else is picked.
+  function nameLinkedLevel(v) {
+    var old = $('ddLevel').querySelector('[data-linked]');
+    if (old) old.remove();
+    if (v.charAt(0) !== 'L' || $('ddLevel').querySelector('option[value="' + v + '"]')) return;
+    var box = document.createElement('div'); box.innerHTML = '<select>' + levelOptions() + '</select>';
+    var o = box.querySelector('option[value="' + v + '"]');
+    if (o) { o.setAttribute('data-linked', ''); $('ddLevel').appendChild(o); }
+  }
+  // Everything in the menu above the DD ranges, ALP levels included
+  function levelOptions() {
+    var html = '';
     if (state.disc === 'TUM') {
       html += '<optgroup label="Real passes"><option value="R">Real competition passes</option></optgroup><optgroup label="ALP levels">';
       for (var tl = 1; tl <= 3; tl++) for (var tp = 1; tp <= 2; tp++) html += '<option value="L' + tl + '-' + tp + '">Level ' + tl + ' · pass ' + tp + '</option>';
@@ -70,10 +92,7 @@
       for (var d = 1; d <= 10; d++) html += '<option value="L' + d + '-1">Level ' + d + '</option>';
       html += '</optgroup>';
     }
-    html += '<optgroup label="DD range">';
-    PRESETS[state.disc].forEach(function (pr, i) { html += '<option value="P' + i + '">' + pr[0] + ' · DD ' + pr[1].toFixed(1) + '–' + pr[2].toFixed(1) + '</option>'; });
-    html += '<option value="custom">Custom DD range…</option></optgroup>';
-    sel.innerHTML = html;
+    return html;
   }
   function currentPick() {
     if (state.prog) return 'G';
@@ -98,6 +117,7 @@
   function activeLevel() { return state.level || 0; }
   function syncLevel() {
     var v = currentPick();
+    nameLinkedLevel(v);
     $('ddLevel').value = v;
     $('ddMain').classList.toggle('dd-prog', v === 'G');      // the progression is for watching: no answer boxes or routine buttons
     $('rangeField').classList.toggle('hidden', v !== 'custom');
@@ -127,7 +147,7 @@
     var range = readRange(), o = overrides || {};
     var lvl = activeLevel();
     var opts = {
-      disc: state.disc, min: range[0], max: range[1], seed: seed,
+      disc: state.disc, min: range[0], max: range[1], seed: seed, v: o.v || RULES_V,
       level: lvl || undefined, real: !!state.real, routine: lvl ? state.routine : undefined,
       repeats: !lvl && $('optRepeats').checked && !$('optRepeatsWrap').classList.contains('hidden'),
       pair: state.disc === 'DMT' && $('optPair').checked,
@@ -147,7 +167,7 @@
     if (r.real) return 'd=' + r.disc + '&real=1&seed=' + r.seed + '&ath=' + r.athlete;
     if (r.level) return 'd=' + r.disc + '&lvl=' + r.level + (r.disc !== 'DMT' ? '&rt=' + r.routine : '') + '&seed=' + r.seed + '&ath=' + r.athlete;
     return 'd=' + r.disc + '&min=' + r.min + '&max=' + r.max + '&seed=' + r.seed +
-      (r.repeats ? '&rep=1' : '') + (r.pair ? '&pair=1' : '') + (r.disc === 'TRA' ? '&ath=' + r.athlete : '');
+      (r.repeats ? '&rep=1' : '') + (r.pair ? '&pair=1' : '') + (r.disc === 'TRA' ? '&ath=' + r.athlete : '') + (r.v ? '&v=' + r.v : '');
   }
 
   /* ---------- Render ---------- */
@@ -581,7 +601,7 @@
       else if (qs.get('min')) { state.level = 0; state.custom = false; state.real = false; syncLevel(); }
       if (qs.get('prog') === '1') { state.disc = 'TRA'; setDisc('TRA', true); applyPick('G'); }
       var ath = qs.get('ath');
-      build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null });
+      build(parseInt(qs.get('seed'), 10) || newSeed(), { athlete: ath === 'female' || ath === 'male' ? ath : null, v: qs.get('v') === '2' ? 2 : 1 });
     } else build(newSeed());             // open straight onto a routine
   }
   init();
