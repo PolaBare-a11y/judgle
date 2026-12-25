@@ -300,9 +300,8 @@
   let skillMatchScores = new Array(10).fill(null);
   let skillDDs = new Array(10).fill('');
   let skillFaults = Array.from({ length: 10 }, () => []);
-  /* Live score (trampoline): the HD zone (cell id) and time of flight typed for each skill. Sums: js/live-score-rules.js */
+  /* Live score (trampoline): the HD zone (cell id) of each skill. Sums and the made-up ToF: js/live-score-rules.js */
   let skillHD = new Array(10).fill('');
-  let skillToF = new Array(10).fill('');
   let liveScoreOn = false;
 
   let landingDeduction = 0;
@@ -456,7 +455,6 @@
       skillDDs: skillDDs.slice(0, maxSkills),
       skillFaults: skillFaults.slice(0, maxSkills).map(arr => [...arr]),
       skillHD: skillHD.slice(0, maxSkills),
-      skillToF: skillToF.slice(0, maxSkills),
       liveScore: liveScoreActive(),
       landingDeduction: landingDeduction,
       landingTimestamp: landingTimestamp,
@@ -593,8 +591,7 @@
     skillDDs = new Array(maxSkills).fill('');
     skillFaults = Array.from({ length: maxSkills }, () => []);
     skillHD = new Array(maxSkills).fill('');
-    skillToF = new Array(maxSkills).fill('');
-    clearLiveLists();
+    clearLiveList();
 
     landingDeduction = 0;
     landingTimestamp = 0;
@@ -976,7 +973,7 @@
      ========================================================================== */
   function liveScoreActive(disc = currentDiscipline) { return liveScoreOn && LiveScore.available(disc); }
   function liveRowHtml(i, isPerformed) {
-    const extra = `<div class="live-row-extra"><label class="dd-input-wrapper live-tof"><span class="dd-prefix-lbl">ToF</span><input type="text" inputmode="decimal" maxlength="6" class="dd-text-input" id="tofInput${i}" placeholder="1.75" value="${escapeHtml(skillToF[i] || '')}" ${isPerformed ? '' : 'disabled'} data-on-input='["updateSkillToF", ${i}, "$value"]'></label><span class="live-dd" id="liveDD${i}"></span></div>`;
+    const extra = `<span class="live-dd" id="liveDD${i}"></span>`;
     return zoneCellsHtml(i, isPerformed, LiveScore.zone(skillHD[i]), null, 'setLiveZone', extra);
   }
   function setLiveZone(i, cellId) {
@@ -985,16 +982,14 @@
     renderReviewSummary();
     triggerFeedback('tap');
   }
-  function updateSkillToF(i, value) { skillToF[i] = String(value || '').slice(0, 6); renderLiveScoreStatus(); }
-  function clearLiveLists() { ['liveDDList', 'liveToFList'].forEach(id => { document.getElementById(id).value = ''; }); }
+  function clearLiveList() { document.getElementById('liveDDList').value = ''; }
   function toggleLiveScore(on) { liveScoreOn = Boolean(on); renderReviewSummary(); }
-  /* Paste a whole routine: values go to the skills in order. The rows are updated in place, so typing isn't interrupted. */
-  function fillLiveList(kind, text) {
-    const list = LiveScore.splitList(text);
-    list.forEach((v, i) => {
-      const box = kind === 'tof' ? document.getElementById(`tofInput${i}`) : document.getElementById(`ddInput${i}`);
-      if (kind === 'tof') skillToF[i] = v.slice(0, 6); else skillDDs[i] = v.slice(0, 20);
-      if (box) box.value = kind === 'tof' ? skillToF[i] : skillDDs[i];
+  /* Paste a whole routine's DD codes: they go to the skills in order. The rows are updated in place, so typing isn't interrupted. */
+  function fillLiveList(text) {
+    LiveScore.splitList(text).forEach((v, i) => {
+      const box = document.getElementById(`ddInput${i}`);
+      skillDDs[i] = v.slice(0, 20);
+      if (box) box.value = skillDDs[i];
     });
     renderLiveScoreStatus();
   }
@@ -1006,14 +1001,12 @@
     document.getElementById('liveScoreBody').classList.toggle('hidden', !liveScoreOn);
     if (!liveScoreActive()) return;
     const data = getActiveRoutineSnapshot();
-    let hd = 0, tof = 0, dd = 0;
+    let hd = 0, dd = 0;
     for (let i = 0; i < skillsPerformed; i++) {
       if (LiveScore.zone(skillHD[i])) hd++;
-      const tofOk = LiveScore.readTof(skillToF[i]) !== null, d = LiveScore.readDD(skillDDs[i]);
-      if (tofOk) tof++;
+      const d = LiveScore.readDD(skillDDs[i]);
       if (d) dd++;
-      const box = document.getElementById(`tofInput${i}`), note = document.getElementById(`liveDD${i}`);
-      if (box) box.parentNode.classList.toggle('live-bad', !tofOk && Boolean(skillToF[i].trim()));
+      const note = document.getElementById(`liveDD${i}`);
       if (note) {
         const typed = (skillDDs[i] || '').trim();
         note.textContent = d ? `DD ${(d.v / 10).toFixed(1)}` : (typed ? 'DD code not read' : '');
@@ -1023,7 +1016,7 @@
     const landed = landingActive(currentDiscipline, skillsPerformed);
     const p = LiveScore.partsAfter(data, skillsPerformed, landed);
     p.show = LiveScore.ready(data);
-    const missing = [['HD', hd], ['ToF', tof], ['DD', dd]].filter(x => x[1] < skillsPerformed)
+    const missing = [['HD', hd], ['DD', dd]].filter(x => x[1] < skillsPerformed)
       .map(x => `${x[0]} ${x[1]} of ${skillsPerformed}`);
     document.getElementById('liveScoreStatus').textContent = LiveScore.cells(p).map(c => `${c.label} ${c.text}`).join('  ·  ') +
       (missing.length ? `. Not on the video until filled in: ${missing.join(', ')}` : '');
@@ -1050,7 +1043,7 @@
       const cell = p.n ? LiveScore.zone(data.skillHD[p.n - 1]) : null;
       drawHdZoneMap(ctx, w, h, scale, pad, cell ? { key: `skill_${p.n - 1}`, val: cell.value, faults: [cell.label], alpha: 1 } : null);
     }
-    if (p.show.tof) {
+    {
       const y = p.show.h ? lm.tofY : h - pad - lm.tofH;
       ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
       drawRoundedRect(ctx, lm.tofX, y, lm.tofW, lm.tofH, 9 * scale);
@@ -1062,13 +1055,13 @@
       ctx.textAlign = 'right';
       ctx.font = `800 ${20 * scale}px ${font}`;
       ctx.fillStyle = p.fresh && !p.landed ? cols.orange : '#ffffff';
-      ctx.fillText(p.n ? `${LiveScore.fmtTof(LiveScore.readTof(data.skillToF[p.n - 1]))} s` : '–', lm.tofX + lm.tofW - 11 * scale, y + 26.5 * scale);
+      ctx.fillText(p.n ? `${LiveScore.fmtTof(LiveScore.demoTof(data)[p.n - 1])} s` : '–', lm.tofX + lm.tofW - 11 * scale, y + 26.5 * scale);
     }
 
-    const list = LiveScore.cells(p), right = p.show.h || p.show.tof ? lm.tofX - 12 * scale : w - pad;
+    const list = LiveScore.cells(p), right = lm.tofX - 12 * scale;
     const room = right - pad, lift = String(data.watermarkText || '').trim() ? 24 * scale : 0;
     const cellW = Math.min(112 * scale, room / list.length), bar = cellW >= 78 * scale;
-    const tagH = 20 * scale, tagW = 100 * scale;
+    const tagH = 20 * scale, tagW = 142 * scale;
     const boxW = bar ? cellW * list.length : Math.min(room, 150 * scale);
     const boxH = bar ? 62 * scale : (list.length * 25 + 12) * scale;
     const x = pad, y = h - pad - lift - boxH;
@@ -1076,13 +1069,13 @@
     ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
     drawRoundedRect(ctx, x, y, Math.max(boxW, bar ? tagW + 20 * scale : 0), boxH, 10 * scale);
     ctx.fill();
-    ctx.fillStyle = '#ffb020';                                // the "Provisional" tag is always there
+    ctx.fillStyle = '#ffb020';                                // always there: the times of flight are made up
     drawRoundedRect(ctx, x, y - tagH - 5 * scale, tagW, tagH, 5 * scale);
     ctx.fill();
     ctx.fillStyle = '#111111';
     ctx.textAlign = 'center';
     ctx.font = `800 ${12.5 * scale}px ${font}`;
-    ctx.fillText('PROVISIONAL', x + tagW / 2, y - 5 * scale - tagH / 2 + 4.5 * scale, tagW - 8 * scale);
+    ctx.fillText('DEMO · PROVISIONAL', x + tagW / 2, y - 5 * scale - tagH / 2 + 4.5 * scale, tagW - 8 * scale);
 
     list.forEach((c, i) => {
       const changed = p.fresh && (!p.landed || c.id === 'e' || c.id === 'total');
@@ -1114,8 +1107,8 @@
     if (!data.liveScore) return { label: 'Net ' + scoreName(data.discipline), value: netScore.toFixed(1), sub: `Deductions: -${totalDeduct.toFixed(1)}` };
     const cells = LiveScore.cells(LiveScore.at(data, 0, true)), total = cells.find(c => c.id === 'total');
     return total
-      ? { label: 'Provisional total', value: total.text, sub: cells.filter(c => c !== total).map(c => `${c.id === 'e' ? 'E' : c.label} ${c.text}`).join(' · ') }
-      : { label: 'Provisional E-Score', value: cells[0].text, sub: `Deductions: 2 × -${totalDeduct.toFixed(1)}` };
+      ? { label: 'Demo total', value: total.text, sub: cells.filter(c => c !== total).map(c => `${c.id === 'e' ? 'E' : c.label} ${c.text}`).join(' · ') }
+      : { label: 'Demo E-Score', value: cells[0].text, sub: `Deductions: 2 × -${totalDeduct.toFixed(1)}` };
   }
 
   /* Preview: the same drawing on a canvas over the video, clear of the player's buttons. */
@@ -1129,7 +1122,7 @@
     if (!show) { lastLiveKey = ''; return; }
     const data = getActiveRoutineSnapshot(), p = LiveScore.at(data, cur, isEnded);
     const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const key = [p.n, p.landed, p.fresh, p.total, w, h, dpr, currentColorScheme].join('|');
+    const key = [p.n, p.landed, p.fresh, p.e, p.h, p.tof, p.dd, w, h, dpr, currentColorScheme].join('|');
     if (key === lastLiveKey) return;
     lastLiveKey = key;
     el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
@@ -1288,7 +1281,6 @@
       skillDDs: [...skillDDs],
       skillFaults: skillFaults.map(arr => [...arr]),
       skillHD: [...skillHD],
-      skillToF: [...skillToF],
       liveScore: liveScoreActive(),
       landingDeduction,
       landingTimestamp,
@@ -1577,8 +1569,7 @@
         dd: ddStr || null,
         deduction: Number(deductVal.toFixed(1)),
         faults: faultsArr,
-        hdZone: LiveScore.zone(routineData.skillHD?.[i])?.label || null,
-        tof: String(routineData.skillToF?.[i] || '').trim() || null
+        hdZone: LiveScore.zone(routineData.skillHD?.[i])?.label || null
       });
     }
 
@@ -1667,11 +1658,10 @@
       'EndSlateDurationSec',
       'WatermarkText',
       'LiveScore',
-      'HDZone',
-      'ToF'
+      'HDZone'
     ];
 
-    const makeRow = (entryType, skillNum, tsSec, tsFmt, dd, deduct, faultsArr, hdZone, tof) => [
+    const makeRow = (entryType, skillNum, tsSec, tsFmt, dd, deduct, faultsArr, hdZone) => [
       p.schemaVersion,
       p.exportedAt,
       p.exportMode,
@@ -1697,8 +1687,7 @@
       p.branding.endSlateDurationSec,
       p.branding.watermarkText,
       p.liveScore ? 'true' : 'false',
-      hdZone || '',
-      tof || ''
+      hdZone || ''
     ].map(escapeCsvCell).join(',');
 
     const lines = [headers.join(',')];
@@ -1715,8 +1704,7 @@
           sk.dd || '',
           sk.deduction,
           sk.faults,
-          sk.hdZone,
-          sk.tof
+          sk.hdZone
         ));
       });
       if (p.landing) {
@@ -1829,8 +1817,7 @@
           dd: (row[idxOf('DD')] || '').trim() || null,
           deduction: deduct,
           faults,
-          hdZone: (row[idxOf('HDZone')] || '').trim() || null,
-          tof: (row[idxOf('ToF')] || '').trim() || null
+          hdZone: (row[idxOf('HDZone')] || '').trim() || null
         });
       } else if (entryType === 'landing') {
         landing = {
@@ -1894,9 +1881,8 @@
         skillDDs = new Array(maxSkills).fill('');
         skillFaults = Array.from({ length: maxSkills }, () => []);
         skillHD = new Array(maxSkills).fill('');
-        skillToF = new Array(maxSkills).fill('');
         liveScoreOn = parsed.liveScore === true;
-        clearLiveLists();
+        clearLiveList();
 
         parsed.skills.forEach((sk, idx) => {
           const slot = (typeof sk.skillNumber === 'number' && sk.skillNumber >= 1 && sk.skillNumber <= maxSkills)
@@ -1908,7 +1894,6 @@
             skillDDs[slot] = sk.dd ? String(sk.dd) : '';
             skillFaults[slot] = Array.isArray(sk.faults) ? sk.faults.map(String) : [];
             skillHD[slot] = (JudgleRules.hdCellByLabel(sk.hdZone) || {}).id || '';
-            skillToF[slot] = sk.tof ? String(sk.tof).slice(0, 6) : '';
           }
         });
 

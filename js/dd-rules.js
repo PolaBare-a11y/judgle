@@ -540,12 +540,13 @@
     // World Cup men's qualification (owner's DD sheets, Dec 2026). "M " = a men's routine (men's triple bonus).
     // Each checked against the sheet: number of triples matches the bonus written (0.3 for each past five); the
     // Spanish routine matches the owner's sum (17.9). Interrupted routines (fewer than 10 skills) were left out.
+    // The Japanese routine ends with two triple backs running, tuck then pike (owner, Dec 2026).
     // A routine with a repeat (NZL) stays here for the real-routine quiz but is never picked for a DD range.
     'M 201< 101< 003< 000o 001< 101o 001o 000< 23/ 44/', 'M 003< 101< 001< 101o 003o 31< 001o 13< 03< 44/',
     'M 003< 101< 003o 000o 001< 101o 001o 31< 03< 44/', 'M 003< 101< 001< 101o 001o 13< 21< 31< 03< 33/',
     'M 201< 101< 003< 31< 001< 101o 001o 11< 23/ 33/', 'M 003< 103o 001< 101< 003o 31< 001o 101o 21< 44/',
     'M 001< 101o 001o 000< 21< 31< 03< 13< 01< 44/', 'M 003< 101o 001< 11< 001o 11o 21< 31< 03< 000<',
-    'M 201< 101< 201o 301o 001< 101o 001o 11< 000o 000<', 'M 001< 101o 003o 11< 001o 000o 03< 13< 21< 33/',
+    'M 201< 101< 201o 301o 001< 101o 001o 11< b000o b000<', 'M 001< 101o 003o 11< 001o 000o 03< 13< 21< 33/',
     'M 201< 11< 003< 101< 001< 33/ 001o 13< 03< 44/',
     'M 201< 101< 001< 31< 001o 11< 03< 13< 03< 33o'];   // NZL repeated 03< (confirmed by the owner)
   // Is real routine i a men's routine (so the men's bonus and a male figure)?
@@ -649,6 +650,9 @@
       if (!want) { for (var j = i + 1; j < parts.length && !want; j++) { var fd = fixedDir(parts[j]); if (fd) want = fd === 'F' ? 'B' : 'F'; } want = want || 'F'; }
       var c = lib.filter(function (el) { return el.from === pos && code(disc, el).replace(/ /g, '') === tk[0] && (!tk[1] || el.to === tk[1]); });
       if (!c.length) return null;
+      // A plain somersault is a back, not a front (owner, Dec 2026). Only a first or last one that is in the routine twice keeps its direction.
+      var inside = i > 0 && i < parts.length - 1, twice = parts.indexOf(parts[i]) !== parts.lastIndexOf(parts[i]);
+      if ((inside || !twice) && c.some(isPlainFront) && c.some(function (el) { return el.dir === 'B'; })) want = 'B';
       var d = c.filter(function (el) { return el.dir === want || el.dir === 'N'; });
       var el = clone((d.length ? d : c)[0]); el.dd = dd(disc, el);
       out.push(el); pos = el.to;
@@ -685,6 +689,226 @@
   // one that fits, up to half, so a range with only a few real routines doesn't keep showing the same ones.
   var REAL_SHARE = 0.5, REAL_SHARE_EACH = 0.04;
 
+  /* ---------- Realistic made-up trampoline routines (generate opts.v 2, owner, Dec 2026) ----------
+     What athletes do, from the real routines above and data/dd-real.json. v 1 (links made before) keeps the old rules, so
+     an old link still gives its routine. DDs in tenths; "mid" is the middle of the DD range asked for.
+       - No untwisted forward somersault, feet to feet, anywhere (single, double or triple).
+       - Somersaults from feet to feet are ones found in the real routines.
+       - Triples start at skill 1 and stay together, with at most one other skill between them; pike before tuck.
+       - Straight doubles only as the last two skills.
+       - A jump is never first or last. From DD 5: at most one jump (not after skill 7) and one landing on the front or back.
+       - Big routines (from TRA_BIG): somersaults feet to feet only. From TRA_FIRST_BIG they start and finish with a
+         skill real routines start and finish with, and no middle skill is more than 0.1 above the first.
+       - From TRA_ELITE: at most one single somersault. */
+  var TRA_MID = 50, TRA_BIG = 85, TRA_FIRST_BIG = 90, TRA_ELITE = 125;
+  function feetToFeet(e) { return e.q >= 4 && e.from === 'feet' && e.to === 'feet'; }
+  function isPlainFront(e) { return e.dir === 'F' && !halfTwists(e) && feetToFeet(e); }
+  var realEndsCache = null;
+  function realEnds() {                                           // skills that start, and finish, a real routine
+    if (realEndsCache) return realEndsCache;
+    var ends = [{}, {}];
+    realPool().forEach(function (p) { if (p.length === 10) { ends[0][freqKey(p[0])] = 1; ends[1][freqKey(p[9])] = 1; } });
+    realEndsCache = ends; return ends;
+  }
+  // Can this skill be number i (0 to 9) of a made-up routine?
+  function realisticAt(el, i, mid) {
+    var last = i === 9;
+    if (isPlainFront(el)) return false;
+    if (feetToFeet(el) && !realFreq()[freqKey(el)]) return false;
+    if (last && el.q < 3) return false;
+    if (el.q === 0 && el.from === 'feet' && el.to === 'feet' && i === 0) return false;
+    if (el.q === 7 && el.shape === '/') return false;
+    if (el.q === 8 && el.shape === '/' && i < 8) return false;
+    if (mid >= TRA_MID && el.q === 0 && i > 6) return false;
+    if (mid >= TRA_BIG && !feetToFeet(el)) return false;
+    if (mid >= TRA_FIRST_BIG && (i === 0 || last) && !realEnds()[last ? 1 : 0][freqKey(el)]) return false;
+    return true;
+  }
+  // Does the whole routine hang together? (order of triples, number of jumps and singles, size of the first skill)
+  function realisticOrder(seq, mid) {
+    var since = 0, jumps = 0, body = 0, singles = 0;
+    for (var i = 0; i < seq.length; i++) {
+      var e = seq[i];
+      if (e.q === 12) { if (seq[0].q !== 12 || (since > 1 && i < 9)) return false; since = 0; } else since++;
+      if (e.q === 0) jumps++;
+      if (e.to === 'back' || e.to === 'front') body++;
+      if (e.q === 4) singles++;
+      if (mid >= TRA_FIRST_BIG && i > 0 && i < 9 && e.dd > seq[0].dd + 1) return false;
+      if (e.q === 12 && e.shape === 'o' && seq.slice(i + 1).some(function (x) { return x.q === 12 && x.shape === '<' && x.tw.join() === e.tw.join(); })) return false;
+    }
+    if (body > (mid >= TRA_MID ? 1 : 2) || (mid >= TRA_MID && jumps > 1)) return false;
+    return !(mid >= TRA_ELITE && singles > 1);
+  }
+  // How much more or less likely than the real-routine weight, to match how often real routines have them
+  function realisticWeight(el, i, mid) {
+    var w = 1;
+    if (mid >= TRA_MID && (el.q === 0 || el.to !== 'feet')) w *= 0.14;
+    if (mid >= TRA_ELITE && el.q === 4) w *= 0.03;
+    if (mid >= TRA_ELITE && i === 0 && el.q < 12) w *= 0.3;
+    if (el.q === 8 && el.shape === '/' && i === 8) w *= 0.3;
+    return w;
+  }
+
+  /* ---------- Realistic made-up double mini and tumbling passes (generate opts.v 2, owner, Dec 2026) ----------
+     Each pass takes its DD pattern from a real one, then skills athletes do are chosen to fit. The patterns are the DD of each skill
+     (tenths) x times done, from data/dd-real.json (tools/dd-real/patterns.js). The passes in REAL_DMT and REAL_TUM count as well.
+     Links without v keep the old rules. */
+  var DMT_PATTERNS = ('7/20x325 7/24x243 5/7x213 24/28x197 7/9x179 24/20x177 28/28x145 6/7x136 28/36x128 28/44x126 24/24x118 24/36x118 6/28x118 ' +
+    '7/28x106 6/12x104 28/20x101 12/24x99 7/6x97 12/20x93 20/28x84 28/24x84 5/12x81 5/24x80 9/12x77 7/15x76 24/44x69 9/28x66 ' +
+    '20/24x63 6/24x61 9/24x60 40/44x57 5/28x53 24/32x51 28/32x45 28/52x43 32/36x34 7/36x32 24/45x31 5/9x31 12/9x30 32/28x28 7/5x26 ' +
+    '36/44x24 40/52x24 32/44x22 36/52x21 7/12x20 36/40x18 40/36x18 36/36x16 12/28x15 7/32x15 12/15x14 36/28x14 40/28x14 28/40x13 ' +
+    '36/32x13 51/45x13 6/9x13 36/45x12 28/45x11 32/45x11 7/7x10 32/20x9 7/45x9 20/32x8 24/5x8 24/6x8 36/20x8 48/44x8 5/20x8 5/5x8 ' +
+    '6/6x8 24/40x7 48/52x7 24/53x6 40/20x6 20/7x5 24/52x5 40/45x5 48/45x5 5/32x5 7/44x5 15/24x4 28/51x4 28/53x4 5/6x4 51/36x4 ' +
+    '59/45x4 6/5x4 12/6x3 15/28x3 20/36x3 20/51x3 32/24x3 32/52x3 40/24x3 40/53x3 51/57x3 9/7x3 12/12x2 20/20x2 36/24x2 36/53x2 ' +
+    '40/6x2 40/7x2 48/20x2 48/28x2 48/36x2 51/52x2 6/15x2 6/18x2 7/40x2 9/19x2').split(' ');
+  var TUM_PATTERNS_REAL = ('1/1/1/1/1/1/1/6x178 1/1/1/1/1/1/1/5x106 1/2/2/2/2/2/2/9x92 1/9/2/2/2/2/1/20x88 1/2/2/2/2/2/1/20x70 1/2/2/2/2/2/1/9x70 ' +
+    '1/1/1/1/1/1/1/9x67 1/9/2/2/2/2/1/22x67 1/9/2/2/2/2/1/9x56 1/9/2/2/9/2/2/9x54 1/9/2/2/2/2/2/9x50 1/9/2/9/2/2/2/20x49 ' +
+    '1/9/9/2/2/2/1/22x46 1/2/2/2/2/2/1/22x45 1/9/2/9/2/9/2/9x44 1/2/2/2/2/2/2/20x42 1/9/9/2/2/2/1/20x42 1/2/2/2/2/2/2/6x34 ' +
+    '1/9/2/9/2/2/1/9x33 1/2/2/2/1/1/1/9x32 1/9/2/9/2/2/2/9x29 1/2/9/2/9/2/2/9x28 1/9/2/9/2/2/1/20x28 1/2/2/2/2/2/1/6x27 ' +
+    '1/9/2/9/2/2/2/22x26 1/9/2/2/2/2/2/6x25 1/2/2/2/2/2/2/22x23 1/2/9/2/2/2/2/9x23 1/9/2/2/2/2/2/20x23 1/2/2/2/2/2/1/24x22 ' +
+    '1/1/1/1/1/1/5/6x21 1/9/2/9/2/2/1/22x21 1/9/9/2/2/2/2/22x21 1/9/2/2/2/2/1/13x19 1/1/24/2/2/2/1/32x18 1/9/9/9/2/2/2/20x18 ' +
+    '1/2/2/2/2/2/9/6x17 1/2/9/2/2/2/2/6x17 1/9/9/2/2/2/2/20x15 1/9/9/9/2/2/2/22x15 1/2/9/2/2/2/1/20x14 1/2/9/2/2/2/1/9x14 ' +
+    '1/9/2/2/2/2/2/22x14 1/1/1/1/1/1/9/6x13 1/1/20/2/2/2/1/22x13 1/2/2/2/2/2/2/5x13 1/2/9/2/2/2/1/13x13 1/2/2/2/2/1/1/6x12 ' +
+    '1/2/2/2/2/2/1/13x12 1/2/2/2/2/2/6/6x12 1/2/2/9/2/2/2/9x11 1/2/9/2/2/2/2/20x11 1/9/2/2/9/2/2/6x11 1/1/24/2/2/2/1/26x10 ' +
+    '1/9/9/2/9/2/1/20x10 1/1/24/2/2/2/1/24x9 1/1/24/2/2/2/1/36x9 1/2/2/2/2/2/2/11x9 1/2/2/2/2/2/5/6x9 1/2/2/2/2/2/9/7x9 ' +
+    '1/9/2/9/2/2/1/13x9 1/9/2/9/9/2/2/20x9 1/1/1/1/1/1/6/6x8 1/1/24/2/2/2/1/20x8 1/9/2/2/2/2/1/24x8 1/9/2/9/9/2/2/22x8 ' +
+    '1/9/9/2/2/2/1/9x8 1/9/9/2/9/2/1/22x8 1/9/9/9/2/2/1/20x8 1/9/9/9/2/2/9/9x8 1/1/24/2/2/2/1/22x7 1/1/28/2/2/2/1/32x7 ' +
+    '1/2/2/1/1/1/1/9x7 1/2/2/2/2/2/9/8x7 1/9/9/2/9/2/2/20x7 1/9/9/9/2/2/2/32x7 1/1/1/1/1/1/1/11x6 1/1/1/1/1/1/6/7x6 ' +
+    '1/1/1/1/1/1/6/8x6 1/1/28/2/2/2/1/36x6 1/1/36/2/2/2/1/48x6 1/2/2/2/2/2/2/24x6 1/2/2/2/2/2/5/7x6 1/2/2/2/2/2/6/7x6 ' +
+    '1/2/2/2/2/2/9/9x6 1/2/2/9/2/9/2/9x6 1/2/24/2/2/2/2/20x6 1/2/24/2/2/2/2/32x6 1/2/9/2/2/2/9/6x6 1/2/9/2/9/2/1/13x6 ' +
+    '1/9/2/1/1/1/1/9x6 1/9/2/2/2/2/1/26x6 1/9/2/2/2/2/2/24x6 1/9/2/2/9/2/1/9x6 1/9/2/2/9/2/2/11x6 1/9/2/9/2/2/2/6x6 ' +
+    '1/9/9/2/2/2/1/26x6 1/1/2/2/2/1/1/9x5 1/1/20/2/2/2/1/24x5 1/1/20/2/2/2/1/32x5 1/2/2/2/2/2/1/11x5 1/2/2/2/2/2/2/13x5 ' +
+    '1/2/2/2/2/2/5/8x5 1/2/2/2/2/2/6/8x5 1/2/2/9/2/2/2/6x5 1/2/2/9/2/2/9/7x5 1/2/2/9/2/9/2/11x5 1/2/20/2/2/2/1/32x5 ' +
+    '1/2/20/2/2/2/2/22x5 1/2/20/2/2/2/2/32x5 1/2/9/2/9/2/1/9x5 1/22/2/2/2/2/1/20x5 1/24/2/1/28/2/1/32x5 1/9/2/2/2/2/1/32x5 ' +
+    '1/9/2/2/2/2/1/6x5 1/9/2/2/2/2/2/13x5 1/9/2/2/9/2/2/13x5 1/9/2/9/2/9/2/13x5 1/9/2/9/9/2/2/13x5 1/9/9/9/2/2/1/22x5 ' +
+    '1/9/9/9/2/2/2/24x5 1/9/9/9/2/9/9/9x5 8/2/2/2/2/2/1/22x5 1/1/1/1/1/1/1/7x4 1/1/36/2/2/2/1/32x4 1/2/1/1/1/1/1/9x4 ' +
+    '1/2/2/2/1/1/6/6x4 1/2/2/2/2/2/1/28x4 1/2/2/2/2/2/1/36x4 1/2/2/2/2/2/2/32x4 1/2/20/2/2/2/1/36x4 1/2/24/2/2/2/1/32x4 ' +
+    '1/2/24/2/2/2/2/22x4 1/2/24/2/2/2/2/26x4 1/2/9/2/2/2/1/22x4 1/2/9/2/2/2/2/22x4 1/2/9/2/2/2/2/5x4 1/9/1/1/9/1/1/9x4 ' +
+    '1/9/2/1/1/1/2/20x4 1/9/2/1/1/1/2/22x4 1/9/2/1/1/1/9/9x4 1/9/2/2/2/2/9/7x4 1/9/2/9/2/2/1/24x4 1/9/9/2/2/2/2/9x4 ' +
+    '1/9/9/9/2/2/2/26x4 8/2/2/2/2/2/2/20x4 1/1/1/1/1/1/2/20x3 1/1/1/1/1/1/5/8x3 1/1/1/1/1/1/9/7x3 1/1/2/2/2/1/1/20x3 ' +
+    '1/1/2/2/2/1/1/22x3 1/1/2/2/2/1/6/8x3 1/1/28/2/2/2/1/20x3 1/1/28/2/2/2/1/48x3 1/1/48/2/2/2/2/44x3 1/2/2/1/1/1/5/6x3 ' +
+    '1/2/2/1/1/1/6/8x3 1/2/2/2/2/1/1/20x3 1/2/2/2/2/1/1/9x3 1/2/2/2/2/1/9/6x3 1/2/2/2/2/2/1/5x3 1/2/2/9/2/2/9/6x3 ' +
+    '1/2/28/2/2/2/2/22x3 1/2/9/2/2/2/2/13x3 1/2/9/9/2/2/2/20x3 1/22/2/2/2/2/1/32x3 1/9/2/1/1/1/1/6x3 1/9/2/2/2/2/1/11x3 ' +
+    '1/9/2/9/2/2/1/11x3 1/9/2/9/2/2/2/13x3 1/9/2/9/2/2/9/9x3 1/9/2/9/2/9/2/11x3 1/9/9/2/2/2/1/24x3 1/9/9/2/9/2/2/13x3 ' +
+    '1/9/9/9/2/2/1/26x3 8/2/2/2/2/2/1/24x3 1/1/1/1/1/1/1/13x2 1/1/1/1/1/1/1/20x2 1/1/2/2/2/1/5/8x2 1/1/2/9/1/1/1/9x2 ' +
+    '1/1/2/9/1/1/9/6x2 1/1/20/2/2/2/1/5x2 1/1/22/2/2/2/1/28x2 1/1/22/2/2/2/1/32x2 1/1/22/2/2/2/2/30x2 1/1/24/2/2/2/1/28x2 ' +
+    '1/1/24/2/2/2/1/6x2 1/1/28/2/2/2/1/24x2 1/1/48/1/2/2/1/36x2 1/1/9/1/1/1/1/6x2 1/1/9/1/1/1/9/6x2 1/2/1/20/2/2/1/24x2 ' +
+    '1/2/1/22/2/2/1/26x2 1/2/2/2/1/1/1/20x2 1/2/2/2/1/1/1/6x2 1/2/2/2/1/1/2/6x2 1/2/2/2/1/1/9/6x2 1/2/2/2/2/1/1/22x2 ' +
+    '1/2/2/2/2/1/6/7x2 1/2/2/2/2/2/1/26x2 1/2/2/2/2/2/1/32x2 1/2/2/2/2/2/1/7x2 1/2/2/2/2/2/9/11x2 1/2/2/2/2/2/9/12x2 ' +
+    '1/2/2/2/2/9/2/9x2 1/2/20/2/9/2/2/22x2 1/2/24/2/9/2/2/32x2 1/2/36/2/2/2/2/22x2 1/2/9/2/2/1/5/8x2 1/2/9/2/2/1/9/8x2 ' +
+    '1/2/9/2/2/2/1/6x2 1/2/9/2/2/2/2/11x2 1/2/9/2/2/2/6/8x2 1/2/9/2/2/9/2/9x2 1/2/9/2/9/2/2/13x2 1/2/9/2/9/2/2/5x2 ' +
+    '1/2/9/2/9/2/2/6x2 1/2/9/9/2/1/9/8x2 1/2/9/9/2/2/2/9x2 1/20/2/2/2/2/1/22x2 1/22/2/1/20/2/1/24x2 1/22/2/2/2/2/1/26x2 ' +
+    '1/24/2/1/28/2/2/32x2 1/36/2/2/28/2/2/45x2 1/9/2/2/1/1/1/13x2 1/9/2/2/1/1/1/9x2 1/9/2/2/2/2/9/6x2 1/9/2/2/9/2/5/7x2 ' +
+    '1/9/2/2/9/2/9/6x2 1/9/2/9/2/2/1/6x2 1/9/2/9/2/2/2/5x2 1/9/2/9/2/9/2/16x2 1/9/2/9/2/9/2/5x2 1/9/2/9/9/2/1/9x2 ' +
+    '1/9/2/9/9/2/2/9x2 1/9/9/2/2/2/1/13x2 1/9/9/2/2/2/1/32x2 1/9/9/2/2/2/2/7x2 1/9/9/2/9/2/1/11x2 1/9/9/2/9/2/1/5x2 ' +
+    '1/9/9/2/9/2/2/9x2 1/9/9/9/2/2/1/24x2 1/9/9/9/2/2/2/36x2 8/2/2/2/2/2/2/11x2 8/2/2/2/2/2/2/9x2 8/2/2/2/2/2/5/8x2 ' +
+    '8/2/2/2/2/2/6/10x2 8/2/2/2/2/2/6/6x2 8/2/2/2/9/2/2/6x2 8/2/9/2/2/2/2/11x2 8/9/9/9/2/2/2/32x2').split(' ');
+  // Skills to choose from [first skill, dismount]: weight, on top of how often each is in REAL_DMT. B backward, F forward.
+  // Nobody mounts with an untwisted front somersault (owner), so a plain first skill is always a backward spotter skill.
+  var DMT_SKILLS = [
+    { '41oF': 3, '41<F': 3, '41/F': 2, '43F': 3, '40oB': 1, '40<B': 1, '40/B': 2, '42B': 1, '801oF': 2, '800oB': 0.5 },
+    { '40oB': 1, '40<B': 1, '40/B': 2, '42B': 3, '44B': 2, '41oF': 2, '41<F': 2, '41/F': 2, '43F': 3, '800oB': 3, '800<B': 3, '802oB': 1, '801oF': 1, '801<F': 1 }];
+  var TUM_SKILLS = {
+    mid: { '-o': 2, '-<': 1, '-/': 3, '2.': 9, '4.': 1, '--o': 2, '--<': 1, '--/': 2, '2-o': 1, '2-/': 1, '-2/': 1, '22o': 1, '22/': 2, '24/': 0.3, '33/': 0.5, '44/': 0.3 },
+    last: { '-o': 1, '-<': 1, '-/': 3, '1.': 1, '2.': 5, '3.': 2, '4.': 2, '--o': 3, '--<': 3, '--/': 3, '-1o': 1, '-1/': 1, '2-o': 2, '2-<': 1, '2-/': 1, '-2/': 1,
+      '22o': 1, '22/': 3, '23o': 1, '23/': 0.5, '33/': 1, '42/': 1, '44/': 0.5, '---o': 2, '---<': 1, '2--o': 0.5, '2--<': 1 } };
+  var REAL_PASS_WEIGHT = 3;                                       // how often a listed real pass comes up (a pattern done 9 times: 3)
+  function pattern(s) { var x = s.split('x'); return { dd: x[0].split('/').map(Number), n: Math.sqrt(+x[1]) }; }   // square root: common ones come up more, but not over and over
+  // A double mini pass travels one way: see dmtFlows in generate
+  function dmtFollows(a, b) { return b.dir === (a.dir === 'F' && halfTwists(a) % 2 ? 'B' : 'F'); }
+  var dmtPassCache = null;
+  function dmtPasses() {                                          // every pass that can be made: { els, dd, w }
+    if (dmtPassCache) return dmtPassCache;
+    var key = function (e) { return code('DMT', e) + e.dir; }, w = [{}, {}], out = [], lib = {}, real = REAL_DMT.map(function (x, i) { return realPass(i); });
+    DMT_SKILLS.forEach(function (o, k) { Object.keys(o).forEach(function (c) { w[k][c] = o[c]; }); });
+    library('DMT').forEach(function (e) { lib[key(e)] = e; });
+    real.forEach(function (p) { p.forEach(function (e, k) { w[k][key(e)] = (w[k][key(e)] || 0) + 1; e.dd = ddDMT(e); }); });
+    DMT_PATTERNS.map(pattern).forEach(function (p) {
+      var fits = [], sum = 0;
+      Object.keys(w[0]).forEach(function (a) { Object.keys(w[1]).forEach(function (b) {
+        var x = lib[a], y = lib[b];
+        if (!x || !y || a === b || x.dd !== p.dd[0] || y.dd !== p.dd[1] || isPlainFront(x) || isPlainFront(y) || !dmtFollows(x, y)) return;
+        var v = w[0][a] * w[1][b]; sum += v; fits.push({ els: [x, y], dd: x.dd + y.dd, w: v });
+      }); });
+      fits.forEach(function (f) { f.w *= p.n / sum; out.push(f); });
+    });
+    real.forEach(function (p) { out.push({ els: p, dd: p[0].dd + p[1].dd, w: REAL_PASS_WEIGHT }); });
+    dmtPassCache = out; return out;
+  }
+  // The ones in the range; if none are, the ones nearest to it
+  function nearest(list, total, lo, hi) {
+    var best = Infinity, out = [];
+    list.forEach(function (x) { var t = total(x), g = t < lo ? lo - t : t > hi ? t - hi : 0; if (g < best) { best = g; out = []; } if (g === best) out.push(x); });
+    return { list: out, gap: best };
+  }
+  function weightOf(x) { return x.w; }
+  /* One pass, or two. Two passes share no skill, or with repeats exactly one: the range is then for the pass before the repeat's
+     DD is taken off, or only passes nobody does would fit. */
+  function generateDMT2(opts, r, meta) {
+    var lo = Math.round(opts.min * 10), hi = Math.round(opts.max * 10), got = [], inRange = true;
+    for (var p = 0; p < (opts.pair ? 2 : 1); p++) {
+      var pool = dmtPasses();
+      if (p) pool = pool.filter(function (x) {
+        var same = x.els.filter(function (e) { return got[0].some(function (g) { return repKey(g) === repKey(e); }); }).length;
+        return same === (opts.repeats ? 1 : 0);
+      });
+      var near = nearest(pool, function (x) { return x.dd; }, lo, hi);
+      if (near.gap) inRange = false;
+      got.push(pickWeighted(near.list, near.list.map(weightOf), r).els.map(clone));
+    }
+    meta.passes = got; meta.inRange = inRange; meta.min = opts.min; meta.max = opts.max; meta.pair = got.length === 2; meta.requirements = null; meta.v = 2;
+    return meta;
+  }
+  var tumPatternCache = null;
+  function tumPatterns() {
+    if (tumPatternCache) return tumPatternCache;
+    var w = { mid: {}, last: {} }, els = { mid: [], last: [] };
+    ['mid', 'last'].forEach(function (k) { Object.keys(TUM_SKILLS[k]).forEach(function (c) { w[k][c] = TUM_SKILLS[k][c]; }); });
+    var list = TUM_PATTERNS_REAL.map(pattern);
+    REAL_TUM.forEach(function (x) {
+      var cs = x.split(' ');
+      cs.forEach(function (c, i) { var k = i === 7 ? 'last' : 'mid'; if (i && w[k][c]) w[k][c] += 1; });
+      var dds = cs.map(function (c) { return ddTUM(parseTUM(c)); }), had = list.filter(function (p) { return p.dd.join() === dds.join(); })[0];
+      if (had) had.n = Math.max(had.n, REAL_PASS_WEIGHT); else list.push({ dd: dds, n: REAL_PASS_WEIGHT });   // each pattern counted once
+    });
+    ['mid', 'last'].forEach(function (k) { Object.keys(w[k]).forEach(function (c) { var e = parseTUM(c); e.dd = ddTUM(e); e.w = w[k][c]; els[k].push(e); }); });
+    // each slot's skills; a pattern with a value none of them has is left out
+    list.forEach(function (p) {
+      p.w = p.n;
+      p.slots = p.dd.map(function (v, i) {
+        if (v <= 2) return [T_(v === 2 ? '^' : i ? 'F' : '(')];
+        if (!i) return [parseTUM('.1')];
+        return els[i === 7 ? 'last' : 'mid'].filter(function (e) { return e.dd === v; });
+      });
+    });
+    tumPatternCache = list.filter(function (p) { return p.slots.every(function (s) { return s.length; }) && fillTUM(p, rng(1)); });
+    return tumPatternCache;
+  }
+  // Skills for a pattern: nothing twice, except up to three back fulls (§13.1.1). Null if it can't be done.
+  function fillTUM(p, r) {
+    for (var tries = 0; tries < 60; tries++) {
+      var used = {}, seq = [];
+      for (var i = 0; i < 8; i++) {
+        var s = p.slots[i];
+        if (!s[0].sp) s = s.filter(function (e) { var k = codeTUM(e); return !used[k] || (k === '2.' && used[k] < 3); });
+        if (!s.length) break;
+        var e = s.length > 1 ? pickWeighted(s, s.map(weightOf), r) : s[0], c = e.sp ? T_(e.sp) : clone(e), k2 = codeTUM(c);
+        used[k2] = (used[k2] || 0) + 1; c.dd = ddTUM(c); seq.push(c);
+      }
+      if (seq.length === 8) return seq;
+    }
+    return null;
+  }
+  function generateTUM2(opts, r, meta) {
+    var line = meta.athlete === 'male' ? 44 : 20;                 // the range is for the total shown, bonus included (§16.1.7-8)
+    var near = nearest(tumPatterns(), function (p) {
+      var t = 0, big = 0; p.dd.forEach(function (v) { t += v; if (v >= line) big++; }); return t + 10 * Math.max(0, big - 1);
+    }, Math.round(opts.min * 10), Math.round(opts.max * 10)), seq = null;
+    while (!seq) seq = fillTUM(pickWeighted(near.list, near.list.map(weightOf), r), r);
+    meta.passes = [seq]; meta.inRange = !near.gap; meta.min = opts.min; meta.max = opts.max; meta.pair = false; meta.repeats = false; meta.v = 2;
+    return meta;
+  }
+
   function noRepeatAcross(a, b) {
     var k = {}; a.forEach(function (e) { k[repKey(e)] = 1; });
     return !b.some(function (e) { return k[repKey(e)]; });
@@ -720,7 +944,8 @@
      opts: { disc, min, max (DD, e.g. 6.0), seed, repeats (bool), pair (DMT: 2 passes), athlete }
      TRA: 10 elements, feet to feet, each element starts where the last landed.
      DMT: one pass (mounting/spotter element + dismount), or 2 passes with pair.
-     The range applies to the counted DD of the routine (TRA) or of each pass (DMT). */
+     The range applies to the counted DD of the routine (TRA) or of each pass (DMT).
+     v: 2 for today's rules (realisticAt; generateDMT2, generateTUM2); left out for a link made before them. Levels are the same either way. */
   function generate(opts) {
     var disc = opts.disc === 'DMT' ? 'DMT' : opts.disc === 'TUM' ? 'TUM' : 'TRA';
     var seed = (opts.seed >>> 0) || 1, r = rng(seed);
@@ -740,7 +965,7 @@
         meta.passes = [tp]; meta.inRange = true; meta.min = meta.max = scoreTUM(tp, { athlete: athlete }).total / 10; meta.fixed = true; meta.real = ti + 1; meta.repeats = false; meta.pair = false;
         return meta;
       }
-      return generateTUM(opts, r, meta);
+      return opts.v >= 2 ? generateTUM2(opts, r, meta) : generateTUM(opts, r, meta);
     }
     if (disc === 'DMT' && opts.real) {                                  // two real senior passes, no skill in both
       var pa, pb, tries = 0;
@@ -764,6 +989,7 @@
       meta.passes = [fixed]; meta.inRange = true; meta.min = meta.max = t0 / 10; meta.fixed = true; meta.repeats = false; meta.pair = false;
       return meta;
     }
+    if (disc === 'DMT' && !level && opts.v >= 2) return generateDMT2(opts, r, meta);
     var dmtBand = null;
     if (level && disc === 'DMT') {                                    // combined DD of 2 passes, split evenly
       dmtBand = alpBandDMT(level, athlete);
@@ -783,18 +1009,23 @@
     var target = (lo + hi) / 2 / count, best = null, bestGap = Infinity;
 
     // The skills that can come next and how likely each is. The same for every try, so worked out once and kept.
+    var mid = (lo + hi) / 2, realistic = disc === 'TRA' && opts.v >= 2 && !level;
+    if (realistic) meta.v = 2;
     var choiceCache = {};
     function choices(i, pos, dir, last) {
       var key = i + pos + dir;
       if (choiceCache[key]) return choiceCache[key];
       var options = lib.filter(function (el) {
-        return el.from === pos && (!last || el.to === 'feet') && (!dir || !alternates(el) || el.dir === dir);
+        return el.from === pos && (!last || el.to === 'feet') && (!dir || !alternates(el) || el.dir === dir) &&
+          (!realistic || realisticAt(el, i, mid));
       });
       var weights = options.map(function (el) {
         var tgt = target * ((POS_PROFILE[disc] || [])[i] || 1);   // aim each skill where real routines put their DD
+        if (realistic && mid > 160) tgt *= 1 + (mid - 160) / 200;      // the order rules turn away many of the biggest routines, so aim higher
         var g = (el.dd - tgt) / Math.max(3, tgt * 0.45);
         var w = el.w * Math.exp(-g * g) * (el.to === 'feet' ? 1 : 0.6);
         if (disc === 'TRA') w *= realPrior(el);
+        if (realistic) w *= realisticWeight(el, i, mid);
         // Senior double mini (user's passes): from a pass DD of about 4.5 the mount and dismount are doubles or
         // triples (801, 821 into 822/, 12000), not fancy singles; at about 8.5 the dismount is often a triple.
         if (disc === 'DMT' && (lo + hi) / 2 >= 45 && el.q < 8) w *= el.q === 0 ? 0.03 : 0.1;
@@ -888,6 +1119,7 @@
         if (!seq || !noAccidentalRepeats(seq) || (req && !req.dmt && !meetsReq(seq, req))) continue;
         if (req && req.spotterOnly && seq[0].dir === 'F') continue;
         if (disc === 'TRA' && opts.repeats) { seq = addRepeats(seq); if (!seq) continue; }
+        if (realistic && !(realisticOrder(seq, mid) && seq.every(function (e, k) { return realisticAt(e, k, mid); }))) continue;   // repeats and look-alikes too
         if (disc === 'DMT' && p === 1 && opts.repeats) {      // one element of pass 1 comes back in pass 2
           var from1 = Math.floor(r() * 2);
           seq[Math.floor(r() * 2)] = clone(result[0][from1]);
@@ -1075,7 +1307,7 @@
     library: library, generate: generate, score: score, scoreRound: scoreRound, fmt: fmt, parseDD: parseDD,
     phases: phases, rng: rng, explainDD: explainDD, possible: possible, labList: labList, airTime: airTime, FORM: FORM, levelForm: levelForm, levelFaults: levelFaults, landingSpot: landingSpot, LANDINGS: LANDINGS, PROGRESSION: PROGRESSION, progressionRound: progressionRound, parseCode: parseCode, officialTw: officialTw,
     ALP_TUM: ALP_TUM, GROUND: GROUND, alpPass: alpPass, ddTUM: ddTUM, codeTUM: codeTUM, parseTUM: parseTUM, REAL_TUM: REAL_TUM, realTUM: realTUM,
-    alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
+    alpBand: alpBand, POS_PROFILE: POS_PROFILE, REAL_TRA: REAL_TRA, realRoutine: realRoutine, realMale: realMale, REAL_CLUB: REAL_CLUB, realClub: realClub, readCodes: readCodes, realPool: realPool, realPrior: realPrior, realisticAt: realisticAt, realisticOrder: realisticOrder, isPlainFront: isPlainFront, DMT_PATTERNS: DMT_PATTERNS, TUM_PATTERNS_REAL: TUM_PATTERNS_REAL, REAL_DMT: REAL_DMT, realPass: realPass, alpBandDMT: alpBandDMT, ALP_DMT: ALP_DMT, meetsReq: meetsReq, ALP_REQ: ALP_REQ, ALP_SET: ALP_SET
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DDRules = API;

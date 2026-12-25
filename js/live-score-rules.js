@@ -7,7 +7,8 @@
      shows the right score (TRA 19.7: the maximum mark is the number of skills performed).
    - One judge's deductions count twice. On a panel, E is the two middle deductions added together (TRA 17.2.3.2).
    - A repeated skill's DD is not counted (TRA 14.1).
-   - A part shows only when every skill done has its value, and the total only when all four parts show.
+   - A part shows only when every skill done has its value, and the total only when HD and DD both show.
+   - Time of flight is made up for the demonstration (demoTof), so the video always says Demo.
    Not included: penalties, and the DD bonus for extra skills of 1080 degrees or more (TRA 17.1.7).
    ========================================================================== */
 (function (root) {
@@ -18,7 +19,7 @@
 
   var DISC = 'TRP';                        // trampoline only for now
   var JUDGE_COUNT = 2;                     // one judge's deduction counts twice
-  var TOF_MIN = 300, TOF_MAX = 3000;       // thousandths of a second for one skill: anything else is a typing slip
+  var TOF_WAVE = 0.045, TOF_FADE = 0.006;  // made-up ToF: seconds a skill can vary by, and how much each skill drops off
   var FLASH_SEC = 0.6;                     // how long a new number stays coloured
 
   var lib = null, cache = {};
@@ -50,16 +51,23 @@
     return el ? { v: DD.dd('TRA', el), key: DD.repKey(el) } : null;
   }
 
-  /* One skill's time of flight -> thousandths of a second, or null. */
-  function readTof(text) {
-    var s = String(text === null || text === undefined ? '' : text).trim().replace(',', '.').replace(/\s*s$/i, '');
-    if (!/^\d?\.?\d+$/.test(s)) return null;
-    var ms = Math.round(parseFloat(s) * 1000);
-    return ms >= TOF_MIN && ms <= TOF_MAX ? ms : null;
+  /* Time of flight for the demo: MADE UP, never measured. Around the usual time for the routine's DD (DDRules.airTime, from
+     real results), a little different each skill and slightly shorter towards the end. It is worked out from when the judge
+     entered each deduction, so a routine keeps the same times in the preview, the export and when it is loaded again. */
+  function demoTof(data) {
+    var n = data.skillsPerformed, known = [], seed = 7, i, out = [];
+    for (i = 0; i < n; i++) {
+      var d = readDD((data.skillDDs || [])[i]); if (d) known.push(d.v);
+      seed = (seed * 31 + Math.round((data.skillTimestamps[i] || 0) * 1000)) >>> 0;
+    }
+    var dd = known.length ? known.reduce(function (a, b) { return a + b; }, 0) / known.length * R.maxSkills(DISC) : 100;
+    var r = DD.rng(seed || 1), base = (DD.airTime(dd, 'female') + DD.airTime(dd, 'male')) / 2 + (r() - 0.5) * TOF_WAVE;
+    for (i = 0; i < n; i++) out.push(Math.round((base + (r() - 0.5) * 2 * TOF_WAVE - (i - 4.5) * TOF_FADE) * 100) * 10);
+    return out;
   }
   // A pasted list (spaces, commas or new lines between values).
   function splitList(text) { return String(text || '').split(/[\s,;]+/).filter(Boolean).slice(0, R.maxSkills(DISC)); }
-  function fmtTof(ms) { return ms === null ? '–' : (ms / 1000).toFixed(ms % 10 ? 3 : 2); }
+  function fmtTof(ms) { return (ms / 1000).toFixed(2); }
 
   function zone(id) { for (var i = 0; i < R.HD_CELLS.length; i++) if (R.HD_CELLS[i].id === id) return R.HD_CELLS[i]; return null; }
 
@@ -74,23 +82,23 @@
   /* The parts after n skills, in thousandths (null = not every skill has a value). */
   function partsAfter(data, n, landed) {
     var r = R.computeRoutine(DISC, n, data.skillDeductions, landed ? data.landingDeduction : 0);
-    var e = Math.round(r.netScore * 10) * 100 * JUDGE_COUNT, h = n * 1000, tof = 0, dd = 0, seen = {};
+    var e = Math.round(r.netScore * 10) * 100 * JUDGE_COUNT, h = n * 1000, tof = 0, dd = 0, seen = {}, air = demoTof(data);
     for (var i = 0; i < n; i++) {
-      var z = zone((data.skillHD || [])[i]), t = readTof((data.skillToF || [])[i]), d = readDD((data.skillDDs || [])[i]);
+      var z = zone((data.skillHD || [])[i]), d = readDD((data.skillDDs || [])[i]);
       if (h !== null) h = z ? h - Math.round(z.value * 1000) : null;
-      if (tof !== null) tof = t === null ? null : tof + t;
+      tof += air[i];
       if (dd !== null) {
         if (!d) dd = null;
         else if (!d.key || !seen[d.key]) { dd += d.v * 100; if (d.key) seen[d.key] = true; }
       }
     }
-    return { n: n, landed: !!landed, e: e, h: h, tof: tof, dd: dd, total: h === null || tof === null || dd === null ? null : e + h + tof + dd };
+    return { n: n, landed: !!landed, e: e, h: h, tof: tof, dd: dd, total: h === null || dd === null ? null : e + h + tof + dd };
   }
 
   /* Which parts can be shown for the whole routine: a part with a gap anywhere stays off the video from the start. */
   function ready(data) {
     var a = partsAfter(data, data.skillsPerformed, false);
-    return { h: a.h !== null, tof: a.tof !== null, dd: a.dd !== null, all: a.total !== null };
+    return { h: a.h !== null, dd: a.dd !== null, all: a.total !== null };
   }
 
   function at(data, t, ended) {
@@ -108,13 +116,13 @@
   function cells(p) {
     var out = [{ id: 'e', label: 'E-SCORE', text: (p.e / 1000).toFixed(1) }];
     if (p.show.h) out.push({ id: 'h', label: 'HD', text: (p.h / 1000).toFixed(1) });
-    if (p.show.tof) out.push({ id: 'tof', label: 'ToF', text: fmtTof(p.tof) });
+    out.push({ id: 'tof', label: 'ToF', text: fmtTof(p.tof) });
     if (p.show.dd) out.push({ id: 'dd', label: 'DD', text: (p.dd / 1000).toFixed(1) });
-    if (p.show.all) out.push({ id: 'total', label: 'TOTAL', text: (p.total / 1000).toFixed(p.total % 10 ? 3 : 2) });
+    if (p.show.all) out.push({ id: 'total', label: 'TOTAL', text: (p.total / 1000).toFixed(2) });
     return out;
   }
 
-  var API = { available: available, readDD: readDD, readTof: readTof, splitList: splitList, fmtTof: fmtTof, zone: zone,
+  var API = { available: available, readDD: readDD, demoTof: demoTof, splitList: splitList, fmtTof: fmtTof, zone: zone,
     doneAt: doneAt, partsAfter: partsAfter, ready: ready, at: at, cells: cells };
   if (node) module.exports = API; else root.LiveScore = API;
 })(this);

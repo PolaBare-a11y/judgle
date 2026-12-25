@@ -435,11 +435,10 @@
           <label class="branding-toggle-lbl"><input type="checkbox" id="liveScoreCheckbox" data-on-change='["toggleLiveScore", "$checked"]'> Live score on the video</label>
           <button type="button" class="jg-info" data-info="liveScoreInfo" aria-label="About the live score"></button>
         </div>
-        <p class="jg-info-text hidden" id="liveScoreInfo">The parts of the score build up on the video after each skill, marked Provisional. E-Score counts your deductions twice, so it is out of 20 like the official one. For HD, tap where each skill landed. For ToF, type each skill's time. For DD, type the DD code. A part you leave unfinished stays off the video, and the total needs all four. Penalties and the DD bonus for extra triples are not included.</p>
+        <p class="jg-info-text hidden" id="liveScoreInfo">For demonstration videos. The parts of the score build up after each skill, marked Demo and Provisional. E-Score counts your deductions twice, so it is out of 20 like the official one. For HD, tap where each skill landed. For DD, type the DD codes. Time of flight is made up: random times that suit the DD. HD or DD left unfinished stays off the video, and the total needs both. Penalties and the DD bonus for extra triples are not included.</p>
         <div id="liveScoreBody" class="live-score-body hidden">
           <div class="live-score-lists">
-            <label>DD codes, skill 1 to 10<input type="text" id="liveDDList" class="branding-text-input" placeholder="801&lt; 811&lt; 40/ ..." autocomplete="off" autocapitalize="none" spellcheck="false" data-on-input='["fillLiveList", "dd", "$value"]'></label>
-            <label>ToF, skill 1 to 10<input type="text" id="liveToFList" class="branding-text-input" placeholder="1.78 1.80 1.76 ..." autocomplete="off" data-on-input='["fillLiveList", "tof", "$value"]'></label>
+            <label>DD codes, skill 1 to 10<input type="text" id="liveDDList" class="branding-text-input" placeholder="801&lt; 811&lt; 40/ ..." autocomplete="off" autocapitalize="none" spellcheck="false" data-on-input='["fillLiveList", "$value"]'></label>
           </div>
           <div id="liveScoreStatus" class="live-score-status" aria-live="polite"></div>
         </div>

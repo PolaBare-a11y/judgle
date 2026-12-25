@@ -316,7 +316,7 @@ and marked so search engines skip it.
 - `node tests/judge-history-run.js` - Judge History: reading state and national clubs panel sheets and panel PDFs, roles,
   apparatus, dates, name matching, merges, suggested merges, time since, filters and counts (made-up judges only).
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats, real routines (World Cup men's bonus).
-- `node tests/dd-bulk-run.js` - Difficulty Trainer bulk check: thousands of routines and passes at every level and DD range. DDs, links between skills, level requirements, repeats, totals.
+- `node tests/dd-bulk-run.js` - Difficulty Trainer bulk check: thousands of routines and passes at every level and DD range. DDs, links between skills, level requirements, repeats, totals, and that made-up trampoline routines are realistic.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure on all three apparatus: hands and feet stay put, nobody goes through the bed or track, nothing jumps between frames,
   twist speed and the clock positions where twists start and finish, and outfits (front and back differ, shorts never match the top).
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events
@@ -370,6 +370,19 @@ the 3D with it, on every Windows PC. `tests/windows-smoke.js` checks this on a W
 How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
 the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
 
+## Difficulty Trainer made-up routines and levels
+
+Made-up trampoline routines follow what real ones do (`realisticAt`, `realisticOrder` in `js/dd-rules.js`): no untwisted front somersaults, only
+somersaults found in real routines, triples together from skill 1, straight doubles in the last two skills, and no singles to speak of in
+elite routines. New links carry `v=2`; a link without it was made before these rules and still gives its old routine or pass.
+
+Made-up double mini and tumbling passes take the DD of each skill from a real Australian pass, then fill it with skills athletes do
+(`generateDMT2`, `generateTUM2`, `DMT_SKILLS`, `TUM_SKILLS`). `node tools/dd-real/patterns.js` prints the pattern tables from
+`data/dd-real.json`. New tables change what `v=2` links give, so raise the link version (`RULES_V` in `js/dd.js`) with them.
+
+**ALP levels are off the menu** on all three disciplines, but all their code is kept: set `SHOW_ALP_LEVELS` to `true` in `js/dd.js` to bring them
+back. A link to a level (`lvl=`) still opens it, and a level saved on a device gives real routines instead.
+
 ## Difficulty Trainer faults on trampoline Levels 1 to 3
 
 With Easy mode off, each Level 1 to 3 trampoline athlete has small, medium or large faults for the whole routine (picked by the routine
@@ -422,10 +435,11 @@ videos stay on the owner's computer. How to use it, and how to read codes from t
 ## Judge Education Designer: live score
 
 On Review, trampoline routines have **Live score on the video**. The parts of the score build up after each skill, in the preview and in
-the exported video, always marked Provisional: E-Score, HD, ToF, DD and the total bottom left, and the bed map with that skill's ToF above
-it bottom right. HD zones, ToF and DD codes are entered on Review (one judge's deductions count twice, so E is out of 20). A part with a gap
-stays off the video. The sums are in `js/live-score-rules.js` (`tests/live-score-run.js`), the drawing is `drawLiveScore` in `js/jed.js`,
-and DD codes are read with `js/dd-rules.js`. It is a demonstration of the idea on video, not a live feed.
+the exported video, always marked Demo and Provisional: E-Score, HD, ToF, DD and the total bottom left, and the bed map with that skill's
+ToF above it bottom right. HD zones and DD codes are entered on Review (one judge's deductions count twice, so E is out of 20). HD or DD with
+a gap stays off the video. **Time of flight is made up** (`demoTof`: random times around the usual for the DD, the same each time for a routine)
+and is never saved to the .json or .csv. The sums are in `js/live-score-rules.js` (`tests/live-score-run.js`), the drawing is `drawLiveScore`
+in `js/jed.js`, and DD codes are read with `js/dd-rules.js`. It is a demonstration of the idea on video, not a live feed.
 
 ## Rules version and About page
 

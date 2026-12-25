@@ -771,17 +771,33 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd phone: the Pass 2 button goes with a new routine', pass2[0] === 'Pass 2,true,false Ready for pass 2' && pass2[1] === ',false,false Ready', pass2.join(' | '));
     check('dd phone: the Pass 2 button goes when the time bar is moved', /^Pass 2,true,false/.test(pass2[2]) && /^,false,false/.test(pass2[3]), pass2.join(' | '));
     const left = {};
-    for (const [name, go] of [['tumbling', () => p2.click('[data-disc="TUM"]')], ['trampoline', () => p2.click('[data-disc="TRA"]')], ['a level', () => p2.selectOption('#ddLevel', { index: 2 })]]) {
+    for (const [name, go] of [['tumbling', () => p2.click('[data-disc="TUM"]')], ['trampoline', () => p2.click('[data-disc="TRA"]')], ['a DD range', () => p2.selectOption('#ddLevel', 'P1')]]) {
       await p2.goto(base + 'dd.html?d=DMT&min=3&max=6&pair=1&seed=5'); await p2.waitForTimeout(900);
       const was = await toBreak(); await go(); await p2.waitForTimeout(700); left[name] = /^Pass 2,true,false/.test(was) ? await big() : 'no stop: ' + was;
     }
-    check('dd phone: the Pass 2 button goes when the discipline or level changes', Object.values(left).every(x => x === ',false,false Ready'), JSON.stringify(left)); await p2.close();
-    // Level 1 to 3 tumbling: picked from the list, answered by name, and the link opens the same pass
+    check('dd phone: the Pass 2 button goes when the discipline or DD range changes', Object.values(left).every(x => x === ',false,false Ready'), JSON.stringify(left)); await p2.close();
+    // Level 1 to 3 tumbling: opened from a link (levels are off the menu), answered by name, and the link opens the same pass
     const lp = await m.newPage(); watch(lp); await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
     const tops = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 500)); out.push(document.querySelector('#ddLevel option').value); } return out.join(); });
     check('dd: real competition routines are first in the list on every discipline', tops === 'R,R,R', tops);
-    await lp.goto(base + 'dd.html?d=TUM&seed=3&min=3&max=6'); await lp.waitForTimeout(900);
-    await lp.selectOption('#ddLevel', 'L3-2'); await lp.waitForTimeout(900);
+    // ALP levels are off the menu (owner, Dec 2026): links to one still open it, and a level saved before gives real routines
+    const menu = await lp.evaluate(async () => { const out = []; for (const b of document.querySelectorAll('[data-disc]')) { b.click(); await new Promise(r => setTimeout(r, 400)); out.push([...document.querySelectorAll('#ddLevel option')].filter(o => /^L/.test(o.value)).length + '/' + document.querySelectorAll('#ddLevel option').length); } return out.join(); });
+    check('dd: no ALP levels in the menu on any discipline', menu === '0/7,0/6,0/6', menu);
+    const saved = [];
+    for (const d of ['TRA', 'DMT', 'TUM']) {
+      await lp.evaluate(d => localStorage.setItem(JudgleStorage.KEYS.ddPrefs, JSON.stringify({ disc: d, routine: 2, [d]: { level: 3, min: '5', max: '8' } })), d);
+      await lp.goto(base + 'dd.html'); await lp.waitForTimeout(700);
+      saved.push(await lp.evaluate(() => [document.getElementById('ddLevel').value, document.getElementById('quizTitle').textContent, /real=1/.test(location.search)].join('|')));
+    }
+    check('dd: a saved level falls back to real routines', saved.every(x => /^R\|Real competition (routine|passes|pass)\|true$/.test(x)), saved.join(' ; '));
+    const links = [];
+    for (const q of ['d=TRA&lvl=5&rt=2&seed=9&ath=female', 'd=DMT&lvl=4&seed=9&ath=male', 'd=TRA&min=5&max=8&seed=42&ath=female', 'd=TRA&min=5&max=8&seed=42&ath=female&v=2']) {
+      await lp.goto(base + 'dd.html?' + q); await lp.waitForTimeout(700);
+      links.push(await lp.evaluate(q => [location.search === '?' + q, document.getElementById('ddLevel').selectedOptions[0].textContent].join(), q));
+    }
+    await lp.selectOption('#ddLevel', 'P1'); await lp.waitForTimeout(500); links.push(await lp.evaluate(() => [/&v=2$/.test(location.search), document.querySelectorAll('#ddLevel option').length].join()));
+    check('dd: old links keep their routine and level, new ones say v=2', /^true,Level 5 · 2nd routine;true,Level 4;true,Intermediate.*;true,Intermediate.*;true,7$/.test(links.join(';')), links.join(';'));
+    await lp.goto(base + 'dd.html?d=TUM&lvl=3&rt=2&seed=3&ath=female'); await lp.waitForTimeout(900);
     const wideNow = () => lp.evaluate(() => document.documentElement.scrollWidth - innerWidth), named = ['round off', 'half turn step out', '(', 'flic', 'straight jump'], boxes = await lp.$$('#skills .dd-code');
     for (let i = 0; i < boxes.length; i++) await boxes[i].fill(named[i] || '');
     const lvl = { n: boxes.length, url: lp.url(), wide: await wideNow() };
@@ -1472,19 +1488,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     { const lp = await hdCtx.newPage(); watch(lp); await lp.goto(base + 'jed.html'); await lp.waitForTimeout(400);
       await lp.evaluate(() => { selectDiscipline('TRP', document.getElementById('discTrpCard')); skillDeductions = [.2, .1, .2, .1, .3, .2, .1, .2, .2, .3]; skillTimestamps = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]; landingDeduction = .2; landingTimestamp = 22; skillsPerformed = 10; enterReviewPhase(); });
       check('jed live score: off to start with, no extra boxes', !(await lp.isVisible('#liveScoreBody')) && await lp.locator('#reviewList .zone-picker').count() === 0);
-      await lp.check('#liveScoreCheckbox'); await lp.fill('#liveDDList', '801< 811< 803< 800< 801o 811o 40/ 41/ 42/ 43/'); await lp.fill('#liveToFList', '1.78 1.8 1.82 1.79 1.75 1.74 1.72 1.7 1.71 1.69');
-      check('jed live score: a pasted list fills the skills; HD still missing', await lp.inputValue('#ddInput9') === '43/' && await lp.inputValue('#tofInput1') === '1.8' && /HD 0 of 10/.test(await lp.textContent('#liveScoreStatus')));
+      await lp.check('#liveScoreCheckbox'); await lp.fill('#liveDDList', '801< 811< 803< 800< 801o 811o 40/ 41/ 42/ 43/');
+      check('jed live score: a pasted list fills the skills; HD still missing', await lp.inputValue('#ddInput9') === '43/' && /HD 0 of 10/.test(await lp.textContent('#liveScoreStatus')));
       for (let i = 0; i < 10; i++) await lp.locator('#reviewList .review-row').nth(i).locator('.zone-cell[aria-label^="' + (i === 9 ? 'Top Left Corner' : 'Centre') + '"]').click();
       const s = await lp.evaluate(async () => {
         const d = getActiveRoutineSnapshot('x'), back = parseRoutineCsvToStructuredObject(await buildRoutineFlatCsvPayload(d).blob.text());
         const draw = t => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), said = [], f = g.fillText.bind(g); g.fillText = (x, ...a) => { said.push(String(x)); f(x, ...a); }; drawBurnedOverlays(g, 1280, 720, t, t > 23, d); return said; };
         const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), end = [], f = g.fillText.bind(g); g.fillText = (x, ...a) => { end.push(String(x)); f(x, ...a); }; drawEndSlateFrame(g, 1280, 720, d, null, 1);
-        return { ded: skillDeductions.join(), status: document.getElementById('liveScoreStatus').textContent, live: back.liveScore, sk: back.skills[9], mid: draw(8.1), final: draw(24), end }; });
-      check('jed live score: total of the four parts; tapping HD leaves the E deductions alone', /E-SCORE 15.8.*HD 9.5.*ToF 17.50.*TOTAL/.test(s.status) && s.ded === '0.2,0.1,0.2,0.1,0.3,0.2,0.1,0.2,0.2,0.3', s.status);
-      check('jed live score: saved in the CSV', s.live === true && s.sk.hdZone === 'Top Left Corner' && s.sk.tof === '1.69', JSON.stringify(s.sk));
-      check('jed live score: after skill 4 the video says Provisional, E 6.8, HD 4.0 and that skill\'s ToF', ['PROVISIONAL', '6.8', '4.0', '7.19', 'ToF skill 4', '1.79 s'].every(x => s.mid.includes(x)), s.mid.join('|'));
+        return { ded: skillDeductions.join(), status: document.getElementById('liveScoreStatus').textContent, live: back.liveScore, tof: LiveScore.demoTof(d).map(LiveScore.fmtTof), sk: back.skills[9], mid: draw(8.1), final: draw(24), end }; });
+      check('jed live score: total of the four parts; tapping HD leaves the E deductions alone', /E-SCORE 15.8.*HD 9.5.*ToF 1\d\.\d\d.*TOTAL/.test(s.status) && s.ded === '0.2,0.1,0.2,0.1,0.3,0.2,0.1,0.2,0.2,0.3', s.status);
+      check('jed live score: saved in the CSV', s.live === true && s.sk.hdZone === 'Top Left Corner' && !('tof' in s.sk), JSON.stringify(s.sk));
+      check('jed live score: after skill 4 the video says Demo, E 6.8, HD 4.0 and that skill\'s ToF', ['DEMO · PROVISIONAL', '6.8', '4.0', 'ToF skill 4', s.tof[3] + ' s'].every(x => s.mid.includes(x)), s.mid.join('|'));
       check('jed live score: at the end every skill is listed and the old score card is gone', s.final.includes('Skill 1 (801<)') && s.final.includes('15.8') && !s.final.includes('ROUTINE SCORE'), s.final.join('|'));
-      check('jed live score: closing card shows the provisional total', s.end.includes('PROVISIONAL TOTAL'), s.end.slice(0, 8).join('|'));
+      check('jed live score: closing card shows the demo total', s.end.includes('DEMO TOTAL'), s.end.slice(0, 8).join('|'));
       check('jed live score: trampoline only', await lp.evaluate(() => { currentDiscipline = 'DMT'; renderReviewSummary(); const a = document.getElementById('liveScoreCard').classList.contains('hidden') && !getActiveRoutineSnapshot().liveScore; currentDiscipline = 'TRP'; return a; }));
       await lp.close(); }
     // Loading a saved routine file from the setup screen goes straight to Review
