@@ -382,9 +382,9 @@
         let dt = Math.min(100, now - guideFrame);   // Coming back to the tab doesn't skip ahead
         guideFrame = now;
         if (guideStep().id === "record") {
-          const G = QiraRules.GUIDE, takeOff = c.ms * G.takeOff;
-          if (guideClock + dt > takeOff) {
-            const fast = Math.max(0, takeOff - guideClock);
+          const G = QiraRules.GUIDE, slowFrom = c.ms * G.slowFrom;
+          if (guideClock + dt > slowFrom) {
+            const fast = Math.max(0, slowFrom - guideClock);
             dt = fast + (dt - fast) * G.slow;
           }
           guideClock = Math.min(c.ms * G.top, guideClock + dt);
