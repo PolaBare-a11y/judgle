@@ -1,0 +1,75 @@
+/* Qira HD Simulator, Timing practice tests. Run: node tests/qira-run.js */
+'use strict';
+const Q = require('../js/qira-rules.js'), L = Q.LIMITS;
+let pass = 0, fail = 0;
+const ok = (name, good, detail) => { good ? pass++ : fail++; if (!good) console.log('FAIL ' + name + (detail ? '  -> ' + detail : '')); };
+
+// Made-up routines stay inside the limits
+const N = 20000, seen = { warm: new Set(), skills: new Set() }; let short = 0, shapes = true;
+for (let i = 0; i < N; i++) {
+  const r = Q.makeRound(); seen.warm.add(r.warmups); seen.skills.add(r.skills); if (r.skills < 10) short++;
+  const phases = r.contacts.map(c => c.phase[0]).join('');
+  if (!new RegExp('^w{' + (r.warmups + 1) + '}r{' + r.skills + '}e{2,3}$').test(phases) || r.contacts[r.first].n !== 1 || r.contacts[r.first].phase !== 'routine') shapes = false;
+  if (!r.contacts.every((c, j) => (j === r.contacts.length - 1 ? c.ms === 0 : c.ms >= 900 && c.ms <= 1500)) || r.contacts[r.first - 1].ms !== 1500) shapes = false;
+}
+const list = s => [...s].sort((a, b) => a - b).join();
+ok('3 to 8 warm-up jumps', list(seen.warm) === '3,4,5,6,7,8', list(seen.warm));
+ok('10 skills, or 4 to 9', list(seen.skills) === '4,5,6,7,8,9,10', list(seen.skills));
+ok('about 1 in 4 stop early', Math.abs(short / N - 0.25) < 0.02, short / N);
+ok('warm-ups, skills, out-bounces in order; skill 1 lasts 1.5 s', shapes);
+
+// The simulator's own limits on the arrow keys (getShiftBounds / refreshReviewCalculations in js/qira.js)
+const clamp = v => { v.count = Math.max(1, Math.min(10, v.total, v.count)); v.start = Math.max(0, Math.min(v.total - v.count, v.start)); return v; };
+const KEYS = { Left: v => v.start--, Right: v => v.start++, Up: v => v.count++, Down: v => v.count-- };
+const HOW = { once: 1, twice: 2 };
+const moves = text => [...text.matchAll(/(Left|Right|Up|Down) (once|twice|(\d+) times)/g)].map(m => [m[1], HOW[m[2]] || +m[3]]);
+
+// Every warm-up count, routine length, out-bounce count, press time and Review time: doing what the coach says always works
+let tried = 0, worst = '', longest = 0;
+for (let w = L.warmupMin; w <= L.warmupMax; w++) for (let skills = L.shortMin; skills <= 10; skills++) for (let outs = 0; outs <= L.outMax; outs++) {
+  const first = w + 1, total = first + skills + outs;
+  for (let at = 1; at <= total; at++) for (const style of ['shift first', 'count first', 'held']) {
+    tried++;
+    const v = clamp({ start: at, count: Math.min(10, total - at) || 1, first, skills, total, offset: Q.pressOffset({ first }, at) });
+    let done = false;
+    if (style === 'held') {                                   // Confirm straight away, then follow the one full instruction
+      const text = Q.reviewText(v, true); longest = Math.max(longest, text.length);
+      for (const [key, n] of moves(text)) for (let i = 0; i < n; i++) { KEYS[key](v); clamp(v); }
+      done = Q.fix(v).ok;
+    } else {
+      if (style === 'count first') while (v.count !== skills) { KEYS[v.count > skills ? 'Down' : 'Up'](v); clamp(v); }
+      for (let i = 0; i < 40 && !done; i++) {                 // read the strip, press once, read it again
+        const text = Q.reviewText(v, false), m = moves(text)[0]; longest = Math.max(longest, text.length);
+        const c = m ? m[0] : v.count > skills ? 'Down' : v.count < skills ? 'Up' : null;
+        if (!c) { done = Q.fix(v).ok; break; }
+        KEYS[c](v); clamp(v);
+      }
+    }
+    if (!done && !worst) worst = JSON.stringify({ w, skills, outs, at, style, v });
+  }
+}
+ok('following the coaching always fixes it (' + tried + ' cases)', !worst, worst);
+
+// Wording
+const s = (o) => Object.assign({ start: 6, count: 10, first: 6, skills: 10, total: 18, offset: 0 }, o);
+const eq = (name, got, want) => ok(name, got === want, got);
+eq('late', Q.reviewText(s({ start: 8, offset: 2 })), 'You pressed 2 skills late. Press Left twice.');
+eq('early', Q.reviewText(s({ start: 5, offset: -1 })), 'You pressed 1 jump early. Press Right once.');
+eq('missed', Q.reviewText(s({ start: 17, count: 1, offset: 12 })), 'You missed the start. Press Left 11 times.');
+eq('early on a short routine: Down has to come first', Q.reviewText(s({ start: 3, skills: 6, total: 14, offset: -3 })), 'You pressed 3 jumps early. Press Down 4 times first, then Right 3 times.');
+eq('a wrong count is not given away before Confirm', Q.reviewText(s({ count: 8, skills: 6 })), Q.reviewText(s({})));
+eq('after Confirm it is', Q.reviewText(s({ start: 7, count: 8, skills: 6 }), true), 'Not quite. Press Left once, then Down twice.');
+eq('spot on', Q.doneText(s({ skills: 6 })), 'Spot on. You started in skill 1 and HD is out of 6.');
+eq('fixed', Q.doneText(s({ offset: 3 })), 'Fixed. You pressed 3 skills late. HD is out of 10.');
+
+// Recovery after stopping the recording early
+const c = (phase, mine) => ({ phase, mine });
+const mine = [c('warmup', true), c('routine', true), c('routine', true), c('extra', true)];
+ok('recovered: finds skill 1', Q.findRecovered([c('extra')].concat(mine), 2, 2).first === 2);
+ok('recovered: another routine', Q.findRecovered([c('routine')], 2, 0).problem === Q.TEXT.wrongRoutine);
+ok('recovered: whole graph left selected, so an earlier routine is counted', Q.findRecovered([c('routine')].concat(mine), 2, 0).problem === Q.TEXT.wrongRoutine);
+ok('recovered: cut off', Q.findRecovered(mine.slice(0, 2), 2, 1).problem === Q.TEXT.cutOff);
+ok('coaching fits the strip (3 short lines on a phone)', longest <= 110 && Object.values(Q.TEXT).every(t => t.length <= 110), longest);
+
+console.log(pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

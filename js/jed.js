@@ -1061,8 +1061,8 @@
     const list = LiveScore.cells(p), right = lm.tofX - 12 * scale;
     const room = right - pad, lift = String(data.watermarkText || '').trim() ? 24 * scale : 0;
     const cellW = Math.min(112 * scale, room / list.length), bar = cellW >= 78 * scale;
-    const tagH = 20 * scale, tagW = 142 * scale;
     const boxW = bar ? cellW * list.length : Math.min(room, 150 * scale);
+    const tagH = 20 * scale, tagW = bar ? 142 * scale : Math.min(142 * scale, boxW);
     const boxH = bar ? 62 * scale : (list.length * 25 + 12) * scale;
     const x = pad, y = h - pad - lift - boxH;
 

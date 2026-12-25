@@ -1840,3 +1840,59 @@ body > .jg-header { margin: -10px -14px 0; }
 
 /* Recovery window open: the fixed page buttons would cover its title bar on a phone */
 html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-toggle]) { visibility: hidden; }
+
+/* Mode switch and Timing practice coaching (outside the Qira window, so they follow the suite theme) */
+.mode-switch {
+      display: flex;
+      align-self: center;
+      gap: 4px;
+      padding: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-col);
+      border-radius: 10px;
+    }
+
+.mode-switch button {
+      min-height: 40px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 7px;
+      background: none;
+      color: var(--text-main);
+      font: 600 0.85rem var(--font-ui);
+      cursor: pointer;
+    }
+
+.mode-switch button[aria-pressed="true"] { background: var(--text-main); color: var(--bg-dark); }
+
+/* Fixed height: the buttons below must not move while a judge is about to press one */
+.timing-coach {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 1060px;
+      height: 66px;
+      margin: 0 auto;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text-main);
+      background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      border-left: 4px solid var(--wgym-blue);
+      border-radius: 10px;
+    }
+
+.timing-coach[hidden] { display: none; }
+.timing-coach.warn { border-left-color: var(--wgym-orange); }
+.timing-coach.good { border-left-color: var(--wgym-green); }
+
+/* On a computer the keys are below the fold (judges use the real keyboard), so the coaching sits above the window */
+@media (min-width: 781px) {
+      body > .jg-header, .mode-switch { order: -2; }
+      .timing-coach { order: -1; height: 44px; }
+    }
