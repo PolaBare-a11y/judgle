@@ -72,8 +72,9 @@ but their shared data stays behind the Worker passwords.
 ## Qira HD Simulator (qira.html)
 
 Two modes, chosen above the window. **Standard** waits for the judge: the first skill starts when Space is pressed.
-**Timing practice** doesn't: 3-8 warm-up jumps, then the routine starts by itself, about 1.5 s per skill. The judge presses
-Space during skill 1. About 1 routine in 4 stops after 4-9 skills, and out-bounces can be counted as skills, as on the real bed.
+**Timing practice** doesn't: 3-8 warm-up jumps, then the routine starts by itself, about 1.7 s per skill. The judge presses
+Space during skill 1. The skill (Skill 3 of 10) shows under the athlete. A full routine has one out-bounce.
+About 1 routine in 4 stops after 4-9 skills and dies away in 2 or 3 low bounces, which get counted as skills until the judge presses Down.
 Coaching for the start (Left / Right) and the skill count (Up / Down) shows above the keys (above the window on a computer), never in the
 Windows-style window. Confirm checks both; Review stays open until they're right. Space during the routine ends the recording:
 the judge confirms the part score, then finds the full routine as the last one in Recovery (ESC three times).

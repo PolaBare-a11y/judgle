@@ -342,6 +342,7 @@
         document.getElementById("modeStandard").setAttribute("aria-pressed", String(!timing));
         document.getElementById("modeTiming").setAttribute("aria-pressed", String(timing));
         document.getElementById("timingCoach").hidden = !timing;
+        document.getElementById("gymSkillLabel").classList.toggle("skill-count", timing);
         if (recoveryOpen) closeRecoveryModal();
         resetToReady();
         if (timing) setCoach(QiraRules.TEXT.ready);
@@ -352,8 +353,7 @@
         round.tramp = getSelectedTrampNum();
         round.athlete = ATHLETES[athleteIdx % ATHLETES.length];
         round.contacts.forEach((c) => {
-          const zone = c.phase === "routine" ? routineZonePool[c.n - 1] : c.phase === "extra" ? 0.1 : [0.0, 0.1, 0.3][Math.floor(Math.random() * 3)];
-          Object.assign(c, generateLandingInZone(zone, c.phase === "routine" ? ROUTINE_TOFS[c.n - 1] : c.tof));
+          if (c.phase === "routine") c.tof = ROUTINE_TOFS[c.n - 1];
         });
         backupRound = null;
         setCoach(QiraRules.TEXT.start);
@@ -367,7 +367,7 @@
         const next = round.contacts[recordedJumps.length + 1];
         recordedJumps.push(c);
         const flight = next && next.phase === "routine" ? ROUTINE_SKILLS[next.n - 1] : { flips: 0, pose: "straight" };
-        triggerGymnastLandingSpike(c, c.ms || 600, { name: next ? "Watch the athlete" : "Finished", flips: flight.flips, pose: flight.pose });
+        triggerGymnastLandingSpike(c, c.ms || 600, { name: QiraRules.skillLabel(round, c, next), flips: flight.flips, pose: flight.pose });
         if (next) nextLandingX = next.x;
         else round.finished = true;
 
@@ -1053,7 +1053,8 @@
         document.getElementById("athFirst").textContent = ath.first;
         document.getElementById("athOrder").textContent = String(ath.order);
         document.getElementById("revStartedAfter").textContent = `${startedAfterSec.toFixed(1)}s`;
-        document.getElementById("gymSkillLabel").textContent = "Routine Complete";
+        document.getElementById("gymSkillLabel").textContent = !timingMode || !round || round.problem ? "Routine Complete"
+          : round.stopped ? "Recording stopped" : QiraRules.endLabel(round.skills);
 
         syncStateUI();
         refreshReviewCalculations();

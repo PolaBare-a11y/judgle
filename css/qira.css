@@ -1887,6 +1887,9 @@ html:has(#recoveryModal.open) :is(.jg-home, .jg-help, .jg-header-btn[data-theme-
       border-radius: 10px;
     }
 
+/* Skill 3 of 10: read at a glance while watching the athlete */
+.gymnast-stage-ftr .skill-count { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+
 .timing-coach[hidden] { display: none; }
 .timing-coach.warn { border-left-color: var(--wgym-orange); }
 .timing-coach.good { border-left-color: var(--wgym-green); }
