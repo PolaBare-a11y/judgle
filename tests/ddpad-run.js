@@ -65,15 +65,28 @@ check('zeros written as circles: at least 95 in 100', zeros.all >= .95, zeros.al
 check('when it says it is sure, at least 98 in 100 are right', normal.sure >= .98, normal.sure);
 const own = []; R.TEACH.forEach(n => { for (let i = 0; i < 2; i++) own.push({ name: n, strokes: mark(n === '<' ? 'a' : n, .6, 0).map(s => s.pts) }); });
 const a0 = rate(.6, { pike: 'a' }), a1 = rate(.6, { pike: 'a' }, R.reader(own));
-check('pike written like an "a": read before and after teaching', a0.all >= .9 && a1.all >= .9, a0.all + ' -> ' + a1.all);
+check('pike written like an "a": read once taught (before that it can pass for a rushed tuck)', a1.all >= .95 && a1.all > a0.all, a0.all + ' -> ' + a1.all);
 check('one mark is not a skill yet', rd.read(mark('1', .3, 0)) === null);
 check('a tap or a resting finger is not a mark', !R.isMark({ pts: [[5, 5], [9, 8]] }) && R.isMark({ pts: [[5, 5], [60, 8]] }));
+
+// Rushed marks
+HAND.rush = [[[[.84, .1], [.9, .5], [.93, .97], [1, .55], [.92, .12], [.55, .02], [.2, .35], [.02, .8]]]];   // a tuck that never closes
+HAND.thin = [[[[.6, .02], [.45, .5], [.5, .98], [.58, .5], [.48, .06]]]];
+const tail = (code, name) => { const st = write(code.slice(0, -1) + '/', .5); return st.slice(0, -1).concat(mark(name, .5, st[st.length - 1].t0)); };
+['rush', 'thin'].forEach(k => { let ok = 0; for (let i = 0; i < 40; i++) { const c = ['001o', '11o', '01o', '000o'][i % 4], r = rd.read(tail(c, k)); if (r && r.code === c) ok++; } check('a tuck written as "' + k + '" is not a pike or straight', ok >= 34, ok + ' of 40'); });
+// Learning: a judge whose 1 leans right over is read better after one checked routine
+HAND.lean = [[[[1, 0], [.5, .33], [0, .62]]]];
+const lean = c => { let t = 0, o = []; [...c].forEach((x, i) => { const m = mark(x === '1' ? 'lean' : x === '0' ? '-' : x, .4, t); o = o.concat(m); t = m[m.length - 1].t1 + 150; }); return o; };
+const LC = ['001<', '11<', '101o', '31<', '01<', '21<', '13<', '01o', '11o', '001o'], score = q => { let k = 0; for (let i = 0; i < 60; i++) { const r = q.read(lean(LC[i % 10])); if (r && r.code === LC[i % 10]) k++; } return k; };
+const got = R.learn([{ answer: LC, entries: LC.map(c => ({ code: c, first: '', strokes: lean(c) })) }], []), l0 = score(rd), l1 = score(R.reader(got));
+check('it learns a judge\'s own marks from a checked routine', l1 >= 54 && l1 > l0, l0 + ' -> ' + l1 + ' of 60');
+check('it doesn\'t learn from a code that isn\'t in the routine', R.learn([{ answer: ['44/'], entries: [{ code: '01<', first: '01<', strokes: write('01<', .2) }] }], []).length === 0);
 
 // Ending a skill
 const pike = rd.read(write('01<', .2)), tuck = rd.read(write('01o', .2));
 check('a clear pike ends sooner than a tuck', R.finished(pike, 400, 700) && !R.finished(tuck, 400, 700) && R.finished(tuck, 700, 700), JSON.stringify([pike, tuck]));
 check('the pause ends the skill even when nothing can be read', !R.finished(null, 250, 300) && R.finished(null, 300, 300) && R.finished(null, 700, 700));
-check('what can\'t be read is left blank', R.codeFor(null) === '' && R.codeFor({ code: '55/', fit: 9 }) === '' && R.codeFor(tuck) === '01o');
+check('what can\'t be read is left blank', R.codeFor(null) === '' && R.codeFor({ code: '55/', fit: 9, clear: true }) === '' && R.codeFor({ code: '55/', fit: 3, clear: false }) === '' && R.codeFor({ code: '01o', fit: 3, clear: true }) === '01o' && R.codeFor(tuck) === '01o');
 
 
 // A skill split by a pause

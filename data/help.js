@@ -130,7 +130,7 @@ window.JUDGLE_HELP = {
         ['Finish', 'Ends early. A routine from Judgle finishes by itself; on Another screen, tap Finish']
       ] },
       { heading: 'After the routine', items: [
-        ['Misread', 'You wrote the right code and Judgle read it wrongly'],
+        ['Misread', 'You wrote the right code and Judgle read it wrongly. It learns from this, so only tap it when that is what you wrote'],
         ['Read as box', 'Type what you really wrote, if it was something else'],
         ['Join to next, Remove', 'For a skill that was split in two, or an extra one'],
         ['Orange box', 'Judgle was unsure of this one'],
