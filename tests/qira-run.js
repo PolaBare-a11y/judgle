@@ -4,19 +4,30 @@ const Q = require('../js/qira-rules.js'), L = Q.LIMITS;
 let pass = 0, fail = 0;
 const ok = (name, good, detail) => { good ? pass++ : fail++; if (!good) console.log('FAIL ' + name + (detail ? '  -> ' + detail : '')); };
 
-// Made-up routines stay inside the limits
-const N = 20000, seen = { warm: new Set(), skills: new Set() }; let short = 0, shapes = true;
+// Routines that stop early are off for now (owner, 26 Dec 2026)
+ok('every routine is 10 skills and one out-bounce', Array.from({ length: 5000 }, () => Q.makeRound()).every(r => r.skills === 10 && r.contacts.length === r.first + 11));
+
+// Made-up routines stay inside the limits, with the ones that stop early switched on
+L.shortChance = 0.25;
+const N = 20000, seen = { warm: new Set(), skills: new Set() }; let short = 0, shapes = true, jump = 0, far = 0, off = 0, spots = 0;
 for (let i = 0; i < N; i++) {
   const r = Q.makeRound(); seen.warm.add(r.warmups); seen.skills.add(r.skills); if (r.skills < 10) short++;
+  r.contacts.forEach((c, j) => { spots++; if (Math.abs(c.x) > 107) far++; if (Math.abs(c.x) > 214 || Math.abs(c.y) > 107) off++; if (j) jump = Math.max(jump, Math.abs(c.x - r.contacts[j - 1].x)); });
   const phases = r.contacts.map(c => c.phase[0]).join('');
-  if (!new RegExp('^w{' + (r.warmups + 1) + '}r{' + r.skills + '}e{2,3}$').test(phases) || r.contacts[r.first].n !== 1 || r.contacts[r.first].phase !== 'routine') shapes = false;
-  if (!r.contacts.every((c, j) => (j === r.contacts.length - 1 ? c.ms === 0 : c.ms >= 900 && c.ms <= 1500)) || r.contacts[r.first - 1].ms !== 1500) shapes = false;
+  if (!new RegExp('^w{' + (r.warmups + 1) + '}r{' + r.skills + '}e{' + (r.skills === 10 ? '1' : '2,3') + '}$').test(phases) || r.contacts[r.first].n !== 1 || r.contacts[r.first].phase !== 'routine') shapes = false;
+  if (!r.contacts.every((c, j) => (j === r.contacts.length - 1 ? c.ms === 0 : c.ms >= 900 && c.ms <= 1700)) || r.contacts[r.first - 1].ms !== 1700) shapes = false;
 }
 const list = s => [...s].sort((a, b) => a - b).join();
 ok('3 to 8 warm-up jumps', list(seen.warm) === '3,4,5,6,7,8', list(seen.warm));
 ok('10 skills, or 4 to 9', list(seen.skills) === '4,5,6,7,8,9,10', list(seen.skills));
 ok('about 1 in 4 stop early', Math.abs(short / N - 0.25) < 0.02, short / N);
-ok('warm-ups, skills, out-bounces in order; skill 1 lasts 1.5 s', shapes);
+ok('warm-ups, skills, out-bounces in order; one out-bounce after 10 skills; skills last 1.7 s', shapes);
+
+ok('travel is gentle: on the bed, rarely in the end zones, never end to end', !off && far / spots < 0.02 && jump <= 125, [off, far / spots, jump].join());
+const R10 = { skills: 10 }, R6 = { skills: 6 }, C = (phase, n) => ({ phase, n });
+ok('skill count under the athlete', [Q.skillLabel(R10, C('warmup', 2), C('warmup', 3)), Q.skillLabel(R10, C('warmup', 4), C('routine', 1)), Q.skillLabel(R10, C('routine', 9), C('routine', 10)),
+  Q.skillLabel(R10, C('routine', 10), C('extra', 1)), Q.skillLabel(R10, C('extra', 1)), Q.skillLabel(R6, C('routine', 6), C('extra', 1)), Q.skillLabel(R6, C('extra', 2))].join('|') ===
+  'Warm-up|Skill 1 of 10|Skill 10 of 10|Out-bounce|Finished: 10 of 10|Stopped after 6 of 10|Stopped after 6 of 10');
 
 // The simulator's own limits on the arrow keys (getShiftBounds / refreshReviewCalculations in js/qira.js)
 const clamp = v => { v.count = Math.max(1, Math.min(10, v.total, v.count)); v.start = Math.max(0, Math.min(v.total - v.count, v.start)); return v; };

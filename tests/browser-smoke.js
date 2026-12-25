@@ -209,7 +209,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.close(); }
 
   // 2c-2. Qira Timing practice on a phone, with the on-screen buttons. Time is stepped by hand; a fixed "random" number makes
-  // the routine known: 0.3 = 4 warm-up jumps, 10 skills, 2 out-bounces; 0.2 = the same but it stops after 5 skills.
+  // the routine known: 0.3 = 4 warm-up jumps, 10 skills, 1 out-bounce; 0.2 = it stops after 5 skills, then 2 low bounces.
   if (want('small')) { const c = await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const p = await c.newPage(); watch(p); await p.route(/youtube|ytimg/, r => r.abort());
     await p.addInitScript(() => { window.__r = 0.3; Math.random = () => window.__r; });
@@ -218,7 +218,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const state = () => txt('#gymPhaseBadge'), rows = () => p.$$eval('#liveTableBody tr:not(.tot-row) td:nth-child(2)', t => t.filter(x => x.textContent).length);
     const spaceTop = () => p.evaluate(() => document.querySelector('.hardware-deck').getBoundingClientRect().top + scrollY);
     const tap = async (id, n = 1) => { for (let i = 0; i < n; i++) await p.tap(id); };
-    const SKILL1 = 5500, END = 25000;                         // skill 1 is in the air from 4.9 s to 6.4 s
+    const SKILL1 = 6000, END = 25000;                         // skill 1 is in the air from 5.4 s to 7.1 s
 
     check('qira: opens in Standard, no coaching strip', await p.getAttribute('#modeStandard', 'aria-pressed') === 'true' && await p.isHidden('#timingCoach'));
     await tap('#keySpace'); await run(20000);
@@ -228,11 +228,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('qira standard: Space mid-routine opens Review with the skills so far', await state() === 'REVIEW' && await txt('#revDeductionFrom') === '3');
     await tap('#btnConfirm'); check('qira standard: Confirm accepts any count', await state() === 'READY' && await p.isVisible('#prevResultBar'));
 
+    await tap('#keySpace'); await run(3000); await tap('#keySpace'); await run(25000);
+    check('qira standard: ten skills and one out-bounce, then the athlete stops', await rows() === 10 && await txt('#gymSkillLabel') === 'Finished', await txt('#gymSkillLabel'));
+    await tap('#keySpace'); for (let i = 0; i < 9; i++) await tap('#keyRight');
+    check('qira standard: only the out-bounce comes after skill 10', await txt('#revRoutineShifted') === '1', await txt('#revRoutineShifted')); await tap('#keyX');
+
     await tap('#modeTiming'); await tap('#keySpace'); const top = await spaceTop();
     await run(SKILL1); await tap('#usbButtonInline');
-    check('qira timing: skill names stay hidden and nothing is counted until skill 1 lands', await txt('#gymSkillLabel') === 'Watch the athlete' && await rows() === 0);
-    await run(1000); check('qira timing: skill 1 counts when it lands', await rows() === 1, await rows());
+    check('qira timing: the skill shows out of ten, and nothing is counted until it lands', await txt('#gymSkillLabel') === 'Skill 1 of 10' && await rows() === 0);
+    await run(1200); check('qira timing: skill 1 counts when it lands', await rows() === 1, await rows());
     await run(END); check('qira timing: the Space key never moves while recording', await spaceTop() === top, await spaceTop() + ' was ' + top);
+    check('qira timing: one out-bounce, then finished', await rows() === 10 && await txt('#gymSkillLabel') === 'Finished: 10 of 10', await txt('#gymSkillLabel'));
     await tap('#keySpace'); const right = await coach();
     check('qira timing: on time, ten skills', await txt('#revRoutineShifted') === '0' && await txt('#revDeductionFrom') === '10' && /^Good start/.test(right), right);
     await tap('#keySpace'); check('qira timing: spot on', await state() === 'READY' && /^Spot on/.test(await coach()), await coach());
@@ -240,12 +246,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await tap('#keySpace'); await run(SKILL1 + 3000); await tap('#keySpace'); await run(END); await tap('#keySpace');
     check('qira timing: two skills late says Left twice', /2 skills late\. Press Left twice/.test(await coach()), await coach());
     await tap('#keyLeft'); check('qira timing: coaching counts down', /Press Left once/.test(await coach()), await coach());
-    await tap('#btnConfirm'); check('qira timing: Confirm keeps Review open until it is right', await state() === 'REVIEW' && /^Not quite\. Press Left once\.$/.test(await coach()), await coach());
-    await tap('#keyLeft'); await tap('#btnConfirm'); check('qira timing: then it is fixed', await state() === 'READY' && /^Fixed/.test(await coach()), await coach());
+    await tap('#btnConfirm'); check('qira timing: Confirm keeps Review open until it is right', await state() === 'REVIEW' && /^Not quite\. Press Left once, then Up once\.$/.test(await coach()), await coach());
+    await tap('#keyLeft'); await tap('#keyUp'); await tap('#btnConfirm'); check('qira timing: then it is fixed', await state() === 'READY' && /^Fixed/.test(await coach()), await coach());
 
-    await p.evaluate(() => { window.__r = 0.2; });
+    await p.evaluate(() => { window.__r = 0.2; QiraRules.LIMITS.shortChance = 0.25; });   // off for now, still tested
     await tap('#keySpace'); await run(2500); await tap('#keySpace'); await run(END); await tap('#keySpace');
     check('qira timing: early on a short routine says Down first, then Right', /2 jumps early\. Press Down 4 times first, then Right twice/.test(await coach()), await coach());
+    check('qira timing: the athlete panel says where it stopped', await txt('#gymSkillLabel') === 'Stopped after 5 of 10', await txt('#gymSkillLabel'));
     await tap('#keyDown', 4); await tap('#keyRight', 2); await tap('#keySpace');
     check('qira timing: HD out of 5', /HD is out of 5/.test(await coach()), await coach());
 
@@ -255,7 +262,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await tap('#keyUp', 4); await tap('#keySpace'); check('qira timing: missed start put right', await state() === 'READY' && /^Fixed/.test(await coach()), await coach());
 
     // Space too soon ends the recording; the whole routine is the last one in Recovery
-    await p.evaluate(() => { window.__r = 0.3; });
+    await p.evaluate(() => { window.__r = 0.3; QiraRules.LIMITS.shortChance = 0; });
     await tap('#keySpace'); await run(SKILL1); await tap('#keySpace'); await run(4000); await tap('#keySpace');
     check('qira timing: Space mid-routine opens Review and says the recording stopped', await state() === 'REVIEW' && /stopped early.*backup/.test(await coach()), await coach());
     await tap('#keySpace'); check('qira timing: the part score can be confirmed, then use the backup', await state() === 'READY' && /ESC 3 times/.test(await coach()), await coach());
