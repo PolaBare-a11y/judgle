@@ -939,6 +939,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('ddpad: four written codes are read', got === '001< 101o 1/ 01<', got);
     await p.fill('#rows input >> nth=2', '801o'); await p.press('#rows input >> nth=2', 'Enter');
     check('ddpad: typing over a reading counts it as misread', /3 of 4/.test(await p.textContent('#scores')) && await p.inputValue('#rows input >> nth=2') === '01o', await p.textContent('#scores'));
+    // a mark that can't be a skill: the pad still clears and the row is blank
+    await p.click('#btnStart'); await write('-'); await write('-1<'); await p.click('#btnStop');
+    const blank = await p.$$eval('#rows input', xs => xs.map(x => x.value).join('|'));
+    check('ddpad: an unreadable skill is left blank and the next one is read', blank === '|01<', blank);
     // a routine from Judgle
     await p.selectOption('#source', 'elite'); await p.selectOption('#speed', '1'); await p.click('#btnStart');
     await p.waitForFunction(() => window.__ddViewer && window.__ddViewer.time > 0.1, null, { timeout: 30000 });
@@ -946,7 +950,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('ddpad: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 781, JSON.stringify([v, d]));
     await write('--1<'); await p.click('#btnStop');
     check('ddpad: marked against the ten skills', / of 10codes right/.test(await p.textContent('#scores')) && await p.locator('#rows .dp-row:not(.dp-head)').count() >= 10, await p.textContent('#scores'));
-    check('ddpad: both routines are kept', /^2 routines/.test(await p.textContent('#historyText')));
+    check('ddpad: every routine is kept', /^3 routines/.test(await p.textContent('#historyText')));
     // teaching: nine marks, twice each
     await p.click('#btnTeach');
     for (const m of ['-', '1', '1', '1', '1', '1', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const t = await p.textContent('#prompt'); await stroke(M[m]);

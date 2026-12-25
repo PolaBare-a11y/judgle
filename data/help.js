@@ -118,7 +118,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Tap Teach my marks first, so Judgle learns how you write.',
       'Choose what to watch and tap Start. The routine plays at the top. Write anywhere below it.',
-      'Write each code without its somersault count, then pause. One buzz means it was read, two means it is unsure.',
+      'Write each code without its somersault count, then pause. One buzz means it was read, two means it is unsure or left it blank.',
       'At the end, tap Misread on any skill Judgle read wrongly. Leave the ones you wrote wrongly.'
     ],
     controls: [
@@ -126,7 +126,7 @@ window.JUDGLE_HELP = {
         ['Codes', '001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0'],
         ['Shape, always last', 'Circle for tuck, < for pike, a stroke for straight'],
         ['Mistakes', 'Keep going and fix them at the end. Your ink is always kept'],
-        ['Pause that ends a skill', '0.3 to 1.2 seconds. Longer if your skills are being split, shorter if the pad doesn\'t clear before the next one. Marks Judgle can\'t read clear after four pauses'],
+        ['Pause that ends a skill', '0.3 to 1.2 seconds. Longer if your skills are being split, shorter if the pad doesn\'t clear before the next one. It always moves on, and a skill it can\'t read is left blank with your ink kept'],
         ['Finish', 'Ends early. A routine from Judgle finishes by itself; on Another screen, tap Finish']
       ] },
       { heading: 'After the routine', items: [
