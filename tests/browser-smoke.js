@@ -972,6 +972,11 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('ddpad: four written codes are read', got === '001< 101o 1/ 01<', got);
     await p.fill('#rows input >> nth=2', '801o'); await p.press('#rows input >> nth=2', 'Enter');
     check('ddpad: typing over a reading counts it as misread', /3 of 4/.test(await p.textContent('#scores')) && await p.inputValue('#rows input >> nth=2') === '01o', await p.textContent('#scores'));
+    // a repeat is highlighted and counts 0, and so does the running total on the pad
+    await p.click('#btnStart'); for (const w of ['-1<', '1/', '-1<']) await write(w);
+    const live = await p.textContent('#count'); await p.click('#btnStop');
+    const ddCol = await p.$$eval('#rows .dp-row:not(.dp-head) .dp-dd', xs => xs.map(x => x.firstChild.textContent + '=' + x.querySelector('small').textContent).join(' '));
+    check('ddpad: DD for each skill, a running total, and 0 for a repeat', /^\d\.\d=\d\.\d \d\.\d=(\d\.\d) 0\.0=\1$/.test(ddCol) && await p.locator('#rows .dp-row.repeat').count() === 1 && /Repeat of skill 1/.test(await p.textContent('#rows .repeat')) && /repeat {2}DD/.test(live), ddCol + ' ' + live);
     // a mark that can't be a skill: the pad still clears and the row is blank
     await p.click('#btnStart'); await write('-'); await write('-1<'); await p.click('#btnStop');
     const blank = await p.$$eval('#rows input', xs => xs.map(x => x.value).join('|'));
@@ -983,7 +988,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('ddpad: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 781, JSON.stringify([v, d]));
     await write('--1<'); await p.click('#btnStop');
     check('ddpad: marked against the ten skills', / of 10codes right/.test(await p.textContent('#scores')) && await p.locator('#rows .dp-row:not(.dp-head)').count() >= 10, await p.textContent('#scores'));
-    check('ddpad: every routine is kept', /^3 routines/.test(await p.textContent('#historyText')));
+    check('ddpad: every routine is kept', /^4 routines/.test(await p.textContent('#historyText')));
     // the routine ends by itself, a second or two after the last skill is written
     await p.click('#btnStart'); await p.waitForFunction(() => window.__ddViewer.time > 0.1, null, { timeout: 30000 });
     // the last skill is written with the picture held just before it lands, so a slow machine can't run out of time

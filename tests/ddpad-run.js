@@ -55,6 +55,13 @@ check('routines to practise with, all of ten feet-to-feet somersaults', pools[0]
 const els = pools[0].concat(pools[1]).reduce((a, r) => a.concat(r), []);
 check('every skill\'s own shorthand marks as right', els.every(el => R.same(el, R.short(el))), els.filter(el => !R.same(el, R.short(el))).map(R.short).join(' '));
 
+// DD and repeats
+const sums = R.totals(['001<', '11<', '001<', '', '001o', '811<']);
+check('a repeat counts 0 and points at the first one', sums.map(x => x.dd).join() === [D.dd('TRA', els.find(e => R.short(e) === '001<')), D.dd('TRA', els.find(e => R.short(e) === '11<')), 0, '', D.dd('TRA', els.find(e => R.short(e) === '001o')), 0].join() && sums[2].repeatOf === 0 && sums[5].repeatOf === 1 && sums[2].full > 0, JSON.stringify(sums));
+check('tuck and pike are different skills; a blank adds nothing', sums[4].repeatOf === -1 && sums[3].dd === null && sums[3].sum === sums[2].sum, JSON.stringify(sums));
+const off = [].concat(...pools).filter(r => R.totals(r.map(R.short))[9].sum !== D.score('TRA', r).elementTotal);
+check('every routine adds up as in the Difficulty Trainer', off.length === 0, off.map(r => r.map(R.short).join(' ') + ' ' + R.totals(r.map(R.short))[9].sum + ' v ' + D.score('TRA', r).elementTotal).slice(0, 5).join(' | '));
+
 // Reading
 const rd = R.reader();
 function rate(mess, o, reader) { let ok = 0, sure = 0, sureOk = 0; els.forEach(el => { const c = R.short(el), r = (reader || rd).read(write(c, mess, o)); if (r && r.code === c) ok++; if (r && r.sure) { sure++; if (r.code === c) sureOk++; } }); return { all: ok / els.length, sure: sureOk / sure }; }
@@ -90,7 +97,7 @@ check('it doesn\'t learn from a code that isn\'t in the routine', R.learn([{ ans
 const pike = rd.read(write('01<', .2)), tuck = rd.read(write('01o', .2));
 check('a clear pike ends sooner than a tuck', R.finished(pike, 400, 700) && !R.finished(tuck, 400, 700) && R.finished(tuck, 700, 700), JSON.stringify([pike, tuck]));
 check('the pause ends the skill even when nothing can be read', !R.finished(null, 250, 300) && R.finished(null, 300, 300) && R.finished(null, 700, 700));
-check('what can\'t be read is left blank', R.codeFor(null) === '' && R.codeFor({ code: '55/', fit: 9, clear: true }) === '' && R.codeFor({ code: '55/', fit: 3, clear: false }) === '' && R.codeFor({ code: '01o', fit: 3, clear: true }) === '01o' && R.codeFor(tuck) === '01o');
+check('what can\'t be read is left blank', R.codeFor(null) === '' && R.codeFor({ code: '55/', fit: 9, clear: true }) === '' && R.codeFor({ code: '55/', fit: 4, clear: false }) === '' && R.codeFor({ code: '01o', fit: 3, clear: true }) === '01o' && R.codeFor(tuck) === '01o');
 
 
 // A skill split by a pause

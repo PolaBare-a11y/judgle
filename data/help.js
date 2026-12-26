@@ -131,6 +131,8 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'After the routine', items: [
         ['Misread', 'You wrote the right code and Judgle read it wrongly. It learns from this, so only tap it when that is what you wrote'],
+        ['DD', 'Each skill\'s DD, with the running total under it. The total also shows in the corner of the pad while you write'],
+        ['Repeat', 'Highlighted, and counts 0. The bonus for extra triples isn\'t added'],
         ['Read as box', 'Type what you really wrote, if it was something else'],
         ['Join to next, Remove', 'For a skill that was split in two, or an extra one'],
         ['Orange box', 'Judgle was unsure of this one'],
