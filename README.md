@@ -478,5 +478,6 @@ and the rest of the screen is the pad. **Another screen** gives the whole screen
 - It learns: `learn` takes the judge's marks from saved routines (skills that match the answer, or that were corrected), a few of each, so rushed
   writing is read from rushed writing. A poor fit is still kept, as unsure, when no other code comes close.
 - It also looks at how the finger moved: a circle turns most of the way round and a pike doesn't, a 3 ends at the left and a 2 at the right.
+- DD (`totals`): each skill's DD and a running total, from the codes as read or corrected. A repeat is highlighted and counts 0. The bonus for extra triples (TRA 17.1.7) is included: it follows the athlete shown, or the women / men choice on Another screen.
 - The routine finishes 1.5 seconds after the last skill is written, or 2.5 seconds after it lands if it isn't.
 - The made-up writing in the tests can't show how well a real hand is read.

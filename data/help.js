@@ -131,6 +131,9 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'After the routine', items: [
         ['Misread', 'You wrote the right code and Judgle read it wrongly. It learns from this, so only tap it when that is what you wrote'],
+        ['DD', 'Each skill\'s DD, with the running total under it. The total also shows in the corner of the pad while you write'],
+        ['Repeat', 'Highlighted, and counts 0. It doesn\'t count towards the triple bonus either'],
+        ['Triple bonus', '0.3 for each triple past the 2nd (women) or the 5th (men), shown in green. It follows the athlete on screen; on Another screen, choose women or men'],
         ['Read as box', 'Type what you really wrote, if it was something else'],
         ['Join to next, Remove', 'For a skill that was split in two, or an extra one'],
         ['Orange box', 'Judgle was unsure of this one'],

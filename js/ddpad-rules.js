@@ -1,6 +1,6 @@
 /* ==========================================================================
    DD PAD - reads a judge's handwritten DD shorthand (ddpad.html). No page code, so tests/ddpad-run.js can check it.
-   Needs js/judgle-recognizer.js and js/dd-rules.js.
+   Needs js/judgle-recognizer.js, js/dd-rules.js and js/live-score-rules.js.
 
    The shorthand (owner, Dec 2026): the somersault count is left off, so the number of marks says single, double or triple.
      --1<  or 001<  is 12001<      -1<  is 801<      1/  is 41/
@@ -17,6 +17,7 @@
   if (node) { global.window = global.window || global; require('./judgle-recognizer.js'); }
   var Rec = node ? global.window.JudgleRecognizer : root.JudgleRecognizer;
   var DD = node ? require('./dd-rules.js') : root.DDRules;
+  var Live = node ? require('./live-score-rules.js') : root.LiveScore;
 
   var TWISTS = ['-', '0', '1', '2', '3', '4', '5'], SHAPES = ['o', '<', '/'];
   var TEACH = ['-', '1', '2', '3', '4', '5', 'o', '<', '/'];   // the marks a judge can teach (0 is the same circle as o)
@@ -24,7 +25,8 @@
   var SPREAD = 1.6;                      // how far a mark can be from its pattern before it costs a full point
   var JOIN_MS = 300, JOIN_COST = 0.8;    // two strokes make one mark only when written quickly one after the other
   var SEEN = 0, RARE = 0.5, NEVER = 1.6; // cost for how often the skill turns up in real routines
-  var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly. Both at once: left blank
+  var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly. 
+  var CLOSE_FIT = 3.5;                   // a mark that fits worse than this, with another code close behind: left blank (up to here the best guess was nearly always right)
   var ROUND = 220, BENT = 230, TURN_COST = 1 / 60;   // how far the finger turned in all, in degrees: a circle goes most of the way round, a pike bends once
   var LEFT = 0.25, RIGHT = 0.5, END_COST = 2; // a 3 ends at the left of the mark and a 2 at the right (as a share of its width)
   var HABIT = 4, HABIT_COST = 1;         // after this many dashes and no circles for "no twist", a circle there is less likely
@@ -184,7 +186,7 @@
   }
   // The code to keep for a skill. Blank when the marks fit no code well. A poor fit is kept (as unsure) when no other code comes close:
   // a rushed circle fits badly, but it fits nothing else at all.
-  function codeFor(reading) { return reading && (reading.fit < UNSURE_FIT || reading.clear && reading.fit < BLANK_FIT) ? reading.code : ''; }
+  function codeFor(reading) { return reading && (reading.fit < CLOSE_FIT || reading.clear && reading.fit < BLANK_FIT) ? reading.code : ''; }
 
   /* The judge's marks as they really write them mid-routine, from routines already written: skills whose code is one of the
      routine's, or that the judge corrected. Newest first, a few of each mark. tries: as saved by js/ddpad.js. */
@@ -256,6 +258,25 @@
   }
   function same(el, text) { var f = fullCode(text); return !!f && DD.codeMatches('TRA', el, f); }
 
+  var FREE_TRIPLES = { female: 2, male: 5 }, TRIPLE_BONUS = 3, TRIPLE = /^12\d{3}/;
+
+  /* ---------- DD ----------
+     The DD of each skill as written, in order, and the running total (tenths). A repeat counts 0 (TRA 14.1).
+     -> [{ dd: counted, full: its own DD, repeatOf: index of the first one or -1, sum }]. A code that can't be read has dd null and adds nothing.
+     athlete: 'female' or 'male', for the bonus: 0.3 for each triple past the 2nd (women) or 5th (men), repeats aside (TRA 17.1.7).
+     bonus is what that skill added, and is already in sum. */
+  function totals(codes, athlete) {
+    var first = {}, sum = 0, triples = 0, free = athlete ? FREE_TRIPLES[athlete] : Infinity;
+    return codes.map(function (c, i) {
+      var f = fullCode(c), d = f ? Live.readDD(f) : null;
+      if (!d) return { dd: null, full: null, repeatOf: -1, bonus: 0, sum: sum };
+      var rep = first[d.key] !== undefined ? first[d.key] : -1;
+      var bonus = rep < 0 && TRIPLE.test(f) && ++triples > free ? TRIPLE_BONUS : 0;
+      if (rep < 0) { first[d.key] = i; sum += d.v + bonus; }
+      return { dd: rep < 0 ? d.v : 0, full: d.v, repeatOf: rep, bonus: bonus, sum: sum };
+    });
+  }
+
   /* ---------- Marking ----------
      Lines up what was written with the routine, so one missed skill doesn't make every later one wrong.
      codes: what was read, in order. els: the routine. late (optional): late(i, j) = seconds from skill j's landing to when code i was
@@ -281,6 +302,6 @@
     return out;
   }
 
-  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, rejoin: rejoin, joined: joined, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
+  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, rejoin: rejoin, joined: joined, totals: totals, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
   if (node) module.exports = API; else root.DDPadRules = API;
 })(this);
