@@ -59,8 +59,10 @@ check('every skill\'s own shorthand marks as right', els.every(el => R.same(el, 
 const sums = R.totals(['001<', '11<', '001<', '', '001o', '811<']);
 check('a repeat counts 0 and points at the first one', sums.map(x => x.dd).join() === [D.dd('TRA', els.find(e => R.short(e) === '001<')), D.dd('TRA', els.find(e => R.short(e) === '11<')), 0, '', D.dd('TRA', els.find(e => R.short(e) === '001o')), 0].join() && sums[2].repeatOf === 0 && sums[5].repeatOf === 1 && sums[2].full > 0, JSON.stringify(sums));
 check('tuck and pike are different skills; a blank adds nothing', sums[4].repeatOf === -1 && sums[3].dd === null && sums[3].sum === sums[2].sum, JSON.stringify(sums));
-const off = [].concat(...pools).filter(r => R.totals(r.map(R.short))[9].sum !== D.score('TRA', r).elementTotal);
-check('every routine adds up as in the Difficulty Trainer', off.length === 0, off.map(r => r.map(R.short).join(' ') + ' ' + R.totals(r.map(R.short))[9].sum + ' v ' + D.score('TRA', r).elementTotal).slice(0, 5).join(' | '));
+const tri = ['001<', '001o', '003<', '001<', '000<', '101<', '000o'], bon = a => R.totals(tri, a).map(x => x.bonus).join();
+check('triple bonus: from the 3rd for women and the 6th for men, never for a repeat', bon('female') === '0,0,3,0,3,3,3' && bon('male') === '0,0,0,0,0,0,3' && bon() === '0,0,0,0,0,0,0', bon('female') + ' / ' + bon('male'));
+const off = [].concat(...pools).filter(r => ['female', 'male'].some(a => R.totals(r.map(R.short), a)[9].sum !== D.score('TRA', r, { athlete: a }).total) || R.totals(r.map(R.short))[9].sum !== D.score('TRA', r).elementTotal);
+check('every routine adds up as in the Difficulty Trainer, bonus included', off.length === 0, off.map(r => r.map(R.short).join(' ') + ' ' + R.totals(r.map(R.short))[9].sum + ' v ' + D.score('TRA', r).elementTotal).slice(0, 5).join(' | '));
 
 // Reading
 const rd = R.reader();

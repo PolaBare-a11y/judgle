@@ -22,13 +22,14 @@
   function ready() { var own = R.learn(tries, marks); reader = R.reader(marks.concat(own)); return own.length; }
 
   /* ---------- Setup ---------- */
-  $('source').value = prefs.source || 'elite'; $('speed').value = prefs.speed || '1'; $('pause').value = prefs.pause || '400';
-  ['source', 'speed', 'pause'].forEach(function (id) {
+  $('source').value = prefs.source || 'elite'; $('speed').value = prefs.speed || '1'; $('pause').value = prefs.pause || '400'; $('athlete').value = prefs.athlete || 'female';
+  ['source', 'speed', 'pause', 'athlete'].forEach(function (id) {
     $(id).addEventListener('change', function () { prefs[id] = $(id).value; S.setJSON(K.ddPadPrefs, prefs); sync(); });
   });
   function sync() {
     var n = ready();
     $('speedField').classList.toggle('hidden', $('source').value === 'none');
+    $('athleteField').classList.toggle('hidden', $('source').value !== 'none');        // a routine from Judgle follows the athlete shown
     $('marksState').textContent = marks.length ? 'Judgle is using your own marks.' + (n ? ' It has also learned from your routines.' : '') : n ? 'Judgle has learned from your routines.' : 'Judgle is using its standard marks.';
     $('btnForget').classList.toggle('hidden', !marks.length);
     showHistory();
@@ -59,9 +60,9 @@
     var level = $('source').value, speed = Number($('speed').value);
     $('error').classList.add('hidden');
     sync();                                                               // the routine just checked is learned from
-    open({ mode: 'routine', level: level, speed: speed, pause: Number($('pause').value), entries: [], index: null, els: null });
+    open({ mode: 'routine', level: level, speed: speed, pause: Number($('pause').value), entries: [], index: null, els: null, athlete: $('athlete').value });
     if (level !== 'none') {
-      var p = pick(level); run.index = p.index; run.els = p.els;
+      var p = pick(level); run.index = p.index; run.els = p.els; run.athlete = p.sex;
       if (!playRoutine(p, speed)) {
         close(); $('error').textContent = 'This device can\'t show the 3D routine. Choose Another screen (pad only) instead.'; $('error').classList.remove('hidden');
         return;
@@ -157,7 +158,7 @@
     var r = run.reading, code = R.codeFor(r);              // blank when it can't be read: the ink is kept to look at afterwards
     run.entries.push({ strokes: run.strokes, code: code, first: code, sure: !!r && r.sure, vt: run.vt });
     buzz(r && r.sure ? 30 : [40, 70, 40]);
-    var t = R.totals(run.entries.map(function (x) { return x.code; })), d = t[t.length - 1];
+    var t = R.totals(run.entries.map(function (x) { return x.code; }), run.athlete), d = t[t.length - 1];
     $('count').textContent = run.entries.length + '  ' + code + (code && !r.sure ? ' ?' : '') + (d.repeatOf >= 0 ? '  repeat' : '') + '  DD ' + fmt(d.sum);
     run.strokes = []; run.reading = null; redraw();
   }
@@ -168,7 +169,7 @@
     var r = run, ends = r.els ? viewer.skills.map(function (s) { return s.end; }) : null;
     close();
     if (!r.entries.length) { $('error').textContent = 'Nothing was written. Tap Start to try again.'; $('error').classList.remove('hidden'); return; }
-    done = { id: Date.now(), level: r.level, index: r.index, els: r.els, speed: r.speed, pause: r.pause, ends: ends, entries: R.rejoin(r.entries, reader) };
+    done = { id: Date.now(), level: r.level, index: r.index, els: r.els, athlete: r.athlete, speed: r.speed, pause: r.pause, ends: ends, entries: R.rejoin(r.entries, reader) };
     done.count = done.entries.length;
     $('review').classList.remove('hidden');
     render();
@@ -180,7 +181,7 @@
     var e = done.entries, rows = done.els ? R.lineUp(e.map(function (x) { return x.code; }), done.els, function (i, j) { return e[i].vt - done.ends[j]; })
       : e.map(function (x, i) { return { got: i, want: -1, ok: null }; });
     var html = '<div class="dp-row dp-head"><span></span><span>Your ink</span><span>Read as</span><span>' + (done.els ? 'Answer' : '') + '</span><span class="dp-dd">DD</span><span></span></div>', lags = [], right = 0;
-    var dd = R.totals(e.map(function (x) { return x.code; })), nums = {};
+    var dd = R.totals(e.map(function (x) { return x.code; }), done.athlete), nums = {};
     rows.forEach(function (r, n) {
       var num = done.els ? (r.want >= 0 ? r.want + 1 : '+') : n + 1, d = r.got >= 0 ? dd[r.got] : null;
       if (d) nums[r.got] = num;
@@ -200,7 +201,7 @@
         (x ? '<canvas class="dp-ink" data-ink="' + r.got + '" role="img" aria-label="Your writing"></canvas>' +
           '<input type="text" value="' + esc(x.code) + '" data-i="' + r.got + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Read as">' : '<span></span><span></span>') +
         '<span class="dp-want">' + esc(want) + '</span>' +
-        '<span class="dp-dd">' + (!d ? '' : (d.dd === null ? '?' : fmt(d.dd)) + '<small>' + fmt(d.sum) + '</small>') + '</span>' +
+        '<span class="dp-dd">' + (!d ? '' : (d.dd === null ? '?' : fmt(d.dd)) + (d.bonus ? '<small class="dp-bonus">+' + fmt(d.bonus) + '</small>' : '') + '<small class="dp-sum">' + fmt(d.sum) + '</small>') + '</span>' +
         '<span class="dp-mark">' + (r.ok === null ? '' : r.ok ? '<i class="fas fa-check" aria-label="Right"></i>' : '<i class="fas fa-xmark" aria-label="Not the answer"></i>') + '</span>' +
         (acts ? '<div class="dp-acts">' + acts + '</div>' : '') + '</div>';
     });
@@ -210,7 +211,8 @@
     var kept = e.filter(function (x) { return x.code && x.code === x.first; }).length;
     done.read = kept; done.right = done.els ? right : null; done.written = e.length;
     done.lag = lags.length ? lags.reduce(function (a, b) { return a + b; }, 0) / lags.length : null;
-    $('scores').innerHTML = score(fmt(dd.length ? dd[dd.length - 1].sum : 0), 'your DD' + (done.els ? ' (answer ' + fmt(D.score('TRA', done.els).elementTotal) + ')' : '')) + score(kept + ' of ' + e.length, 'read as you wrote them') + (done.els ? score(right + ' of ' + done.els.length, 'codes right') : '') +
+    var bonus = dd.reduce(function (a, d) { return a + d.bonus; }, 0);
+    $('scores').innerHTML = score(fmt(dd.length ? dd[dd.length - 1].sum : 0), 'your DD' + (bonus ? ', with ' + fmt(bonus) + ' triple bonus' : '') + (done.els ? ' (answer ' + fmt(D.score('TRA', done.els, { athlete: done.athlete }).total) + ')' : '')) + score(kept + ' of ' + e.length, 'read as you wrote them') + (done.els ? score(right + ' of ' + done.els.length, 'codes right') : '') +
       (done.lag !== null ? score(done.lag.toFixed(1) + ' s', 'behind, on average') : '');
     keep();
   }

@@ -21,6 +21,7 @@
 .dp-dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dp-head .dp-dd { font-weight: 400; }
 .dp-dd small { display: block; font-weight: 400; font-size: .72rem; color: var(--text-sub); }
+.dp-dd .dp-bonus { color: var(--wgym-green); }
 .dp-row.repeat { box-shadow: inset 4px 0 0 var(--wgym-orange); background: var(--surface-inset); padding-left: 8px; }
 .dp-row.repeat .dp-dd { color: var(--wgym-orange); }
 .dp-repeat { color: var(--wgym-orange); font-size: .8rem; font-weight: 700; }

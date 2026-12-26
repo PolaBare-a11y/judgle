@@ -258,18 +258,22 @@
   }
   function same(el, text) { var f = fullCode(text); return !!f && DD.codeMatches('TRA', el, f); }
 
+  var FREE_TRIPLES = { female: 2, male: 5 }, TRIPLE_BONUS = 3, TRIPLE = /^12\d{3}/;
+
   /* ---------- DD ----------
      The DD of each skill as written, in order, and the running total (tenths). A repeat counts 0 (TRA 14.1).
      -> [{ dd: counted, full: its own DD, repeatOf: index of the first one or -1, sum }]. A code that can't be read has dd null and adds nothing.
-     The bonus for extra triples (TRA 17.1.7) isn't added. */
-  function totals(codes) {
-    var first = {}, sum = 0;
+     athlete: 'female' or 'male', for the bonus: 0.3 for each triple past the 2nd (women) or 5th (men), repeats aside (TRA 17.1.7).
+     bonus is what that skill added, and is already in sum. */
+  function totals(codes, athlete) {
+    var first = {}, sum = 0, triples = 0, free = athlete ? FREE_TRIPLES[athlete] : Infinity;
     return codes.map(function (c, i) {
       var f = fullCode(c), d = f ? Live.readDD(f) : null;
-      if (!d) return { dd: null, full: null, repeatOf: -1, sum: sum };
+      if (!d) return { dd: null, full: null, repeatOf: -1, bonus: 0, sum: sum };
       var rep = first[d.key] !== undefined ? first[d.key] : -1;
-      if (rep < 0) { first[d.key] = i; sum += d.v; }
-      return { dd: rep < 0 ? d.v : 0, full: d.v, repeatOf: rep, sum: sum };
+      var bonus = rep < 0 && TRIPLE.test(f) && ++triples > free ? TRIPLE_BONUS : 0;
+      if (rep < 0) { first[d.key] = i; sum += d.v + bonus; }
+      return { dd: rep < 0 ? d.v : 0, full: d.v, repeatOf: rep, bonus: bonus, sum: sum };
     });
   }
 

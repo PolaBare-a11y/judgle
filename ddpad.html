@@ -39,6 +39,7 @@
           <option value="none">Another screen (pad only)</option>
         </select></label>
         <label id="speedField">Speed <select id="speed"><option value="1">Full speed</option><option value="0.75">&frac34; speed</option><option value="0.5">&frac12; speed</option></select></label>
+        <label class="hidden" id="athleteField">Triple bonus for <select id="athlete"><option value="female">Women (from the 3rd)</option><option value="male">Men (from the 6th)</option></select></label>
         <label>Pause that ends a skill <select id="pause"><option value="300">0.3 seconds</option><option value="400">0.4 seconds</option><option value="500">0.5 seconds</option><option value="700">0.7 seconds</option><option value="900">0.9 seconds</option><option value="1200">1.2 seconds</option></select></label>
       </div>
       <button type="button" class="ig-btn ig-primary dp-start" id="btnStart"><i class="fas fa-pen" aria-hidden="true"></i> Start</button>
@@ -47,7 +48,7 @@
 
     <section class="ig-card hidden" id="review">
       <h2>What Judgle read <button type="button" class="jg-info" data-info="reviewInfo" aria-label="About the results"></button></h2>
-      <p class="jg-info-text hidden" id="reviewInfo">Each row shows your ink, what Judgle read and the answer. If Judgle read your ink wrongly, tap Misread, or type what you wrote. If you wrote the wrong code, leave it. That keeps the two scores apart: how well Judgle reads you, and how many codes you got right. The DD column shows each skill's DD, with the running total under it. A repeat is highlighted and counts 0. The totals follow the codes in the boxes. The bonus for extra triples isn't added.</p>
+      <p class="jg-info-text hidden" id="reviewInfo">Each row shows your ink, what Judgle read and the answer. If Judgle read your ink wrongly, tap Misread, or type what you wrote. If you wrote the wrong code, leave it. That keeps the two scores apart: how well Judgle reads you, and how many codes you got right. The DD column shows each skill's DD, with the running total under it. A repeat is highlighted and counts 0. The totals follow the codes in the boxes. It includes the bonus of 0.3 for each triple past the second (women) or the fifth (men), shown in green. Repeats don't count towards the bonus.</p>
       <div class="dp-scores" id="scores" aria-live="polite"></div>
       <div id="rows"></div>
       <button type="button" class="ig-btn ig-primary dp-start" id="btnAgain"><i class="fas fa-pen" aria-hidden="true"></i> Next routine</button>
