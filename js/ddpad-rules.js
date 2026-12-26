@@ -25,6 +25,9 @@
   var JOIN_MS = 300, JOIN_COST = 0.8;    // two strokes make one mark only when written quickly one after the other
   var SEEN = 0, RARE = 0.5, NEVER = 1.6; // cost for how often the skill turns up in real routines
   var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly. Both at once: left blank
+  var ROUND = 220, BENT = 230, TURN_COST = 1 / 60;   // how far the finger turned in all, in degrees: a circle goes most of the way round, a pike bends once
+  var LEFT = 0.25, RIGHT = 0.5, END_COST = 2; // a 3 ends at the left of the mark and a 2 at the right (as a share of its width)
+  var HABIT = 4, HABIT_COST = 1;         // after this many dashes and no circles for "no twist", a circle there is less likely
   var BLANK_FIT = 5;                     // or one mark fits this badly, however far off the next best is
   var LEARN_EACH = 6, LEARN_FIT = 6;     // examples kept of each mark from the judge's own routines; worse fits than this aren't learnt from
   var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5, LINE = 0.7; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
@@ -59,20 +62,22 @@
     '/': [line([[0.8, 0], [0.2, 1]]), line([[0.5, 0], [0.5, 1]]), line([[1, 0], [0, 1]])]
   };
   function strokesIn(points) { return points.length && points[points.length - 1].strokeId !== points[0].strokeId ? 2 : 1; }
-  function pattern(name, points, taught) { return { name: name, taught: !!taught || name === 'o' && points === SHAPES_DRAWN.o[3], strokes: strokesIn(points), set: new Rec.PDollarPointSet(name, points) }; }
+  function pattern(name, points, taught) { return { name: name, taught: !!taught || name === 'o' && points === SHAPES_DRAWN.o[3], strokes: strokesIn(points), turn: strokesIn(points) === 1 ? turning({ pts: points.map(function (p) { return [p.X, p.Y]; }) }) : 0, set: new Rec.PDollarPointSet(name, points) }; }
 
   /* taught: [{ name, strokes: [[ [x, y], ... ], ...] }], from Teach my marks and from routines already written (learn).
      The judge's own marks are used beside the standard ones, except pike: a taught pike is read from their own only. */
   function reader(taught) {
     var own = {}, list = [], seen = new Map();                 // seen: a stroke's costs, so each is worked out once
     (taught || []).forEach(function (t) {
-      var pts = toPoints(t.strokes || []); if (!pts.length || TEACH.indexOf(t.name) < 0) return;
+      var pts = toPoints(t.strokes || []); if (!pts.length || TEACH.indexOf(t.name) < 0 && t.name !== '0') return;
       (own[t.name] = own[t.name] || []).push(pattern(t.name, pts, true));
-      if (t.name === 'o') (own['0'] = own['0'] || []).push(pattern('0', pts, true));
+      if (t.name === 'o' && !t.learnt) (own['0'] = own['0'] || []).push(pattern('0', pts, true));
     });
     TWISTS.concat(SHAPES).forEach(function (n) {
       (n === '<' && own[n] || SHAPES_DRAWN[n].map(function (p) { return pattern(n, p); }).concat(own[n] || [])).forEach(function (p) { list.push(p); });
     });
+    var dashes = (taught || []).filter(function (t) { return t.learnt && t.name === '-'; }).length, circles = (taught || []).some(function (t) { return t.learnt && t.name === '0'; });
+    if (dashes >= HABIT && !circles) list.forEach(function (p) { if (p.name === '0') p.extra = HABIT_COST; });
     function cost(strokes) {
       if (strokes.length > 1) return costs(list, strokes);
       if (!seen.has(strokes[0])) seen.set(strokes[0], costs(list, strokes));
@@ -89,16 +94,47 @@
     var x = stroke.pts.map(function (p) { return p[0]; }), y = stroke.pts.map(function (p) { return p[1]; });
     return Math.max(Math.max.apply(null, x) - Math.min.apply(null, x), Math.max.apply(null, y) - Math.min.apply(null, y));
   }
+  // The way the finger moved, which the pattern match can't see (it only compares the finished shape).
+  function wayCost(p, way) {
+    if (p.name === 'o' || p.name === '0') return Math.max(0, ROUND - way.turn) * TURN_COST;
+    if (p.name === '<') return p.turn > BENT ? 0 : Math.max(0, way.turn - BENT) * TURN_COST;      // a pike taught as an "a" goes round too
+    if (p.name === '3') return way.end > RIGHT ? END_COST : 0;
+    if (p.name === '2') return way.end < LEFT ? END_COST : 0;
+    return 0;
+  }
+  function spaced(stroke, n) {                          // the stroke as n points the same distance apart
+    var p = stroke.pts, len = [0], i, k = 1, out = [];
+    for (i = 1; i < p.length; i++) len.push(len[i - 1] + Math.sqrt(Math.pow(p[i][0] - p[i - 1][0], 2) + Math.pow(p[i][1] - p[i - 1][1], 2)));
+    for (i = 0; i < n; i++) {
+      var at = len[p.length - 1] * i / (n - 1); while (k < p.length - 1 && len[k] < at) k++;
+      var f = (at - len[k - 1]) / (len[k] - len[k - 1] || 1); out.push([p[k - 1][0] + (p[k][0] - p[k - 1][0]) * f, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * f]);
+    }
+    return out;
+  }
+  function turning(stroke) {
+    var p = spaced(stroke, 14), sum = 0, last = null;
+    for (var i = 1; i < p.length; i++) {
+      var a = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]);
+      if (last !== null) sum += Math.atan2(Math.sin(a - last), Math.cos(a - last));
+      last = a;
+    }
+    return Math.abs(sum) * 180 / Math.PI;
+  }
+  function endsAt(stroke) {                             // 0: the stroke ends at the mark's left edge, 1: at its right
+    var x = stroke.pts.map(function (q) { return q[0]; }), lo = Math.min.apply(null, x), hi = Math.max.apply(null, x);
+    return (x[x.length - 1] - lo) / (hi - lo || 1);
+  }
   function endGap(stroke) { var a = stroke.pts[0], b = stroke.pts[stroke.pts.length - 1]; return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2)) / (size(stroke) || 1); }
   function isMark(stroke) { return stroke.pts.length > 1 && size(stroke) >= MIN_SIZE; }
 
   // How badly one or two strokes fit each mark: { '-': cost, '0': cost, ... }
   function costs(list, strokes) {
-    var set = new Rec.PDollarPointSet('?', toPoints(strokes)), gap = strokes.length === 1 ? endGap(strokes[0]) : null, out = {};
+    var set = new Rec.PDollarPointSet('?', toPoints(strokes)), gap = strokes.length === 1 ? endGap(strokes[0]) : null, out = {}, way = gap === null ? null : { turn: turning(strokes[0]), end: endsAt(strokes[0]) };
     list.forEach(function (p) {
       if (strokes.length > 1 && p.strokes !== strokes.length) return;      // two strokes only fit a mark written in two
-      var d = Rec.distance(set, p.set) / SPREAD, c = d * d + (p.strokes !== strokes.length ? 1 : 0);
+      var d = Rec.distance(set, p.set) / SPREAD, c = d * d + (p.strokes !== strokes.length ? 1 : 0) + (p.extra || 0);
       if (gap !== null && !p.taught) c += GAP_COST * (p.name === 'o' || p.name === '0' ? Math.max(0, gap - CLOSED) : p.name === '<' ? Math.max(0, OPEN - gap) : p.name === '/' || p.name === '1' ? Math.max(0, LINE - gap) : 0);
+      if (way) c += wayCost(p, way);
       if (out[p.name] === undefined || c < out[p.name]) out[p.name] = c;
     });
     return out;
@@ -160,8 +196,8 @@
         var r = rd.read(x.strokes, x.code);
         if (!r || r.fit > LEARN_FIT) return;
         r.parts.forEach(function (p) {
-          var name = p.name === '0' ? 'o' : p.name;
-          if ((n[name] = (n[name] || 0) + 1) <= LEARN_EACH) out.push({ name: name, strokes: p.strokes.map(function (s) { return s.pts; }) });
+          var name = p.name;
+          if ((n[name] = (n[name] || 0) + 1) <= LEARN_EACH) out.push({ name: name, learnt: true, strokes: p.strokes.map(function (s) { return s.pts; }) });
         });
       });
     });

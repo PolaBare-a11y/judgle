@@ -127,7 +127,7 @@ window.JUDGLE_HELP = {
         ['Shape, always last', 'Circle for tuck, < for pike, a stroke for straight'],
         ['Mistakes', 'Keep going and fix them at the end. Your ink is always kept'],
         ['Pause that ends a skill', '0.3 to 1.2 seconds. Longer if your skills are being split, shorter if the pad doesn\'t clear before the next one. It always moves on, and a skill it can\'t read is left blank with your ink kept'],
-        ['Finish', 'Ends early. A routine from Judgle finishes by itself; on Another screen, tap Finish']
+        ['Finish', 'Ends early. A routine from Judgle finishes by itself a second or two after the last skill; on Another screen, tap Finish']
       ] },
       { heading: 'After the routine', items: [
         ['Misread', 'You wrote the right code and Judgle read it wrongly. It learns from this, so only tap it when that is what you wrote'],
