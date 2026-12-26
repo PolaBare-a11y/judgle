@@ -986,9 +986,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('ddpad: every routine is kept', /^3 routines/.test(await p.textContent('#historyText')));
     // the routine ends by itself, a second or two after the last skill is written
     await p.click('#btnStart'); await p.waitForFunction(() => window.__ddViewer.time > 0.1, null, { timeout: 30000 });
-    await p.evaluate(() => { const v = window.__ddViewer; v.seek(v.skills[9].end - 0.2); v.play(); }); await write('1/');
-    const t0 = Date.now(); await p.waitForSelector('#live', { state: 'hidden', timeout: 6000 }).catch(() => {}); const took = Date.now() - t0;
-    check('ddpad: the routine ends by itself soon after the last skill', await p.locator('#review').isVisible() && await p.locator('#live').isHidden() && took < 3000, took);
+    // the last skill is written with the picture held just before it lands, so a slow machine can't run out of time
+    await p.evaluate(() => { const v = window.__ddViewer; v.pause(); v.seek(v.skills[9].end - 0.2); }); await write('1/');
+    await p.evaluate(() => window.__ddViewer.play());
+    await p.waitForSelector('#live', { state: 'hidden', timeout: 30000 }).catch(() => {});
+    const left = await p.evaluate(() => window.__ddViewer.total - window.__ddViewer.time);
+    check('ddpad: the routine ends by itself soon after the last skill, before the outbounce is over', await p.locator('#review').isVisible() && await p.locator('#live').isHidden() && left > 0.1, left);
     // teaching: nine marks, twice each
     await p.click('#btnTeach');
     for (const m of ['-', '1', '1', '1', '1', '1', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const t = await p.textContent('#prompt'); await stroke(M[m]);
