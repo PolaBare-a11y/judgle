@@ -1984,6 +1984,13 @@
 
       // Initial render of standing gymnast
       requestAnimationFrame((t) => renderGymnastStage(t));
+
+      // First visit on this device: Guided comes first and is already on. After that it sits last and Standard opens.
+      if (!JudgleStorage.getJSON(JudgleStorage.KEYS.qiraVisited, false)) {
+        document.querySelector(".mode-switch").prepend(document.getElementById("modeGuided"));
+        setMode("guided");
+        JudgleStorage.setJSON(JudgleStorage.KEYS.qiraVisited, true);
+      }
       window.addEventListener("resize", () => {
         if (recoveryOpen) {
           updateRecoveryUI();
