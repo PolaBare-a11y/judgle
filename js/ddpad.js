@@ -7,7 +7,8 @@
   var D = window.DDRules, R = window.DDPadRules, S = window.JudgleStorage, K = S.KEYS, esc = window.JudgleUtils.escapeHtml;
   var $ = function (id) { return document.getElementById(id); };
   var KEEP = 20;                    // routines kept on this device, with their ink
-  var END_WAIT_MS = 2500;           // after the routine ends: time to finish writing the last skill
+  var END_MS = 1500;                // the last skill is written: finish this long after the finger lifts
+  var END_WAIT_MS = 2500;           // it isn't written yet: finish this long after it lands
   var TEACH_EACH = 2, TEACH_PAUSE_MS = 700;
   var SAY = { '-': ['A dash', 'no twist'], '1': ['1', 'half twist'], '2': ['2', ''], '3': ['3', ''], '4': ['4', ''], '5': ['5', ''], 'o': ['Tuck', 'your circle'], '<': ['Pike', 'however you write it'], '/': ['Straight', 'your stroke'] };
 
@@ -21,7 +22,7 @@
   function ready() { var own = R.learn(tries, marks); reader = R.reader(marks.concat(own)); return own.length; }
 
   /* ---------- Setup ---------- */
-  $('source').value = prefs.source || 'elite'; $('speed').value = prefs.speed || '1'; $('pause').value = prefs.pause || '700';
+  $('source').value = prefs.source || 'elite'; $('speed').value = prefs.speed || '1'; $('pause').value = prefs.pause || '400';
   ['source', 'speed', 'pause'].forEach(function (id) {
     $(id).addEventListener('change', function () { prefs[id] = $(id).value; S.setJSON(K.ddPadPrefs, prefs); sync(); });
   });
@@ -144,11 +145,13 @@
     var quiet = performance.now() - run.lastUp;
     if (run.mode === 'teach') { if (run.strokes.length && !run.down && quiet > TEACH_PAUSE_MS) taught(); return; }
     if (run.strokes.length && !run.down && R.finished(run.reading, quiet, run.pause)) endSkill();
-    if (run && run.els && !run.strokes.length && !run.down && viewer.time >= viewer.total - 0.01) {
+    if (run && run.els && !run.strokes.length && !run.down && viewer.time >= lastLanding()) {
       run.overAt = run.overAt || performance.now();
-      if (performance.now() - Math.max(run.overAt, run.lastUp) > END_WAIT_MS) finish();
+      var e = run.entries, written = e.length >= run.els.length || e.length && e[e.length - 1].vt > lastLanding() - 0.5;
+      if (performance.now() - Math.max(run.overAt, run.lastUp) > (written ? END_MS : END_WAIT_MS)) finish();
     }
   }
+  function lastLanding() { return viewer.skills[viewer.skills.length - 1].end; }
   function endSkill() {
     var r = run.reading, code = R.codeFor(r);              // blank when it can't be read: the ink is kept to look at afterwards
     run.entries.push({ strokes: run.strokes, code: code, first: code, sure: !!r && r.sure, vt: run.vt });

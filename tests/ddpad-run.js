@@ -74,6 +74,10 @@ HAND.rush = [[[[.84, .1], [.9, .5], [.93, .97], [1, .55], [.92, .12], [.55, .02]
 HAND.thin = [[[[.6, .02], [.45, .5], [.5, .98], [.58, .5], [.48, .06]]]];
 const tail = (code, name) => { const st = write(code.slice(0, -1) + '/', .5); return st.slice(0, -1).concat(mark(name, .5, st[st.length - 1].t0)); };
 ['rush', 'thin'].forEach(k => { let ok = 0; for (let i = 0; i < 40; i++) { const c = ['001o', '11o', '01o', '000o'][i % 4], r = rd.read(tail(c, k)); if (r && r.code === c) ok++; } check('a tuck written as "' + k + '" is not a pike or straight', ok >= 34, ok + ' of 40'); });
+const drawn = pts => [{ pts: curve(pts).map(q => [q[0] * 120, q[1] * 120]), t0: 0, t1: 100 }], cost = pts => rd.cost(drawn(pts));
+const flat3 = cost([[.05, 0], [.5, 0], [.55, .15], [.25, .45], [.9, .7], [.6, .85], [0, .8]]), quick2 = cost([[.1, 0], [.5, .02], [.5, .35], [.25, .9], [.6, .8]]);
+check('a rushed 3 ends at the left, a 2 at the right', flat3['3'] < flat3['2'] && quick2['2'] < quick2['3'], JSON.stringify([flat3, quick2]));
+
 // Learning: a judge whose 1 leans right over is read better after one checked routine
 HAND.lean = [[[[1, 0], [.5, .33], [0, .62]]]];
 const lean = c => { let t = 0, o = []; [...c].forEach((x, i) => { const m = mark(x === '1' ? 'lean' : x === '0' ? '-' : x, .4, t); o = o.concat(m); t = m[m.length - 1].t1 + 150; }); return o; };
