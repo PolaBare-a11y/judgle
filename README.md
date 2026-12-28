@@ -470,10 +470,11 @@ and the rest of the screen is the pad. **Another screen** gives the whole screen
 
 - Shorthand: the somersault count is left off (001< is 12001<). A dash or 0, then half twists, then always the shape. Feet-to-feet somersaults only.
 - Reading (`js/ddpad-rules.js`, `tests/ddpad-run.js`): strokes are grouped into marks every sensible way and the best fit wins. Only the last mark
-  can be a shape. Codes seen in real routines cost a little less. It uses the $P recogniser in `js/judgle-recognizer.js`, but its own patterns: marks taught
+  can be a shape. A skill nobody does (51<, 014/) costs more, but how popular a skill is makes no
+  difference: a judge's slip must be read as the slip it is, not put right. It uses the $P recogniser in `js/judgle-recognizer.js`, but its own patterns: marks taught
   here don't change the digits trained in the other tools.
 - A pause ends a skill (0.3 to 1.2 seconds, chosen on the page; a clear pike needs less). It always moves on: a skill that can't be read is left blank, with its ink. One buzz: read. Two: unsure. No sounds. More than ten skills means a pause split one, so the best pair is joined.
-- After the routine, Misread (or typing over the reading) corrects what Judgle read, so its reading and the judge's own accuracy are scored apart.
+- After the routine, Misread (or typing over the reading) corrects what Judgle read, and My mistake confirms the reading when the judge was wrong, so its reading and the judge's own accuracy are scored apart.
 - The last 20 routines stay on the device with their ink. **Save my writing** makes a file of them, to tune the reader on real writing.
 - It learns: `learn` takes the judge's marks from saved routines (skills that match the answer, or that were corrected), a few of each, so rushed
   writing is read from rushed writing. A poor fit is still kept, as unsure, when no other code comes close.

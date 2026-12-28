@@ -119,7 +119,7 @@ window.JUDGLE_HELP = {
       'Tap Teach my marks first, so Judgle learns how you write.',
       'Choose what to watch and tap Start. The routine plays at the top. Write anywhere below it.',
       'Write each code without its somersault count, then pause. One buzz means it was read, two means it is unsure or left it blank.',
-      'At the end, tap Misread on any skill Judgle read wrongly. Leave the ones you wrote wrongly.'
+      'At the end, tap Misread on any skill Judgle read wrongly. Tap My mistake on the ones you wrote wrongly.'
     ],
     controls: [
       { heading: 'Writing', items: [
@@ -131,6 +131,8 @@ window.JUDGLE_HELP = {
       ] },
       { heading: 'After the routine', items: [
         ['Misread', 'You wrote the right code and Judgle read it wrongly. It learns from this, so only tap it when that is what you wrote'],
+        ['My mistake', 'Judgle read you correctly, but you wrote the wrong code. It learns your writing from these too'],
+        ['The tick', 'Tap it if you wrote something else and Judgle read it as the right answer. Then type what you wrote'],
         ['DD', 'Each skill\'s DD, with the running total under it. The total also shows in the corner of the pad while you write'],
         ['Repeat', 'Highlighted, and counts 0. It doesn\'t count towards the triple bonus either'],
         ['Triple bonus', '0.3 for each triple past the 2nd (women) or the 5th (men), shown in green. It follows the athlete on screen; on Another screen, choose women or men'],

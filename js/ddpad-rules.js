@@ -24,14 +24,16 @@
   var MAX_MARKS = 4, MAX_STROKES = 8;    // a triple: three twists and a shape
   var SPREAD = 1.6;                      // how far a mark can be from its pattern before it costs a full point
   var JOIN_MS = 300, JOIN_COST = 0.8;    // two strokes make one mark only when written quickly one after the other
-  var SEEN = 0, RARE = 0.5, NEVER = 1.6; // cost for how often the skill turns up in real routines
+  // Cost for whether anyone does the skill, NOT for how popular it is: a judge's slip has to be read as the slip it is, never
+  // put right (owner's 31o was read as the commoner 11o, Dec 2026). LIKELY: the same twists turn up in real routines, in any shape.
+  var LIKELY = 0.15, NEVER = 1.6;
   var UNSURE_GAP = 0.6, UNSURE_FIT = 2.6;// unsure: the next best reading is this close, or one mark fits this badly. 
   var CLOSE_FIT = 3.5;                   // a mark that fits worse than this, with another code close behind: left blank (up to here the best guess was nearly always right)
   var ROUND = 220, BENT = 230, TURN_COST = 1 / 60;   // how far the finger turned in all, in degrees: a circle goes most of the way round, a pike bends once
   var LEFT = 0.25, RIGHT = 0.5, END_COST = 2; // a 3 ends at the left of the mark and a 2 at the right (as a share of its width)
   var HABIT = 4, HABIT_COST = 1;         // after this many dashes and no circles for "no twist", a circle there is less likely
   var BLANK_FIT = 5;                     // or one mark fits this badly, however far off the next best is
-  var LEARN_EACH = 6, LEARN_FIT = 6;     // examples kept of each mark from the judge's own routines; worse fits than this aren't learnt from
+  var LEARN_EACH = 6, LEARN_FIT = 6, CLEARLY = 0.5;     // examples kept of each mark from the judge's own routines; worse fits than this aren't learnt from
   var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5, LINE = 0.7; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
   var PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
   var MIN_SIZE = 9;                      // smaller than this (pixels) is a palm or a slip, not a mark
@@ -153,7 +155,7 @@
       var gap = strokes[i + 1].t0 - strokes[i].t1;
       two.push(gap > JOIN_MS ? null : cost([strokes[i], strokes[i + 1]]));
     }
-    var best = {};
+    var best = {}, byInk = null;             // byInk: the best reading by the ink alone
     (function walk(at, code, sum, worst, marks, parts) {
       if (at === n) return;
       [1, 2].forEach(function (len) {
@@ -166,7 +168,8 @@
           var used = parts.concat([{ name: name, strokes: strokes.slice(at, at + len) }]);
           if (!end) { walk(at + len, next, total, bad, marks + 1, used); return; }
           if (only && only !== next) return;
-          total += familiar(next);
+          var ink = total; total += familiar(next);
+          if (!byInk || ink < byInk.ink) byInk = { code: next, ink: ink };
           if (!best[next] || total < best[next].total) best[next] = { code: next, total: total, fit: bad, parts: used };
         });
       });
@@ -174,7 +177,7 @@
     var order = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return a.total - b.total; });
     if (!order.length) return null;
     var a = order[0], b = order[1];
-    return { code: a.code, full: fullCode(a.code), fit: a.fit, total: a.total, clear: !b || b.total - a.total > UNSURE_GAP, parts: a.parts, next: b ? b.code : null, sure: a.fit < UNSURE_FIT && (!b || b.total - a.total > UNSURE_GAP) };
+    return { code: a.code, full: fullCode(a.code), fit: a.fit, total: a.total, clear: !b || b.total - a.total > UNSURE_GAP, parts: a.parts, next: b ? b.code : null, sure: a.fit < UNSURE_FIT && byInk.code === a.code && (!b || b.total - a.total > UNSURE_GAP) };
   }
 
   /* Is the skill finished? Asked while the finger is up, with how long that has been (ms) and the judge's own pause setting.
@@ -189,16 +192,19 @@
   function codeFor(reading) { return reading && (reading.fit < CLOSE_FIT || reading.clear && reading.fit < BLANK_FIT) ? reading.code : ''; }
 
   /* The judge's marks as they really write them mid-routine, from routines already written: skills whose code is one of the
-     routine's, or that the judge corrected. Newest first, a few of each mark. tries: as saved by js/ddpad.js. */
+     routine's, or that the judge corrected or marked as their own mistake (mine). Newest first, a few of each mark. tries: as saved by js/ddpad.js. */
   function learn(tries, taught) {
     var rd = reader(taught), out = [], n = {};
     (tries || []).slice().reverse().forEach(function (t) {
       t.entries.forEach(function (x) {
-        if (!x.code || !(t.answer ? t.answer.indexOf(x.code) >= 0 : x.code !== x.first)) return;
+        var told = x.code !== x.first || x.mine;                 // the judge said what they wrote
+        if (!x.code || !told && !(t.answer && t.answer.indexOf(x.code) >= 0)) return;
         var r = rd.read(x.strokes, x.code);
         if (!r || r.fit > LEARN_FIT) return;
         r.parts.forEach(function (p) {
-          var name = p.name;
+          var name = p.name, c = rd.cost(p.strokes);
+          // matching the answer isn't proof: a slip can be misread as the right code. Skip a mark that looks much more like another.
+          if (!told && (SHAPES.indexOf(name) < 0 ? TWISTS : SHAPES).some(function (o) { return c[o] < c[name] - CLEARLY; })) return;
           if ((n[name] = (n[name] || 0) + 1) <= LEARN_EACH) out.push({ name: name, learnt: true, strokes: p.strokes.map(function (s) { return s.pts; }) });
         });
       });
@@ -233,13 +239,14 @@
   }
 
   var often = null;
-  // Skills that turn up in real routines are a little easier to read as; the ink still decides.
+  // 0 for a skill in the real routines, a touch for the same twists in another shape, more for one nobody does (51<, 014/, a straight triple with twist).
   function familiar(code) {
     if (!often) {
       often = {};
-      DD.realPool().forEach(function (r) { (r.els || r).forEach(function (el) { var s = short(el); if (s) often[s] = (often[s] || 0) + 1; }); });
+      DD.realPool().forEach(function (r) { (r.els || r).forEach(function (el) { var s = short(el); if (s) often[s] = often[s.slice(0, -1)] = true; }); });
     }
-    return often[code] >= 3 ? SEEN : often[code] ? RARE : NEVER;
+    var twists = code.slice(0, -1);
+    return often[code] ? 0 : often[twists] && !(twists.length === 3 && /\/$/.test(code)) ? LIKELY : NEVER;
   }
 
   /* ---------- Codes ---------- */

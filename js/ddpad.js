@@ -177,6 +177,7 @@
   }
 
   /* ---------- Review ---------- */
+  var asking = -1;                  // the ticked row whose tick was tapped: did the judge write something else?
   function render() {
     var e = done.entries, rows = done.els ? R.lineUp(e.map(function (x) { return x.code; }), done.els, function (i, j) { return e[i].vt - done.ends[j]; })
       : e.map(function (x, i) { return { got: i, want: -1, ok: null }; });
@@ -191,7 +192,10 @@
       var acts = '';
       if (x) {
         if (d.repeatOf >= 0) acts += '<span class="dp-repeat">Repeat of ' + (nums[d.repeatOf] === '+' ? 'an earlier skill' : 'skill ' + nums[d.repeatOf]) + ': ' + fmt(d.full) + ' not counted</span>';
-        if (want && !r.ok) acts += '<button type="button" class="ig-btn" data-act="misread" data-i="' + r.got + '" data-code="' + esc(want) + '">Misread: I wrote ' + esc(want) + '</button>';
+        if (want && !r.ok && x.mine) acts += '<span class="dp-mine">Your mistake: you wrote ' + esc(x.code) + ', it was ' + esc(want) + '</span><button type="button" class="ig-btn" data-act="undo" data-i="' + r.got + '">Undo</button>';
+        else if (want && !r.ok) acts += '<button type="button" class="ig-btn" data-act="misread" data-i="' + r.got + '" data-code="' + esc(want) + '">Misread: I wrote ' + esc(want) + '</button>' +
+          (x.code ? '<button type="button" class="ig-btn" data-act="mine" data-i="' + r.got + '">My mistake: I wrote ' + esc(x.code) + '</button>' : '');
+        if (r.ok && asking === r.got) acts += '<span class="dp-note">Wrote something else? Type what you wrote in the box</span>';
         if (done.els && r.want < 0) acts += (r.got < e.length - 1 ? '<button type="button" class="ig-btn" data-act="join" data-i="' + r.got + '">Join to next</button>' : '') +
           '<button type="button" class="ig-btn" data-act="remove" data-i="' + r.got + '">Remove</button>';
         if (x.code !== x.first) acts += '<span class="dp-note">Judgle first read ' + (x.first ? esc(x.first) : 'nothing') + '</span>';
@@ -202,7 +206,7 @@
           '<input type="text" value="' + esc(x.code) + '" data-i="' + r.got + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Read as">' : '<span></span><span></span>') +
         '<span class="dp-want">' + esc(want) + '</span>' +
         '<span class="dp-dd">' + (!d ? '' : (d.dd === null ? '?' : fmt(d.dd)) + (d.bonus ? '<small class="dp-bonus">+' + fmt(d.bonus) + '</small>' : '') + '<small class="dp-sum">' + fmt(d.sum) + '</small>') + '</span>' +
-        '<span class="dp-mark">' + (r.ok === null ? '' : r.ok ? '<i class="fas fa-check" aria-label="Right"></i>' : '<i class="fas fa-xmark" aria-label="Not the answer"></i>') + '</span>' +
+        '<span class="dp-mark">' + (r.ok === null ? '' : r.ok ? '<button type="button" class="dp-tick" data-act="ask" data-i="' + r.got + '" aria-label="Right. Tap if you wrote something else"><i class="fas fa-check" aria-hidden="true"></i></button>' : '<i class="fas fa-xmark" aria-label="Not the answer"></i>') + '</span>' +
         (acts ? '<div class="dp-acts">' + acts + '</div>' : '') + '</div>';
     });
     $('rows').innerHTML = html;
@@ -234,22 +238,28 @@
   $('rows').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-act]'); if (!b) return;
     var i = +b.getAttribute('data-i'), e = done.entries, act = b.getAttribute('data-act');
-    if (act === 'misread') e[i].code = b.getAttribute('data-code');
+    asking = act === 'ask' ? i : -1;
+    if (act === 'misread') { e[i].code = b.getAttribute('data-code'); e[i].mine = false; }
+    if (act === 'mine') e[i].mine = true;                       // Judgle read it right and the judge wrote the wrong code
+    if (act === 'undo') { e[i].mine = false; e[i].code = e[i].first; }
     if (act === 'remove') e.splice(i, 1);
     if (act === 'join') e.splice(i, 2, R.joined(e[i], e[i + 1], reader.read(e[i].strokes.concat(e[i + 1].strokes))));
+    if (act === 'ask') { render(); var box = $('rows').querySelector('input[data-i="' + i + '"]'); box.focus(); box.select(); return; }
     if (e.length) render(); else { $('review').classList.add('hidden'); drop(); }
   });
   $('rows').addEventListener('change', function (ev) {
     var i = ev.target.getAttribute('data-i'); if (i === null) return;
     var full = R.fullCode(ev.target.value);                       // 12001< and --1< are kept as 001<
+    asking = -1;
     done.entries[+i].code = full ? full.replace(/^(12(?=\d{3})|8(?=\d\d)|4(?=\d))/, '') : ev.target.value.trim();
+    done.entries[+i].mine = !!full;                             // they typed what they wrote: if it isn't the answer, the mistake was theirs
     render();
   });
 
   /* ---------- So far ---------- */
   function keep() {
     var t = { id: done.id, level: done.level, speed: done.speed, pause: done.pause, read: done.read, written: done.written, right: done.right, lag: done.lag,
-      answer: done.els ? done.els.map(R.short) : null, entries: done.entries.map(function (x) { return { code: x.code, first: x.first, sure: x.sure, joined: !!x.joined, strokes: x.strokes }; }) };
+      answer: done.els ? done.els.map(R.short) : null, entries: done.entries.map(function (x) { return { code: x.code, first: x.first, sure: x.sure, mine: !!x.mine, joined: !!x.joined, strokes: x.strokes }; }) };
     tries = tries.filter(function (x) { return x.id !== t.id; }).concat([t]).slice(-KEEP);
     if (!S.setJSON(K.ddPadTries, tries)) { tries = tries.slice(-5); S.setJSON(K.ddPadTries, tries); }        // the device's storage is full: keep fewer
     showHistory();

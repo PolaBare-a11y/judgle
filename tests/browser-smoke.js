@@ -989,8 +989,14 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.waitForFunction(() => window.__ddViewer && window.__ddViewer.time > 0.1, null, { timeout: 30000 });
     const v = await p.locator('#viewerMount canvas').boundingBox(), d = await p.locator('#pad').boundingBox();
     check('ddpad: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 781, JSON.stringify([v, d]));
-    await write('--1<'); await p.click('#btnStop');
+    await p.evaluate(() => window.__ddViewer.pause());        // held still: drawing it on a slow machine would split the marks
+    await write('--1/'); await p.click('#btnStop');          // a straight triple: in no routine, so always the wrong code
     check('ddpad: marked against the ten skills', / of 10codes right/.test(await p.textContent('#scores')) && await p.locator('#rows .dp-row:not(.dp-head)').count() >= 10, await p.textContent('#scores'));
+    await p.click('#rows [data-act=mine]');
+    check('ddpad: My mistake keeps the reading and counts it as read right', /Your mistake: you wrote 001\/, it was/.test(await p.textContent('#rows')) && /1 of 1read as you wrote/.test(await p.textContent('#scores')) && await p.locator('#rows [data-act=misread]').count() === 0, await p.textContent('#scores'));
+    await p.click('#rows [data-act=undo]'); await p.click('#rows [data-act=misread]'); await p.click('#rows .dp-tick');
+    const box = p.locator('#rows input').first(); await box.fill('55/'); await box.press('Enter');
+    check('ddpad: a ticked skill can be changed to what was really written', /Your mistake: you wrote 55\//.test(await p.textContent('#rows')) && /^0\.|0 of 10codes right/.test(await p.textContent('#scores')), await p.textContent('#rows'));
     check('ddpad: every routine is kept', /^5 routines/.test(await p.textContent('#historyText')));
     // the routine ends by itself, a second or two after the last skill is written
     await p.click('#btnStart'); await p.waitForFunction(() => window.__ddViewer.time > 0.1, null, { timeout: 30000 });
