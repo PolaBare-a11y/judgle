@@ -95,6 +95,14 @@ const got = R.learn([{ answer: LC, entries: LC.map(c => ({ code: c, first: '', s
 check('it learns a judge\'s own marks from a checked routine', l1 >= 54 && l1 > l0, l0 + ' -> ' + l1 + ' of 60');
 check('it doesn\'t learn from a code that isn\'t in the routine', R.learn([{ answer: ['44/'], entries: [{ code: '01<', first: '01<', strokes: write('01<', .2) }] }], []).length === 0);
 
+// A slip is read as the slip it is
+let slips = 0; for (let i = 0; i < 60; i++) { const c = ['31o', '21o', '13o'][i % 3], r = rd.read(write(c, .6)); if (r && r.code === c) slips++; }
+check('a less common skill isn\'t turned into a common one', slips >= 57, slips + ' of 60');
+const three = { code: '11o', first: '11o', strokes: write('31o', .2) }, ones = q => R.learn([{ answer: ['11o'], entries: [Object.assign({}, three, q)] }], []);
+check('a 3 read as the answer\'s 1 isn\'t learnt as a 1', ones({}).filter(m => m.name === '1').length === 1, ones({}).map(m => m.name).join());
+check('once the judge says it was a 3, it is learnt', ones({ code: '31o', mine: true }).some(m => m.name === '3'));
+check('a reading marked as the judge\'s own mistake is learnt from', R.learn([{ answer: ['01<'], entries: [{ code: '31o', first: '31o', mine: true, strokes: three.strokes }] }], []).length === 3);
+
 // Ending a skill
 const pike = rd.read(write('01<', .2)), tuck = rd.read(write('01o', .2));
 check('a clear pike ends sooner than a tuck', R.finished(pike, 400, 700) && !R.finished(tuck, 400, 700) && R.finished(tuck, 700, 700), JSON.stringify([pike, tuck]));
