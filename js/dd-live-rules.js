@@ -155,7 +155,7 @@
     return {
       skill: function (strokes, disc, at, only) { return readSkill(rd.seen, pair, strokes, disc, at || 'feet', only); },
       pass: function (strokes, only) { return readPass(rd.seen, pair, strokes, only); },
-      cost: rd.cost
+      cost: rd.seen
     };
   }
   function pick(order, byInk) {

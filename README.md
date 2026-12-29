@@ -509,7 +509,8 @@ It began as a test page called DD Pad: `ddpad.html` now only sends old links on.
 - A pause ends a skill (a clear pike needs less). It always moves on: a skill that can't be read is left blank, with its ink. One buzz: read. Two: unsure. No sounds. More skills than a routine has means a pause split one, so the best pair is joined.
 - In the trainer, what was written is lined up with the skills by code and by time, so a missed skill doesn't make the rest wrong. Misread corrects what Judgle read, and My mistake confirms the
   reading when the judge was wrong, so Judgle's reading and the judge's accuracy are scored apart. Your DD is worked out from what was written: repeats count 0, triple bonus included.
-- A routine finishes 1.5 seconds after the last skill is written, or 2.5 seconds after it lands if it isn't. A double mini pair carries on to pass 2 by itself.
+- A routine finishes as soon as the pause after the last skill is up. In the trainer that skill has to be written after it is half-way through; if fewer skills were written
+  it waits for the last landing (then 1.5 seconds after the finger lifts, or 2.5 if the last skill isn't written). Live, it waits 2.2 seconds if a pause may have split a skill (`split`). A double mini pair carries on to pass 2 by itself.
 - It learns (`ddLearnt`) from Misread, My mistake and codes that match the answer, unless a mark looks much more like another one. A few of each mark are kept, and the ones the judge confirmed have their own places.
 - The last 20 routines stay on the device with their ink (`ddPadTries`). **Save my writing** makes a file of them, to tune the reader on real writing.
 - It also looks at how the finger moved: a circle turns most of the way round and a pike doesn't, a 3 ends at the left and a 2 at the right.
