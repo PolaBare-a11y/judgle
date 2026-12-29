@@ -119,6 +119,9 @@ The rules, limits and wording are in `js/landings-rules.js`. Page code is in `js
 `?s=` (one pass) and `?pkg=` (a package) links can be written by anyone, so `cleanBlueprint` and `cleanPackageItems` in
 `js/landings.js` keep only known fields, and labels and notes are always escaped before they go on the page.
 
+A package link only plays the package. It never changes the package being built on that device. To change a package from its link,
+open the link while signed in, open Package, and tap **Edit this package**. It asks before replacing the one being built.
+
 ## Results Integrity dashboard (integrity.html)
 
 Watches a Sporttech event and flags results that break the rules in `js/integrity-rules.js` (DD limits, CJP penalties).
