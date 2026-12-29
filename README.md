@@ -362,7 +362,7 @@ and marked so search engines skip it.
 - `node tests/dd-run.js` - Difficulty Trainer rules: DD codes, DD for trampoline, double mini and tumbling, repeats, real routines (World Cup men's bonus).
 - `node tests/dd-bulk-run.js` - Difficulty Trainer bulk check: thousands of routines and passes at every level and DD range. DDs, links between skills, level requirements, repeats, totals, and that made-up trampoline routines are realistic.
 - `node tests/dd-viewer-run.js` - Difficulty Trainer figure on all three apparatus: hands and feet stay put, nobody goes through the bed or track, nothing jumps between frames,
-  trampoline flights obey physics (measured on the figure's own bones), twist speed and the clock positions where twists start and finish, and outfits (front and back differ, shorts never match the top).
+  flights obey physics on all three (measured on the figure's own bones), twist speed and the clock positions where twists start and finish, and outfits (front and back differ, shorts never match the top).
 - `python3 tests/results-books-run.py` - results-book converter: names, skill-count estimates, and every file in data/events
   (shape, index.json, no full dates of birth, skill counts still match today's rules). No PDFs or pdfplumber needed.
 - `node tests/dd-real-run.js` - Difficulty Trainer real routines reader (tools/dd-real/gather.js): complete routines only, no names.
@@ -399,10 +399,9 @@ Skin and fabric are kept matt (the owner found shiny ones doll-like). The boards
 **No two athletes alike:** face shape, build, hair style and beard come from the routine number (`person` in `js/dd-viewer.js`), so a shared
 link shows the same athlete. The faces are the same two shapes nudged on the graphics chip (`WARP` in `js/dd-outfit.js`). Hair styles are the
 `HAIR` list in `js/dd-body.js`: high or low bun, ponytail, high ponytail and plait; crop, buzz cut and curls.
-**Trampoline flights obey physics** (`js/dd-viewer.js`: `weigh`, `solve`, `truePath`). The middle of the body's weight flies the curve, not the hips. The
-poses are given, and the turn is worked out from them: it speeds up in a tuck and slows as the body opens. A twisting body leans to one side. The bed is a
-spring. Change a pose and the turn follows by itself, so don't set the turning speed by hand. Details: "True to physics" in `docs/dd-trainer-spec.md`.
-Double mini and tumbling still use the older way.
+**Somersaults obey physics on all three apparatus** (`js/dd-viewer.js`: `weigh`, `solve`, `truePath`). The middle of the body's weight flies the curve, not the hips. The
+poses are given, and the turn is worked out from them: it speeds up in a tuck and slows as the body opens. A twisting body leans to one side. The trampoline bed is a
+spring. Between skills the turn and the speed carry on through the feet (`bedLean`, `hipsCarry`, `turnThrough`). Change a pose and the turn follows by itself, so don't set the turning speed by hand. Details: "True to physics" in `docs/dd-trainer-spec.md`.
 **Ponytails and plaits move by themselves** (`js/dd-hair.js`): gravity, air and the pull of the head, in the routine's own time, so slow
 motion slows them too. The same moment always looks the same, however you get to it.
 
@@ -417,6 +416,8 @@ Men, women and each kind of hair have their own short drawing code: one long ver
 the 3D with it, on every Windows PC. `tests/windows-smoke.js` checks this on a Windows machine on GitHub for every pull request.
 How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
 the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
+The stands, walls and roof (layer `FAR`) are a separate, slightly soft picture that is only drawn again when the camera moves (`backdrop` in `js/dd-viewer.js`). New things behind the
+barrier go on that layer; things in front of it don't. The shade in the folds of the body and under the feet is worked out per point from thirteen bars (`shade` in `js/dd-outfit.js`).
 
 ## Difficulty Trainer made-up routines and levels
 
