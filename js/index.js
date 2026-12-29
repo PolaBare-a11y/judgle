@@ -22,7 +22,7 @@
                 description: "Real-time execution and difficulty input",
                 url: "rtinput.html",
                 icon: "fas fa-tablet-screen-button",
-                badge: "Live",
+                badge: "Prototype",
                 theme: "green",
                 visible: true
             },
