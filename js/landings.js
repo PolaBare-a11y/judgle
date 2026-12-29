@@ -2169,12 +2169,24 @@
       document.getElementById('result-panel').classList.add('flex');
 
       drawScene(1.0, false);
-      showPicture();
+      showNextButton();
     }
 
-    // On a phone the Submit and Next Pass buttons are below the picture. Snap back up to it, so the judge never misses
-    // the magnified foot or the start of a landing.
+    // On a phone the picture is above the buttons. Snap back up to it whenever a landing plays, so its start is never missed.
     function showPicture() { window.scrollTo(0, 0); }
+
+    // After Submit, move down to Next Pass, with the ruling just above it. If both fit on the screen, the whole ruling shows too.
+    // Nothing moves if they are already in view.
+    function showNextButton() {
+      const next = document.getElementById('next-landing-btn'), y = window.scrollY;
+      const lowest = y + next.getBoundingClientRect().bottom + 16 - window.innerHeight;       // Next Pass is on screen from here down
+      const highest = y + document.getElementById('result-banner').getBoundingClientRect().top - 8
+        - document.querySelector('.jg-header').getBoundingClientRect().bottom;                // the ruling is clear of the header up to here
+      window.scrollTo(0, Math.max(lowest, Math.min(y, highest)));
+      next.focus({ preventScroll: true });
+      next.style.pointerEvents = 'none';   // for a moment, so a double tap on Submit can't skip the ruling
+      setTimeout(() => { next.style.pointerEvents = ''; }, 400);
+    }
 
     function nextScenario() {
       if (state.sessionMode === 'SHARED') {
