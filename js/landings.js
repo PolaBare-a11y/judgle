@@ -2169,6 +2169,9 @@
       document.getElementById('result-panel').classList.add('flex');
 
       drawScene(1.0, false);
+      // On a phone the Submit button is below the picture: go back up to it, for the magnified foot
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
     }
 
     function nextScenario() {
