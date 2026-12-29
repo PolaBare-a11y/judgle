@@ -97,7 +97,8 @@ After each ruling, `explainRuling` in `js/landings.js` builds two texts. The mai
 what happened, what we take and why, then the total. Keep it in short, plain sentences with no formulas or coordinates. The exact rule,
 newsletter note and foot measurements go behind the **Why?** link. Each fault has its own `say` (main text) and `rule` (behind Why?).
 On trampoline, a foot or a fall on the end deck is 1.0 and only a hand is 0.5 (TRA 20.2.2.3). Passes added to a package start with
-an empty coach note. Submit scrolls back to the top, so the picture and the magnified foot are in view with the ruling below.
+an empty coach note. Submit, and every landing that plays (Next Pass, Replay),
+snaps the page to the top (`showPicture`), so the judge never misses the picture.
 
 ## Learning from misses (landings.html)
 
