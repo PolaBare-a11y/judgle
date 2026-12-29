@@ -1091,7 +1091,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const DMT = 'd=DMT&real=1&seed=4', b = await answers(DMT); await p.click('#btnWrite'); await playing(); await hold();
     for (const i of [0, 1]) { await seek(i, -0.05); await write(hand(b[i])); }
     await seek(1, 0.01); await play(); await p.waitForFunction(() => /Pass 2/.test(document.getElementById('writeCount').textContent), null, { timeout: 30000 });
-    await p.waitForFunction(() => window.__ddViewer.time > window.__ddViewer.breaks[0] + 0.05, null, { timeout: 30000 }); await hold();
+    await p.evaluate(() => window.__ddViewer.seek(window.__ddViewer.breaks[0] - 0.05));      // skip most of the wait: a slow machine takes too long over it
+    await p.waitForFunction(() => window.__ddViewer.time > window.__ddViewer.breaks[0] + 0.02, null, { timeout: 30000 }); await hold();
     for (const i of [2, 3]) { await seek(i, -0.05); await write(hand(b[i])); }
     await play(); await ended(); check('dd-write: two double mini passes', await boxes() === b.join(' '), await boxes() + ' wanted ' + b.join(' '));
 

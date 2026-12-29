@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const root = path.join(__dirname, '..');
 
 // Each group in browser-smoke.js and roughly how many seconds it takes on GitHub (only used to share them out evenly).
-const GROUPS = { pages: 29, small: 18, jed: 4, position: 8, offline: 30, alloc: 7, 'dd-write': 30, 'rtinput-dd': 25, dd: 51, 'dd-camera': 31, 'dd-travel': 34,
+const GROUPS = { pages: 29, small: 18, jed: 4, position: 8, offline: 30, alloc: 7, 'dd-write': 75, 'rtinput-dd': 25, dd: 51, 'dd-camera': 31, 'dd-travel': 34,
   integrity: 25, events: 26, assess: 17 };
 const ALL = Object.keys(GROUPS), DD = ['dd', 'dd-camera', 'dd-travel', 'dd-write'];
 // Which groups open each page. "small" covers the pages with only a few checks each. "events" is every tool that shares the

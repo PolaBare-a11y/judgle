@@ -65,7 +65,9 @@
       if (lesson) { lesson.tick(); return; }
       if (!run) return;
       var v = host.viewer(), w = run.w;
-      if (run.between) { if (host.playing()) return; run.between = false; v.toggle(); }       // the video stops between two passes: carry on
+      if (run.between && !host.playing()) {                                                    // the video stops between two passes: carry on
+        run.between = v.time < v.breaks[run.pass - 1] - 0.01; v.play();
+      }
       w.tick();
       if (v.time < run.end) return;
       run.landed = run.landed || performance.now();
