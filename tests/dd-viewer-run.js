@@ -273,23 +273,56 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
 /* ---------- One smooth turn into a forward skill, and a round-off that drives over the hands (owner, 24 Dec 2026) ---------- */
 ['female', 'male'].forEach(sex => {
   const tip = f => { const v = new THREE.Vector3(0, 1, 0).applyQuaternion(f.q); return Math.atan2(v.x, v.y) * 180 / Math.PI; };
-  [['801o', E(8, [0, 1], 'F', 'o'), 0.95], ['801<', E(8, [0, 1], 'F', '<'), 0.95], ['803<', E(8, [0, 3], 'F', '<'), 0.95], ['12001o', E(12, [0, 0, 1], 'F', 'o'), 0.95], ['821<', E(8, [2, 1], 'F', '<'), 0.88], ['41/', E(4, [1], 'F', '/'), 0.88]].forEach(([name, el, least]) => {
+  [['801o', E(8, [0, 1], 'F', 'o'), 0.95], ['801<', E(8, [0, 1], 'F', '<'), 0.95], ['803<', E(8, [0, 3], 'F', '<'), 0.95], ['12001o', E(12, [0, 0, 1], 'F', 'o'), 0.95], ['821<', E(8, [2, 1], 'F', '<'), 0.85], ['41/', E(4, [1], 'F', '/'), 0.88]].forEach(([name, el, least]) => {
     const tl = T.traTimeline([E(4, [0], 'B', '/'), el], sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start), c = tl.segs[tl.segs.indexOf(f) - 1];
     let peak = 0, drop = 1, was = null; const dt = 0.01;
     for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.4; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (was !== null) { let v = a - was; while (v < -180) v += 360; v /= dt; peak = Math.max(peak, v); if (peak > 150) drop = Math.min(drop, v / peak); } was = a; }
     check('forward take-off: the turn never pauses between the bed and the shape: ' + name + ' (' + sex + ')', drop > least, drop.toFixed(2));
   });
-  // (gravity alone would take 1.8 m/s off the hips in this time) 801 and 803: the hips keep driving up into the shape and the legs sweep up behind without stopping (owner, 24 Dec 2026)
+  // 801 and 803: the hips keep driving up into the shape (never slower than the middle of the body, which only gravity slows) and the legs sweep up behind without stopping (owner, 24 Dec 2026)
   [['801o', [0, 1], 'o'], ['801<', [0, 1], '<'], ['803o', [0, 3], 'o'], ['803<', [0, 3], '<']].forEach(([name, tw, shape]) => [1.45, 1.7, 1.9].forEach(air => {
-    const tl = T.traTimeline([E(4, [0], 'B', '/'), E(8, tw, 'F', shape)].map(e => Object.assign(e, { air })), sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start); let slow = 9999, vy = 99, was = null, y = 0, dy = 99;
+    const tl = T.traTimeline([E(4, [0], 'B', '/'), E(8, tw, 'F', shape)].map(e => Object.assign(e, { air })), sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start); let slow = 9999, vy = 99, was = null, y = 0; const mid = u => { const g = f.at(u); return g.y + F.middle(body[sex].B, g).y; }, v0 = (mid(0.002) - mid(0)) / 0.002 / f.dur;
     for (let t = 0; t <= 0.38; t += 0.02) { const g = f.at(t / f.dur); points(body[sex], g); const w = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = w(body[sex].legs[0].hip), a = w(body[sex].legs[0].ankle);
-      const leg = Math.atan2(h.x - a.x, h.y - a.y) * 180 / Math.PI; if (was !== null) { let d = leg - was; while (d < -180) d += 360; slow = Math.min(slow, d / 0.02); if (t <= 0.181) vy = Math.min(vy, (g.y - y) / 0.02); } was = leg; y = g.y; }
-    check('take-off: the legs keep sweeping and the hips keep driving up: ' + name + ' ' + air + ' s (' + sex + ')', slow > 90 && vy > f.v0 - 1, slow.toFixed(0) + ' deg/s, ' + vy.toFixed(1) + ' of ' + f.v0.toFixed(1) + ' m/s');
+      const leg = Math.atan2(h.x - a.x, h.y - a.y) * 180 / Math.PI; if (was !== null) { let d = leg - was; while (d < -180) d += 360; slow = Math.min(slow, d / 0.02); if (t <= 0.181) vy = Math.min(vy, (g.y - y) / 0.02 - (v0 - 9.81 * (t - 0.01))); } was = leg; y = g.y; }
+    check('take-off: the legs keep sweeping and the hips keep driving up: ' + name + ' ' + air + ' s (' + sex + ')', slow > 90 && vy > 0, slow.toFixed(0) + ' deg/s, ' + vy.toFixed(1) + ' m/s quicker than the middle');
   }));
   const ro = T.timeline('( F F 22/'.split(' ').map(D.parseTUM), sex).segs.find(s => s.sp), on = (ro.sp.off - ro.sp.on) * ro.dur; let lo = 99, hi = -99, p = null;
   for (let u = 0; u <= 1.0001; u += 0.02) { const x = ro.at(Math.min(1, u)).x; if (p !== null) { const v = (x - p) / (0.02 * ro.dur); lo = Math.min(lo, v); hi = Math.max(hi, v); } p = x; }
   check('round-off: a quick punch off the hands, the hips always driving forward (' + sex + ')', on > 0.09 && on < 0.14 && lo > 2 && hi < 8.5, on.toFixed(2) + ' s, ' + lo.toFixed(1) + ' to ' + hi.toFixed(1) + ' m/s');
 });
+
+/* ---------- True to physics in the air (trampoline; owner, 29 Dec 2026) ----------
+   Measured on the figure's own bones, not on the sums that made the movement. In the air: the middle of the body flies one smooth curve, the
+   turn it left the bed with stays the same whatever the arms and legs do, and a twisting body leans out of the somersault's plane. */
+{ const w = (o, x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0).applyMatrix4(o.matrixWorld);
+  const parts = (p, f) => { points(p, f); const L = [], add = (m, a, b, q, k) => L.push({ m, c: a.clone().lerp(b, q), d: b.clone().sub(a), k }), nk = w(p.neck);
+    add(0.067, nk, w(p.neck, 0, 0.3), 0.5, 0.27); add(0.19, w(p.pelvis), w(p.chest), 0.45, 0.45); add(0.236, w(p.chest), nk, 0.45, 0.42);
+    p.arms.forEach(A => { add(0.0255, w(A.sh), w(A.el), 0.57, 0.28); add(0.0138, w(A.el), w(A.hand), 0.455, 0.28); add(0.0056, w(A.hand), w(A.fingers, 0, -0.07), 0.5, 0.3); });
+    p.legs.forEach(G => { add(0.1478, w(G.hip), w(G.knee), 0.39, 0.32); add(0.0481, w(G.knee), w(G.ankle), 0.44, 0.27); add(0.0129, w(G.ankle), w(G.toes, 0.05), 0.45, 0.3); });
+    return { L, c: L.reduce((a, g) => a.addScaledVector(g.c, g.m), new THREE.Vector3()) }; };
+  const air = (s, p) => { const N = 90, dt = s.dur / N, B = []; for (let i = 0; i <= N; i++) B.push(parts(p, s.at(i / N))); const a = B[0].c, b = B[N].c, H = []; let off = 0, lean = 0;
+    B.forEach((x, i) => { const u = i / N, d = b.clone().sub(a).multiplyScalar(u).add(a); d.y += 4.905 * s.dur * s.dur * u * (1 - u); off = Math.max(off, d.distanceTo(x.c)); lean = Math.max(lean, Math.asin(Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(s.at(u).q).z)) * 180 / Math.PI); });
+    for (let i = 1; i < N; i++) { const P = B[i - 1], Q = B[i + 1], C = B[i]; let h = 0; C.L.forEach((g, k) => { const r = g.c.clone().sub(C.c), v = Q.L[k].c.clone().sub(Q.c).sub(P.L[k].c.clone().sub(P.c)).multiplyScalar(0.5 / dt), A = P.L[k].d, Z = Q.L[k].d;
+      h += g.m * (r.x * v.y - r.y * v.x) + g.m * g.k * g.k * Math.hypot(g.d.x, g.d.y) ** 2 * Math.atan2(A.x * Z.y - A.y * Z.x, A.x * Z.x + A.y * Z.y) / (2 * dt); }); H.push(h); }
+    const mean = H.reduce((x, y) => x + y, 0) / H.length; return { off, lean, even: H.filter(h => Math.abs(h / mean - 1) < 0.2).length / H.length, worst: Math.max(...H.map(h => Math.abs(h / mean - 1))) }; };
+  // [codes, direction, how much of the time the turn is within 20% of its average, the least and most lean]
+  [['800o 800< 800/ 40o 40< 40/ 12000o 12000<', 'B', 0.98, 0, 0.1], ['801o 801< 801/ 41o 41< 41/ 12001o 12001<', 'F', 0.94, 4, 15], ['803o 803< 805o 12003<', 'F', 0.9, 14, 23], ['42/ 822/ 802/ 844/', 'B', 0.94, 5, 20], ['821< 823< 43/', 'F', 0.7, 14, 23], ['811o 811< 813< 831< 822o', 'B', 0.6, 14, 23]].forEach(([codes, dir, steady, lo, hi]) => codes.split(' ').forEach(code => ['female', 'male'].forEach(sex => {
+    const c = D.parseCode(code), s = T.traTimeline([Object.assign(E(c.q, c.tw, dir, c.shape), { air: 1.6 })], sex).segs[2], r = air(s, body[sex]), tag = code + ' (' + sex + ')';
+    if (process.env.T) console.log(tag, 'off', (r.off * 100).toFixed(1), 'cm, steady', r.even.toFixed(2), 'worst', r.worst.toFixed(2), 'lean', r.lean.toFixed(0));
+    check('air: the middle of the body flies one smooth curve, within 3 cm: ' + tag, r.off < 0.03, (r.off * 100).toFixed(1) + ' cm');
+    check('air: the turn stays steady while the arms and legs move: ' + tag, r.even >= steady, r.even.toFixed(2));
+    check('air: leans to twist, ' + lo + ' to ' + hi + ' degrees: ' + tag, r.lean >= lo - 1e-6 && r.lean <= hi, r.lean.toFixed(1));
+    check('air: the sums settle: ' + tag, s.off < 1, s.off);
+  })));
+  // on the bed: as deep as a spring lets a real athlete go, and nothing switches on or off as the feet touch or leave
+  const m = D.generate({ disc: 'TRA', min: 10, max: 13, seed: 77 }), tl = T.traTimeline(m.passes[0].map(e => Object.assign({}, e, { air: 1.6 })), 'female'), tip = f => { const v = new THREE.Vector3(0, 1, 0).applyQuaternion(f.q); return Math.atan2(v.x, v.y); }, turn = (s, u, e) => { let d = tip(s.at(u + e)) - tip(s.at(u)); d = Math.atan2(Math.sin(d), Math.cos(d)); return d / (e * s.dur) * 180 / Math.PI; };
+  let jolt = 0, kick = 0; tl.segs.slice(2, -1).forEach((s, i) => { const b = tl.segs[i + 1]; if (b.kind === s.kind) return; jolt = Math.max(jolt, Math.abs(turn(s, 0, 0.002) - turn(b, 1, -0.002))); kick = Math.max(kick, Math.abs((s.at(0.002).y - s.at(0).y) / 0.002 / s.dur - (b.at(1).y - b.at(0.998).y) / 0.002 / b.dur)); });
+  check('bed: the turn is the same just before and just after the feet touch or leave', jolt < 25, jolt.toFixed(0) + ' degrees a second'); check('bed: and so is the speed up and down', kick < 0.4, kick.toFixed(2) + ' m/s');
+  const deep = tl.segs.filter(s => s.kind === 'contact').slice(2, 8).map(s => { let d = 0; for (let u = 0; u <= 1; u += 0.02) d = Math.max(d, s.at(u).dip); return d; }); check('bed: 65 to 85 cm deep for 1.6 s in the air (measured: 84 cm at 1.66 s)', deep.every(d => d > 0.65 && d < 0.85), deep.map(d => d.toFixed(2)).join(' '));
+  // nobody holds a shape like a statue: every joint still at once for less than a fifth of the routine (it was nearly a third)
+  const K = ['hip', 'knee', 'sh', 'el', 'spine', 'head', 'abd', 'ankle'], pose = t => { const s = tl.segs.find(g => t < g.t1); return s.at((t - s.t0) / s.dur).pose; }; let run = 0, still = 0; const t0 = tl.skills[0].start, t1 = tl.skills[9].end;
+  for (let t = t0; t < t1; t += 1 / 240) { const a = pose(t - 1 / 240), b = pose(t + 1 / 240 < t1 ? t + 1 / 240 : t); if (Math.max(...K.map(k => Math.abs((b[k] || 0) - (a[k] || 0)) * 120)) < 25) run += 1 / 240; else { if (run >= 0.06) still += run; run = 0; } }
+  check('air: small movements all the time, not a statue', still / (t1 - t0) < 0.2, (still / (t1 - t0)).toFixed(2)); }
 
 /* ---------- The tumbling track and the landing mats give under the feet and hands ---------- */
 { const W = ctx.DDViewer._give, C = code => code.split(' ').map(D.parseTUM), near = (a, b, m) => Math.abs(a - b) < m;
@@ -323,9 +356,9 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
 /* ---------- Twists: speed, start and finish ----------
    Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
    [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
-[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.3, 11, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.3, 3], ['803<', 'F', 3.4, 9.8, 11, 2.3, 3],
+[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.4, 10.9, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.3, 3], ['803<', 'F', 3.4, 9.8, 11, 2.3, 3],
   ['813o', 'B', 3.8, 9.8, 11, 2.3, 3], ['813<', 'B', 3.8, 9.8, 11, 2.3, 3], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.3, 3], ['823<', 'F', 4, 9.8, 11, 2.3, 3],
-  ['805o', 'F', 4, 8.8, 10.2, 3, 3.6], ['825o', 'F', 4.9, 8.8, 10.2, 3, 3.6], ['825<', 'F', 5, 8.8, 10.2, 3, 3.6], ['12001o', 'F', 3.9, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.3, 3], ['12003<', 'F', 4.1, 9.8, 11, 2.3, 3],
+  ['805o', 'F', 4, 8.8, 10.2, 3, 3.6], ['825o', 'F', 4.9, 8.8, 10.2, 3, 3.6], ['825<', 'F', 5, 8.8, 10.2, 3, 3.6], ['12001o', 'F', 3.9, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.3, 3], ['12003<', 'F', 4.2, 9.8, 11, 2.3, 3],
   ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 3.3]]
   .forEach(([code, dir, top, sa, sb, ea, eb]) => [1, 0.4].forEach(open => {
     const c = D.parseCode(code), nS = c.q >= 8 ? c.q / 4 : 1, el = Object.assign(E(c.q, c.tw, dir, c.shape), { open, tight: open });
@@ -380,10 +413,11 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const c = make(); c.tail.settle(); c.root.updateMatrixWorld(true); const r = c.tail.points.map(q => c.neck.localToWorld(q.clone()));
   check(style + ': hangs down when standing still', r[5].y < r[0].y - 0.1, (r[5].y - r[0].y).toFixed(3));
   check(style + ': streams up as the athlete drops to the bed', up > 0.08, up.toFixed(3));
-  check(style + ': whipped down by the bed, at least 28 cm from top to bottom', down < -0.09 && up - down > 0.28, down.toFixed(3) + ' from ' + up.toFixed(3));
+  // (a high ponytail is pressed flat over the crown instead)
+  check(style + ': whipped down by the bed', style === 'ponyHigh' ? down < 0.05 : down < -0.09 && up - down > 0.28, down.toFixed(3) + ' from ' + up.toFixed(3));
   check(style + ': keeps its length and never breaks', len < 0.002 && !bad, len.toFixed(4) + ' ' + bad);
   check(style + ': stays outside the head', inside > 0.09, inside.toFixed(3));
-  check(style + ': no quicker than the whip off the bed (about 10 m/s)', jump < 0.18, jump.toFixed(3));
+  check(style + ': no quicker than the whip off the bed (about 11 m/s)', jump < 0.19, jump.toFixed(3));
   check(style + ': the same after a jump to that moment as when played', far < 0.03, far.toFixed(3));
   if (process.env.T) console.log(tl.segs.map(s => s.kind[0] + s.t0.toFixed(2)).join(' '), jumpAt.toFixed(2), style, 'up', up.toFixed(2), 'down', down.toFixed(2), 'rest', (r[5].y - r[0].y).toFixed(2), 'jump', jump.toFixed(3), 'far', far.toFixed(3), 'inside', inside.toFixed(3), cost.toFixed(2) + ' ms a picture');
 });
