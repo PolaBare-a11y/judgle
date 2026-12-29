@@ -538,15 +538,22 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
         const ruler = got.filter(g => /^[\d.]+m$/.test(g[0])).sort((a, b) => a[1] - b[1]);
         out[d] = ruler.every((g, i) => !i || g[1] >= ruler[i - 1][1] + ruler[i - 1][2]); }
       const cv = document.getElementById('simCanvas'); out.w = cv.clientWidth; return out; });
-    // Submit goes back up to the picture. With a deduction missing it stays by the buttons.
+    // Submit moves down to Next Pass, with the ruling above it (with a deduction missing it stays put). Next Pass snaps up to the picture.
     await p.evaluate(() => { setDiscipline('DMT'); window.scrollTo(0, 9999); }); const down = await p.evaluate(() => scrollY);
-    await p.evaluate(() => submitRuling()); await p.waitForTimeout(600); const stayed = await p.evaluate(() => scrollY);
-    await p.evaluate(() => { selectZone('A'); selectStability(0.1); submitRuling(); });
-    const pictureNow = () => p.evaluate(() => { const c = document.getElementById('canvas-wrapper').getBoundingClientRect(); return { top: c.top >= document.querySelector('.jg-header').getBoundingClientRect().bottom - 1, bottom: c.bottom <= innerHeight, y: scrollY }; });
-    const view = await pictureNow();
-    check('landings phone: Submit brings the picture back into view', down > 50 && stayed > 50 && view.top && view.bottom && view.y === 0, JSON.stringify({ down, stayed, view }));
-    await p.tap('#next-landing-btn'); const next = await pictureNow();
-    check('landings phone: Next Pass snaps back to the picture before the landing starts', next.top && next.bottom && next.y === 0 && await p.evaluate(() => state.isPlaying && state.animProgress === 0), JSON.stringify(next));
+    await p.evaluate(() => submitRuling()); const stayed = await p.evaluate(() => scrollY);
+    await p.evaluate(() => { state.scenario = buildScenarioFromBlueprint({ d: 'DMT', f: -1, tx: 1.9, ty: 0, sx: 0, sy: 0, st: 'CLEAN_STICK' }); selectZone('A'); selectStability(0); window.scrollTo(0, 0); submitRuling(); });
+    const where = () => p.evaluate(() => { const box = i => document.getElementById(i).getBoundingClientRect(), head = document.querySelector('.jg-header').getBoundingClientRect().bottom - 1;
+      const inView = i => box(i).top >= head && box(i).bottom <= innerHeight; return { picture: inView('canvas-wrapper'), next: inView('next-landing-btn'), ruling: inView('result-banner'), focus: document.activeElement.id, y: Math.round(scrollY) }; });
+    const after = await where();
+    // A long ruling with a video button: too tall for a short phone, so Next Pass wins
+    await p.setViewportSize({ width: 360, height: 600 }); await p.evaluate(() => { nextScenario(); state.scenario = buildScenarioFromBlueprint({ d: 'DMT', f: -1, tx: 2.9, ty: 0, sx: 0.68, sy: 0, st: 'STEP_BODY_RETURN' }); selectZone('A'); selectStability(0.1); submitRuling(); });
+    const long = await where(); check('landings phone: Next Pass is on screen after a long ruling too', long.next && !long.ruling, JSON.stringify(long));
+    check('landings phone: Submit moves to Next Pass with the ruling above it', down > 50 && stayed === down && after.next && after.ruling && after.focus === 'next-landing-btn', JSON.stringify({ down, stayed, after }));
+    const spot = await p.evaluate(() => { const r = document.getElementById('next-landing-btn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.evaluate(() => showNextButton()); await p.touchscreen.tap(spot[0], spot[1]); const held = await p.evaluate(() => state.submitted);
+    await p.waitForTimeout(500); await p.tap('#next-landing-btn'); const next = await where();
+    check('landings phone: a double tap on Submit does not skip the ruling', held);
+    check('landings phone: Next Pass snaps back to the picture before the landing starts', next.picture && next.y === 0 && await p.evaluate(() => !state.submitted && state.isPlaying && state.animProgress === 0), JSON.stringify(next));
     check('landings phone: ruler numbers never overlap', txt.DMT && txt.TUM && txt.TRP, JSON.stringify(txt));
     check('landings: a direct hand touch or fall is not described as steps', await p.evaluate(() => { const a = getStabilityArchetypes('DMT', 'HAND_TOUCH').STEPS_TO_HAND_TOUCH, b = getStabilityArchetypes('DMT', 'STEPS_INTO_HAND_TOUCH').STEPS_TO_HAND_TOUCH, f = getStabilityArchetypes('TRP', 'FALL_TO_BACK').STEPS_TO_FALL; return !/steps/.test(a.say) && /steps/.test(b.say) && !/steps/.test(f.say) && a.ded === 0.5 && f.ded === 1; }));
     await c.close(); }
