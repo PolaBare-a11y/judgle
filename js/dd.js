@@ -173,6 +173,7 @@
   /* ---------- Render ---------- */
   var esc = JudgleUtils.escapeHtml;   // shared (js/judgle-utils.js)
 
+  var writing = null;                 // Write it: js/dd-write.js
   function render() {
     var r = state.round;
     if (viewer) unpinVideo();
@@ -224,6 +225,7 @@
       rows().forEach(function (row, i) { boxes[i].innerHTML = answerHtml(row.code, row.full); });
     }
     loadViewer();
+    if (writing) writing.fresh();
     var inputs = $('skills').querySelectorAll('input');
     inputs.forEach(function (inp, k) {
       inp.addEventListener('keydown', function (e) {
@@ -273,41 +275,44 @@
 
   /* ---------- Marking ---------- */
   function check(revealOnly) {
-    var all = rows(), boxes = $('skills').querySelectorAll('.dd-skill'), codeOk = 0, ddOk = 0;
+    var all = rows(), boxes = $('skills').querySelectorAll('.dd-skill'), codeOk = 0, ddOk = 0, w = !revealOnly && writing && writing.written();      // w: written by hand, codes only
     state.checked = true;
     $('quiz').classList.add('revealed');
     all.forEach(function (row, i) {
       var box = boxes[i], codeIn = box.querySelector('.dd-code'), ddIn = box.querySelector('.dd-dd');
-      var cOk = D.codeMatches(state.round.disc, row.el, codeIn.value);
+      var cOk = w ? writing.ok(i) : D.codeMatches(state.round.disc, row.el, codeIn.value);
       var typed = D.parseDD(ddIn.value), dOk = typed !== null && typed === row.dd;
       if (cOk) codeOk++; if (dOk) ddOk++;
       codeIn.classList.toggle('ok', !revealOnly && cOk); codeIn.classList.toggle('bad', !revealOnly && !cOk);
       ddIn.classList.toggle('ok', !revealOnly && dOk); ddIn.classList.toggle('bad', !revealOnly && !dOk);
       var note = '';
       if (row.repeatOf) note = '<span class="dd-rep">Repeat of skill ' + row.repeatOf + ': DD not counted (would be ' + D.fmt(row.full) + ')</span>';
-      else if (!revealOnly && cOk && !dOk) note = explainDD(row);
+      else if (!w && !revealOnly && cOk && !dOk) note = explainDD(row);
       // the answer sits on the same line as the boxes; only a repeat or a DD explanation takes a line of its own
       box.querySelector('.dd-ans').innerHTML = answerHtml(row.code, row.dd);
-      box.querySelector('.dd-result').innerHTML = note;
+      box.querySelector('.dd-result').innerHTML = note + (w ? writing.note(i) : '');
     });
+    if (w) writing.drawn();
     var sum = '', total = all.length;
-    if (!revealOnly) sum += '<div class="dd-score"><span>' + (state.round.level && state.round.disc === 'TUM' ? 'Skills' : 'DD codes') + ' <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
+    if (w) sum += writing.extra();
+    else if (!revealOnly) sum += '<div class="dd-score"><span>' + (state.round.level && state.round.disc === 'TUM' ? 'Skills' : 'DD codes') + ' <b>' + codeOk + '/' + total + '</b></span><span>DD <b>' + ddOk + '/' + total + '</b></span></div>';
     state.scored.forEach(function (p, i) {
       var label = state.round.disc === 'TRA' ? 'Routine' : (state.round.pair ? 'Pass ' + (i + 1) : 'Pass');
       sum += '<div class="dd-total">' + label + ' DD <b>' + D.fmt(p.total) + '</b>' +
         (p.bonus ? ' <span class="dd-note">(skills ' + D.fmt(p.elementTotal) + (state.round.disc === 'TUM' ? ' + bonus ' + D.fmt(p.bonus) + ', ' + (state.round.athlete === 'male' ? '§16.1.8: 2nd and later elements of 4.4+' : '§16.1.7: 2nd and later elements of 2.0+') : ' + triple bonus ' + D.fmt(p.bonus) + ', §17.1.7') + ')</span>' : '') + '</div>';
     });
-    sum += '<div class="dd-actions"><button type="button" class="dd-btn dd-btn-primary" id="btnNext"><i class="fas fa-shuffle"></i> Next routine</button></div>';
+    sum += '<div class="dd-actions">' + (w ? '<button type="button" class="dd-btn dd-btn-primary" id="btnWriteNext"><i class="fas fa-pen"></i> Write the next one</button>' : '') + '<button type="button" class="dd-btn ' + (w ? 'dd-btn-ghost' : 'dd-btn-primary') + '" id="btnNext"><i class="fas fa-shuffle"></i> Next routine</button></div>';
     $('summary').innerHTML = sum;
     $('summary').classList.remove('hidden');
     $('btnNext').addEventListener('click', newRoutine);
+    if (w) $('btnWriteNext').addEventListener('click', function () { build(newSeed()); writing.start(); });
   }
 
   // A short breakdown when the code was right but the DD was not (sums from js/dd-rules.js).
   function explainDD(row) { return '<span class="dd-why">' + esc(D.explainDD(state.round.disc, row.el)) + '</span>'; }
 
   /* ---------- 3D viewer ---------- */
-  var viewer = null, labDir = 'B';
+  var viewer = null, labDir = 'B', playing = false;
   // Copies of the round's elements for the viewer. Outside easy mode each twisting skill gets its own
   // "how far they open to twist" (some hit straight, some stay near the shape), fixed by the routine number.
   function allElements() {
@@ -588,6 +593,10 @@
     ['ddMin', 'ddMax'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') newRoutine(); }); });
 
     setupViewer();
+    if (window.DDWrite && viewer) {
+      viewer.on('state', function (on) { playing = on; });
+      writing = window.DDWrite({ state: state, viewer: function () { return viewer; }, rows: rows, check: function () { check(false); }, restore: function () { unpinVideo(); restoreRoutine(); }, playing: function () { return playing; }, speed: function () { return loadPrefs().speed || 0.5; } });
+    } else $('writeBox').classList.add('hidden');
     // A shared link rebuilds the same routine.
     if (qs.get('seed')) {
       if (qs.get('min')) $('ddMin').value = qs.get('min');

@@ -17,8 +17,8 @@
     sporttechProxy: 'judgle_integrity_proxy',      // proxy address, shared by integrity / qualify / athlete
     ddPrefs: 'judgle_dd_prefs',
     ddPadPrefs: 'judgle_ddpad_prefs',
-    ddPadMarks: 'judgle_ddpad_marks',              // DD Pad: the judge's own marks, taught on the page [{name, strokes}]
-    ddPadTries: 'judgle_ddpad_tries',              // DD Pad: the last routines written, with the ink, so the reader can be improved
+    ddPadMarks: 'judgle_ddpad_marks',              // Writing DD codes: the judge's own marks, taught on the page [{name, strokes}]
+    ddPadTries: 'judgle_ddpad_tries',              // Writing DD codes: the last routines written in the Difficulty Trainer, with the ink
     ddLearnt: 'judgle_dd_learnt',                  // the judge's marks learned from misreads put right (Electronic Judging, Difficulty)
     rtDdPrefs: 'judgle_rtinput_dd_prefs',          // Electronic Judging: execution or difficulty, the pause and the athlete
     qiraAudio: 'judgle_qira_audio',

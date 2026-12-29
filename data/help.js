@@ -132,42 +132,6 @@ window.JUDGLE_HELP = {
     ]
   },
 
-  ddpad: {
-    title: 'DD Pad',
-    purpose: 'A test of live DD input. Watch a routine and write each DD code with your finger or a pen, without looking down. Judgle reads your writing.',
-    quick: [
-      'Tap Teach my marks first, so Judgle learns how you write.',
-      'Choose what to watch and tap Start. The routine plays at the top. Write anywhere below it.',
-      'Write each code without its somersault count, then pause. One buzz means it was read, two means it is unsure or left it blank.',
-      'At the end, tap Misread on any skill Judgle read wrongly. Tap My mistake on the ones you wrote wrongly.'
-    ],
-    controls: [
-      { heading: 'Writing', items: [
-        ['Codes', '001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0'],
-        ['Shape, always last', 'Circle for tuck, < for pike, a stroke for straight'],
-        ['Mistakes', 'Keep going and fix them at the end. Your ink is always kept'],
-        ['Pause that ends a skill', '0.3 to 1.2 seconds. Longer if your skills are being split, shorter if the pad doesn\'t clear before the next one. It always moves on, and a skill it can\'t read is left blank with your ink kept'],
-        ['Finish', 'Ends early. A routine from Judgle finishes by itself a second or two after the last skill; on Another screen, tap Finish']
-      ] },
-      { heading: 'After the routine', items: [
-        ['Misread', 'You wrote the right code and Judgle read it wrongly. It learns from this, so only tap it when that is what you wrote'],
-        ['My mistake', 'Judgle read you correctly, but you wrote the wrong code. It learns your writing from these too'],
-        ['The tick', 'Tap it if you wrote something else and Judgle read it as the right answer. Then type what you wrote'],
-        ['DD', 'Each skill\'s DD, with the running total under it. The total also shows in the corner of the pad while you write'],
-        ['Repeat', 'Highlighted, and counts 0. It doesn\'t count towards the triple bonus either'],
-        ['Triple bonus', '0.3 for each triple past the 2nd (women) or the 5th (men), shown in green. It follows the athlete on screen; on Another screen, choose women or men'],
-        ['Read as box', 'Type what you really wrote, if it was something else'],
-        ['Join to next, Remove', 'For a skill that was split in two, or an extra one'],
-        ['Orange box', 'Judgle was unsure of this one'],
-        ['Behind', 'How long after landing you finished writing, on average'],
-        ['Save my writing', 'Makes a file of your ink, to help improve the reading']
-      ] }
-    ],
-    tips: [
-      'Somersaults from feet to feet only for now. Skills landing on the back, front or seat can\'t be written yet.',
-      'Buzzing depends on the phone. iPhones don\'t buzz from a web page.'
-    ]
-  },
   dd: {
     title: 'Difficulty Trainer',
     purpose: 'Practise DD codes and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
@@ -175,6 +139,7 @@ window.JUDGLE_HELP = {
       'Choose Trampoline (10 skills), Double mini (one pass, or two with Competition pair in Options) or Tumbling (an 8-element pass).',
       'Pick real competition routines, a DD range, or Custom DD range. A new routine starts straight away.',
       'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its DD code and its DD value. Playing from a row further down shows a small video at the top, so you can watch and type.',
+      'On a phone or tablet, tap Write it by hand to write the codes with your finger or a pen while the routine plays.',
       'Tap Check answers to mark them, or Just show the answers to compare with your own notes.'
     ],
     controls: [
@@ -195,6 +160,17 @@ window.JUDGLE_HELP = {
         ['Space', 'Pause or resume'], ['R', 'Replay the current skill'], ['L', 'Loop the current skill'], [', and .', 'One frame back or forward'],
         ['Speed button', 'Tap to cycle 1x, 1/2x, 1/4x'], ['Camera', 'Always the judges\' view, standing still'],
         ['Magnifying glass', 'A closer camera that follows the athlete. Tap again for the still view']
+      ] },
+      { heading: 'Write it by hand (phones and tablets)', items: [
+        ['Write it by hand', 'The routine plays at the top at the speed you chose. Write each code anywhere below it, without looking down. Your answers are marked at the end'],
+        ['Codes', 'Leave off the somersault count: 001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0. The shape is always last: a circle for tuck, < for pike, a stroke for straight'],
+        ['Pause', 'Lift your finger to end a skill. One buzz: read. Two: unsure, or left blank. Tumbling needs no pauses: write the whole pass as one string. Change the pause under Handwriting: longer if skills are being split'],
+        ['Teach my marks', 'Under Handwriting. Do this once, so Judgle learns how you write. Electronic Judging uses the same marks'],
+        ['Misread', 'You wrote the right code and Judgle read it wrongly. Judgle learns from it'],
+        ['My mistake', 'Judgle read you correctly, but you wrote the wrong code'],
+        ['Marked right, but you wrote something else', 'Type what you really wrote in the box'],
+        ['Behind', 'How long after each landing you finished writing, on average'],
+        ['Save my writing', 'Makes a file of your last 20 routines of ink, to help improve the reading']
       ] },
       { heading: 'Options (under the video)', items: [
         ['Easy mode', 'Chest light, back dark and clean skills, to help count twists. Turn it off to see real execution faults'],

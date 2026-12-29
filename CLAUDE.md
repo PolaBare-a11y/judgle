@@ -100,7 +100,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 ## Product decisions to respect
 
 - **Don't link new tools from the home page** (`js/index.js`) until the owner says so. integrity, qualify, athlete,
-  events, assess, assess-admin, judge-allocation, judge-history and ddpad are listed only under **Admin tools** (`ADMIN_TOOLS` in
+  events, assess, assess-admin, judge-allocation and judge-history are listed only under **Admin tools** (`ADMIN_TOOLS` in
   `js/index.js`), which shows after signing in with the editor password via the plain lock icon in the footer. Add new
   hidden tools there. This only hides links: the pages' data stays protected by the Worker passwords.
 - Video Quiz and the Difficulty Trainer (`admin: true`) show only under Admin tools until they're ready.

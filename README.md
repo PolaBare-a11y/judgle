@@ -10,7 +10,7 @@ assess.html      Judge Assessment for GA Education: course code sign-in, routine
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (Admin tools only)
 judge-allocation.html  Judge Allocation: private 2027 WGYM judge planner behind its own password (Admin tools only)
 judge-history.html  Judge History: private record of who sat on which state, national and national clubs panels (editors only, Admin tools only)
-ddpad.html       DD Pad: a test of writing DD codes by hand while watching a routine (Admin tools only)
+ddpad.html       Sends old DD Pad links to dd.html
 
 css/   theme.css (colour tokens: dark / light / mono, header, footer, help) on every page
        integrity.css (shared cards, buttons, tables: the admin tools)
@@ -70,9 +70,9 @@ but their shared data stays behind the Worker passwords.
   Setup offers it: Resume or Discard. It is cleared once the routine is in the log.
 - **Difficulty** (`js/rtinput-dd.js`, in testing): the judge writes DD codes by hand on a full-screen pad (`js/dd-ink.js`). `js/rtinput.js` still runs the
   page, log and unfinished routine, and hands over to `RtDD` when `currentInterface` is `difficulty`. A live routine has no answers, so nothing is marked.
-  - `js/dd-live-rules.js` (tests: `tests/dd-live-run.js`) reads the ink with DD Pad's marks. The same marks can mean two skills (30/ is a 3/4 or 830/), so
+  - `js/dd-live-rules.js` (tests: `tests/dd-live-run.js`) reads the ink, with the marks from `js/ddpad-rules.js`. The same marks can mean two skills (30/ is a 3/4 or 830/), so
     `resolve` finds the likeliest way through the whole routine from where each skill lands. A tumbling pass has no pauses and is read as one string.
-  - Only **Misread** teaches Judgle (`ddLearnt`). It also uses the marks taught here or on DD Pad, and the routines saved by DD Pad.
+  - Only **Misread** teaches Judgle (`ddLearnt`). It also uses the marks taught here or in the Difficulty Trainer, and what was learned there.
   - Log entries have `kind: 'dd'`; the last 20 keep their ink. The CSV has extra columns at the end.
   - Repeats are checked within one routine or pass. DMT and TUM repeats across passes aren't checked yet.
 - Reset mid-routine asks first, a deleted log entry can be undone, and a message shows if the device's storage is full.
@@ -470,22 +470,25 @@ in `js/jed.js`, and DD codes are read with `js/dd-rules.js`. It is a demonstrati
 `data/meta.js` says which Code of Points and newsletters the suite follows, and when it was last checked.
 It feeds the footer on every page and `about.html`. Update it whenever you check the suite against a new document.
 
-## DD Pad (ddpad.html)
+## Writing DD codes by hand (dd.html and rtinput.html)
 
-A test of live DD input: can a judge write DD codes on a phone without looking down, and can Judgle read them? The 3D routine plays on top
-and the rest of the screen is the pad. **Another screen** gives the whole screen to the pad, for writing along to a video elsewhere.
+**Write it by hand** in the Difficulty Trainer (`js/dd-write.js`, shown where there is a touch screen) plays a routine on top with the pad below, then marks
+what was written against the answers. Difficulty in the Electronic Judging Interface uses the same pad for live routines, with nothing to mark against.
+It began as a test page called DD Pad: `ddpad.html` now only sends old links on.
 
-- Shorthand: the somersault count is left off (001< is 12001<). A dash or 0, then half twists, then always the shape. Feet-to-feet somersaults only.
-- Reading (`js/ddpad-rules.js`, `tests/ddpad-run.js`): strokes are grouped into marks every sensible way and the best fit wins. Only the last mark
+- Shorthand: the somersault count is left off (001< is 12001<). A dash or 0, then half twists, then always the shape.
+- `js/dd-ink.js` is shared by both pages: the pad, the writer (strokes into skills or a tumbling pass) and teaching marks.
+- Reading a skill (`js/ddpad-rules.js`, `tests/ddpad-run.js`): strokes are grouped into marks every sensible way and the best fit wins. Only the last mark
   can be a shape. A skill nobody does (51<, 014/) costs more, but how popular a skill is makes no
   difference: a judge's slip must be read as the slip it is, not put right. It uses the $P recogniser in `js/judgle-recognizer.js`, but its own patterns: marks taught
   here don't change the digits trained in the other tools.
-- A pause ends a skill (0.3 to 1.2 seconds, chosen on the page; a clear pike needs less). It always moves on: a skill that can't be read is left blank, with its ink. One buzz: read. Two: unsure. No sounds. More than ten skills means a pause split one, so the best pair is joined.
-- After the routine, Misread (or typing over the reading) corrects what Judgle read, and My mistake confirms the reading when the judge was wrong, so its reading and the judge's own accuracy are scored apart.
-- The last 20 routines stay on the device with their ink. **Save my writing** makes a file of them, to tune the reader on real writing.
-- It learns: `learn` takes the judge's marks from saved routines (skills that match the answer, or that were corrected), a few of each, so rushed
-  writing is read from rushed writing. A poor fit is still kept, as unsure, when no other code comes close.
+- `js/dd-live-rules.js` (`tests/dd-live-run.js`) adds every landing, jumps, double mini and tumbling, the DD totals and repeats, and `fits` (is this code the answer?).
+- A pause ends a skill (a clear pike needs less). It always moves on: a skill that can't be read is left blank, with its ink. One buzz: read. Two: unsure. No sounds. More skills than a routine has means a pause split one, so the best pair is joined.
+- In the trainer, what was written is lined up with the skills by code and by time, so a missed skill doesn't make the rest wrong. Misread corrects what Judgle read, and My mistake confirms the
+  reading when the judge was wrong, so Judgle's reading and the judge's accuracy are scored apart. Your DD is worked out from what was written: repeats count 0, triple bonus included.
+- A routine finishes 1.5 seconds after the last skill is written, or 2.5 seconds after it lands if it isn't. A double mini pair carries on to pass 2 by itself.
+- It learns (`ddLearnt`) from Misread, My mistake and codes that match the answer, unless a mark looks much more like another one. A few of each mark are kept, and the ones the judge confirmed have their own places.
+- The last 20 routines stay on the device with their ink (`ddPadTries`). **Save my writing** makes a file of them, to tune the reader on real writing.
 - It also looks at how the finger moved: a circle turns most of the way round and a pike doesn't, a 3 ends at the left and a 2 at the right.
-- DD (`totals`): each skill's DD and a running total, from the codes as read or corrected. A repeat is highlighted and counts 0. The bonus for extra triples (TRA 17.1.7) is included: it follows the athlete shown, or the women / men choice on Another screen.
-- The routine finishes 1.5 seconds after the last skill is written, or 2.5 seconds after it lands if it isn't.
+- Not offered on tumbling Levels 1 to 3 (skill names) or the skill progression.
 - The made-up writing in the tests can't show how well a real hand is read.

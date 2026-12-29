@@ -1,35 +1,26 @@
 /* ==========================================================================
    ELECTRONIC JUDGING INTERFACE: DIFFICULTY (rtinput.html)
-   The judge writes each DD code by hand, eyes on the athlete. Reading the ink and the totals: js/dd-live-rules.js. The pad: js/dd-ink.js.
+   The judge writes each DD code by hand, eyes on the athlete. Reading the ink and the totals: js/dd-live-rules.js. The pad,
+   writing and teaching: js/dd-ink.js, shared with the Difficulty Trainer.
    js/rtinput.js runs the page (setup, header, review, log) and hands over to window.RtDD when currentInterface is 'difficulty'.
    A live routine has no answers: the review is the judge's own codes, their DD, repeats and the total.
    ========================================================================== */
 (function () {
   'use strict';
-  var L = window.DDLive, P = window.DDPadRules, S = window.JudgleStorage, K = S.KEYS, esc = window.JudgleUtils.escapeHtml;
+  var L = window.DDLive, S = window.JudgleStorage, K = S.KEYS, esc = window.JudgleUtils.escapeHtml;
   var $ = function (id) { return document.getElementById(id); };
   var RULES = { TRP: 'TRA', DMT: 'DMT', TUM: 'TUM' };
   var END_MS = 2200, END_UNSURE_MS = 4000;     // finish by itself this long after the last skill; longer if any are blank. Longer than a skill takes,
                                                // so a count that is wrong can't end the routine early
-  var PASS_READ_MS = 200;                      // tumbling: read the pass again when the finger has been up this long
   var KEEP_INK = 20;                           // logged routines that keep their ink
-  var TEACH_EACH = 2, TEACH_MS = 700, THUMB = [76, 44];
-  var SAY = { '-': 'a dash (no twist)', 'o': 'tuck (your circle)', '<': 'pike (however you write it)', '/': 'straight (your stroke)', '(': 'round-off (', f: 'flic-flac f', '^': 'whipback ^' };
+  var THUMB = [76, 44];
 
-  var prefs = S.getJSON(K.rtDdPrefs, null) || {}, reader = null, timer = null;
+  var prefs = S.getJSON(K.rtDdPrefs, null) || {}, timer = null;
   var rec = null;        // the routine on screen: { disc, athlete, entries: [{ code, first, sure, strokes, typed, notRepeat, why }] }
-  var live = null;       // while writing: { open: strokes of the skill being written, reading, ink: every stroke of a tumbling pass, read: strokes read so far }
-  var lesson = null;     // while teaching: { marks, step, strokes, samples }
-  function list(key) { var v = S.getJSON(key, []); return Array.isArray(v) ? v : []; }
+  var live = null;       // while writing: DDInk.writer
+  var lesson = null;     // while teaching: DDInk.lesson
   function fmt(tenths) { return (tenths / 10).toFixed(1); }
   function rules() { return RULES[rec ? rec.disc : currentDiscipline]; }
-  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }      // no sounds: other judges are working
-
-  // Standard marks, the ones taught, the ones from DD Pad routines, and the misreads put right here
-  function ready() {
-    var marks = list(K.ddPadMarks);
-    reader = L.reader(marks.concat(P.learn(list(K.ddPadTries), marks), list(K.ddLearnt)));
-  }
 
   /* ---------- Setup ---------- */
   function role(kind) {
@@ -41,12 +32,12 @@
     setup();
   }
   function setup() {
-    var taught = list(K.ddPadMarks).length > 0;
+    var taught = DDInk.taught();
     $('ddPause').value = prefs.pause || '400'; $('ddAthlete').value = prefs.athlete || 'female';
     $('ddAthleteField').classList.toggle('hidden', currentDiscipline === 'DMT');
     $('ddTaught').textContent = taught ? 'Judgle knows your writing.' : 'Judgle reads you best once it knows your writing. It takes about a minute.';
     $('ddTeach').textContent = taught ? 'Teach my marks again' : 'Teach my marks';
-    $('ddForget').classList.toggle('hidden', !taught && !list(K.ddLearnt).length);
+    $('ddForget').classList.toggle('hidden', !taught && !S.getJSON(K.ddLearnt, null));
   }
   function pref(name, value) { prefs[name] = value; S.setJSON(K.rtDdPrefs, prefs); }
 
@@ -54,20 +45,13 @@
   var pad = DDInk.pad($('ddCanvas'), $('ddPadBox'), {
     ready: function () { return !!(lesson || live); },
     dots: function () { return !lesson && rules() === 'TUM'; },
-    stroke: function (s) {
-      if (lesson) { lesson.strokes.push(s); return; }
-      if (rules() === 'TUM') { live.ink.push(s); return; }
-      live.open.push(s);
-      live.reading = reader.skill(live.open, rules(), L.landed(rules(), rec.entries));
-    }
+    stroke: function (s) { (lesson || live).stroke(s); }
   });
 
   // Called by startRoutine() once the page has switched to the pad
   function begin(entries) {
-    ready();
     rec = { disc: currentDiscipline, athlete: prefs.athlete || 'female', entries: entries || [] };
-    live = { open: [], reading: null, ink: [], read: 0 };
-    if (rules() === 'TUM' && entries) live.ink = entries.reduce(function (a, e) { return a.concat(e.strokes || []); }, []);
+    live = DDInk.writer(pad, { disc: rules(), reader: DDInk.known(), pause: Number(prefs.pause || 400), entries: rec.entries, changed: changed });
     $('ddPrompt').classList.add('hidden');
     pad.fresh(); pad.lifted = performance.now();
     setTimeout(pad.size, 50);
@@ -77,59 +61,26 @@
   function stop() { clearInterval(timer); timer = null; live = null; lesson = null; }
 
   function tick() {
-    if (!live || pad.busy()) return;
-    var quiet = performance.now() - pad.lifted, max = getMaxSkills(), n = rec.entries.length;
-    if (rules() === 'TUM') {
-      if (live.read !== live.ink.length && quiet > PASS_READ_MS) readPass();
-      var last = rec.entries[rec.entries.length - 1], landed = last && !live.left && !/^[(f^]$/.test(last.code);
-      if (landed && quiet > (n >= max ? END_MS : END_UNSURE_MS) && n > 2) finishRoutineEarly();
-      return;
-    }
-    if (live.open.length && P.finished(live.reading, quiet, Number(prefs.pause || 400))) endSkill();
-    else if (!live.open.length && n >= max && quiet > (rec.entries.every(function (e) { return e.code; }) ? END_MS : END_UNSURE_MS)) finishRoutineEarly();
+    if (!live) return;
+    live.tick();
+    var max = getMaxSkills(), n = rec.entries.length;
+    if (!live.settled()) return;
+    // a tumbling pass can be read as fewer than eight elements, so it also ends after a longer rest
+    if (rules() === 'TUM' ? n > 2 && live.quiet() > (n >= max ? END_MS : END_UNSURE_MS)
+      : n >= max && live.quiet() > (rec.entries.every(function (e) { return e.code; }) ? END_MS : END_UNSURE_MS)) finishRoutineEarly();
   }
-  // The pause always moves on. A skill that can't be read is left blank, with its ink.
-  function endSkill() {
-    var e = L.entry(live.reading, live.open);
-    rec.entries = L.rejoin(reader, rules(), rec.entries.concat([e]));
-    buzz(e.sure ? 30 : [40, 70, 40]);
-    live.open = []; live.reading = null; pad.show([]);
-    changed();
-  }
-  function readPass() {
-    var r = reader.pass(live.ink), before = rec.entries.length;
-    live.read = live.ink.length; live.left = r.open.length;
-    rec.entries = r.elements.map(function (x) { return { code: x.code, first: x.code, sure: x.sure, strokes: x.strokes }; });
-    if (rec.entries.length > before) buzz(30);
-    pad.show(r.open);
-    changed();
-  }
-  function changed() { currentSkillIndex = Math.min(rec.entries.length, getMaxSkills()); updateCounter(); status(); saveDraft(); }
+  function changed(entries) { rec.entries = entries; currentSkillIndex = Math.min(rec.entries.length, getMaxSkills()); updateCounter(); status(); saveDraft(); }
   function status() {
     var t = L.totals(rules(), rec.entries, rec.athlete), n = rec.entries.length, r = t.rows[n - 1];
     $('ddStatus').textContent = !n ? 'Write the first ' + (rules() === 'TUM' ? 'element' : 'skill') : n + '   ' + (r.own === null ? '?' : r.full) + (r.repeatOf >= 0 ? '   repeat' : '') + '   DD ' + fmt(t.total);
   }
 
   // Finish tapped or reached: whatever is on the pad counts
-  function flush() {
-    if (!live) return;
-    if (rules() === 'TUM') { if (live.read !== live.ink.length) readPass(); if (live.left && live.ink.length) leftover(); }
-    else if (live.open.length) endSkill();
-  }
-  function leftover() {                                          // the end of a pass that made no whole element: kept as a blank, with its ink
-    var used = rec.entries.reduce(function (a, e) { return a + e.strokes.length; }, 0), rest = live.ink.slice(used);
-    if (rest.length) { rec.entries.push({ code: '', first: '', sure: false, strokes: rest }); live.left = 0; changed(); }
-  }
+  function flush() { if (live) live.flush(); }
   function undo() {
     if (!live) return;
-    if (rules() === 'TUM') {
-      var e = rec.entries[rec.entries.length - 1], n = live.left || (e ? e.strokes.length : 0);
-      if (!n) { showUndoToast('Nothing to undo'); return; }
-      live.ink = live.ink.slice(0, live.ink.length - n); live.read = -1; readPass(); showUndoToast('Undone'); return;
-    }
-    if (live.open.length) { live.open = []; live.reading = null; pad.show([]); showUndoToast('Cleared'); return; }
-    if (!rec.entries.length) { showUndoToast('Already at Skill 1'); return; }
-    rec.entries.pop(); showUndoToast('Undone Skill ' + (rec.entries.length + 1)); pad.lifted = performance.now(); changed();
+    var n = rec.entries.length, what = live.undo();
+    showUndoToast(what === 'mark' ? 'Cleared' : what ? 'Undone Skill ' + n : 'Nothing to undo');
   }
 
   /* ---------- Review ---------- */
@@ -170,10 +121,9 @@
   }
   // Only a misread teaches Judgle: a judge's own slip would teach it that their 3 is a 1
   function misread(i) {
-    var e = rec.entries[i], got = [];
-    e.why = 'misread'; ready();
-    if (e.strokes) got = L.marksOf(reader, e.strokes, rules(), e.code);
-    if (got.length) S.setJSON(K.ddLearnt, L.keepMarks(list(K.ddLearnt), got));
+    var e = rec.entries[i];
+    e.why = 'misread';
+    if (e.strokes) DDInk.learn(L.marksOf(DDInk.known(), e.strokes, rules(), e.code));
     update();
   }
 
@@ -196,25 +146,10 @@
 
   /* ---------- Teaching ---------- */
   function teach() {
-    lesson = { marks: L.TEACH[RULES[currentDiscipline]], step: 0, strokes: [], samples: [] };
     $('setupScreen').classList.add('hidden'); $('ddScreen').classList.remove('hidden'); $('ddPrompt').classList.remove('hidden'); $('ddStatus').textContent = '';
-    pad.fresh(); setTimeout(pad.size, 50); ask(); run(teachTick);
-  }
-  function ask(note) {
-    var name = lesson.marks[Math.floor(lesson.step / TEACH_EACH)];
-    $('ddAsk').textContent = 'Write: ' + (SAY[name] || name);
-    $('ddAskNote').textContent = note || (lesson.step % TEACH_EACH + 1) + ' of ' + TEACH_EACH + '. Mark ' + (Math.floor(lesson.step / TEACH_EACH) + 1) + ' of ' + lesson.marks.length;
-  }
-  function teachTick() {
-    if (!lesson || !lesson.strokes.length || pad.busy() || performance.now() - pad.lifted < TEACH_MS) return;
-    var s = lesson.strokes; lesson.strokes = []; pad.show([]);
-    if (s.length > 2) { buzz([40, 70, 40]); ask('One mark at a time, in one or two strokes. Try again.'); return; }
-    lesson.samples.push({ name: lesson.marks[Math.floor(lesson.step / TEACH_EACH)], strokes: s.map(function (x) { return x.pts; }) });
-    lesson.step++; buzz(30);
-    if (lesson.step < lesson.marks.length * TEACH_EACH) { ask(); return; }
-    // marks this lesson didn't cover (tumbling has three more) are kept
-    var known = lesson.marks; S.setJSON(K.ddPadMarks, lesson.samples.concat(list(K.ddPadMarks).filter(function (m) { return known.indexOf(m.name) < 0; })));
-    teachEnd();
+    pad.fresh(); setTimeout(pad.size, 50);
+    lesson = DDInk.lesson(pad, { disc: RULES[currentDiscipline], ask: function (text, note) { $('ddAsk').textContent = text; $('ddAskNote').textContent = note; }, done: teachEnd });
+    run(function () { if (lesson) lesson.tick(); });
   }
   function teachEnd() {
     lesson = null; stop(); $('ddPrompt').classList.add('hidden'); $('ddScreen').classList.add('hidden'); $('setupScreen').classList.remove('hidden'); setup();
@@ -223,7 +158,7 @@
   window.ddRole = role;
   window.ddPref = function (name, value) { pref(name, value); };
   window.ddTeach = teach; window.ddTeachEnd = teachEnd;
-  window.ddForget = function () { if (confirm('Forget the marks you taught Judgle, and what it has learned from your corrections?')) { S.remove(K.ddPadMarks); S.remove(K.ddLearnt); setup(); } };
+  window.ddForget = function () { if (confirm('Forget the marks you taught Judgle, and what it has learned from your corrections?')) { DDInk.forget(); setup(); } };
   window.ddWho = function (v) { rec.athlete = v; pref('athlete', v); update(); };
   window.ddEdit = edit; window.ddMisread = misread;
   window.ddMine = function (i) { rec.entries[i].why = 'mine'; update(); };
