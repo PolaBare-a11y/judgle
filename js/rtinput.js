@@ -22,7 +22,8 @@
     return DISCIPLINE_SKILLS[currentDiscipline] || 10;
   }
 
-  let currentInterface = 'grid'; // 'grid', 'swipe', 'multitouch', or 'recognizer'
+  let currentInterface = 'grid'; // 'grid', 'swipe', 'multitouch', 'recognizer', or 'difficulty' (DD codes by hand: js/rtinput-dd.js)
+  function isDD() { return currentInterface === 'difficulty'; }
   // Handwriting / gesture ink: the theme's orange (css/theme.css), so it follows dark / light / mono.
   function inkColour() {
     return getComputedStyle(document.documentElement).getPropertyValue('--wgym-orange').trim() || '#e68a00';
@@ -51,6 +52,7 @@
   const swipeScreen          = document.getElementById('swipeScreen');
   const multiTouchScreen     = document.getElementById('multiTouchScreen');
   const recognizerScreen     = document.getElementById('recognizerScreen');
+  const ddScreen             = document.getElementById('ddScreen');
   const reviewScreen         = document.getElementById('reviewScreen');
   const phaseBadge           = document.getElementById('phaseBadge');
   const skillCounter         = document.getElementById('skillCounter');
@@ -165,6 +167,12 @@
 
   function saveDraft() {
     if (phase === 'setup' || currentViewingLogIndex >= 0) return;
+    if (isDD()) {
+      if (phase === 'routine' && !RtDD.count()) { if (draftIsCurrent) clearDraft(); return; }
+      draftIsCurrent = true;
+      JudgleStorage.setJSON(ROUTINE_DRAFT_KEY, RtDD.draft());
+      return;
+    }
     if (phase === 'routine' && currentSkillIndex === 0) { if (draftIsCurrent) clearDraft(); return; }
     const draft = {
       phase, discipline: currentDiscipline, input: currentInterface, preset: currentPresetKey,
@@ -182,6 +190,7 @@
 
   function readDraft() {
     const d = JudgleStorage.getJSON(ROUTINE_DRAFT_KEY, null);
+    if (d && d.kind === 'dd') return window.RtDD && RtDD.goodDraft(d) ? d : null;
     if (!d || !DISCIPLINE_SKILLS[d.discipline] || !PRESETS[d.preset] || !Array.isArray(d.skillDeductions)) return null;
     if (['routine', 'landing', 'review'].indexOf(d.phase) < 0 || ['grid', 'swipe', 'multitouch', 'recognizer'].indexOf(d.input) < 0) return null;
     return d;
@@ -194,7 +203,7 @@
     card.classList.toggle('hidden', !d);
     if (!d) return;
     const max = DISCIPLINE_SKILLS[d.discipline];
-    document.getElementById('resumeInfo').textContent = `${d.discipline}, ` +
+    document.getElementById('resumeInfo').textContent = `${d.discipline}${d.kind === 'dd' ? ' difficulty' : ''}, ` +
       (d.phase === 'review' ? 'ready to review' : `${d.skillIndex} of ${max} skills entered`);
   }
 
@@ -202,6 +211,7 @@
     const d = readDraft();
     if (!d) { renderResumeCard(); return; }
     selectDiscipline(d.discipline, document.getElementById({ TRP: 'discTrpCard', DMT: 'discDmtCard', TUM: 'discTumCard' }[d.discipline]));
+    if (d.kind === 'dd') { resumeDD(d); return; }
     selectPreset(d.preset, document.getElementById(d.preset === 'flipped' ? 'presetFlippedCard' : 'presetWgymCard'));
     startRoutine(d.input);
     const max = getMaxSkills();
@@ -233,6 +243,16 @@
     if (currentInterface === 'swipe') updateSwipeDisplay(last, 'Routine resumed');
     else if (currentInterface === 'multitouch') updateMultiTouchDisplay(last, 'Routine resumed');
     else if (currentInterface === 'recognizer') updateRecognizerDisplay(last, 'Routine resumed');
+    updateCounter();
+    saveDraft();
+  }
+
+  function resumeDD(d) {
+    ddRole('difficulty');
+    startRoutine('difficulty');
+    RtDD.resume(d);
+    currentSkillIndex = Math.min(getMaxSkills(), d.entries.length);
+    if (d.phase === 'review') { enterReviewPhase(); currentRoutineTitle = String(d.title || ''); renderReviewSummary(); }
     updateCounter();
     saveDraft();
   }
@@ -281,6 +301,7 @@
      ========================================================================== */
   /* Audio + haptic feedback is shared: js/judgle-utils.js */
   function triggerFeedback(type = 'tap') {
+    if (isDD() && phase !== 'setup') return;   // difficulty: no sounds, only its own buzz
     JudgleFeedback.trigger(type, { step: currentSkillIndex, steps: getMaxSkills() });
   }
 
@@ -323,7 +344,7 @@
     if (phase !== 'routine' && phase !== 'landing') return;
     // Two-finger double-tap works in Swipe and Number Recognition only: Multi-Touch scores two fingers as 0.2, and a Grid
     // tap scores as soon as it lands. The Undo button works everywhere.
-    if (currentInterface === 'multitouch' || currentInterface === 'grid') return;
+    if (currentInterface === 'multitouch' || currentInterface === 'grid' || isDD()) return;
 
     if (e.touches.length === 2) {
       if (currentInterface === 'swipe') cancelSwipe();   // two fingers are never a deduction
@@ -348,6 +369,7 @@
   });
 
   function performUndo() {
+    if (isDD()) { RtDD.undo(); return; }
     clearPendingRecognizerState();
     const maxSkills = getMaxSkills();
 
@@ -414,6 +436,7 @@
     document.getElementById('discDmtCard').classList.remove('selected');
     document.getElementById('discTumCard').classList.remove('selected');
     el.classList.add('selected');
+    RtDD.setup();
   }
 
   function selectPreset(key, el) {
@@ -534,6 +557,7 @@
     swipeScreen.classList.add('hidden');
     multiTouchScreen.classList.add('hidden');
     recognizerScreen.classList.add('hidden');
+    ddScreen.classList.add('hidden');
 
     draftIsCurrent = false;   // an older unfinished routine stays until this one has an entry
     document.documentElement.setAttribute('data-rt-input', currentInterface);
@@ -557,6 +581,9 @@
       recognizerScreen.classList.remove('hidden');
       updateRecognizerDisplay(0.0, 'Draw digit on canvas');
       setTimeout(initRecCanvasSize, 50);
+    } else if (isDD()) {
+      ddScreen.classList.remove('hidden');
+      RtDD.begin();
     }
 
     phaseBadge.textContent = 'Routine';
@@ -568,6 +595,7 @@
   }
 
   function finishRoutineEarly() {
+    if (isDD()) RtDD.flush();
     if (phase === 'routine' && currentSkillIndex === 0) {
       showNotice('No skills entered yet.', 'Back to Setup', resetToSetup, 5000);
       return;
@@ -584,12 +612,14 @@
 
   function enterReviewPhase() {
     phase = 'review';
+    if (isDD()) RtDD.review();
     releaseWakeLock();
 
     gridScreen.classList.add('hidden');
     swipeScreen.classList.add('hidden');
     multiTouchScreen.classList.add('hidden');
     recognizerScreen.classList.add('hidden');
+    ddScreen.classList.add('hidden');
     reviewScreen.classList.remove('hidden');
 
     if (btnUndo) btnUndo.classList.add('hidden');
@@ -617,7 +647,7 @@
   function updateCounter() {
     const maxSkills = getMaxSkills();
     if (phase === 'routine') {
-      skillCounter.textContent = `Skill ${currentSkillIndex + 1} / ${maxSkills}`;
+      skillCounter.textContent = `Skill ${Math.min(currentSkillIndex + 1, maxSkills)} / ${maxSkills}`;
     } else if (phase === 'landing') {
       skillCounter.textContent = 'Landing';
     } else if (phase === 'review') {
@@ -1192,12 +1222,15 @@
   function renderReviewSummary() {
     const maxSkills = getMaxSkills();
     document.getElementById('skillsCountDisplay').textContent = skillsPerformed;
+    document.getElementById('execBanner').classList.toggle('hidden', isDD());
+    document.getElementById('ddBanner').classList.toggle('hidden', !isDD());
 
     if (routineTitleInput) {
       routineTitleInput.value = currentRoutineTitle;
     }
     syncTitleFieldControls();
     renderRecentTitleChips();
+    if (isDD()) { RtDD.render(); return; }
 
     const isLandingActive = (skillsPerformed === maxSkills);
 
@@ -1368,7 +1401,14 @@
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const rawTitleInput = routineTitleInput ? routineTitleInput.value.trim() : currentRoutineTitle.trim();
 
-    if (currentViewingLogIndex >= 0 && currentViewingLogIndex < routineLogHistory.length) {
+    if (isDD()) {
+      const viewing = currentViewingLogIndex >= 0 && currentViewingLogIndex < routineLogHistory.length;
+      const base = viewing ? routineLogHistory[currentViewingLogIndex] : { routineNum: getNextRoutineNumber(), time: timeStr };
+      const saved = { ...base, ...RtDD.logged(), title: rawTitleInput || `Routine #${base.routineNum}` };
+      if (viewing) routineLogHistory[currentViewingLogIndex] = saved;
+      else { routineLogHistory.push(saved); currentViewingLogIndex = routineLogHistory.length - 1; }
+      RtDD.trimInk(routineLogHistory);
+    } else if (currentViewingLogIndex >= 0 && currentViewingLogIndex < routineLogHistory.length) {
       const existingEntry = routineLogHistory[currentViewingLogIndex];
       const finalTitle = rawTitleInput || `Routine #${existingEntry.routineNum}`;
       routineLogHistory[currentViewingLogIndex] = {
@@ -1421,6 +1461,8 @@
     draftIsCurrent = false;
     currentViewingLogIndex = logIndex;
     currentDiscipline = entry.discipline;
+    if (entry.kind === 'dd') { currentInterface = 'difficulty'; RtDD.load(entry); }
+    else if (isDD()) currentInterface = String(entry.interface || 'grid').toLowerCase();
     skillsPerformed = entry.skillsPerformed;
 
     const rawSavedTitle = (entry.title || '').trim();
@@ -1453,6 +1495,7 @@
     swipeScreen.classList.add('hidden');
     multiTouchScreen.classList.add('hidden');
     recognizerScreen.classList.add('hidden');
+    ddScreen.classList.add('hidden');
     reviewScreen.classList.remove('hidden');
 
     if (btnUndo) btnUndo.classList.add('hidden');
@@ -1503,13 +1546,15 @@
       if (entry.skillsPerformed === entry.maxSkills && entry.landingDeduction !== null) {
         breakdownStr += ` | L: -${entry.landingDeduction.toFixed(1)}`;
       }
+      const dd = entry.kind === 'dd';
+      if (dd) breakdownStr = entry.codes.map(escapeHtml).join(' | ');
 
       card.innerHTML = `
         <div class="log-entry-header">
           <div class="log-num-badge">
             <span>${displayTitle}</span>
             ${hasCustomTitle ? `<span class="log-sub-num">#${entry.routineNum}</span>` : ''}
-            <span class="log-disc-tag">${entry.discipline}</span>
+            <span class="log-disc-tag">${entry.discipline}${dd ? ' DD' : ''}</span>
           </div>
           <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
             <span class="log-time">🕒 ${entry.time}</span>
@@ -1518,12 +1563,12 @@
         </div>
         <div class="log-score-row">
           <div>
-            <div style="font-size:0.65rem; color:var(--text-sub); text-transform:uppercase;">Net Score</div>
-            <div class="log-score-val">${entry.netScore.toFixed(1)}</div>
+            <div style="font-size:0.65rem; color:var(--text-sub); text-transform:uppercase;">${dd ? 'Total DD' : 'Net Score'}</div>
+            <div class="log-score-val">${(dd ? entry.ddTotal : entry.netScore).toFixed(1)}</div>
           </div>
           <div style="text-align:right;">
-            <div style="font-size:0.65rem; color:var(--text-sub); text-transform:uppercase;">Total Deductions</div>
-            <div class="log-deduct-val">-${entry.totalDeductions.toFixed(1)}</div>
+            <div style="font-size:0.65rem; color:var(--text-sub); text-transform:uppercase;">${dd ? 'Skills' : 'Total Deductions'}</div>
+            <div class="log-deduct-val">${dd ? entry.skillsPerformed + (entry.missing ? ` (${entry.missing} missing)` : '') : '-' + entry.totalDeductions.toFixed(1)}</div>
           </div>
         </div>
         <div class="log-breakdown">${breakdownStr}</div>
@@ -1600,7 +1645,7 @@
       return;
     }
 
-    let csvContent = "Routine #,Title,Time,Discipline,Interface,Skills Performed,Max Skills,Total Deductions,Net Score,Deduction Breakdown\n";
+    let csvContent = "Routine #,Title,Time,Discipline,Interface,Skills Performed,Max Skills,Total Deductions,Net Score,Deduction Breakdown,Judging,Total DD,DD Bonus,DD Codes,Skills Missing\n";
 
     routineLogHistory.forEach(entry => {
       let breakdownStr = entry.skillDeductions.slice(0, entry.skillsPerformed).map((d, idx) => `S${idx+1}:-${d.toFixed(1)}`).join(' ');
@@ -1608,6 +1653,7 @@
         breakdownStr += ` L:-${entry.landingDeduction.toFixed(1)}`;
       }
 
+      const dd = entry.kind === 'dd';
       const safeTitle = (entry.title || `Routine #${entry.routineNum}`).replace(/"/g, '""');
 
       const row = [
@@ -1618,9 +1664,14 @@
         entry.interface,
         entry.skillsPerformed,
         entry.maxSkills,
-        entry.totalDeductions.toFixed(1),
-        entry.netScore.toFixed(1),
-        `"${breakdownStr}"`
+        dd ? '' : entry.totalDeductions.toFixed(1),
+        dd ? '' : entry.netScore.toFixed(1),
+        `"${breakdownStr}"`,
+        dd ? 'Difficulty' : 'Execution',
+        dd ? entry.ddTotal.toFixed(1) : '',
+        dd ? entry.ddBonus.toFixed(1) : '',
+        dd ? `"${entry.codes.join(' ').replace(/"/g, '""')}"` : '',
+        dd ? entry.missing : ''
       ];
 
       csvContent += row.join(",") + "\n";
@@ -1647,6 +1698,7 @@
     }
 
     phase = 'setup';
+    RtDD.stop();
     releaseWakeLock();
 
     currentViewingLogIndex = -1;
@@ -1660,6 +1712,7 @@
     swipeScreen.classList.add('hidden');
     multiTouchScreen.classList.add('hidden');
     recognizerScreen.classList.add('hidden');
+    ddScreen.classList.add('hidden');
     reviewScreen.classList.add('hidden');
     if (btnUndo) btnUndo.classList.add('hidden');
     if (btnFinishRoutine) btnFinishRoutine.classList.add('hidden');

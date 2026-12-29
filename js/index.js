@@ -19,7 +19,7 @@
                 id: "rtinput",
                 group: "live",
                 title: "Electronic Judging Interface",
-                description: "Real-time execution input",
+                description: "Real-time execution and difficulty input",
                 url: "rtinput.html",
                 icon: "fas fa-tablet-screen-button",
                 badge: "Live",

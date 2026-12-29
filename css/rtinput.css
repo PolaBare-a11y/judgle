@@ -1098,3 +1098,49 @@ input, textarea {
   box-shadow: 0 6px 20px rgba(0, 0, 0, .45); font-size: .88rem; font-weight: 600;
 }
 .rt-notice button { flex-shrink: 0; min-height: 40px; padding: 0 16px; border: 1px solid var(--wgym-blue); border-radius: 8px; background: none; color: var(--text-main); font: 700 .88rem var(--font-ui); cursor: pointer; }
+
+/* ---------- Difficulty: writing DD codes by hand (js/rtinput-dd.js) ---------- */
+.dd-exec:not(.hidden) { display: flex; flex-direction: column; gap: 16px; }
+.dd-tag { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--wgym-orange); border: 1px solid var(--wgym-orange); border-radius: 5px; padding: 1px 5px; vertical-align: 1px; }
+.dd-fields { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.dd-fields label { flex: 1 1 140px; display: flex; flex-direction: column; gap: 4px; font-size: .75rem; color: var(--text-sub); }
+.dd-fields .hidden { display: none; }
+.dd-fields select, .dd-who { font: inherit; font-size: 1rem; padding: 9px 8px; border-radius: 8px; border: 1px solid var(--border-col); background: var(--surface-inset); color: var(--text-main); }
+.dd-teach { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dd-teach .section-desc { flex: 1 1 160px; }
+.dd-teach-btns { display: flex; gap: 8px; }
+.dd-act { min-height: 38px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-col); background: var(--surface-2); color: var(--text-main); font: 600 .8rem var(--font-ui); cursor: pointer; }
+#ddHowInfo p { margin: 0 0 8px; }
+
+.dd-screen:not(.hidden) { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg-dark); overscroll-behavior: none; }
+.dd-pad { flex: 1; min-height: 0; position: relative; touch-action: none; border-top: 2px solid var(--wgym-green); }
+.dd-pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.dd-status { position: absolute; left: 14px; bottom: 14px; font-family: var(--font-mono); font-size: 1rem; white-space: pre; color: var(--text-sub); pointer-events: none; }
+.dd-prompt:not(.hidden) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.dd-prompt b { display: block; font-size: 1.1rem; color: var(--text-main); }
+.dd-prompt small { color: var(--text-sub); }
+
+.dd-banner { align-items: flex-start; }
+.dd-banner.hidden { display: none; }
+.dd-count { font-size: 1.3rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+.dd-who { font-size: .8rem; padding: 4px 6px; margin-top: 3px; }
+.score-val.dd-part { color: var(--wgym-orange); }
+.dd-missing { font-size: .75rem; font-weight: 700; color: var(--wgym-orange); }
+.dd-row { flex-shrink: 0; display: grid; grid-template-columns: 34px 76px minmax(0, 1fr) 46px; gap: 4px 8px; align-items: center; background: var(--card-bg); border: 1px solid var(--border-col); border-radius: 8px; padding: 4px 10px 4px 0; }
+.dd-num { align-self: stretch; min-height: 44px; border: 0; background: none; color: var(--text-sub); font: 700 .9rem var(--font-ui); cursor: pointer; }
+.dd-ink { width: 76px; height: 44px; display: block; background: var(--surface-inset); border-radius: 6px; }
+.dd-code { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 1.05rem; padding: 9px 8px; border-radius: 8px; border: 1px solid var(--border-col); background: var(--surface-inset); color: var(--text-main); user-select: text; -webkit-user-select: text; }
+.dd-row.unsure .dd-code, .dd-row.blank .dd-code { border-color: var(--wgym-orange); }
+.dd-val { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); }
+.dd-val small { display: block; font-size: .7rem; font-weight: 400; color: var(--text-sub); }
+.dd-val .dd-bonus { color: var(--wgym-green); }
+.dd-row.repeat { box-shadow: inset 4px 0 0 var(--wgym-orange); }
+.dd-row.repeat .dd-val { color: var(--wgym-orange); }
+.dd-bits { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-bottom: 4px; }
+.dd-rep { color: var(--wgym-orange); font-size: .8rem; font-weight: 700; }
+.dd-note { color: var(--text-sub); font-size: .8rem; }
+.dd-add { flex-shrink: 0; min-height: 42px; border: 1px dashed var(--border-col); border-radius: 8px; background: none; color: var(--text-sub); font: 600 .85rem var(--font-ui); cursor: pointer; }
+@media (max-width: 600px) {
+  html[data-rt-input="difficulty"]:has(#ddScreen:not(.hidden)) .jg-header-app #skillCounter { display: inline; font-size: 14px; font-weight: 800; }
+  html[data-rt-input="difficulty"]:has(#ddScreen:not(.hidden)) .jg-header-app #phaseBadge { display: none; }
+}
