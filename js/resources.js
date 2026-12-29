@@ -64,13 +64,8 @@
     btn.appendChild(img);
     btn.appendChild(el('span', 'rs-play-icon', '▶'));
     btn.addEventListener('click', function () {
-      var f = document.createElement('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(r.videoId) + '?autoplay=1&rel=0';
-      f.title = r.title;
-      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-      f.allowFullscreen = true;
       wrap.textContent = '';
-      wrap.appendChild(f);
+      wrap.appendChild(window.JudgleUtils.youTubeFrame(r.videoId, r.title));
     });
     wrap.appendChild(btn);
     return wrap;
