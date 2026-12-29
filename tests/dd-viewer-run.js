@@ -509,7 +509,8 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
       arm.forEach((pts, j) => { const other = arm[1 - j]; pts.forEach((c, m) => {
         hit('head', 0.078 - c.distanceTo(head), when);
         q.copy(c).applyMatrix4(inv.copy(p.chest.matrixWorld).invert()); if (q.y > -0.1 && q.y < 0.2) hit('trunk', (1 - Math.hypot(q.x / (0.082 * k), q.z / (0.13 * k))) * 0.09, when);
-        p.legs.forEach(L => { const h = at(L.hip, 0, 0), kn = at(L.knee, 0, 0), an = at(L.ankle, 0, 0); hit('thigh', 0.055 * k - seg(h, kn, c), when); hit('shin', 0.038 * k - seg(kn, an, c), when); });
+        p.legs.forEach(L => { const h = at(L.hip, 0, 0), kn = at(L.knee, 0, 0), an = at(L.ankle, 0, 0); const on = m > 1 && f.pose.grab > 0.2 ? 0.015 : 0;            // hands that hold the leg may press in a little
+          hit('thigh', 0.055 * k - seg(h, kn, c) - on, when); hit('shin', 0.038 * k - seg(kn, an, c) - on, when); });
         if (m) hit('other arm', 0.028 - seg(other[0], other[2], c), when); }); });
       const a0 = at(p.legs[0].ankle, 0, 0), a1 = at(p.legs[1].ankle, 0, 0); hit('other foot', 0.05 - a0.distanceTo(a1), when);
     } });

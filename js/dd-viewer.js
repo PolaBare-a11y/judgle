@@ -108,13 +108,25 @@
     var e = Math.PI - Math.acos(Math.max(-1, Math.min(1, (U * U + F * F - D * D) / (2 * U * F))));
     return [(to - a) / DEG, e / DEG];
   }
-  // Tuck and pike: the arm angles that put the hands on the legs (shins in a tuck, lower legs in a pike), CoP TRA 13.5.
-  function grabReach(B, p) {
-    var s = p.spine * SPINE_K, h = p.hip * DEG, kn = (p.hip - p.knee) * DEG, f = p.knee > 60 ? 0.45 : 0.6;
-    var px = B.thigh * Math.sin(h) + f * B.shin * Math.sin(kn), py = -B.thigh * Math.cos(h) - f * B.shin * Math.cos(kn) + 0.02;
-    var r1 = rotZ(px, py, s), r2 = rotZ(r1[0], r1[1] - B.torso * SPINE_MID, s);   // into the chest's frame
-    return armReach(B, r2[0] + 0.06, r2[1] - (B.torso - 0.06 - B.torso * SPINE_MID));
+  /* Tuck and pike: the arm that puts the hand on the leg (the shin in a tuck, the lower leg in a pike), CoP TRA 13.5. Shoulders are wider than shins, so
+     the arm also comes in (before, the hands were 8 to 16 cm out to the side; owner, 29 Dec 2026: hands on the legs). GRIP: how far the palm sits from the
+     middle of the shin (m), to the front of it in a tuck and the back in a pike (front) and to the outside (out); how far the elbows swing out (degrees);
+     how far down the shin (at). In a loose shape the arms can't get that far, so the hands hold on nearer the knee.
+     Gives [sh, el] degrees in the arm's own plane; GRIP_Q then turns that plane in to the leg. */
+  var GRIP = { tuck: { off: 0.098, front: 0.8, out: 0.6, elbow: 24, at: 0.45 }, pike: { off: 0.068, front: -0.55, out: 0.85, elbow: 24, at: 0.6 } };
+  var GRIP_Q = new THREE.Quaternion(), GRIP_E = new THREE.Quaternion(), GRIP_A = new THREE.Vector3(), GRIP_B = new THREE.Vector3(), NO_Q = new THREE.Quaternion();
+  function gripReach(B, p, side) {
+    var s = p.spine * SPINE_K, g = p.knee > 60 ? GRIP.tuck : GRIP.pike, h = p.hip * DEG, kn = (p.hip - p.knee) * DEG, o = g.off * g.front, mid = B.torso * SPINE_MID, x, y, z, flat, L;
+    for (var f = g.at; ; f -= 0.06) {
+      var r1 = rotZ(B.thigh * Math.sin(h) + f * B.shin * Math.sin(kn) + o * Math.cos(kn), -B.thigh * Math.cos(h) - f * B.shin * Math.cos(kn) + o * Math.sin(kn), s), r2 = rotZ(r1[0], r1[1] - mid, s);
+      x = r2[0]; y = r2[1] - (B.torso - 0.06 - mid); z = side * (B.hipW + g.off * g.out + Math.sin(p.hipAbd * DEG) * (B.thigh + f * B.shin) - B.shW - 0.02);
+      flat = Math.hypot(x, y); L = Math.hypot(flat, z); if (L < B.upper + B.fore + 0.02 || f < 0.1) break;
+    }
+    var r = armReach(B, x / flat * L, y / flat * L); GRIP_A.set(x / flat, y / flat, 0); GRIP_B.set(x / L, y / L, z / L); GRIP_Q.setFromUnitVectors(GRIP_A, GRIP_B);
+    var over = -GRIP_A.x * Math.cos(r[0] * DEG) - GRIP_A.y * Math.sin(r[0] * DEG);             // which side of the reach the elbow is on
+    GRIP_Q.premultiply(GRIP_E.setFromAxisAngle(GRIP_B, side * g.elbow * (over < 0 ? -1 : 1) * DEG)); return r;
   }
+  function holding(p) { return smooth((p.grab || 0) / 0.6); }     // 0 to 1: how much the hands are on the legs (a loose shape, grab 0.6 to 0.7, still holds on)
   function applyPose(parts, p) {
     var B = parts.B, s = -p.spine * DEG * SPINE_K, scis = p.scissor || 0;
     parts.spine.rotation.z = s; parts.chest.rotation.z = s;
@@ -130,11 +142,12 @@
       L.ankle.rotation.set(0, 0, an * DEG);
       L.toes.rotation.set(0, 0, -(p.toes != null ? p.toes : 26 * clamp01((-an - 25) / 50)) * DEG);   // the toes curl as the foot points
     });
-    var grab = p.grab || 0, reach = grab > 0.01 ? grabReach(B, p) : null;
+    var grab = holding(p);
     var asym = p.asym || 0;
     parts.arms.forEach(function (A) {
       var sh = p.sh, el = p.el, abd = p.abd;
-      if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 10, grab); }
+      var reach = grab > 0.01 ? gripReach(B, p, A.side) : null;
+      if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 0, grab) + 20 * Math.sin(Math.PI * grab); }
       // twisting: one arm wraps high across the chest, the other lower and tighter
       if (asym) {
         var wrap = asym * clamp01((el - 35) / 40);                  // only once the arms are folded in
@@ -142,8 +155,12 @@
       }
       // abd always takes the hands outwards: an arm above the shoulder has to tilt the other way (or the hands cross overhead)
       var ax = -A.side * abd * Math.max(-1, Math.min(1, 4 * Math.cos(sh * DEG))) * DEG;
-      var ay = A.side * lerp(p.in || 0, 6, grab) * DEG;
+      var ay = A.side * lerp(p.in || 0, 0, grab) * DEG;
       A.sh.rotation.set(ax, ay, sh * DEG); BD.partWay(A, BD.SH, A.shPart, ax, sh * DEG, ay);
+      if (reach) {                                                  // and in to the leg
+        A.sh.quaternion.premultiply(ROLL_Q.copy(NO_Q).slerp(GRIP_Q, grab));
+        A.shPart.forEach(function (o, i) { o.quaternion.premultiply(ROLL_Q.copy(NO_Q).slerp(GRIP_Q, grab * BD.SH[i])); });
+      }
       if (p.roll) {                                                 // the upper arm turns in about its own length (the higher arm a little less)
         var turnIn = A.side * p.roll * (A.side > 0 ? 0.8 : 1) * DEG;
         A.sh.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, turnIn));
@@ -166,13 +183,16 @@
      spread out it is (metres). */
   var WEIGHT = { m: [0.19, 0.236, 0.067, 0.051, 0.0276, 0.0112, 0.2956, 0.0962, 0.0254], k: [0.1, 0.115, 0.08, 0.08, 0.075, 0.03, 0.12, 0.11, 0.05] };
   function weigh(B, p) {
-    var a1 = -p.spine * SPINE_K, a2 = 2 * a1, m1 = B.torso * SPINE_MID, m2 = B.torso - m1, x = [], y = [], a = [], grab = p.grab || 0, sh = p.sh, el = p.el, abd = lerp(p.abd, 10, grab);
+    var a1 = -p.spine * SPINE_K, a2 = 2 * a1, m1 = B.torso * SPINE_MID, m2 = B.torso - m1, x = [], y = [], a = [], grab = holding(p), sh = p.sh, el = p.el, abd = lerp(p.abd, 0, grab), grip = null;
     function put(px, py, deg) { x.push(px); y.push(py); a.push(deg); }
     function up(d) { return [-Math.sin(d * DEG), Math.cos(d * DEG)]; }
+    function turnedIn(d, on) { GRIP_A.set(Math.sin(d * DEG), -Math.cos(d * DEG), 0).applyQuaternion(ROLL_Q); return rotZ(GRIP_A.x, GRIP_A.y, on); }   // an arm turned in to the leg, seen from the side
     var u1 = up(a1), u2 = up(a2), hd = a2 - (p.head || 0), u3 = up(hd), cx = u1[0] * m1, cy = -0.07 + u1[1] * m1, nx = cx + u2[0] * m2, ny = cy + u2[1] * m2;
     put(u1[0] * m1 * 0.45, -0.07 + u1[1] * m1 * 0.45, a1); put(cx + u2[0] * m2 * 0.45, cy + u2[1] * m2 * 0.45, a2); put(nx + u3[0] * 0.15, ny + u3[1] * 0.15, hd);
-    if (grab > 0.01) { var r = grabReach(B, p); sh = lerp(sh, r[0], grab); el = lerp(el, r[1], grab); }
-    var side = Math.cos(abd * DEG), d1 = up(sh + a2 + 180), d2 = up(sh + el + a2 + 180), sx = nx - u2[0] * 0.06, sy = ny - u2[1] * 0.06, ex = sx + d1[0] * B.upper * side, ey = sy + d1[1] * B.upper * side;
+    if (grab > 0.01) { grip = gripReach(B, p, 1); sh = lerp(sh, grip[0], grab); el = lerp(el, grip[1], grab); }
+    var side = Math.cos(abd * DEG), d1 = up(sh + a2 + 180), d2 = up(sh + el + a2 + 180);
+    if (grip) { ROLL_Q.copy(NO_Q).slerp(GRIP_Q, grab); d1 = turnedIn(sh, a2); d2 = turnedIn(sh + el, a2); }
+    var sx = nx - u2[0] * 0.06, sy = ny - u2[1] * 0.06, ex = sx + d1[0] * B.upper * side, ey = sy + d1[1] * B.upper * side;
     put(sx + d1[0] * B.upper * 0.57 * side, sy + d1[1] * B.upper * 0.57 * side, sh + a2); put(ex + d2[0] * B.fore * 0.38 * side, ey + d2[1] * B.fore * 0.38 * side, sh + el + a2); put(ex + d2[0] * B.fore * side, ey + d2[1] * B.fore * side, sh + el + a2);
     var spread = Math.cos((p.open || 0) * DEG), t = up(p.hip + 180), s = up(p.hip - p.knee + 180), kx = t[0] * B.thigh * spread, ky = -0.07 + t[1] * B.thigh;
     put(kx * 0.38, -0.07 + (ky + 0.07) * 0.38, p.hip); put(kx + s[0] * B.shin * 0.44 * spread, ky + s[1] * B.shin * 0.44, p.hip - p.knee); put(kx + s[0] * (B.shin + 0.04) * spread, ky + s[1] * (B.shin + 0.04), p.hip - p.knee);
