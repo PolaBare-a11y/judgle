@@ -10,16 +10,17 @@
   'use strict';
   var L = root.DDLive, P = root.DDPadRules, S = root.JudgleStorage, K = S.KEYS, esc = root.JudgleUtils.escapeHtml;
   var $ = function (id) { return document.getElementById(id); };
-  var END_MS = 1500;                // the last skill is written: finish this long after the finger lifts
-  var END_WAIT_MS = 2500;           // it isn't written yet: finish this long after it lands
+  // Every skill written: finish at once (owner, Dec 2026). Otherwise wait for the last one to land, and then:
+  var END_MS = 1500;                // the last skill is written, but an earlier one was missed: this long after the finger lifts
+  var END_WAIT_MS = 2500;           // it isn't written yet
   var KEEP = 20;                    // routines kept on this device, with their ink
   var THUMB = [76, 44];
 
   /* host: { state: { round, scored }, viewer(), rows(), check(), next(), speed() } from js/dd.js */
   root.DDWrite = function (host) {
     var prefs = S.getJSON(K.ddPadPrefs, null) || {}, timer = null, lesson = null;
-    var run = null;       // while writing: { pass, passes: [entries of each pass], w: DDInk.writer, end: when its last skill lands, landed: ms }
-    var res = null;       // written and marked: { rows: [entry or null for each skill], extra: [entries that match no skill], lag, id }
+    var run = null;       // while writing: { pass, passes: [entries of each pass], w: DDInk.writer, end: when its last skill lands, mid: when it is half-way, landed: ms }
+    var res = null;       // written and marked: { rows: [entry or null for each skill], extra: [entries that match no skill], lag, id, reader }
     function fmt(tenths) { return (tenths / 10).toFixed(1); }
     function tries() { var v = S.getJSON(K.ddPadTries, []); return Array.isArray(v) ? v : []; }
     function disc() { return host.state.round.disc; }
@@ -53,7 +54,8 @@
     function nextPass() {
       run.pass++;
       var before = passes().slice(0, run.pass).reduce(function (a, p) { return a + p.length; }, 0), n = passes()[run.pass].length;
-      run.end = host.viewer().skills[before + n - 1].end; run.landed = 0;
+      var sk = host.viewer().skills[before + n - 1];
+      run.end = sk.end; run.mid = (sk.start + sk.end) / 2; run.landed = 0;
       run.w = root.DDInk.writer(pad, { disc: disc(), reader: run.reader, pause: Number(prefs.pause || 400), changed: status });
       pad.show([]); $('writeCount').textContent = passes().length > 1 ? 'Pass ' + (run.pass + 1) : '';
     }
@@ -69,42 +71,47 @@
         run.between = v.time < v.breaks[run.pass - 1] - 0.01; v.play();
       }
       w.tick();
+      var last = w.entries[w.entries.length - 1], settled = w.settled();
+      // written once the last skill was well under way, so a skill split in two by a pause can't end the routine a skill early
+      if (settled && w.entries.length >= passes()[run.pass].length && at(last) > run.mid && w.quiet() >= Number(prefs.pause || 400)) { endPass(false); return; }
       if (v.time < run.end) return;
       run.landed = run.landed || performance.now();
       if (pad.busy()) return;
-      var last = w.entries[w.entries.length - 1], done = w.settled() && (w.entries.length >= passes()[run.pass].length || at(last) > run.end - 0.5);
+      var done = settled && at(last) > run.end - 0.5;
       if (performance.now() - Math.max(run.landed, pad.lifted) > (done ? END_MS : END_WAIT_MS)) endPass(false);
     }
     function at(e) { return e && e.strokes && e.strokes.length ? e.strokes[e.strokes.length - 1].at : 0; }
     function endPass(stop) {
       run.w.flush(); run.passes.push(run.w.entries);
       if (!stop && run.pass < passes().length - 1) { nextPass(); run.between = true; return; }
-      var got = run.passes; run = null;
+      var got = run.passes, reader = run.reader; run = null;
       host.viewer().pause(); close();
       if (!got.some(function (p) { return p.length; })) return;
-      line(got);
+      line(got, reader);
     }
 
     /* ---------- Marking ---------- */
     // Puts what was written beside the skills, by the code and by when it was written, so a missed skill doesn't make the rest wrong
-    function line(got) {
-      var sk = host.viewer().skills, n = 0, late = [], reader = root.DDInk.known(), learnt = [];
-      res = { rows: [], extra: [], id: Date.now() };
+    // reader: the one used while writing, which remembers every stroke, so nothing is worked out twice
+    function line(got, reader) {
+      var sk = host.viewer().skills, n = 0, late = [], right = [];
+      res = { rows: [], extra: [], id: Date.now(), reader: reader };
       passes().forEach(function (els, p) {
         var e = got[p] || [], base = n;
         P.lineUp(e, els, function (i, j) { return at(e[i]) - sk[base + j].end; }, function (i, j) { return L.fits(disc(), els[j], e[i]); }).forEach(function (r) {
           if (r.want < 0) { res.extra.push(e[r.got]); return; }
           res.rows[base + r.want] = r.got < 0 ? null : e[r.got];
           if (r.got >= 0) late.push(Math.max(0, at(e[r.got]) - sk[base + r.want].end) / host.speed());
-          if (r.ok) learnt = learnt.concat(L.marksOf(reader, e[r.got].strokes, disc(), e[r.got].code, true));
+          if (r.ok) right.push(e[r.got]);
         });
         n += els.length;
       });
       res.lag = late.length ? late.reduce(function (a, b) { return a + b; }, 0) / late.length : null;
-      root.DDInk.learn(learnt);
       mark();
+      later(function (d) { root.DDInk.learn(right.reduce(function (a, e) { return a.concat(L.marksOf(reader, e.strokes, d, e.code, true)); }, [])); });
       window.scrollTo({ top: window.pageYOffset + $('writeScore').getBoundingClientRect().top - 90 });
     }
+    function later(fn) { var d = disc(); setTimeout(function () { fn(d); }, 60); }                          // learning waits until the screen has changed
     function els() { return passes().reduce(function (a, p) { return a.concat(p); }, []); }
     function ok(i) { return !!res.rows[i] && L.fits(disc(), els()[i], res.rows[i]); }
     function mark() {
@@ -138,7 +145,10 @@
       if (e.mine) return html + '<span class="dw-mine">Your mistake: you wrote ' + esc(brief(e.code)) + '</span>' + act('undo', i, 'Undo');
       return html + act('misread', i, 'Misread: I wrote ' + esc(brief(want))) + (e.code && e.strokes ? act('mine', i, 'My mistake: I wrote ' + esc(brief(e.code))) : '');
     }
-    function teachFrom(e) { if (e.strokes) root.DDInk.learn(L.marksOf(root.DDInk.known(), e.strokes, disc(), e.typed ? L.asWritten(e.code) : e.code).map(function (m) { m.told = true; return m; })); }
+    function teachFrom(e) {
+      var code = e.typed ? L.asWritten(e.code) : e.code, reader = res.reader;
+      if (e.strokes) later(function (d) { root.DDInk.learn(L.marksOf(reader, e.strokes, d, code).map(function (m) { m.told = true; return m; })); });
+    }
     $('skills').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-write]'); if (!b || !res) return;
       var i = +b.getAttribute('data-i'), e = res.rows[i], act = b.getAttribute('data-write');
@@ -193,7 +203,7 @@
     });
     $('btnWrite').addEventListener('click', start);
     $('writeStop').addEventListener('click', function () { if (run) endPass(true); });
-    about();
+    about(); root.DDInk.warmUp();
 
     return {
       // a new routine: nothing written yet. Level 1-3 tumbling is skill names, and the progression is for watching.
