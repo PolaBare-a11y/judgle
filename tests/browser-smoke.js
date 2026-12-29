@@ -107,8 +107,8 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', 'ddpad', '404'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer', ddpad: 'DD Pad' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 // Groups: every section below starts with want('<group>'). No names given: all of them run.
 // node tests/browser-smoke.js dd jed   runs just those two. tests/pick-tests.js chooses the groups a change needs.
@@ -156,7 +156,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('index: wrong admin password is refused', /not right|wait|many/i.test(await p.textContent('#adminError')), await p.textContent('#adminError'));
     await p.fill('#adminPassword', 'jump'); await p.click('#adminSubmit'); await p.waitForSelector('.admin-group');
     const adm = await p.$$eval('.admin-group .project-card', cs => cs.map(c => c.getAttribute('href')));
-    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html', 'ddpad.html'].every(h => adm.indexOf(h) > -1) && adm.length === 11, adm.join(','));
+    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 10, adm.join(','));
     check('index: own-password admin cards show a lock', await p.$$eval('.admin-group .admin-lock', ls => ls.length) === 2);
     const cards2 = await p.$$eval('.project-group:not(.admin-group)', gs => gs.map(g => g.querySelectorAll('.project-card').length).join(','));
     check('index: other groups unchanged when signed in', cards2 === '1,3,1,1', cards2);
@@ -1049,65 +1049,69 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('rtinput-dd: taught marks are kept', /knows your writing/.test(await p.textContent('#ddTaught')) && await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_marks')).length) === 18);
     await c.close(); }
 
-  // DD Pad: a routine is written with the mouse, one code at a time, and marked
-  if (want('ddpad')) { const c = await browser.newContext({ viewport: { width: 390, height: 780 } }); const p = await c.newPage(); watch(p);
-    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ ddpad: 1 })); } catch (e) {} });
-    await p.goto(base + 'ddpad.html');
-    const stroke = async pts => { const b = await p.locator('#pad').boundingBox(), at = q => [b.x + 60 + q[0] * 130, b.y + 50 + q[1] * 130];
-      await p.mouse.move(...at(pts[0])); await p.mouse.down(); for (const q of pts.slice(1)) await p.mouse.move(...at(q), { steps: 6 }); await p.mouse.up(); };
-    const ring = Array.from({ length: 17 }, (x, i) => [.5 + .45 * Math.sin(i / 8 * Math.PI), .5 - .45 * Math.cos(i / 8 * Math.PI)]);
-    const M = { '-': [[0, .5], [1, .5]], 1: [[.5, 0], [.5, 1]], o: ring, '<': [[.9, 0], [.1, .5], [.9, 1]], '/': [[.8, 0], [.2, 1]] };
-    const write = async code => { const n = await p.textContent('#count'); for (const m of code) await stroke(M[m]); await p.waitForFunction(x => document.getElementById('count').textContent !== x, n, { timeout: 6000 }); };
-    // pad only: no answers to mark against
-    await p.selectOption('#source', 'none'); await p.click('#btnStart');
-    check('ddpad: pad only gives the pad nearly the whole screen', (await p.locator('#pad').boundingBox()).height > 700);
-    for (const w of ['--1<', '1-1o', '1/', '-1<']) await write(w);
-    await p.click('#btnStop');
-    const got = await p.$$eval('#rows input', xs => xs.map(x => x.value).join(' '));
-    check('ddpad: four written codes are read', got === '001< 101o 1/ 01<', got);
-    await p.fill('#rows input >> nth=2', '801o'); await p.press('#rows input >> nth=2', 'Enter');
-    check('ddpad: typing over a reading counts it as misread', /3 of 4/.test(await p.textContent('#scores')) && await p.inputValue('#rows input >> nth=2') === '01o', await p.textContent('#scores'));
-    // a repeat is highlighted and counts 0, and so does the running total on the pad
-    await p.click('#btnStart'); for (const w of ['-1<', '1/', '-1<']) await write(w);
-    const live = await p.textContent('#count'); await p.click('#btnStop');
-    const ddCol = await p.$$eval('#rows .dp-row:not(.dp-head) .dp-dd', xs => xs.map(x => x.firstChild.textContent + '=' + x.querySelector('.dp-sum').textContent).join(' '));
-    check('ddpad: DD for each skill, a running total, and 0 for a repeat', /^\d\.\d=\d\.\d \d\.\d=(\d\.\d) 0\.0=\1$/.test(ddCol) && await p.locator('#rows .dp-row.repeat').count() === 1 && /Repeat of skill 1/.test(await p.textContent('#rows .repeat')) && /repeat {2}DD/.test(live), ddCol + ' ' + live);
-    // the triple bonus: women's from the third
-    await p.click('#btnStart'); for (const w of ['--1<', '--1o', '1-1<']) await write(w); await p.click('#btnStop');
-    check('ddpad: the third triple adds 0.3 for women', await p.locator('#rows .dp-bonus').count() === 1 && /with 0\.3 triple bonus/.test(await p.textContent('#scores')), await p.textContent('#scores'));
-    // a mark that can't be a skill: the pad still clears and the row is blank
-    await p.click('#btnStart'); await write('-'); await write('-1<'); await p.click('#btnStop');
-    const blank = await p.$$eval('#rows input', xs => xs.map(x => x.value).join('|'));
-    check('ddpad: an unreadable skill is left blank and the next one is read', blank === '|01<', blank);
-    // a routine from Judgle
-    await p.selectOption('#source', 'elite'); await p.selectOption('#speed', '1'); await p.click('#btnStart');
-    await p.waitForFunction(() => window.__ddViewer && window.__ddViewer.time > 0.1, null, { timeout: 30000 });
-    const v = await p.locator('#viewerMount canvas').boundingBox(), d = await p.locator('#pad').boundingBox();
-    check('ddpad: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 781, JSON.stringify([v, d]));
-    await p.evaluate(() => window.__ddViewer.pause());        // held still: drawing it on a slow machine would split the marks
-    await write('--1/'); await p.click('#btnStop');          // a straight triple: in no routine, so always the wrong code
-    check('ddpad: marked against the ten skills', / of 10codes right/.test(await p.textContent('#scores')) && await p.locator('#rows .dp-row:not(.dp-head)').count() >= 10, await p.textContent('#scores'));
-    await p.click('#rows [data-act=mine]');
-    check('ddpad: My mistake keeps the reading and counts it as read right', /Your mistake: you wrote 001\/, it was/.test(await p.textContent('#rows')) && /1 of 1read as you wrote/.test(await p.textContent('#scores')) && await p.locator('#rows [data-act=misread]').count() === 0, await p.textContent('#scores'));
-    await p.click('#rows [data-act=undo]'); await p.click('#rows [data-act=misread]'); await p.click('#rows .dp-tick');
-    const box = p.locator('#rows input').first(); await box.fill('55/'); await box.press('Enter');
-    check('ddpad: a ticked skill can be changed to what was really written', /Your mistake: you wrote 55\//.test(await p.textContent('#rows')) && /^0\.|0 of 10codes right/.test(await p.textContent('#scores')), await p.textContent('#rows'));
-    check('ddpad: every routine is kept', /^5 routines/.test(await p.textContent('#historyText')));
-    // the routine ends by itself, a second or two after the last skill is written
-    await p.click('#btnStart'); await p.waitForFunction(() => window.__ddViewer.time > 0.1, null, { timeout: 30000 });
-    // the last skill is written with the picture held just before it lands, so a slow machine can't run out of time
-    await p.evaluate(() => { const v = window.__ddViewer; v.pause(); v.seek(v.skills[9].end - 0.2); }); await write('1/');
-    await p.evaluate(() => window.__ddViewer.play());
-    await p.waitForSelector('#live', { state: 'hidden', timeout: 30000 }).catch(() => {});
-    const left = await p.evaluate(() => window.__ddViewer.total - window.__ddViewer.time);
-    check('ddpad: the routine ends by itself soon after the last skill, before the outbounce is over', await p.locator('#review').isVisible() && await p.locator('#live').isHidden() && left > 0.1, left);
-    // teaching: nine marks, twice each
-    await p.click('#btnTeach');
-    for (const m of ['-', '1', '1', '1', '1', '1', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const t = await p.textContent('#prompt'); await stroke(M[m]);
-      await p.waitForFunction(x => document.getElementById('live').classList.contains('hidden') || document.getElementById('prompt').textContent !== x, t); }
-    check('ddpad: taught marks are used and kept', /your own marks/.test(await p.textContent('#marksState')) && await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_marks')).length) === 18);
-    check('ddpad: no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    await c.close(); }
+  // Difficulty Trainer, Write it by hand: the codes are written with the mouse while the picture is held still, as drawing it on a
+  // slow machine would split the marks
+  if (want('dd-write')) { const H = require('./hand.js'); H.seed(5); const c = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); const p = await c.newPage(); watch(p); p.on('dialog', d => d.accept());
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {} });
+    const loaded = () => p.waitForFunction(() => window.__ddViewer && window.__ddViewer.skills.length, null, { timeout: 30000 }), txt = s => p.textContent(s);
+    const open = async q => { await p.goto(base + 'dd.html?' + q); await loaded(); };
+    const answers = async q => { await open(q); await p.click('#btnReveal'); const a = await p.$$eval('.dd-ans b', xs => xs.map(x => x.textContent.replace(/ \(.*$/, ''))); await open(q); return a; };
+    const hand = code => { const s = code.replace(/F/g, 'f').replace(/^(?:12(?=\d{3})|8(?=\d\d)|4(?=\d))/, ''); return s === '01' ? '0/' : s; };
+    const hold = () => p.evaluate(() => window.__ddViewer.pause()), play = () => p.evaluate(() => window.__ddViewer.play()), playing = () => p.waitForFunction(() => window.__ddViewer.time > 0.05, null, { timeout: 30000 });
+    const seek = (i, by) => p.evaluate(([i, by]) => { const v = window.__ddViewer; v.seek(v.skills[i].end + by); }, [i, by]);
+    const draw = async st => { const B = await p.locator('#writeCanvas').boundingBox(); for (const s of st) { const at = q => [B.x + q[0], B.y + 20 + q[1] * .9]; await p.mouse.move(...at(s.pts[0])); await p.mouse.down(); for (const q of s.pts.slice(1)) await p.mouse.move(...at(q)); await p.mouse.up(); } };
+    const write = async code => { const n = await txt('#writeCount'); await draw(H.write(code, .2)); await p.waitForFunction(x => document.getElementById('writeCount').textContent !== x, n, { timeout: 8000 }); };
+    const ended = () => p.waitForSelector('#writeLive', { state: 'hidden', timeout: 30000 }).then(() => true, () => false), boxes = () => p.$$eval('.dd-code', xs => xs.map(x => x.value + (x.classList.contains('ok') ? '' : '*')).join(' '));
+
+    const TRA = 'd=TRA&real=1&seed=5&ath=female', a = await answers(TRA);
+    check('dd-write: offered on a touch screen', await p.isVisible('#btnWrite'));
+    await p.click('#btnWrite'); await playing();
+    const v = await p.locator('#viewerMount canvas').boundingBox(), d = await p.locator('#writeCanvas').boundingBox();
+    check('dd-write: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 741, JSON.stringify([v, d]));
+    await hold();
+    for (let i = 0; i < 10; i++) { if (i === 4) continue; await seek(i, -0.05); await write(i === 2 ? '31o' : hand(a[i])); }        // one missed, one wrong
+    await play();
+    check('dd-write: the routine ends by itself soon after the last skill', await ended() && await p.evaluate(() => window.__ddViewer.total - window.__ddViewer.time) > 0.1);
+    check('dd-write: the 3D view goes back to its place', await p.evaluate(() => document.querySelector('#viewerStage').firstElementChild.id === 'viewerMount') && await p.isVisible('#vBig'));
+    const want9 = a.map((x, i) => i === 2 ? '831o*' : i === 4 ? '*' : x).join(' ');
+    check('dd-write: a missed skill doesn\'t make the rest wrong', await boxes() === want9, await boxes() + ' wanted ' + want9);
+    check('dd-write: codes right, reading and total are shown', /^8 of 10DD codes right9 of 9read as you wrote/.test(await txt('#writeScore')) && /your DD, 1 missing/.test(await txt('#writeScore')), await txt('#writeScore'));
+    await p.click('#skills [data-write=mine]');
+    check('dd-write: My mistake keeps the reading', /Your mistake: you wrote 31o/.test(await txt('#skills')) && /9 of 9read/.test(await txt('#writeScore')), await txt('#writeScore'));
+    await p.click('#skills [data-write=undo]'); await p.click('#skills [data-write=misread]');
+    check('dd-write: Misread puts the answer in and counts against the reading', /^9 of 10DD codes right8 of 9read/.test(await txt('#writeScore')), await txt('#writeScore'));
+    await p.fill('.dd-code >> nth=0', '831o'); await p.press('.dd-code >> nth=0', 'Tab');
+    check('dd-write: a right answer can be changed to what was really written', /^8 of 10DD codes right7 of 9read/.test(await txt('#writeScore')) && (await boxes()).startsWith('831o*') && /you wrote 31o/.test(await txt('#skills')), await txt('#writeScore'));
+    check('dd-write: no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await p.click('#btnWriteNext'); await playing();
+    check('dd-write: Write the next one starts a new routine', await p.isVisible('#writeLive') && !(await p.locator('.dw-ink').count())); await p.click('#writeStop');
+    check('dd-write: Finish with nothing written marks nothing', !(await p.isVisible('#writeLive')) && !(await p.isVisible('#writeScore')));
+
+    // double mini: the video stops between the passes, and goes on by itself
+    const DMT = 'd=DMT&real=1&seed=4', b = await answers(DMT); await p.click('#btnWrite'); await playing(); await hold();
+    for (const i of [0, 1]) { await seek(i, -0.05); await write(hand(b[i])); }
+    await seek(1, 0.01); await play(); await p.waitForFunction(() => /Pass 2/.test(document.getElementById('writeCount').textContent), null, { timeout: 30000 });
+    await p.evaluate(() => window.__ddViewer.seek(window.__ddViewer.breaks[0] - 0.05));      // skip most of the wait: a slow machine takes too long over it
+    await p.waitForFunction(() => window.__ddViewer.time > window.__ddViewer.breaks[0] + 0.02, null, { timeout: 30000 }); await hold();
+    for (const i of [2, 3]) { await seek(i, -0.05); await write(hand(b[i])); }
+    await play(); await ended(); check('dd-write: two double mini passes', await boxes() === b.join(' '), await boxes() + ' wanted ' + b.join(' '));
+
+    // tumbling: one string for the pass
+    const TUM = 'd=TUM&real=1&seed=3&ath=male', t = await answers(TUM); await p.click('#btnWrite'); await playing(); await hold(); await seek(7, -0.05); await write(t.map(hand).join(''));
+    await play(); await ended(); check('dd-write: a tumbling pass', await boxes() === t.join(' '), await boxes() + ' wanted ' + t.join(' '));
+    check('dd-write: routines are kept, for Save my writing', await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_tries')).length) === 3);
+
+    // teaching, and where it isn't offered
+    await p.click('#writeOptions summary'); await p.selectOption('#writePause', '700'); await open(TRA); await p.click('#writeOptions summary'); check('dd-write: the pause is remembered', await p.inputValue('#writePause') === '700');
+    await p.click('#writeTeach');
+    for (const m of ['-', '1', '2', '3', '4', '5', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const s = await txt('#writePrompt'); await draw(H.mark(m, .2, 0));
+      await p.waitForFunction(x => document.getElementById('writeLive').classList.contains('hidden') || document.getElementById('writePrompt').textContent !== x, s); }
+    check('dd-write: taught marks are kept', /knows your marks/.test(await txt('#writeAbout')) && await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_marks')).length) === 18);
+    await open('d=TUM&lvl=3&rt=2&seed=3&ath=female'); check('dd-write: not offered for skills answered by name', !(await p.isVisible('#btnWrite')));
+    await p.goto(base + 'ddpad.html'); await p.waitForURL(/dd\.html/, { timeout: 10000 }); check('dd-write: the old DD Pad address opens the trainer', /\/dd\.html/.test(p.url()));
+    await c.close();
+    const m = await browser.newContext({ viewport: { width: 1100, height: 850 } }), q = await m.newPage(); watch(q); await q.goto(base + 'dd.html'); await q.waitForTimeout(500);
+    check('dd-write: not shown without a touch screen', !(await q.isVisible('#btnWrite'))); await m.close(); }
 
   if (want('integrity')) { const ic = await browser.newContext({ viewport: { width: 1100, height: 900 } });
     await ic.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ integrity: 1 })); } catch (e) {} });

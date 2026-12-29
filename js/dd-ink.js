@@ -1,7 +1,10 @@
 /* ==========================================================================
-   DD INK - a canvas to write DD codes on, and small pictures of what was written. Used by js/rtinput-dd.js.
+   DD INK - writing DD codes by hand, shared by the Electronic Judging Interface (js/rtinput-dd.js) and the Difficulty Trainer
+   (js/dd-write.js): the pad, turning strokes into codes as they are written, teaching a judge's marks, and pictures of the ink.
+   Reading the ink itself is in js/dd-live-rules.js.
+
    DDInk.pad(canvas, box, { ready(), stroke(s), dots() }): stroke is called with { pts: [[x, y], ...], t0, t1 } (ms) each time
-   the finger lifts. ready: is writing allowed now? dots: count a quick tap as a dot (tumbling codes use them).
+   the finger lifts, and it also carries s.at from on.clock(), if given. ready: is writing allowed now? dots: count a quick tap as a dot (tumbling codes use them).
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -46,6 +49,7 @@
     function up(e) {
       if (!down || down.id !== e.pointerId) return;
       var s = { pts: down.pts, t0: down.t0, t1: Math.round(performance.now()) };
+      if (on.clock) s.at = on.clock();
       down = null; self.lifted = performance.now();
       if (root.DDPadRules.isMark(s) || on.dots() && root.DDLive.isDot(s)) { shown.push(s); on.stroke(s); }
       redraw();
@@ -76,5 +80,105 @@
     g.translate((w - (x1 - x0) * k) / 2, (h - (y1 - y0) * k) / 2); g.scale(k, k); g.translate(-x0, -y0);
     draw(g, laid, 2.2 / k, colour());
   }
-  root.DDInk = { pad: pad, thumb: thumb };
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }      // no sounds: other judges are working
+  function list(key) { var v = root.JudgleStorage.getJSON(key, []); return Array.isArray(v) ? v : []; }
+
+  // The judge's writing, as known on this device: marks they taught, marks from routines written on the old DD Pad, and marks learned since
+  function known() {
+    var K = root.JudgleStorage.KEYS, marks = list(K.ddPadMarks);
+    return root.DDLive.reader(marks.concat(root.DDPadRules.learn(list(K.ddPadTries).filter(function (t) { return !t.disc; }), marks), list(K.ddLearnt)));
+  }
+  function learn(marks) { if (marks.length) root.JudgleStorage.setJSON(root.JudgleStorage.KEYS.ddLearnt, root.DDLive.keepMarks(list(root.JudgleStorage.KEYS.ddLearnt), marks)); }
+
+  /* ---------- Writing a routine or pass ----------
+     writer(pad, { disc: 'TRA' | 'DMT' | 'TUM', reader, pause (ms), entries (to carry on from), changed(entries) }).
+     The page sends it each stroke, and calls tick() often. An entry: { code, first, sure, strokes }.
+     Trampoline and double mini: a pause ends each skill and always moves on; what can't be read is left blank, with its ink.
+     Tumbling: no pauses between elements, so the whole pass is read again each time the finger rests. */
+  var REST_MS = 200;
+  function writer(pad, o) {
+    var L = root.DDLive, P = root.DDPadRules, tum = o.disc === 'TUM', open = [], reading = null, self;
+    var ink = tum ? (o.entries || []).reduce(function (a, e) { return a.concat(e.strokes || []); }, []) : [], read = ink.length ? 0 : -1, left = 0;
+    function endSkill() {
+      var e = L.entry(reading, open);
+      self.entries = L.rejoin(o.reader, o.disc, self.entries.concat([e]));
+      buzz(e.sure ? 30 : [40, 70, 40]);
+      open = []; reading = null; pad.show([]); o.changed(self.entries);
+    }
+    function readPass() {
+      var r = o.reader.pass(ink), before = self.entries.length;
+      read = ink.length; left = r.open.length;
+      self.entries = r.elements.map(function (x) { return { code: x.code, first: x.code, sure: x.sure, strokes: x.strokes }; });
+      if (self.entries.length > before) buzz(30);
+      pad.show(r.open); o.changed(self.entries);
+    }
+    self = {
+      entries: o.entries || [],
+      stroke: function (s) {
+        if (tum) { ink.push(s); return; }
+        open.push(s); reading = o.reader.skill(open, o.disc, L.landed(o.disc, self.entries));
+      },
+      quiet: function () { return pad.busy() ? 0 : performance.now() - pad.lifted; },
+      tick: function () {
+        if (pad.busy()) return;
+        if (tum) { if (read !== ink.length && ink.length && self.quiet() > REST_MS) readPass(); }
+        else if (open.length && P.finished(reading, self.quiet(), o.pause)) endSkill();
+      },
+      // Nothing half-written, and the last thing written could end a routine (a tumbling pass ends with a somersault)
+      settled: function () {
+        var last = self.entries[self.entries.length - 1];
+        return !pad.busy() && !!last && (tum ? read === ink.length && !left && !/^[(f^]$/.test(last.code) : !open.length);
+      },
+      // Whatever is on the pad counts. The end of a pass that made no whole element is kept as a blank, with its ink.
+      flush: function () {
+        if (!tum) { if (open.length) endSkill(); return; }
+        if (read !== ink.length && ink.length) readPass();
+        if (!left) return;
+        var rest = ink.slice(self.entries.reduce(function (a, e) { return a + e.strokes.length; }, 0)); left = 0;
+        if (rest.length) { self.entries = self.entries.concat([{ code: '', first: '', sure: false, strokes: rest }]); o.changed(self.entries); }
+      },
+      // -> 'mark': the marks being written were cleared, 'skill': the last skill was taken back, '': nothing to undo
+      undo: function () {
+        var last = self.entries[self.entries.length - 1];
+        if (tum) {
+          var n = left || (last ? last.strokes.length : 0); if (!n) return '';
+          ink = ink.slice(0, ink.length - n); readPass(); return left || !last ? 'mark' : 'skill';
+        }
+        if (open.length) { open = []; reading = null; pad.show([]); return 'mark'; }
+        if (!last) return '';
+        self.entries = self.entries.slice(0, -1); pad.lifted = performance.now(); o.changed(self.entries); return 'skill';
+      }
+    };
+    return self;
+  }
+
+  /* ---------- Teaching ----------
+     lesson(pad, { disc, ask(text, note), done() }): asks for each mark twice, then saves them. The page sends it each stroke, and calls tick(). */
+  var TEACH_EACH = 2, TEACH_MS = 700;
+  var SAY = { '-': 'a dash (no twist)', 'o': 'tuck (your circle)', '<': 'pike (however you write it)', '/': 'straight (your stroke)', '(': 'round-off (', f: 'flic-flac f', '^': 'whipback ^' };
+  function lesson(pad, o) {
+    var marks = root.DDLive.TEACH[o.disc], step = 0, strokes = [], samples = [];
+    function name() { return marks[Math.floor(step / TEACH_EACH)]; }
+    function ask(note) { o.ask('Write: ' + (SAY[name()] || name()), note || (step % TEACH_EACH + 1) + ' of ' + TEACH_EACH + '. Mark ' + (Math.floor(step / TEACH_EACH) + 1) + ' of ' + marks.length); }
+    ask();
+    return {
+      stroke: function (s) { strokes.push(s); },
+      tick: function () {
+        if (!strokes.length || pad.busy() || performance.now() - pad.lifted < TEACH_MS) return;
+        var s = strokes; strokes = []; pad.show([]);
+        if (s.length > 2) { buzz([40, 70, 40]); ask('One mark at a time, in one or two strokes. Try again.'); return; }
+        samples.push({ name: name(), strokes: s.map(function (x) { return x.pts; }) });
+        step++; buzz(30);
+        if (step < marks.length * TEACH_EACH) { ask(); return; }
+        // marks this lesson didn't cover (tumbling has three more) are kept
+        var K = root.JudgleStorage.KEYS;
+        root.JudgleStorage.setJSON(K.ddPadMarks, samples.concat(list(K.ddPadMarks).filter(function (m) { return marks.indexOf(m.name) < 0; })));
+        o.done();
+      }
+    };
+  }
+  function taught() { return list(root.JudgleStorage.KEYS.ddPadMarks).length > 0; }
+  function forget() { var K = root.JudgleStorage.KEYS; root.JudgleStorage.remove(K.ddPadMarks); root.JudgleStorage.remove(K.ddLearnt); }
+
+  root.DDInk = { pad: pad, thumb: thumb, writer: writer, lesson: lesson, known: known, learn: learn, taught: taught, forget: forget };
 })(window);

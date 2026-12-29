@@ -56,5 +56,16 @@ check('eleven entries: the split skill is joined again', split.length === 11 && 
 const names = (code, ink, disc) => L.marksOf(rd, H.write(ink, .2), disc || 'TRA', code).map(m => m.name).join('');
 check('a misread gives the marks as they were meant', names('831<', '31<') === '31<' && names('51<', '51<') === '51<' && names('22/', '22/', 'TUM') === '22/', [names('831<', '31<'), names('51<', '51<'), names('22/', '22/', 'TUM')].join(' '));
 
+// Practice: is what was written the answer?
+const every = [...D.REAL_TRA.map((x, i) => ['TRA', D.realRoutine(i)]), ...D.REAL_CLUB.map((x, i) => ['TRA', D.realClub(i)]), ...D.REAL_DMT.map((x, i) => ['DMT', D.realPass(i)])].reduce((a, x) => a.concat(x[1].map(el => [x[0], el])), []);
+const hand = (d, el) => L.asWritten(D.code(d, el).replace(/ \(.*$/, '')), shaped = s => s === '01' ? '0/' : /^[1-9]\d*$/.test(s) ? s + '/' : s, no = every.filter(x => !L.fits(x[0], x[1], { code: shaped(hand(x[0], x[1])) }) || !L.fits(x[0], x[1], { code: D.code(x[0], x[1]).replace(/ \(.*$/, ''), typed: true }));
+check('every real skill, written in shorthand, is marked right', every.length > 500 && !no.length, no.slice(0, 6).map(x => D.code(x[0], x[1]) + ' as ' + hand(x[0], x[1])).join(' | '));
+const el831 = every.find(x => D.code('TRA', x[1]) === '831<')[1];
+check('another shape, another twist or nothing is not', !['31o', '11<', '', '831o'].some(c => L.fits('TRA', el831, { code: c })) && L.fits('TRA', el831, { code: '831<', typed: true }));
+const slip = H.write('31o', .2);
+check('a 3 read as the answer\'s 1 isn\'t learned as a 1, unless the judge says so', L.marksOf(rd, slip, 'TRA', '811o', true).filter(m => m.name === '1').length === 1 && L.marksOf(rd, slip, 'TRA', '811o').filter(m => m.name === '1').length === 2, L.marksOf(rd, slip, 'TRA', '811o', true).map(m => m.name).join());
+const many = Array.from({ length: 30 }, () => ({ name: '1', strokes: [] })), kept = L.keepMarks([{ name: '1', told: true, strokes: [] }], many);
+check('marks the judge confirmed aren\'t pushed out by everyday ones', kept.some(m => m.told) && kept.length < 30, kept.length);
+
 console.log(bad ? bad + ' failed' : 'All live DD tests passed');
 process.exit(bad ? 1 : 0);
