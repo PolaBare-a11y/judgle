@@ -52,7 +52,7 @@ skill, and the page marks the answers.
   (clear pause). 1 1/2 twists in straight: 803/ and 812/ = 821/ (user confirmed).
 - Trampoline: white bed with red cross and centre zone, blue end decks. The bed dips under the athlete:
   landing speed is slowed evenly to the bottom and thrown back at the next skill's take-off speed, so
-  speed carries smoothly between skills (dip capped ~0.8 m by shortening contact on big bounces).
+  speed carries smoothly between skills (dip capped ~0.8 m by shortening contact on big bounces). Since 29 Dec 2026 the feet meet a spring instead: see True to physics.
 - Double mini in 3D: run-up, a ~42 deg mounting ramp joined to the flat bed (/-), a red zone in the middle,
   landing mat. The athlete jumps into shot facing the double mini (always, user).
 - Double mini passes (user): mount skills are forward, usually twisting (Level 3 may do front somersault, front
@@ -118,6 +118,23 @@ skill, and the page marks the answers.
   - After the kick-out the arms lie close to the thighs (13 degrees out, was 27).
   - Checked and left alone: opening from the shape (real 0.12-0.19 s, `KICK_T` 0.2 eased), arms up for the first 0.3 s of a backward skill, 0.3 s on the bed.
   - Not on trampoline Levels 1 to 3 (`el.club`), which keep the landings read from club clips.
+- True to physics in the air, trampoline (owner, 29 Dec 2026: more like a real human bouncing; double mini and tumbling to follow). What gave the model away, and what it does now:
+  - The body turned round the hips as if on a pin: the middle of its weight strayed up to 25 cm from the curve gravity gives. Now the middle of the
+    weight flies the curve and the hips go round it (`weigh`, `middleOf`, `truePath`; shares of body weight from de Leva 1996). Within 2 cm, measured on the bones.
+  - The turn took no notice of the arms and legs: at a kick-out it was 2 to 3 times what it should be. Now the poses are given and the turn is worked out
+    from them (`solve`): pulling in speeds it up, opening slows it, and the body reacts to the legs. On an 800 the legs hang at the ceiling while the chest swings
+    through; on an 801 the chest hangs while the legs go over. Poses go by the clock, so it is worked out in rounds (about 5) until both agree. The kick-out and twist clock
+    positions above still hold. Twists in and out of a shape run at a steady speed in time (`timed`).
+  - Twists were bolt upright. A real body leans out of the somersault's plane, which is what makes it twist (Yeadon 1993). Now about 6 degrees for a
+    straight half out, 12 for a barani, 14 to 20 for the bigger ones (`TILT`; 19 to 24 at the limit of what is possible, Yeadon and Hiley 2017). It is gone again before the landing.
+  - The bed braked evenly and was 51-59 cm deep. Now it is a spring: 65-75 cm for 1.5-1.6 s in the air, the same time on the bed. Measured elsewhere:
+    84 cm (give or take 7) at 1.66 s in the air, 0.33 s on the bed (Matsushima, Science of Gymnastics Journal 2023, ten athletes). Sitting and lying landings are as before.
+  - The turn stopped dead as the feet landed and started from nothing as they left. Now the body is still turning at touchdown and is already turning at take-off
+    (`bedLean`; a backward skill leaves leaning 6 degrees back), and the hips and arms are already moving (`carry`).
+  - Every joint was still at once for nearly a third of a routine. Now about a seventh: a tuck or pike is squeezed in and let go, a straight body makes
+    small corrections (`LIVE`). Smaller in Easy mode. They never change a shape.
+  - 1 1/2 twists or more out is never done from a loose shape any more (`tight` at least 0.75, triples 0.95): there would be no time to twist.
+  - `tests/dd-viewer-run.js` measures all of this on the bones ("True to physics").
 - Double mini jump on (owner, 24 Dec 2026: faster, to show the speed they hit it): 0.33 s and 2.3 m (`HURDLE`; was about 0.55 s and 2.1 m), low, arriving
   sitting back with the feet well ahead of the hips and the arms coming up (`P.hurdleLand`), as in the STS passes (0.35-0.4 s). The run's speed carries on over the feet.
 - Tumbling (owner, 24 Dec 2026: round-offs and flics travelled too far, flics need more arch): round-off 2.25 m foot to foot (was 2.6), flic 2.45 m
