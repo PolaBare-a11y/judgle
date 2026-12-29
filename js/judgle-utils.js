@@ -1,10 +1,20 @@
-/* JUDGLE UTILS - small helpers shared by the tools: HTML escaping, audio/haptic feedback, swipe classifier,
+/* JUDGLE UTILS - small helpers shared by the tools: HTML escaping, a YouTube player, audio/haptic feedback, swipe classifier,
    and the data-on-* action binder that replaces inline onclick / oninput / onchange attributes. */
 (function (root) {
   'use strict';
 
   function escapeHtml(str) {
     return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* A YouTube player that starts by itself: add it to the page when the judge taps play, remove it to stop. */
+  function youTubeFrame(videoId, title) {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?autoplay=1&rel=0';
+    f.title = title;
+    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    f.allowFullscreen = true;
+    return f;
   }
 
   /* ---- Audio + haptic feedback ---- */
@@ -92,7 +102,7 @@
     });
   }
 
-  root.JudgleUtils = { escapeHtml: escapeHtml };
+  root.JudgleUtils = { escapeHtml: escapeHtml, youTubeFrame: youTubeFrame };
   root.JudgleFeedback = { trigger: trigger };
   root.JudgleGestures = { classifySwipe: classifySwipe };
 })(window);

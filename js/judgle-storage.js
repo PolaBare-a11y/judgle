@@ -12,6 +12,7 @@
     branding: 'judgle_course_branding_v1',
     landingsPackage: 'wgym_landing_pkg_v1',
     legacyLandingsPackage: 'fig_landing_pkg_v1',   // read once and moved to landingsPackage
+    landingsHistory: 'judgle_landings_history_v1',  // Landings Trainer: the last landings per discipline and the kinds still missed (js/landings-rules.js)
     watchedResources: 'watchedResources',
     helpSeen: 'judgle_help_seen_v1',
     sporttechProxy: 'judgle_integrity_proxy',      // proxy address, shared by integrity / qualify / athlete

@@ -349,3 +349,31 @@ input::placeholder{color:var(--text-muted)}
 /* "Why?" under the explanation: a text link instead of the ? icon */
 .jg-info.lt-why { width: auto; height: auto; margin: 0; padding: 6px 0; border-radius: 4px; color: var(--text-main); font-size: .75rem; font-weight: 700; text-decoration: underline; }
 #rule-why { color: inherit; }   /* .jg-info-text grey is too faint on this card */
+
+/* Real video offered after a wrong stability answer */
+.lt-video-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 9px 12px; border: 1px solid var(--wgym-teal); border-radius: 12px; background: var(--surface-2); color: var(--text-main); text-align: left; }
+.lt-video-open.hidden { display: none; }
+.lt-video-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--wgym-teal); color: var(--card-bg); }
+.lt-video-icon svg { width: 18px; height: 18px; }
+.lt-video-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.lt-video-sub { display: block; font-size: 12px; color: color-mix(in srgb, var(--text-main) 45%, var(--text-sub)); }
+.lt-video-player { overflow: hidden; border: 1px solid var(--wgym-teal); border-radius: 12px; background: var(--surface-2); }
+.lt-video-frame { aspect-ratio: 16 / 9; background: #000; }
+.lt-video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.lt-video-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; }
+.lt-video-foot button { min-height: 44px; padding: 0 12px; font-size: 13px; font-weight: 700; }
+
+/* The plain line, its ? note and Practise my misses. Without a line, the ? sits beside the button. */
+.lt-history { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 12px; border: 1px solid var(--border-col); border-radius: 16px; background: var(--card-bg); grid-template-areas: "line info" "note note" "go go"; }
+.lt-history.lt-no-line { grid-template-areas: "go info" "note note"; }
+.lt-history.hidden, .lt-no-line .lt-history-line, .lt-history-info.hidden, .lt-history-go.hidden { display: none; }
+.lt-history-line { grid-area: line; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.lt-history .jg-info { grid-area: info; }
+.lt-history-info { grid-area: note; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: color-mix(in srgb, var(--text-main) 65%, var(--text-sub)); }
+.lt-history-clear { display: block; min-height: 40px; color: var(--wgym-red); font-weight: 700; text-decoration: underline; }
+.lt-history-go { grid-area: go; margin-top: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--wgym-orange); border-radius: 12px; background: var(--surface-3); font-size: 14px; font-weight: 700; }
+.lt-no-line .lt-history-go { margin-top: 0; }
+/* The band under the header during Practise my misses */
+#session-banner.lt-misses { background: var(--wgym-orange-bg); border-color: color-mix(in srgb, var(--wgym-orange) 50%, transparent); color: var(--text-main); }
+.lt-misses #session-badge { background: var(--wgym-orange); color: var(--card-bg); }
+.lt-video-open:focus-visible, .lt-video-foot button:focus-visible, .lt-history button:focus-visible { outline: 2px solid var(--wgym-blue); outline-offset: 2px; }

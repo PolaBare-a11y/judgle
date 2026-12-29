@@ -212,7 +212,8 @@ window.JUDGLE_HELP = {
       'Watch the pass. Use Replay (1x) or Slow-Mo (0.5x) as often as you like.',
       'Select the landing zone (or the outbounce deduction on TRP). Switch on Worse Zone +0.2 if the athlete moved into a worse zone.',
       'Select the stability deduction, then Submit.',
-      'Compare with the panel ruling and read the explanation. Tap Why? for the exact rule and the foot measurements. Tap Next Pass to continue.'
+      'Compare with the panel ruling and read the explanation. Tap Why? for the exact rule and the foot measurements. Tap Next Pass to continue.',
+      'After a wrong stability answer, tap Watch real landings to see that deduction on video, when there is one (needs internet).'
     ],
     controls: [
       { heading: 'Keys', items: [
@@ -222,8 +223,13 @@ window.JUDGLE_HELP = {
         ['Combined', 'Zone (or outbounce) and stability together'], ['Zone / Outbounce', 'Practise only the zone or outbounce ruling'],
         ['Stability', 'Practise only the stability ruling']
       ] },
+      { heading: 'Your results', items: [
+        ['The line under the ruling', 'After 10 landings in a discipline, what you get right and what you often miss, from your last 30. Nothing shows if nothing stands out'],
+        ['Practise my misses', 'Mostly the kinds of landing you got wrong, with some others mixed in. A kind drops off after three right in a row'],
+        ['Clear my history', 'Behind the ? beside the line or the button. Clears all three disciplines']
+      ] },
       { heading: 'Sharing', items: [
-        ['Share Scenario', 'Copies a link to this exact pass'], ['Package', 'Collect passes, add your own coaching notes and share a playlist link']
+        ['Share Scenario', 'Copies a link to this exact pass'], ['A package link', 'Plays a set of passes a coach has picked for you']
       ] }
     ],
     tips: [
@@ -234,6 +240,7 @@ window.JUDGLE_HELP = {
       'A line belongs to the better zone: its outer edge is the boundary. The worse zone counts only when part of the foot is past the line.',
       'On TRP, landing or stepping onto the end deck after the 10th skill is 1.0. If only a hand touches it, it is 0.5.',
       'On TRP only the greater fault counts: a hand touch (0.5) or a fall (1.0) replaces the outbounce and movement deductions.',
+      'Your results stay on this device. Shared passes and packages don\'t count towards them.',
       'Explanations follow the trainer\'s current rule set. Check them against the latest Code of Points.'
     ]
   },
