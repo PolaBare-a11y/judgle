@@ -106,7 +106,7 @@ skill, and the page marks the answers.
   then stay straight to 3 o'clock unless piking down (15%); bent knees in pike/straight (25%); arms out at the end
   of a twist (20%); feet apart (10%); toes not pointed (10%). Not marked yet: a future execution quiz can score
   these against the CoP deductions.
-- Folding at the hips (`FOLD`, `foldPose`, `foldLean`, Dec 2026). Read by eye from STS strips: five elite trampoline routines, four double mini
+- Folding at the hips (`FOLD`, `foldPose`, Dec 2026). Read by eye from STS strips: five elite trampoline routines, four double mini
   passes, and the parts of the tumbling passes where the landing is in the picture. Angles are the trunk from upright.
   - Landing, when the bed is in sight (backward with whole twists, forward with a half): real 40-60 degrees, legs near upright, arms hanging in
     front; the hips start to fold about 0.2 s before touchdown; upright with the arms overhead by the bottom of the bed. Trainer: 42 on double
@@ -118,7 +118,7 @@ skill, and the page marks the answers.
   - After the kick-out the arms lie close to the thighs (13 degrees out, was 27).
   - Checked and left alone: opening from the shape (real 0.12-0.19 s, `KICK_T` 0.2 eased), arms up for the first 0.3 s of a backward skill, 0.3 s on the bed.
   - Not on trampoline Levels 1 to 3 (`el.club`), which keep the landings read from club clips.
-- True to physics in the air, trampoline (owner, 29 Dec 2026: more like a real human bouncing; double mini and tumbling to follow). What gave the model away, and what it does now:
+- True to physics in the air (owner, 29 Dec 2026: more like a real human bouncing; trampoline first, then double mini and tumbling below). What gave the model away, and what it does now:
   - The body turned round the hips as if on a pin: the middle of its weight strayed up to 25 cm from the curve gravity gives. Now the middle of the
     weight flies the curve and the hips go round it (`weigh`, `middleOf`, `truePath`; shares of body weight from de Leva 1996). Within 2 cm, measured on the bones.
   - The turn took no notice of the arms and legs: at a kick-out it was 2 to 3 times what it should be. Now the poses are given and the turn is worked out
@@ -136,7 +136,17 @@ skill, and the page marks the answers.
   - 1 1/2 twists or more out is never done from a loose shape any more (`tight` at least 0.75, triples 0.95): there would be no time to twist.
   - Fine-tuned after the owner watched it (29 Dec 2026: 800 and 821 good, 801< a slight hitch into take-off and the pike a bit slow, 803 into the twist slightly
     earlier). 801, 803 and 12001: the chest had stopped speeding up for 0.08 s as the feet left. Now it speeds up all the way (`rollSoft`, `foldIn`), and in an 801< the
-    hips are bent 90 degrees after 0.2 s in the air (was 67). 1 1/2 twists out (803, 813, 823, 12003) start about 25 minutes on the clock earlier, 0.05 s (`bigOutStart`, trampoline only).
+    hips are bent 90 degrees after 0.2 s in the air (was 67). 1 1/2 twists out (803, 813, 823, 12003) start about 25 minutes on the clock earlier, 0.05 s (`bigOutStart`).
+  - Double mini and tumbling (29 Dec 2026, once the owner was happy with trampoline): every somersault and the whip work the same way. Before, the middle of the
+    body strayed up to 34 cm, twists were bolt upright and the turn switched on and off at each touch. Now within 3 cm, leaning 6 to 21 degrees to twist. Double and
+    triple twists spin more evenly (803o on double mini 3.0 twists a second at most, was 3.8; 844/ 3.8, was 4.4; `el.quick`), so they are easier to count.
+    - Between skills on the double mini (`hipsCarry`) the trunk keeps turning and the hips keep their speed along the bed. The legs do the rest, with the feet still.
+      Forward skills off the mount leave folded 38 degrees (20 if they twist first), on the dismount too (was 48 and 32), so the chest never whips over and then slows.
+    - Between tumbling skills (`turnThrough`, `ride`) the turn eases from one speed to the next without stopping, and the heels come up as the legs push, so the last touch
+      is the toes (`HEEL`; before, the knees snapped straight from 45 degrees off flat feet in a fiftieth of a second).
+    - The whip flies the curve gravity gives (24 cm up for its 0.44 s; it was 42), so it is lower and longer.
+    - Landing mats give at once (`GIVE.soft`), so the knees fold 20 to 37 degrees in the first sixtieth of a second (was about 50).
+    - Not changed: the time in the air, where feet and hands touch, flic, round-off and handspring in the air (on and off the hands in 0.1 s), Levels 1 to 3 tumbling, and trampoline.
   - `tests/dd-viewer-run.js` measures all of this on the bones ("True to physics").
 - Double mini jump on (owner, 24 Dec 2026: faster, to show the speed they hit it): 0.33 s and 2.3 m (`HURDLE`; was about 0.55 s and 2.1 m), low, arriving
   sitting back with the feet well ahead of the hips and the arms coming up (`P.hurdleLand`), as in the STS passes (0.35-0.4 s). The run's speed carries on over the feet.
@@ -145,7 +155,7 @@ skill, and the page marks the answers.
   straight again by the handstand, as in the 2025 execution videos.
 - Forward take-offs, trampoline (owner, 24 Dec 2026: they looked like they paused to lean, then slowed): the chest used to fold down at about 490 degrees a
   second on the bed, drop to 150 after take-off, then speed up again. Now one turn: the fold (38, or 28
-  for a skill that twists first) is still growing as the feet leave, at the speed the body is turning, and comes out later in the flight (`ROLL`, `rollLean`, `rise`). A first
+  for a skill that twists first) is still growing as the feet leave, at the speed the body is turning, and comes out later in the flight (now by itself: True to physics). A first
   version still eased off by 18% at take-off, and the owner could see it: doubles and triples now vary by 5% at most (tested).
   Still a small hitch in 801 and 803, not 821 (owner): the hips closed faster than the body turned, so in the pike the legs stopped and swung back for 0.14 s, and the
   hips lost speed. Now (`DRIVE`, `driveHips`) the legs keep sweeping up behind, and the hips are thrown up as the chest falls, for about 0.2 s. The pike is
