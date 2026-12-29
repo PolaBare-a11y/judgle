@@ -538,6 +538,15 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
         const ruler = got.filter(g => /^[\d.]+m$/.test(g[0])).sort((a, b) => a[1] - b[1]);
         out[d] = ruler.every((g, i) => !i || g[1] >= ruler[i - 1][1] + ruler[i - 1][2]); }
       const cv = document.getElementById('simCanvas'); out.w = cv.clientWidth; return out; });
+    // Submit goes back up to the picture. With a deduction missing it stays by the buttons.
+    await p.evaluate(() => { setDiscipline('DMT'); window.scrollTo(0, 9999); }); const down = await p.evaluate(() => scrollY);
+    await p.evaluate(() => submitRuling()); await p.waitForTimeout(600); const stayed = await p.evaluate(() => scrollY);
+    await p.evaluate(() => { selectZone('A'); selectStability(0.1); submitRuling(); });
+    const pictureNow = () => p.evaluate(() => { const c = document.getElementById('canvas-wrapper').getBoundingClientRect(); return { top: c.top >= document.querySelector('.jg-header').getBoundingClientRect().bottom - 1, bottom: c.bottom <= innerHeight, y: scrollY }; });
+    const view = await pictureNow();
+    check('landings phone: Submit brings the picture back into view', down > 50 && stayed > 50 && view.top && view.bottom && view.y === 0, JSON.stringify({ down, stayed, view }));
+    await p.tap('#next-landing-btn'); const next = await pictureNow();
+    check('landings phone: Next Pass snaps back to the picture before the landing starts', next.top && next.bottom && next.y === 0 && await p.evaluate(() => state.isPlaying && state.animProgress === 0), JSON.stringify(next));
     check('landings phone: ruler numbers never overlap', txt.DMT && txt.TUM && txt.TRP, JSON.stringify(txt));
     check('landings: a direct hand touch or fall is not described as steps', await p.evaluate(() => { const a = getStabilityArchetypes('DMT', 'HAND_TOUCH').STEPS_TO_HAND_TOUCH, b = getStabilityArchetypes('DMT', 'STEPS_INTO_HAND_TOUCH').STEPS_TO_HAND_TOUCH, f = getStabilityArchetypes('TRP', 'FALL_TO_BACK').STEPS_TO_FALL; return !/steps/.test(a.say) && /steps/.test(b.say) && !/steps/.test(f.say) && a.ded === 0.5 && f.ded === 1; }));
     await c.close(); }
@@ -1041,6 +1050,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#btnNavNext'); check('rtinput-dd: and back', await p.isVisible('#execBanner') && await p.textContent('#totalDeductDisplay') === '0.6');
     const csv = await p.evaluate(() => new Promise(r => { const real = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(r); URL.createObjectURL = real; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}; exportLogCSV(); }));
     check('rtinput-dd: the export has both kinds', /Difficulty,7\.4,/.test(csv) && /,Execution,/.test(csv) && csv.trim().split('\n').length === 5, csv);
+    // the time from the last skill being read to Review. close: as if the two were begun at the same moment, so one could be half a skill
+    await p.evaluate(() => { const f = DDInk.writer; DDInk.writer = function (a, o) { const c = o.changed, w = f.apply(this, arguments); o.changed = es => { if (window.__close && es[1]) es[1].strokes[0].t0 = es[0].strokes[0].t0; window.__read = performance.now(); c(es); }; return w; };
+      const g = window.finishRoutineEarly; window.finishRoutineEarly = function () { window.__wait = performance.now() - window.__read; g.apply(this, arguments); }; });
+    const wait = async close => { await p.click('text=Change Input Method'); await p.click('#roleDdCard'); await p.click('#discDmtCard'); await p.evaluate(c => { window.__close = c; }, close); await p.click('#ddStart');
+      await write('01<'); await p.waitForTimeout(600); await write('22/'); await p.waitForSelector('#reviewScreen', { state: 'visible', timeout: 9000 }); return p.evaluate(() => Math.round(window.__wait)); };
+    const now = await wait(false), later = await wait(true);
+    check('rtinput-dd: it ends as soon as the last skill is read, but waits when a pause may have split a skill', now < 300 && later > 1200, now + ' ' + later);
     // teaching
     await p.click('text=Change Input Method'); await p.click('#roleDdCard'); await p.click('#discTrpCard'); await p.click('#ddTeach');
     for (const m of ['-', '1', '2', '3', '4', '5', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const t = await p.textContent('#ddPrompt'), B = await p.locator('#ddCanvas').boundingBox();
@@ -1070,7 +1086,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd-write: the routine is above the pad, both on screen', v.height > 300 && d.height > 250 && d.y >= v.y + v.height - 1 && d.y + d.height <= 741, JSON.stringify([v, d]));
     await hold();
     for (let i = 0; i < 10; i++) { if (i === 4) continue; await seek(i, -0.05); await write(i === 2 ? '31o' : hand(a[i])); }        // one missed, one wrong
-    await play();
+    await play();                                                // nine written, so it waits for the landing
     check('dd-write: the routine ends by itself soon after the last skill', await ended() && await p.evaluate(() => window.__ddViewer.total - window.__ddViewer.time) > 0.1);
     check('dd-write: the 3D view goes back to its place', await p.evaluate(() => document.querySelector('#viewerStage').firstElementChild.id === 'viewerMount') && await p.isVisible('#vBig'));
     const want9 = a.map((x, i) => i === 2 ? '831o*' : i === 4 ? '*' : x).join(' ');
@@ -1087,6 +1103,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('dd-write: Write the next one starts a new routine', await p.isVisible('#writeLive') && !(await p.locator('.dw-ink').count())); await p.click('#writeStop');
     check('dd-write: Finish with nothing written marks nothing', !(await p.isVisible('#writeLive')) && !(await p.isVisible('#writeScore')));
 
+    // all ten written: it ends at once, even before the last landing, but not when the tenth came too soon to be skill 10
+    await open(TRA); await p.click('#btnWrite'); await playing(); await hold();
+    for (let i = 0; i < 9; i++) { await seek(i, -0.05); await write(hand(a[i])); }
+    await write('1/'); await p.waitForTimeout(600); const early = await p.isVisible('#writeLive');
+    await seek(9, -0.3); await draw(H.write(hand(a[9]), .2)); await p.waitForSelector('#writeLive', { state: 'hidden', timeout: 5000 }).catch(() => {});
+    check('dd-write: with every skill written it ends at the pause, before the landing', early && !(await p.isVisible('#writeLive')) && await p.evaluate(() => window.__ddViewer.time < window.__ddViewer.skills[9].end), early);
+    // routines from the old DD Pad are learned from once, not at every tap
+    const studied = await p.evaluate(() => { const K = JudgleStorage.KEYS, t = JudgleStorage.getJSON(K.ddPadTries, []), old = Object.assign({}, t[0], { id: 1 }); delete old.disc; old.entries = old.entries.filter(e => e.code); JudgleStorage.setJSON(K.ddPadTries, [old]);
+      let n = 0; const f = DDPadRules.learn; DDPadRules.learn = function () { n++; return f.apply(this, arguments); }; DDInk.known(); DDInk.known(); DDPadRules.learn = f; JudgleStorage.setJSON(K.ddPadTries, t); return n; });
+    check('dd-write: an old DD Pad routine is studied once', studied === 1, studied);
+
     // double mini: the video stops between the passes, and goes on by itself
     const DMT = 'd=DMT&real=1&seed=4', b = await answers(DMT); await p.click('#btnWrite'); await playing(); await hold();
     for (const i of [0, 1]) { await seek(i, -0.05); await write(hand(b[i])); }
@@ -1099,7 +1126,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // tumbling: one string for the pass
     const TUM = 'd=TUM&real=1&seed=3&ath=male', t = await answers(TUM); await p.click('#btnWrite'); await playing(); await hold(); await seek(7, -0.05); await write(t.map(hand).join(''));
     await play(); await ended(); check('dd-write: a tumbling pass', await boxes() === t.join(' '), await boxes() + ' wanted ' + t.join(' '));
-    check('dd-write: routines are kept, for Save my writing', await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_tries')).length) === 3);
+    check('dd-write: routines are kept, for Save my writing', await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_tries')).length) === 4);
 
     // teaching, and where it isn't offered
     await p.click('#writeOptions summary'); await p.selectOption('#writePause', '700'); await open(TRA); await p.click('#writeOptions summary'); check('dd-write: the pause is remembered', await p.inputValue('#writePause') === '700');

@@ -83,10 +83,22 @@
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }      // no sounds: other judges are working
   function list(key) { var v = root.JudgleStorage.getJSON(key, []); return Array.isArray(v) ? v : []; }
 
-  // The judge's writing, as known on this device: marks they taught, marks from routines written on the old DD Pad, and marks learned since
+  // Learns from one routine written on the old DD Pad, newest first, once only: it is slow (a few tenths of a second each). -> any left?
+  var studied = {};
+  function study() {
+    var K = root.JudgleStorage.KEYS, all = list(K.ddPadTries), todo = all.filter(function (t) { return !t.disc && !t.studied && !studied[t.id]; }), t = todo.pop();
+    if (!t) return false;
+    // the newest marks come first, and only a few of each are kept
+    root.JudgleStorage.setJSON(K.ddLearnt, root.DDLive.keepMarks(root.DDPadRules.learn([t], list(K.ddPadMarks)), list(K.ddLearnt)));
+    t.studied = studied[t.id] = true; root.JudgleStorage.setJSON(K.ddPadTries, all);
+    return todo.length > 0;
+  }
+  // Called when the page opens, so nobody waits for it later
+  function warmUp() { setTimeout(function () { if (study()) warmUp(); }, 400); }
+  // The judge's writing, as known on this device: marks they taught, and marks learned since
   function known() {
-    var K = root.JudgleStorage.KEYS, marks = list(K.ddPadMarks);
-    return root.DDLive.reader(marks.concat(root.DDPadRules.learn(list(K.ddPadTries).filter(function (t) { return !t.disc; }), marks), list(K.ddLearnt)));
+    while (study()) { /* the page was too quick for warmUp */ }
+    return root.DDLive.reader(list(root.JudgleStorage.KEYS.ddPadMarks).concat(list(root.JudgleStorage.KEYS.ddLearnt)));
   }
   function learn(marks) { if (marks.length) root.JudgleStorage.setJSON(root.JudgleStorage.KEYS.ddLearnt, root.DDLive.keepMarks(list(root.JudgleStorage.KEYS.ddLearnt), marks)); }
 
@@ -180,5 +192,5 @@
   function taught() { return list(root.JudgleStorage.KEYS.ddPadMarks).length > 0; }
   function forget() { var K = root.JudgleStorage.KEYS; root.JudgleStorage.remove(K.ddPadMarks); root.JudgleStorage.remove(K.ddLearnt); }
 
-  root.DDInk = { pad: pad, thumb: thumb, writer: writer, lesson: lesson, known: known, learn: learn, taught: taught, forget: forget };
+  root.DDInk = { pad: pad, thumb: thumb, writer: writer, lesson: lesson, known: known, warmUp: warmUp, learn: learn, taught: taught, forget: forget };
 })(window);

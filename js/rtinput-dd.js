@@ -10,8 +10,10 @@
   var L = window.DDLive, S = window.JudgleStorage, K = S.KEYS, esc = window.JudgleUtils.escapeHtml;
   var $ = function (id) { return document.getElementById(id); };
   var RULES = { TRP: 'TRA', DMT: 'DMT', TUM: 'TUM' };
-  var END_MS = 2200, END_UNSURE_MS = 4000;     // finish by itself this long after the last skill; longer if any are blank. Longer than a skill takes,
-                                               // so a count that is wrong can't end the routine early
+  // Every skill written: finish as soon as the pause is up (owner, Dec 2026). But if a pause may have split a skill in two (one is blank, or two
+  // were begun closer together than skills can be), the last skill may be still to come: wait longer than a skill takes.
+  var SKILL_MS = 900, SPLIT_WAIT_MS = 2200;
+  var REST_MS = 4000;                          // a tumbling pass can be read as fewer than eight elements, so it also ends after a rest
   var KEEP_INK = 20;                           // logged routines that keep their ink
   var THUMB = [76, 44];
 
@@ -65,9 +67,14 @@
     live.tick();
     var max = getMaxSkills(), n = rec.entries.length;
     if (!live.settled()) return;
-    // a tumbling pass can be read as fewer than eight elements, so it also ends after a longer rest
-    if (rules() === 'TUM' ? n > 2 && live.quiet() > (n >= max ? END_MS : END_UNSURE_MS)
-      : n >= max && live.quiet() > (rec.entries.every(function (e) { return e.code; }) ? END_MS : END_UNSURE_MS)) finishRoutineEarly();
+    var tum = rules() === 'TUM', wait = !tum && split() ? SPLIT_WAIT_MS : Number(prefs.pause || 400);
+    if (n >= max ? live.quiet() >= wait : tum && n > 2 && live.quiet() > REST_MS) finishRoutineEarly();
+  }
+  function split() {
+    return rec.entries.some(function (e, i) {
+      var before = rec.entries[i - 1], a = before && before.strokes && before.strokes[0], b = e.strokes && e.strokes[0];
+      return !e.code || !!a && !!b && b.t0 - a.t0 < SKILL_MS;
+    });
   }
   function changed(entries) { rec.entries = entries; currentSkillIndex = Math.min(rec.entries.length, getMaxSkills()); updateCounter(); status(); saveDraft(); }
   function status() {
@@ -172,6 +179,6 @@
     count: function () { return rec ? rec.entries.length : 0; }, review: function () { stop(); tools = -1; },
     resume: function (d) { rec = { disc: d.discipline, athlete: d.athlete || 'female', entries: d.entries.map(light) }; if (d.phase === 'routine') begin(rec.entries); else stop(); }
   };
-  role(prefs.role);
+  role(prefs.role); DDInk.warmUp();
   renderResumeCard();                                          // an unfinished difficulty routine can only be offered now
 })();

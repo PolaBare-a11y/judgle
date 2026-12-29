@@ -2169,7 +2169,12 @@
       document.getElementById('result-panel').classList.add('flex');
 
       drawScene(1.0, false);
+      showPicture();
     }
+
+    // On a phone the Submit and Next Pass buttons are below the picture. Snap back up to it, so the judge never misses
+    // the magnified foot or the start of a landing.
+    function showPicture() { window.scrollTo(0, 0); }
 
     function nextScenario() {
       if (state.sessionMode === 'SHARED') {
@@ -2268,7 +2273,6 @@
       document.getElementById('session-coach-note').textContent = '';
       JudgleHelp.closeInfo(document.getElementById('history-card'));
       nextScenario();
-      window.scrollTo(0, 0);         // the button is at the bottom, the pass is at the top
     }
 
     function clearHistory() {
@@ -2339,6 +2343,7 @@
     }
 
     function replayAnimation(speed = 1.0) {
+      showPicture();
       if (state.rafId) cancelAnimationFrame(state.rafId);
       state.playbackSpeed = speed;
       state.animProgress = 0;

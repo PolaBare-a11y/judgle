@@ -164,7 +164,7 @@ window.JUDGLE_HELP = {
       { heading: 'Write it by hand (phones and tablets)', items: [
         ['Write it by hand', 'The routine plays at the top at the speed you chose. Write each code anywhere below it, without looking down. Your answers are marked at the end'],
         ['Codes', 'Leave off the somersault count: 001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0. The shape is always last: a circle for tuck, < for pike, a stroke for straight'],
-        ['Pause', 'Lift your finger to end a skill. One buzz: read. Two: unsure, or left blank. Tumbling needs no pauses: write the whole pass as one string. Change the pause under Handwriting: longer if skills are being split'],
+        ['Pause', 'Lift your finger to end a skill. One buzz: read. Two: unsure, or left blank. Tumbling needs no pauses: write the whole pass as one string. Change the pause under Handwriting: longer if skills are being split. After the last skill, the same pause ends the routine'],
         ['Teach my marks', 'Under Handwriting. Do this once, so Judgle learns how you write. Electronic Judging uses the same marks'],
         ['Misread', 'You wrote the right code and Judgle read it wrongly. Judgle learns from it'],
         ['My mistake', 'Judgle read you correctly, but you wrote the wrong code'],
