@@ -395,7 +395,9 @@
   var CLOSE_T = 0.17;                                            // seconds from a straight twist into the shape (el.free)
   var LIVE = { size: 1, hug: 5 };                                // small movements in the air: size of the corrections, degrees a tuck or pike is squeezed in
   var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 2.2, '<': 1.8 } };
-  function bigOutStart(t) { return Math.max(0.2, 0.333 - 0.0415 * (t - 3)); }
+  // free (trampoline, true to physics): in a 1 1/2 out the turn nearly stops while the legs are thrown open, so the twist looked late. It starts about 25
+  // minutes on the clock earlier, 0.05 s (owner, 29 Dec 2026: 803 into the twist slightly earlier).
+  function bigOutStart(t, free) { return Math.max(0.2, (free && t === 3 ? 0.295 : 0.333 - 0.0415 * (t - 3))); }
   /* Where the arms go in a straight-body twist: the share of athletes who keep them by the sides in this skill (owner, Dec 2026).
      The rest have them on the chest. most: the most half twists in any one somersault. */
   function armsDownShare(el) {
@@ -433,8 +435,11 @@
   /* A forward skill that goes straight into its tuck or pike (801, 803; owner, 24 Dec 2026: a small hitch, the hips need to drive up harder until
      the shape). The hips closed faster than the body turned, so the legs stopped and swung back for a moment. Now a pike closes (by when, how
      gently it starts) no faster than the turn, so the legs keep sweeping up behind (in a tuck the bending knees do that, so it closes sooner). The hips
-     are thrown up over the falling chest because the body turns about its middle (truePath). */
-  var DRIVE = { pike: [0.3, 1.25], tuck: [0.185, 1.4] };
+     are thrown up over the falling chest because the body turns about its middle (truePath).
+     Owner, 29 Dec 2026: 801< still had a slight hitch into take-off and the pike was a bit slow. The chest had stopped speeding up for 0.08 s as the feet left, waiting
+     for the hips. Now the hips fold at full pace from the bed and ease into the last of the shape (foldIn), so the chest speeds up all the way. [by when, how early] */
+  var DRIVE = { pike: [0.3, 1.9], tuck: [0.22, 2.2] };
+  function foldIn(x, b) { x = clamp01(x); return 1 - Math.pow(1 - x, b + 1) * (1 + (b + 1) * x); }   // 0 to 1: quick at the start, a long soft end
   // How fast (degrees a second) the trunk tips along the bed as a flight starts (or ends: from 1).
   function tipSpeed(f, from) {
     var v = new THREE.Vector3(), d = from ? -0.004 : 0.004; from = from || 0; function tip(u) { v.set(0, 1, 0).applyQuaternion(f.at(u).q); return Math.atan2(v.x, v.y) / DEG; }
@@ -477,8 +482,8 @@
   function flightLean(off, land) { return function (u) { return off * (1 - range(u, 0, 0.35)) + land * range(u, 0.8, 1); }; }
   /* On the bed the turn is never switched on or off: the body is still turning as the feet land (in: degrees a second) and is stopped as the
      bed goes down, then starts into the next skill (out) before the feet leave. */
-  function bedLean(from, vIn, to, vOut, dur) {
-    var w = 0.55, mi = vIn * dur * w, share = Math.max(to ? 0.45 : 0.3, Math.min(0.85, 2 * Math.abs(to) / Math.max(1, Math.abs(vOut)) / dur)), roll = rollIn(to, vOut, dur, 1 - share);   // share: just long enough to speed up steadily
+  function bedLean(from, vIn, to, vOut, dur, soft) {                 // soft: into a tuck or pike, the push eases off as the feet leave (rollSoft)
+    var w = 0.55, mi = vIn * dur * w, share = Math.max(to ? 0.45 : 0.3, Math.min(0.85, 2 * Math.abs(to) / Math.max(1, Math.abs(vOut)) / dur)), roll = (soft ? rollSoft : rollIn)(to, vOut, dur, 1 - share);   // share: just long enough to speed up steadily
     return function (s) { var k = clamp01(s / w); return from * (1 - k * k * (3 - 2 * k)) + mi * k * (1 - k) * (1 - k) + roll(s); };
   }
   // The same as the feet leave, with the fold still growing (rollLean); and the fold growing on the bed up to that speed.
@@ -486,6 +491,10 @@
   function rollIn(to, speed, dur, from) {
     from = from == null ? ROLL.from : from; var w = 1 - from, m = speed * dur * w;
     return function (s) { var k = clamp01((s - from) / w); return to * k * k * (3 - 2 * k) + m * k * k * (k - 1); };
+  }
+  // The same, but up to its full speed just before the end, so there is no sudden stop in the speeding up.
+  function rollSoft(to, speed, dur, from) {
+    var w = 1 - from, m = speed * dur * w; return function (s) { var k = clamp01((s - from) / w); return k * k * (6 * to - 3 * m + k * (5 * m - 8 * to + k * (3 * to - 2 * m))); };
   }
   function makeFlight(el, yaw, parts) {
     var T = flightTime(el), H = G * T * T / 8, total = el.q * 90, sgn = el.dir === 'B' ? 1 : -1;
@@ -561,7 +570,7 @@
       // a half in (811, 813, 815) is turned quickly off the bed, then straight into the shape (owner, Dec 2026); bigger twist-ins take
       // longer, so they can be read
       } else if (k === 0) { a = 0.02; b = t === 1 ? 0.33 + (el.free ? 0.02 : 0.13) * (1 - openAmt) : Math.min(0.72, 0.4 + 0.09 * t); }
-      else if (bigOut && k === n - 1) { a = bigOutStart(t) - (el.free && n > 2 ? 0.01 : 0); b = twistEnd(t); rin = rout = BIG_OUT.ramp; }
+      else if (bigOut && k === n - 1) { a = bigOutStart(t, el.free) - (el.free && n > 2 ? 0.01 : 0); b = twistEnd(t); rin = rout = BIG_OUT.ramp; }
       else if (k === n - 1) { a = 0.4; b = twistEnd(t); if (el.free) { a = 0.405; rin = 0.1; } }
       else { a = 0.28; b = 0.72; }
       wins.push({ k: k, t: t, a: a, b: b, rin: rin, rout: rout });
@@ -598,8 +607,8 @@
       return smooth(g);
     }
 
-    var outFrom = bigOut ? bigOutStart(el.tw[n - 1]) - BIG_OUT.lead : 0;       // where the opening starts (moved earlier below so it takes KICK_T)
-    function outOpen(local) { return range(local, outFrom, bigOutStart(el.tw[n - 1]) + BIG_OUT.open); }
+    var outFrom = bigOut ? bigOutStart(el.tw[n - 1], el.free) - BIG_OUT.lead : 0;       // where the opening starts (moved earlier below so it takes KICK_T)
+    function outOpen(local) { return range(local, outFrom, bigOutStart(el.tw[n - 1], el.free) + BIG_OUT.open); }
 
     // Somersault progress: faster while the body is compact (a second pass uses the opened-up shape).
     var N = 200, cum, rot;
@@ -641,7 +650,7 @@
     var kickW = 0.13;
     // A big twist out opens to twist, before the usual 12 o'clock kick-out. That is how the skill is done, not a fault, so the
     // kick-out clock (early, late, never open) isn't used for it. 823o and 825o in an open tuck are straight by their late kick.
-    if (bigOut) { pOpen = kickLate ? 0.58 : bigOutStart(el.tw[n - 1]) + BIG_OUT.open; openMax = 1; kickW = BIG_OUT.lead + BIG_OUT.open; }
+    if (bigOut) { pOpen = kickLate ? 0.58 : bigOutStart(el.tw[n - 1], el.free) + BIG_OUT.open; openMax = 1; kickW = BIG_OUT.lead + BIG_OUT.open; }
     function kicked(r) { return range(r * n - (n - 1), pOpen - kickW, pOpen) * openMax; }
     if (bigOut) {
       // once the body opens it stays long to the landing, so the somersault is slower from there
@@ -704,7 +713,7 @@
       var o = {};
       function when(k, local) { return k === 0 && local <= 0 ? 0 : whenRot((k + local) / n); }
       if (byClock) { o.k1 = when(n - 1, pOpen); o.k0 = Math.max(0.02, o.k1 - OPEN_D); }
-      if (kickLate) { o.w1 = when(n - 1, bigOutStart(el.tw[n - 1]) + BIG_OUT.open); o.w0 = Math.max(0.02, o.w1 - OPEN_D); }
+      if (kickLate) { o.w1 = when(n - 1, bigOutStart(el.tw[n - 1], el.free) + BIG_OUT.open); o.w0 = Math.max(0.02, o.w1 - OPEN_D); }
       if (steady) {
         var list = [];
         wins.forEach(function (w) {
@@ -785,7 +794,7 @@
           // the legs come up to the shape first and the arms, still overhead, follow and take hold (real clips); a twist that starts
           // straight away needs the arms in at once
           var early = wins.length && wins[0].k === 0 && wins[0].a < 0.1, wait = early ? 0 : 0.028 * ST.lag;
-          mid = lerpParts(startP, mid, drive ? Math.pow(range(u, 0, drive[0]), drive[1]) : range(u, early ? 0 : 0.008, el.free && early && foldOff ? 0.3 : holdA), range(u, wait, holdA + wait + (el.free && early && foldOff ? 0.06 : 0)));
+          mid = lerpParts(startP, mid, drive ? foldIn(u / drive[0], drive[1]) : range(u, early ? 0 : 0.008, el.free && early && foldOff ? 0.3 : holdA), range(u, wait, holdA + wait + (el.free && early && foldOff ? 0.06 : 0)));
           // while a big twist out is still turning, the arms stay wrapped: the opening pose (arms down) waits for its end
           // Tucked and piked somersaults open by the clock (CoP 20.2.1.3): straight (180 deg) at 12 o'clock is
           // on time; 1, 2 or 3 o'clock is late; never fully open is the worst. Then stay straight to 3 o'clock
@@ -1643,7 +1652,7 @@
     }
     // chest: how far the body leans along the bed as the feet land (degrees; chest low on landing, X.chest); tip: how fast it is still turning then
     var chest = 0, tip = 0;
-    function onBed(c, to, vOut) { return chest || tip || to || vOut ? leanSeg(c, bedLean(chest, tip, to || 0, vOut || 0, c.dur), parts) : c; }
+    function onBed(c, to, vOut, soft) { return chest || tip || to || vOut ? leanSeg(c, bedLean(chest, tip, to || 0, vOut || 0, c.dur, soft), parts) : c; }
     els.forEach(function (el, i) {
       var f = makeFlight(el, yaw, parts), tv = el.travel || [0, 0], feet0 = el.from === 'feet', turns = el.q >= 4, way = Math.cos(yaw * DEG), out = Math.cos(f.endYaw * DEG);
       var off = !turns || !feet0 ? 0 : (el.dir === 'F' ? f.foldOff : el.club ? -BACK_OFF / 3 : -BACK_OFF) * way, land = turns ? (f.foldLand || (el.to === 'feet' && el.exec && el.exec.chest) || 0) * out : 0;
@@ -1654,7 +1663,7 @@
       // for landings on the seat, back or front (those spread the weight and go in less deep: dip ~ time x speed / 4)
       var vAvg = vIn < 0.5 ? f.v0 : (vIn + f.v0) / 2, cdur = feet0 ? Math.min(0.4, 0.29 + 0.05 * Math.max(0, 6 - vAvg)) : Math.min(0.4, 2.5 / vAvg);
       var c = push(at(makeContact(pose, el.from, yaw, true, parts, cdur, false, vIn, f.v0, f.startPose, null, feet0, f.go), px, pz, px, pz, yaw, el.from));
-      if (feet0) onBed(c, off, turns ? tipSpeed(f) : 0);
+      if (feet0) onBed(c, off, turns ? tipSpeed(f) : 0, f.go && f.go.hip);
       push(f); keepFeetUp(f, parts.B); keepToesUp(f, parts.B);
       chest = land; tip = turns && el.to === 'feet' ? tipSpeed(f, 1) : 0;
       px += tv[0]; pz += tv[1];

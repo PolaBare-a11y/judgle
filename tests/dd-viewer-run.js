@@ -279,6 +279,14 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
     for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.4; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (was !== null) { let v = a - was; while (v < -180) v += 360; v /= dt; peak = Math.max(peak, v); if (peak > 150) drop = Math.min(drop, v / peak); } was = a; }
     check('forward take-off: the turn never pauses between the bed and the shape: ' + name + ' (' + sex + ')', drop > least, drop.toFixed(2));
   });
+  // 801, 803 and 12001: the chest goes on speeding up as the feet leave (before, it stood still for 0.08 s, a slight hitch), and the pike closes without waiting (owner, 29 Dec 2026)
+  [['801o', [0, 1], 'o'], ['801<', [0, 1], '<'], ['803o', [0, 3], 'o'], ['803<', [0, 3], '<'], ['12001<', [0, 0, 1], '<']].forEach(([name, tw, shape]) => [1.45, 1.6, 1.8].forEach(air => {
+    const tl = T.traTimeline([E(4, [0], 'B', '/'), E(4 * tw.length, tw, 'F', shape)].map(e => Object.assign(e, { air })), sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start), b = tl.segs[tl.segs.indexOf(f) - 1];
+    const at = t => tip(t < 0 ? b.at(1 + t / b.dur) : f.at(t / f.dur)), speed = t => { let v = at(t + 0.005) - at(t - 0.005); while (v < -180) v += 360; return v / 0.01; }, v = []; for (let t = -0.06; t < 0.1; t += 0.01) v.push(speed(t));
+    let dip = 0, top = 0; v.forEach(x => { top = Math.max(top, x); dip = Math.max(dip, top - x); }); const bent = f.at(0.2 / f.dur).pose.hip;
+    check('take-off: the chest keeps speeding up as the feet leave: ' + name + ' ' + air + ' s (' + sex + ')', dip < 8 && speed(0.08) > speed(0) + (shape === '<' ? 20 : 4), dip.toFixed(0) + ' lost, ' + speed(0).toFixed(0) + ' to ' + speed(0.08).toFixed(0) + ' degrees a second');
+    check('take-off: well into the shape after 0.2 s: ' + name + ' ' + air + ' s (' + sex + ')', bent > 78, bent.toFixed(0));
+  }));
   // 801 and 803: the hips keep driving up into the shape (never slower than the middle of the body, which only gravity slows) and the legs sweep up behind without stopping (owner, 24 Dec 2026)
   [['801o', [0, 1], 'o'], ['801<', [0, 1], '<'], ['803o', [0, 3], 'o'], ['803<', [0, 3], '<']].forEach(([name, tw, shape]) => [1.45, 1.7, 1.9].forEach(air => {
     const tl = T.traTimeline([E(4, [0], 'B', '/'), E(8, tw, 'F', shape)].map(e => Object.assign(e, { air })), sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start); let slow = 9999, vy = 99, was = null, y = 0; const mid = u => { const g = f.at(u); return g.y + F.middle(body[sex].B, g).y; }, v0 = (mid(0.002) - mid(0)) / 0.002 / f.dur;
@@ -356,7 +364,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
 /* ---------- Twists: speed, start and finish ----------
    Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
    [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
-[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.4, 10.9, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 11, 2.3, 3], ['803<', 'F', 3.4, 9.8, 11, 2.3, 3],
+[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.4, 10.7, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 10.4, 2.3, 3], ['803<', 'F', 3.4, 9.8, 10.4, 2.3, 3],
   ['813o', 'B', 3.8, 9.8, 11, 2.3, 3], ['813<', 'B', 3.8, 9.8, 11, 2.3, 3], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.3, 3], ['823<', 'F', 4, 9.8, 11, 2.3, 3],
   ['805o', 'F', 4, 8.8, 10.2, 3, 3.6], ['825o', 'F', 4.9, 8.8, 10.2, 3, 3.6], ['825<', 'F', 5, 8.8, 10.2, 3, 3.6], ['12001o', 'F', 3.9, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.3, 3], ['12003<', 'F', 4.2, 9.8, 11, 2.3, 3],
   ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 3.3]]
