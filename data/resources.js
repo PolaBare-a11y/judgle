@@ -1,4 +1,6 @@
-/* RESOURCE LIBRARY - add or edit videos, PDFs and links here. Tags drive the filter buttons. */
+/* RESOURCE LIBRARY - add or edit videos, PDFs and links here. Tags drive the filter buttons.
+   landing: the video shows real landings with this one deduction. The Landing Deductions Trainer offers it after a wrong stability
+   answer in the same discipline ('DMT', 'TUM' or 'TRP') and deduction. On TRP the deduction is outbounce and stability together. */
 const resourceData = [
 	{
 		id: 'res3',
@@ -6,6 +8,7 @@ const resourceData = [
 		title: 'TRP Instability Deductions - No Deduction',
 		description: 'A compilation of routine finishes with no outbounce or stability deductions',
 		videoId: '6NX9BeV8r2o',
+		landing: { discipline: 'TRP', deduction: 0 },
 		tags: ['Execution']
 	},
 	{
@@ -14,6 +17,7 @@ const resourceData = [
 		title: 'TRP Instability Deductions - 0.1 Deduction',
 		description: 'A compilation of routine finishes with 0.1 for outbounce or stability deductions',
 		videoId: 'Qs65j_Tos7Q',
+		landing: { discipline: 'TRP', deduction: 0.1 },
 		tags: ['Execution']
 	},
 	{
@@ -22,6 +26,7 @@ const resourceData = [
 		title: 'TRP Instability Deductions - 0.2 Deduction',
 		description: 'A compilation of routine finishes with 0.2 for instability (outbounce included)',
 		videoId: '1RbzrN0n8dE',
+		landing: { discipline: 'TRP', deduction: 0.2 },
 		tags: ['Execution']
 	},
 	{
@@ -46,6 +51,7 @@ const resourceData = [
 		title: 'DMT Instability Deductions - No Deduction',
 		description: 'A compilation of routine finishes with no deductions for instability',
 		videoId: 'Nxg5WjYFfvM',
+		landing: { discipline: 'DMT', deduction: 0 },
 		tags: ['Execution']
 	},
 	{
@@ -54,6 +60,7 @@ const resourceData = [
 		title: 'DMT Instability Deductions - 0.1 Deduction',
 		description: 'A compilation of routine finishes with 0.1 deduction for instability',
 		videoId: 'ljnwU-s5pi8',
+		landing: { discipline: 'DMT', deduction: 0.1 },
 		tags: ['Execution']
 	},
 	{
@@ -62,6 +69,7 @@ const resourceData = [
 		title: 'DMT Instability Deductions - 0.2 Deduction',
 		description: 'A compilation of routine finishes with 0.2 deduction for instability',
 		videoId: 'HJF5reAIkU4',
+		landing: { discipline: 'DMT', deduction: 0.2 },
 		tags: ['Execution']
 	},
 	{
@@ -70,6 +78,7 @@ const resourceData = [
 		title: 'DMT Instability Deductions - 0.3 Deduction',
 		description: 'A compilation of routine finishes with 0.3 deduction for instability',
 		videoId: '4P8YqcmX1xk',
+		landing: { discipline: 'DMT', deduction: 0.3 },
 		tags: ['Execution']
 	},
 	{
@@ -78,6 +87,7 @@ const resourceData = [
 		title: 'DMT Instability Deductions - 1.0 Deduction',
 		description: 'A compilation of routine finishes with 1.0 deduction for instability',
 		videoId: '9QfVUR-8ZpY',
+		landing: { discipline: 'DMT', deduction: 1 },
 		tags: ['Execution']
 	},
 	{

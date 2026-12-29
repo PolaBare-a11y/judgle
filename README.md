@@ -92,6 +92,21 @@ newsletter note and foot measurements go behind the **Why?** link. Each fault ha
 On trampoline, a foot or a fall on the end deck is 1.0 and only a hand is 0.5 (TRA 20.2.2.3). Passes added to a package start with
 an empty coach note.
 
+## Learning from misses (landings.html)
+
+The rules, limits and wording are in `js/landings-rules.js`. Page code is in `js/landings.js` ("LEARNING FROM MISSES").
+
+- **Real video:** after a wrong stability answer the page offers the example video with the same discipline and deduction. Videos are
+  matched by their `landing` label in `data/resources.js`, so a new one is picked up once it has that label. The trampoline videos are
+  sorted by outbounce and stability together, so those match on the total. No match (all of tumbling for now), or offline: nothing shows.
+- **The line:** each discipline keeps its last 30 landings on the device (`landingsHistory` in storage). From 10 landings it says what is
+  good (at least 9 in 10 right) and the one thing most often missed (3 or more times, and at least 1 in 3). Nothing stands out: no line.
+- **Practise my misses:** a wrong part of a ruling is a miss until that kind is right three times in a row. About 2 in 3 landings are a kind
+  the judge misses; the others deliberately aren't, so the answer isn't always the same. It always scores the whole ruling.
+- Only random practice and Practise my misses count. Shared passes and packages don't.
+- **Package creator:** the Package and + Add to Package buttons show only with the admin sign-in from the home page (`syncPackageAccess`).
+  This only hides them. `?pkg=` links open for everyone.
+
 ## Shared links (landings.html)
 
 `?s=` (one pass) and `?pkg=` (a package) links can be written by anyone, so `cleanBlueprint` and `cleanPackageItems` in
@@ -325,6 +340,7 @@ and marked so search engines skip it.
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
   following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.
+- `node tests/landings-run.js` - Landings Trainer: what counts as a miss, the plain line, Practise my misses, and which videos match.
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
   judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split).
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.

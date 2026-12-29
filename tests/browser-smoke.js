@@ -450,6 +450,43 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('landings: a pass added to a package starts with a blank coach note', await p.evaluate(() => { addCurrentScenarioToPackage(); const n = state.pkgBuilder.items.pop().note; savePackageToStorage(); return n === ''; }));
     check('landings: genuine links give the same pass and ruling', kept.length === 0, kept.join());
 
+    // Landings: learning from misses (the rules are tested in tests/landings-run.js)
+    await p.goto(base + 'landings.html'); await p.evaluate(() => localStorage.removeItem('judgle_landings_history_v1')); await p.reload(); await p.waitForTimeout(200);
+    const seen = (...ids) => p.evaluate(ids => ids.map(i => document.getElementById(i).getClientRects().length > 0), ids);
+    // Answers the pass on screen as the panel would, except: low = stability 0.1 off, miss = never adds the +0.2
+    await p.evaluate(() => { window.answer = o => { const s = state.scenario; if (s.discipline === 'TRP') { if (s.hasOutbounce) selectOutbounce(s.outbounceInfo.ded); } else { selectZone(s.zoneEval.initZone.code); if (s.officialZoneChange && !(o && o.miss)) toggleWorseZoneMove(); } selectStability(o && o.low ? (s.officialStability === 0.1 ? 0.2 : 0.1) : s.officialStability); submitRuling(); };
+      window.pass = b => { state.discipline = b.d; updateDisciplineUI(); nextScenario(); state.scenario = buildScenarioFromBlueprint(b); state.selectedOutbounce = b.d === 'TRP' && !b.ob ? 0 : null; }; });
+    check('landings: nothing about results on a first visit, and no package creator', (await seen('history-card', 'open-pkg-btn')).join() === 'false,false');
+    const offers = await p.evaluate(() => { const at = { d: 'DMT', f: -1, tx: 1.9, ty: 0, sx: 0.2, sy: 0 }, bed = { d: 'TRP', f: 1, ob: true, tx: 2.1, ty: 0, sx: 0.3, sy: 0 }, out = [];
+      const ask = (b, o) => { pass(b); answer(o); const v = document.getElementById('video-offer'); out.push(v.getClientRects().length ? document.getElementById('video-title').textContent.slice(20) + ' ' + offeredVideo.title.split(' - ')[1] : '-'); };
+      ask({ ...at, st: 'STEP_BODY_RETURN' }, { low: true }); ask({ ...at, st: 'STEP_BODY_RETURN' }); ask({ ...at, st: 'STEPS_TO_HAND_TOUCH' }, { low: true }); ask({ ...at, d: 'TUM', st: 'STEP_BODY_RETURN' }, { low: true });
+      ask({ ...bed, obt: 'BODY_SHAPE_BREAK', st: 'ONE_STEP_RETURN' }, { low: true }); ask({ ...bed, obt: 'BODY_SHAPE_BREAK', st: 'STEP_BODY_RETURN' }, { low: true }); ask({ ...bed, sx: 0, obt: 'CLEAN_STRAIGHT', st: 'CLEAN_STICK' }, { low: true }); return out.join(' | '); });
+    check('landings: a real video only after a wrong stability answer with a match (trampoline on the total)', offers === 'with 0.2 0.2 Deduction | - | - | - | with 0.2 0.2 Deduction | - | with no deduction No Deduction', offers);
+    await p.evaluate(() => { pass({ d: 'DMT', f: -1, tx: 1.9, ty: 0, sx: 0.2, sy: 0, st: 'STEP_BODY_RETURN' }); answer({ low: true }); });
+    await p.click('#video-open'); const player = await p.evaluate(() => (document.querySelector('#video-frame iframe') || {}).src || ''); await p.evaluate(() => nextScenario());
+    check('landings: the video plays on the page and stops at the next pass', /youtube-nocookie\.com\/embed\/HJF5reAIkU4/.test(player) && await p.evaluate(() => !document.querySelector('#video-frame iframe')), player);
+    await p.evaluate(() => { landingLog = LandingsRules.empty(); setDiscipline('DMT'); for (let i = 0; i < 12; i++) { pass({ d: 'DMT', f: -1, tx: 2, ty: 0.26, sx: i % 2 ? 0.04 : 0, sy: i % 2 ? 0.48 : 0, st: i % 2 ? 'ONE_STEP_RETURN' : 'CLEAN_STICK' }); answer({ miss: true }); } nextScenario(); });
+    const lineNow = () => p.textContent('#history-line');
+    check('landings: the plain line', await lineNow() === 'Zones and stability are good. You often miss the +0.2.', await lineNow());
+    await p.reload(); await p.waitForTimeout(200);
+    check('landings: results are still there after a reload, each discipline on its own', await lineNow() === 'Zones and stability are good. You often miss the +0.2.' && await p.evaluate(() => { setDiscipline('TUM'); const t = document.getElementById('history-line').textContent; setDiscipline('DMT'); return t === ''; }));
+    await p.evaluate(() => setMode('PRIMARY')); await p.click('#practise-misses-btn');
+    const drill = await p.evaluate(() => { let yes = 0; for (let i = 0; i < 900; i++) { generateScenario(); if (state.scenario.officialZoneChange) yes++; }
+      return { mode: state.sessionMode + ' ' + state.mode, title: document.getElementById('session-title').textContent, share: yes / 900 }; });
+    check('landings: Practise my misses gives mostly the missed kind, not only that', drill.mode === 'MISSES COMBINED' && drill.title === 'Extra practice on the +0.2' && Math.abs(drill.share - 2 / 3) < 0.07 && !(await seen('history-card'))[0], JSON.stringify(drill));
+    const done = await p.evaluate(() => { let n = 0; const right = () => { const s = state.scenario; selectZone(s.zoneEval.initZone.code); if (s.officialZoneChange) toggleWorseZoneMove(); selectStability(s.officialStability); submitRuling(); nextScenario(); };
+      while (state.sessionMode === 'MISSES' && n++ < 200) right(); return [state.sessionMode, state.mode, document.getElementById('session-banner').classList.contains('hidden'), document.getElementById('history-line').textContent].join(); });
+    check('landings: three right in a row ends it, back in the mode it started from', done === 'RANDOM,PRIMARY,true,Zones and stability are good.', done);
+    await p.evaluate(() => { setMode('COMBINED'); const s = state.scenario; selectZone(s.zoneEval.initZone.code === 'A' ? 'B' : 'A'); selectStability(s.officialStability); submitRuling(); });
+    await p.click('#history-card .jg-info'); answer = false; dialogs = 0; await p.click('.lt-history-clear'); const keptLog = (await seen('history-card'))[0];
+    answer = true; await p.click('.lt-history-clear');
+    check('landings: Clear my history asks first, then clears', dialogs === 2 && keptLog && !(await seen('history-card'))[0] && await p.evaluate(() => localStorage.getItem('judgle_landings_history_v1') === null));
+    await p.evaluate(() => JudgleSignIn.save(JudgleStorage.KEYS.editorSignin, { token: 't', name: '' }, false)); await p.goto(base + 'landings.html?pkg=' + links.pkg); await p.waitForTimeout(200);
+    await p.evaluate(() => { selectZone('B'); selectStability(0); submitRuling(); });
+    check('landings: signed in shows the package creator; a package doesn\'t count towards results', (await seen('open-pkg-btn', 'result-add-pkg-btn', 'history-card')).join() === 'true,true,false' && await p.evaluate(() => localStorage.getItem('judgle_landings_history_v1') === null));
+    await p.evaluate(() => JudgleSignIn.clear(JudgleStorage.KEYS.editorSignin)); await p.goto(base + 'landings.html?pkg=' + links.pkg); await p.waitForTimeout(200);
+    check('landings: signed out, a package link still plays but the creator is hidden', await p.evaluate(() => state.sessionMode === 'PACKAGE') && (await seen('open-pkg-btn'))[0] === false);
+
     // Readable text in every theme
     const contrast = sel => p.evaluate(sel => { const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
       const rgb = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
