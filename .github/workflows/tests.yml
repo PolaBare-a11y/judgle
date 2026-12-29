@@ -44,6 +44,8 @@ jobs:
         run: node tests/selection-run.js
       - name: Qira Timing practice tests
         run: node tests/qira-run.js
+      - name: Landings Trainer tests
+        run: node tests/landings-run.js
       - name: Proxy worker tests
         run: node tests/worker-run.js
       - name: Judge assessment tests

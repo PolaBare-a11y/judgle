@@ -50,7 +50,8 @@
     const state = {
       discipline: 'DMT',          // 'DMT' | 'TUM' | 'TRP'
       mode: 'COMBINED',           // 'COMBINED' | 'PRIMARY' | 'STABILITY'
-      sessionMode: 'RANDOM',      // 'RANDOM' | 'SHARED' | 'PACKAGE'
+      sessionMode: 'RANDOM',      // 'RANDOM' | 'MISSES' | 'SHARED' | 'PACKAGE'
+      modeBefore: null,           // the mode to go back to after Practise my misses
       passNumber: 1,
       totalAttempts: 0,
       exactMatches: 0,
@@ -229,6 +230,8 @@
 
     // --- INITIALIZATION & URL DEEP-LINK PARSER ---
     window.addEventListener('DOMContentLoaded', () => {
+      loadHistory();
+      syncPackageAccess();
       loadSavedPackageFromStorage();
       renderPresetGrid();
       renderPackageModalList();
@@ -250,21 +253,20 @@
         const pkgData = decodePayload(pkgParam);
         const pkgItems = pkgData && Array.isArray(pkgData.items) ? cleanPackageItems(pkgData.items) : [];
         if (pkgItems.length > 0) {
-          state.pkgBuilder = {
+          linkPackage = {
             title: (typeof pkgData.title === 'string' && pkgData.title.slice(0, 120)) || 'Shared Training Package',
             delivery: pkgData.delivery === 'EXAM' ? 'EXAM' : 'GUIDED',
             items: pkgItems
           };
-          document.getElementById('pkg-title-input').value = state.pkgBuilder.title;
-          setPackageDelivery(state.pkgBuilder.delivery);
           renderPackageModalList();
-          launchPackageSession();
+          playPackage(linkPackage);
           return;
         }
       }
 
       updateDisciplineUI();
       renderInputButtons();
+      renderHistory();
       generateScenario();
     });
 
@@ -275,6 +277,7 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.target && e.target.closest && e.target.closest('#video-offer, #history-card')) return;   // these buttons take Enter and Space themselves
       if (e.key === 'r' || e.key === 'R') {
         replayAnimation(1.0);
       } else if (e.key === 's' || e.key === 'S') {
@@ -424,13 +427,17 @@
         state.selectedOutbounce = state.scenario.hasOutbounce ? null : 0.0;
       }
       renderInputButtons();
+      renderHistory();
       document.getElementById('scenario-label').textContent = `Shared ${bp.d} Pass • Deterministic Replay`;
       replayAnimation(1.0);
     }
 
     function exitSpecialSession() {
+      if (state.sessionMode === 'MISSES' && state.modeBefore) state.mode = state.modeBefore;
+      state.modeBefore = null;
       state.sessionMode = 'RANDOM';
       state.activePackage = null;
+      updateDisciplineUI();
       document.getElementById('session-banner').classList.add('hidden');
       document.getElementById('guided-prompt-bar').classList.add('hidden');
       document.getElementById('package-summary-panel').classList.add('hidden');
@@ -452,6 +459,23 @@
     }
 
     // --- DELIBERATE TRAINING PACKAGE BUILDER & PLAYLIST RUNNER (?pkg=...) ---
+    // A package link only plays. The package being built (state.pkgBuilder, kept on the device) changes only with Edit this package.
+    let linkPackage = null;   // the package from the link this page was opened with
+
+    function samePackage(a, b) {
+      const key = p => JSON.stringify([p.title, p.delivery, cleanPackageItems(p.items)]);
+      return key(a) === key(b);
+    }
+    function editLinkPackage() {
+      if (!linkPackage) return;
+      const own = state.pkgBuilder, n = own.items.length;
+      if (n && !confirm(`Replace the package you're building ("${own.title}", ${n} pass${n === 1 ? '' : 'es'}) with "${linkPackage.title}"? This can't be undone.`)) return;
+      state.pkgBuilder = { ...linkPackage, items: linkPackage.items.map(x => ({ ...x, bp: { ...x.bp } })) };
+      savePackageToStorage();
+      togglePackageModal(true);   // shows the new title, mode and passes
+      showToast(`You're now editing "${state.pkgBuilder.title}"`);
+    }
+
     function loadSavedPackageFromStorage() {
       {
         const parsed = JudgleStorage.getJSON(JudgleStorage.KEYS.landingsPackage, null);
@@ -591,6 +615,10 @@
 
     function renderPackageModalList() {
       updatePackageCountBadge();
+      const other = linkPackage && !samePackage(linkPackage, state.pkgBuilder);
+      document.getElementById('pkg-link-row').classList.toggle('hidden', !other);
+      if (other) document.getElementById('pkg-link-title').textContent = linkPackage.title;
+      document.getElementById('pkg-link-own').classList.toggle('hidden', !state.pkgBuilder.items.length);
       const list = document.getElementById('pkg-items-list');
       if (!list) return;
       list.innerHTML = '';
@@ -650,12 +678,16 @@
         return;
       }
       togglePackageModal(false);
+      playPackage(state.pkgBuilder);
+    }
+
+    function playPackage(pkg) {
       state.sessionMode = 'PACKAGE';
       state.mode = 'COMBINED';
       state.activePackage = {
-        title: state.pkgBuilder.title,
-        delivery: state.pkgBuilder.delivery,
-        items: state.pkgBuilder.items.map(x => ({ ...x, bp: { ...x.bp } })),
+        title: pkg.title,
+        delivery: pkg.delivery,
+        items: pkg.items.map(x => ({ ...x, bp: { ...x.bp } })),
         index: 0,
         results: []
       };
@@ -678,6 +710,8 @@
         return;
       }
 
+      hideVideo();
+      renderHistory();
       pkg.index = idx;
       const item = pkg.items[idx];
       state.discipline = item.bp.d;
@@ -731,6 +765,7 @@
     function showPackageSummaryScreen() {
       const pkg = state.activePackage;
       if (!pkg) return;
+      hideVideo();
 
       document.getElementById('judging-form').classList.add('hidden');
       document.getElementById('result-panel').classList.add('hidden');
@@ -777,6 +812,12 @@
           : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white';
       });
 
+      ['COMBINED', 'PRIMARY', 'STABILITY'].forEach(m => {
+        document.getElementById(`mode-${m}`).className = m === state.mode
+          ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition bg-slate-800 text-white border border-slate-700/80'
+          : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white';
+      });
+
       document.getElementById('mode-PRIMARY').textContent = disc === 'TRP' ? 'Outbounce' : 'Zone';
 
       const zoneGroup = document.getElementById('zone-input-group');
@@ -815,13 +856,6 @@
         exitSpecialSession();
       }
       state.mode = mode;
-      ['COMBINED', 'PRIMARY', 'STABILITY'].forEach(m => {
-        const btn = document.getElementById(`mode-${m}`);
-        btn.className = m === mode
-          ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition bg-slate-800 text-white border border-slate-700/80'
-          : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white';
-      });
-
       updateDisciplineUI();
       nextScenario();
     }
@@ -1768,17 +1802,38 @@
       };
     }
 
+    // Makes up a landing and shows it. In Practise my misses it is mostly one of the kinds the judge misses.
     function generateScenario() {
+      state.scenario = state.sessionMode === 'MISSES' ? rollMissedScenario() : rollScenario();
       if (state.discipline === 'TRP') {
-        state.scenario = generateTrampolineScenario();
         state.selectedOutbounce = state.scenario.hasOutbounce ? null : 0.0;
         renderInputButtons();
         document.getElementById('scenario-label').textContent =
           `Pass #${state.passNumber} • TRP Routine Finish${state.scenario.hasOutbounce ? ' + Outbounce' : ' (Direct Land)'}`;
-        replayAnimation(1.0);
-        return;
+      } else {
+        document.getElementById('scenario-label').textContent =
+          `Pass #${state.passNumber} • ${state.discipline} ${state.discipline === 'DMT' ? 'Dismount' : 'Pass End'}`;
       }
+      replayAnimation(1.0);
+    }
 
+    function rollScenario() {
+      return state.discipline === 'TRP' ? generateTrampolineScenario() : generateMatScenario();
+    }
+
+    // Rolls landings until one fits: a kind the judge misses, or (1 in 3) one that deliberately isn't.
+    function rollMissedScenario() {
+      const target = LandingsRules.pickTarget(LandingsRules.misses(landingLog, state.discipline));
+      let sc = null;
+      for (let i = 0; i < 1500; i++) {
+        sc = rollScenario();
+        const kinds = LandingsRules.marks(rulingParts(sc, panelAnswer(sc))).map(m => m.k);
+        if (LandingsRules.fits(kinds, Math.hypot(sc.stepDeltaX, sc.stepDeltaY) > 0.1, target)) break;
+      }
+      return sc;
+    }
+
+    function generateMatScenario() {
       const facing = state.discipline === 'TUM'
         ? -1
         : (Math.random() < SCENARIO_ODDS.dmtFacingBedProb ? -1 : 1);
@@ -1921,11 +1976,7 @@
         sub: stab.type
       };
 
-      state.scenario = buildScenarioFromBlueprint(bp);
-      document.getElementById('scenario-label').textContent =
-        `Pass #${state.passNumber} • ${state.discipline} ${state.discipline === 'DMT' ? 'Dismount' : 'Pass End'}`;
-
-      replayAnimation(1.0);
+      return buildScenarioFromBlueprint(bp);
     }
 
     function weightedPick(items, weights) {
@@ -2074,6 +2125,12 @@
         };
       }
 
+      const answer = isTRP
+        ? { outbounce: state.selectedOutbounce, stability: state.selectedStability }
+        : { zone: state.selectedZoneCode, change: state.selectedWorseZone ? 0.2 : 0.0, stability: state.selectedStability };
+      rememberLanding(answer);
+      offerVideo(answer);
+
       const accPct = Math.round((state.exactMatches / state.totalAttempts) * 100);
       document.getElementById('stat-acc').textContent = `${accPct}% (${state.exactMatches}/${state.totalAttempts})`;
 
@@ -2126,6 +2183,13 @@
         return;
       }
 
+      if (state.sessionMode === 'MISSES' && !LandingsRules.misses(landingLog, state.discipline).length) {
+        exitSpecialSession();
+        showToast('You\'ve got these now. Back to random practice.');
+        return;
+      }
+
+      hideVideo();
       state.passNumber++;
       state.submitted = false;
       state.selectedZoneCode = null;
@@ -2139,8 +2203,128 @@
       document.getElementById('validation-msg').classList.add('hidden');
 
       renderInputButtons();
+      renderHistory();
       generateScenario();
     }
+
+    // ============================================================================
+    // LEARNING FROM MISSES: the plain line, Practise my misses, the real videos (rules: js/landings-rules.js)
+    // ============================================================================
+    let landingLog = LandingsRules.empty();   // kept on this device only
+
+    function loadHistory() {
+      landingLog = LandingsRules.clean(JudgleStorage.getJSON(JudgleStorage.KEYS.landingsHistory, null));
+    }
+
+    // The parts of a ruling that count, as { you, panel } pairs. A part the mode doesn't score is left out.
+    function rulingParts(sc, you) {
+      const parts = {}, main = state.mode !== 'STABILITY', stab = state.mode !== 'PRIMARY';
+      if (sc.discipline === 'TRP') {
+        // With a hand touch or fall only the greater fault counts, so the outbounce isn't being tested
+        if (main && sc.hasOutbounce && sc.officialStability < 0.5) parts.outbounce = { you: you.outbounce, panel: sc.outbounceInfo.ded };
+      } else if (main) {
+        parts.zone = { you: you.zone, panel: sc.zoneEval.initZone.code };
+        parts.change = { you: you.change, panel: sc.officialZoneChange };
+      }
+      if (stab) parts.stability = { you: you.stability, panel: sc.officialStability };
+      return parts;
+    }
+    function panelAnswer(sc) {
+      return sc.discipline === 'TRP'
+        ? { outbounce: sc.outbounceInfo.ded, stability: sc.officialStability }
+        : { zone: sc.zoneEval.initZone.code, change: sc.officialZoneChange, stability: sc.officialStability };
+    }
+
+    // Only random practice and Practise my misses count: shared passes and packages are picked by someone else.
+    function rememberLanding(answer) {
+      if (state.sessionMode !== 'RANDOM' && state.sessionMode !== 'MISSES') return;
+      LandingsRules.addLanding(landingLog, state.discipline, LandingsRules.marks(rulingParts(state.scenario, answer)));
+      JudgleStorage.setJSON(JudgleStorage.KEYS.landingsHistory, landingLog);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const line = LandingsRules.line(landingLog, state.discipline), kinds = LandingsRules.misses(landingLog, state.discipline);
+      const card = document.getElementById('history-card');
+      card.classList.toggle('hidden', state.sessionMode !== 'RANDOM' || (!line && !kinds.length));
+      card.classList.toggle('lt-no-line', !line);
+      document.getElementById('history-line').textContent = line;
+      document.getElementById('history-disc').textContent = LandingsRules.NAMES[state.discipline];
+      document.getElementById('practise-misses-btn').classList.toggle('hidden', !kinds.length);
+      document.getElementById('session-banner').classList.toggle('lt-misses', state.sessionMode === 'MISSES');
+      if (state.sessionMode === 'MISSES') {
+        document.getElementById('session-title').textContent = kinds.length ? LandingsRules.practiceTitle(kinds) : 'You\'ve got these now.';
+      }
+    }
+
+    function practiseMisses() {
+      if (!LandingsRules.misses(landingLog, state.discipline).length) return;
+      state.modeBefore = state.mode;
+      state.sessionMode = 'MISSES';
+      state.mode = 'COMBINED';       // a miss can be in any part of the ruling
+      updateDisciplineUI();
+      document.getElementById('session-banner').classList.remove('hidden');
+      document.getElementById('session-badge').textContent = 'MY MISSES';
+      document.getElementById('session-coach-note').textContent = '';
+      JudgleHelp.closeInfo(document.getElementById('history-card'));
+      nextScenario();
+      window.scrollTo(0, 0);         // the button is at the bottom, the pass is at the top
+    }
+
+    function clearHistory() {
+      if (!confirm('Clear your DMT, TUM and TRP results on this device? This can\'t be undone.')) return;
+      landingLog = LandingsRules.empty();
+      JudgleStorage.remove(JudgleStorage.KEYS.landingsHistory);
+      JudgleHelp.closeInfo(document.getElementById('history-card'));
+      renderHistory();
+      showToast('History cleared.');
+    }
+
+    /* ---- Real video after a wrong stability answer (data/resources.js). Nothing shows when there isn't a match, or offline. ---- */
+    let offeredVideo = null;
+    function offerVideo(answer) {
+      hideVideo();
+      const sc = state.scenario;
+      if (state.mode === 'PRIMARY' || answer.stability === sc.officialStability || navigator.onLine === false) return;
+      if (sc.landedOnEndDeck && !sc.hasOutbounce) return;    // the 10th skill isn't counted: that 0.0 isn't a clean landing
+      // The trampoline videos are sorted by outbounce and stability together, so those match on the total
+      const ded = sc.discipline === 'TRP' ? sc.officialTotal : sc.officialStability;
+      offeredVideo = LandingsRules.videoFor(resourceData, sc.discipline, ded);
+      if (!offeredVideo) return;
+      const words = LandingsRules.videoWords(sc.discipline, ded);
+      document.getElementById('video-title').textContent = words.title;
+      document.getElementById('video-sub').textContent = words.sub;
+      document.getElementById('video-caption').textContent = words.caption;
+      document.getElementById('video-open').classList.remove('hidden');
+      document.getElementById('video-offer').classList.remove('hidden');
+    }
+    function playVideo() {
+      if (!offeredVideo) return;
+      document.getElementById('video-frame').replaceChildren(JudgleUtils.youTubeFrame(offeredVideo.videoId, offeredVideo.title));
+      document.getElementById('video-open').classList.add('hidden');
+      document.getElementById('video-player').classList.remove('hidden');
+    }
+    function closeVideo() {
+      document.getElementById('video-frame').replaceChildren();   // also stops it playing
+      document.getElementById('video-player').classList.add('hidden');
+      document.getElementById('video-open').classList.remove('hidden');
+    }
+    function hideVideo() {
+      offeredVideo = null;
+      closeVideo();
+      document.getElementById('video-offer').classList.add('hidden');
+    }
+
+    /* ---- The package creator shows only with the admin sign-in from the home page (footer lock icon). Package links work for everyone. ---- */
+    function syncPackageAccess() {
+      const on = !!JudgleSignIn.load(JudgleStorage.KEYS.editorSignin);
+      document.getElementById('open-pkg-btn').classList.toggle('hidden', !on);
+      document.getElementById('result-add-pkg-btn').classList.toggle('hidden', !on);
+      document.getElementById('result-share-row').classList.toggle('grid-cols-2', on);
+      if (!on) togglePackageModal(false);
+    }
+    window.addEventListener('storage', e => { if (e.key === JudgleStorage.KEYS.editorSignin) syncPackageAccess(); });
+    window.addEventListener('pageshow', e => { if (e.persisted) syncPackageAccess(); });
 
     // ============================================================================
     // ANIMATION LOOP (1.0s PRE-ROLL COUNTDOWN) & HIGH-DPI CANVAS RENDERER
