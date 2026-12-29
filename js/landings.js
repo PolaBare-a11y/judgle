@@ -253,15 +253,13 @@
         const pkgData = decodePayload(pkgParam);
         const pkgItems = pkgData && Array.isArray(pkgData.items) ? cleanPackageItems(pkgData.items) : [];
         if (pkgItems.length > 0) {
-          state.pkgBuilder = {
+          linkPackage = {
             title: (typeof pkgData.title === 'string' && pkgData.title.slice(0, 120)) || 'Shared Training Package',
             delivery: pkgData.delivery === 'EXAM' ? 'EXAM' : 'GUIDED',
             items: pkgItems
           };
-          document.getElementById('pkg-title-input').value = state.pkgBuilder.title;
-          setPackageDelivery(state.pkgBuilder.delivery);
           renderPackageModalList();
-          launchPackageSession();
+          playPackage(linkPackage);
           return;
         }
       }
@@ -461,6 +459,23 @@
     }
 
     // --- DELIBERATE TRAINING PACKAGE BUILDER & PLAYLIST RUNNER (?pkg=...) ---
+    // A package link only plays. The package being built (state.pkgBuilder, kept on the device) changes only with Edit this package.
+    let linkPackage = null;   // the package from the link this page was opened with
+
+    function samePackage(a, b) {
+      const key = p => JSON.stringify([p.title, p.delivery, cleanPackageItems(p.items)]);
+      return key(a) === key(b);
+    }
+    function editLinkPackage() {
+      if (!linkPackage) return;
+      const own = state.pkgBuilder, n = own.items.length;
+      if (n && !confirm(`Replace the package you're building ("${own.title}", ${n} pass${n === 1 ? '' : 'es'}) with "${linkPackage.title}"? This can't be undone.`)) return;
+      state.pkgBuilder = { ...linkPackage, items: linkPackage.items.map(x => ({ ...x, bp: { ...x.bp } })) };
+      savePackageToStorage();
+      togglePackageModal(true);   // shows the new title, mode and passes
+      showToast(`You're now editing "${state.pkgBuilder.title}"`);
+    }
+
     function loadSavedPackageFromStorage() {
       {
         const parsed = JudgleStorage.getJSON(JudgleStorage.KEYS.landingsPackage, null);
@@ -600,6 +615,10 @@
 
     function renderPackageModalList() {
       updatePackageCountBadge();
+      const other = linkPackage && !samePackage(linkPackage, state.pkgBuilder);
+      document.getElementById('pkg-link-row').classList.toggle('hidden', !other);
+      if (other) document.getElementById('pkg-link-title').textContent = linkPackage.title;
+      document.getElementById('pkg-link-own').classList.toggle('hidden', !state.pkgBuilder.items.length);
       const list = document.getElementById('pkg-items-list');
       if (!list) return;
       list.innerHTML = '';
@@ -659,12 +678,16 @@
         return;
       }
       togglePackageModal(false);
+      playPackage(state.pkgBuilder);
+    }
+
+    function playPackage(pkg) {
       state.sessionMode = 'PACKAGE';
       state.mode = 'COMBINED';
       state.activePackage = {
-        title: state.pkgBuilder.title,
-        delivery: state.pkgBuilder.delivery,
-        items: state.pkgBuilder.items.map(x => ({ ...x, bp: { ...x.bp } })),
+        title: pkg.title,
+        delivery: pkg.delivery,
+        items: pkg.items.map(x => ({ ...x, bp: { ...x.bp } })),
         index: 0,
         results: []
       };

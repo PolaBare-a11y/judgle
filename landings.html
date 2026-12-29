@@ -365,6 +365,12 @@
 
       <!-- Modal Body -->
       <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Opened from a package link that isn't the package being built: offer to edit it (editLinkPackage) -->
+        <div id="pkg-link-row" class="hidden bg-surface p-3 rounded-xl border border-slate-800">
+          <p class="mb-2">You opened a link to <strong id="pkg-link-title"></strong>.<span id="pkg-link-own"> Your own package below hasn't changed.</span></p>
+          <button type="button" data-on-click='["editLinkPackage"]' class="btn-tactile py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-700/60 text-sky-200 text-xs font-bold">Edit this package</button>
+        </div>
+
         <!-- Package Metadata & Mode Toggle -->
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-surface p-3 rounded-xl border border-slate-800">
           <div class="sm:col-span-7">
