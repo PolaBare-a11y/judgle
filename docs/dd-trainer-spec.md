@@ -134,6 +134,9 @@ skill, and the page marks the answers.
   - Every joint was still at once for nearly a third of a routine. Now about a seventh: a tuck or pike is squeezed in and let go, a straight body makes
     small corrections (`LIVE`). Smaller in Easy mode. They never change a shape.
   - 1 1/2 twists or more out is never done from a loose shape any more (`tight` at least 0.75, triples 0.95): there would be no time to twist.
+  - Fine-tuned after the owner watched it (29 Dec 2026: 800 and 821 good, 801< a slight hitch into take-off and the pike a bit slow, 803 into the twist slightly
+    earlier). 801, 803 and 12001: the chest had stopped speeding up for 0.08 s as the feet left. Now it speeds up all the way (`rollSoft`, `foldIn`), and in an 801< the
+    hips are bent 90 degrees after 0.2 s in the air (was 67). 1 1/2 twists out (803, 813, 823, 12003) start about 25 minutes on the clock earlier, 0.05 s (`bigOutStart`, trampoline only).
   - `tests/dd-viewer-run.js` measures all of this on the bones ("True to physics").
 - Double mini jump on (owner, 24 Dec 2026: faster, to show the speed they hit it): 0.33 s and 2.3 m (`HURDLE`; was about 0.55 s and 2.1 m), low, arriving
   sitting back with the feet well ahead of the hips and the arms coming up (`P.hurdleLand`), as in the STS passes (0.35-0.4 s). The run's speed carries on over the feet.
