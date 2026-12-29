@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/rtinput.css">
   <title>Electronic Judging Interface - Judgle</title>
-  <meta name="description" content="Record trampoline, double mini and tumbling execution deductions in real time by swipe, touch, handwriting or grid, then review and export them.">
+  <meta name="description" content="Record trampoline, double mini and tumbling execution deductions in real time, or write DD codes by hand, then review and export.">
   <meta name="jg-footer" content="In development: aiming to create an electronic judging input method that gives real-time scoring for audiences.">
   <meta name="jg-help" content="rtinput">
   
@@ -52,6 +52,21 @@
         </div>
       </div>
 
+      <!-- WHAT IS BEING JUDGED: execution (the input methods below) or difficulty (js/rtinput-dd.js) -->
+      <div class="setup-section-card">
+        <div class="section-title" style="color:var(--wgym-green);">What are you judging?</div>
+        <div class="preset-group">
+          <div class="preset-card selected" id="roleExecCard" data-on-click='["ddRole", "execution"]'>
+            <h4>Execution</h4>
+            <p>Deductions for each skill</p>
+          </div>
+          <div class="preset-card" id="roleDdCard" data-on-click='["ddRole", "difficulty"]'>
+            <h4>Difficulty <span class="dd-tag">Testing</span></h4>
+            <p>Write the DD codes by hand</p>
+          </div>
+        </div>
+      </div>
+
       <!-- TOP SECTION: GYMSPORT DISCIPLINE SELECTOR -->
       <div class="setup-section-card">
         <div class="section-title" style="color:var(--wgym-purple);">
@@ -89,6 +104,35 @@
         </div>
       </div>
 
+      <!-- DIFFICULTY -->
+      <div id="ddSetup" class="setup-section-card hidden">
+        <div class="section-title" style="color:var(--wgym-green);">
+          Write DD Codes
+          <button type="button" class="jg-info" data-info="ddHowInfo" aria-label="How to write DD codes"></button>
+        </div>
+        <div class="section-desc jg-info-text hidden" id="ddHowInfo">
+          <p><b>Feet to feet:</b> leave off the somersault count. 001&lt; is 12001&lt;, 01&lt; is 801&lt;, 1/ is 41/. A dash is the same as 0. Finish each skill with its shape: a circle, &lt; or a stroke. Then pause, and it moves on.</p>
+          <p><b>Landing on the back or front, or leaving it:</b> write the whole code: 30/, 10/, 51&lt;, 70&lt;. Jumps are o, &lt; and ^. A seat drop, and seat to feet, are two dashes.</p>
+          <p><b>Tumbling:</b> write the pass without stopping: ( round-off, f flic-flac, ^ whipback, then --/ or 22/. Put a dot in front of a forward somersault.</p>
+          <p>Don't stop to fix a mistake. You can change any code on the review.</p>
+        </div>
+        <div class="dd-fields">
+          <label id="ddAthleteField">Athlete, for the bonus <select id="ddAthlete" data-on-change='["ddPref", "athlete", "$value"]'><option value="female">Women</option><option value="male">Men</option></select></label>
+          <label>Pause that ends a skill <select id="ddPause" data-on-change='["ddPref", "pause", "$value"]'><option value="300">0.3 seconds</option><option value="400">0.4 seconds</option><option value="500">0.5 seconds</option><option value="700">0.7 seconds</option><option value="900">0.9 seconds</option></select></label>
+        </div>
+        <button class="btn-primary btn-recognizer-start" id="ddStart" data-on-click='["startRoutine", "difficulty"]' style="width:100%;">Start Writing</button>
+        <div class="dd-teach">
+          <span class="section-desc" id="ddTaught"></span>
+          <span class="dd-teach-btns">
+            <button type="button" class="dd-act" id="ddTeach" data-on-click='["ddTeach"]'>Teach my marks</button>
+            <button type="button" class="dd-act hidden" id="ddForget" data-on-click='["ddForget"]'>Forget</button>
+          </span>
+        </div>
+        <div class="section-desc">In testing: not for official results yet.</div>
+      </div>
+
+      <!-- EXECUTION: the input methods -->
+      <div id="execSetup" class="dd-exec">
       <!-- SECTION 0: NUMBER RECOGNITION INTERFACE -->
       <div class="setup-section-card">
         <div class="section-title" style="color:var(--wgym-green);">
@@ -244,6 +288,7 @@
         </div>
 
         <button class="btn-primary" data-on-click='["startRoutine", "grid"]' style="width:100%; margin-top:4px;">Start Grid Judging</button>
+      </div>
       </div>
       <div data-jg-footer-mount></div>
 
@@ -402,6 +447,18 @@
     </div>
 
     <!-- 3. REVIEW & EDIT SCREEN -->
+    <!-- 2E. DIFFICULTY: the whole screen is the pad (js/rtinput-dd.js) -->
+    <div id="ddScreen" class="dd-screen hidden">
+      <div class="dd-prompt hidden" id="ddPrompt" aria-live="polite">
+        <div><b id="ddAsk"></b><small id="ddAskNote"></small></div>
+        <button type="button" class="dd-act" data-on-click='["ddTeachEnd"]'>Cancel</button>
+      </div>
+      <div class="dd-pad" id="ddPadBox">
+        <canvas id="ddCanvas" aria-label="Write the DD codes here"></canvas>
+        <span class="dd-status" id="ddStatus" aria-hidden="true"></span>
+      </div>
+    </div>
+
     <div id="reviewScreen" class="review-screen hidden">
 
       <div class="review-log-nav" id="reviewLogNav">
@@ -430,7 +487,8 @@
         <div id="recentTitleChips" class="recent-chips-row hidden"></div>
       </div>
 
-      <div class="score-banner">
+      <div class="score-banner dd-banner hidden" id="ddBanner"></div>
+      <div class="score-banner" id="execBanner">
         <div class="score-box">
           <span class="score-lbl">Skills</span>
           <div class="value-controls-group">
@@ -492,7 +550,13 @@
 <script src="js/judgle-trainer.js"></script>
 <script src="data/help.js"></script>
 <script src="js/judgle-help.js"></script>
+<script src="js/dd-rules.js"></script>
+<script src="js/live-score-rules.js"></script>
+<script src="js/ddpad-rules.js"></script>
+<script src="js/dd-live-rules.js"></script>
+<script src="js/dd-ink.js"></script>
 <script src="js/rtinput.js"></script>
+<script src="js/rtinput-dd.js"></script>
 <script src="js/register-sw.js"></script>
 </body>
 </html>

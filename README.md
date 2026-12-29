@@ -68,6 +68,13 @@ but their shared data stays behind the Worker passwords.
   Number Recognition only (Multi-Touch scores two fingers as 0.2; a Grid tap scores as soon as it lands).
 - The routine being judged is saved on the device after every entry (`routineDraft` in `js/judgle-storage.js`). After a reload,
   Setup offers it: Resume or Discard. It is cleared once the routine is in the log.
+- **Difficulty** (`js/rtinput-dd.js`, in testing): the judge writes DD codes by hand on a full-screen pad (`js/dd-ink.js`). `js/rtinput.js` still runs the
+  page, log and unfinished routine, and hands over to `RtDD` when `currentInterface` is `difficulty`. A live routine has no answers, so nothing is marked.
+  - `js/dd-live-rules.js` (tests: `tests/dd-live-run.js`) reads the ink with DD Pad's marks. The same marks can mean two skills (30/ is a 3/4 or 830/), so
+    `resolve` finds the likeliest way through the whole routine from where each skill lands. A tumbling pass has no pauses and is read as one string.
+  - Only **Misread** teaches Judgle (`ddLearnt`). It also uses the marks taught here or on DD Pad, and the routines saved by DD Pad.
+  - Log entries have `kind: 'dd'`; the last 20 keep their ink. The CSV has extra columns at the end.
+  - Repeats are checked within one routine or pass. DMT and TUM repeats across passes aren't checked yet.
 - Reset mid-routine asks first, a deleted log entry can be undone, and a message shows if the device's storage is full.
 
 ## Qira HD Simulator (qira.html)
