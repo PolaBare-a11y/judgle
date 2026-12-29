@@ -411,7 +411,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(base + 'landings.html?pkg=' + links.pkg); await p.waitForTimeout(200);
     await p.evaluate(() => { selectZone('A'); selectStability(0); submitRuling(); });
     const note = await p.textContent('#rule-explanation');
-    await p.evaluate(() => { nextScenario(); togglePackageModal(true); }); await p.waitForTimeout(200);
+    await p.evaluate(() => { nextScenario(); togglePackageModal(true); editLinkPackage(); }); await p.waitForTimeout(200);
     check('landings: code in a package link shows as text and never runs', note.includes('N"<img') && await p.evaluate(() => !window.__ran && state.activePackage.items.length === 1 && !document.querySelector('#rule-explanation img, #pkg-items-list img, #pkg-sum-list img') && document.querySelector('#pkg-items-list input').value.startsWith('N"<img')));
     await p.goto(base + 'landings.html?s=' + links.s); await p.waitForTimeout(200);
     check('landings: a pass link with bad values still opens safely', await p.evaluate(() => state.sessionMode === 'SHARED' && !window.__ran));
@@ -485,6 +485,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.evaluate(() => { selectZone('B'); selectStability(0); submitRuling(); });
     check('landings: signed in shows the package creator; a package doesn\'t count towards results', (await seen('open-pkg-btn', 'result-add-pkg-btn', 'history-card')).join() === 'true,true,false' && await p.evaluate(() => localStorage.getItem('judgle_landings_history_v1') === null));
     await p.evaluate(() => JudgleSignIn.clear(JudgleStorage.KEYS.editorSignin)); await p.goto(base + 'landings.html?pkg=' + links.pkg); await p.waitForTimeout(200);
+    // A package link never changes the package being built
+    await p.evaluate(() => { JudgleSignIn.save(JudgleStorage.KEYS.editorSignin, { token: 't', name: '' }, false); state.pkgBuilder = { title: 'Mine', delivery: 'EXAM', items: [] }; addPresetToPackage(0); addPresetToPackage(1); });
+    const stored = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('wgym_landing_pkg_v1')); return [s.title, s.delivery, s.items.length].join(); });
+    const coachLink = await p.evaluate(() => encodePayload({ title: 'Coach drill', delivery: 'GUIDED', items: [DELIBERATE_PRESETS[2]] }));
+    await p.goto(base + 'landings.html?pkg=' + coachLink); await p.waitForTimeout(200);
+    const plays = await p.evaluate(() => [state.sessionMode, state.activePackage.title, state.activePackage.items.length].join());
+    check('landings: a package link plays, and the package being built is kept', plays === 'PACKAGE,Coach drill,1' && await stored() === 'Mine,EXAM,2', plays + ' | ' + await stored());
+    await p.click('#open-pkg-btn'); const offer = (await seen('pkg-link-row'))[0] && await p.textContent('#pkg-link-title') === 'Coach drill' && await p.inputValue('#pkg-title-input') === 'Mine';
+    answer = false; dialogs = 0; await p.click('#pkg-link-row button'); const keptMine = await stored(); answer = true; await p.click('#pkg-link-row button');
+    check('landings: Edit this package asks first, then loads it', offer && dialogs === 2 && keptMine === 'Mine,EXAM,2' && await stored() === 'Coach drill,GUIDED,1' && !(await seen('pkg-link-row'))[0] && await p.inputValue('#pkg-title-input') === 'Coach drill');
+    await p.evaluate(() => { clearPackageItems(); JudgleSignIn.clear(JudgleStorage.KEYS.editorSignin); }); await p.goto(base + 'landings.html?pkg=' + links.pkg); await p.waitForTimeout(200);
     check('landings: signed out, a package link still plays but the creator is hidden', await p.evaluate(() => state.sessionMode === 'PACKAGE') && (await seen('open-pkg-btn'))[0] === false);
 
     // Readable text in every theme
