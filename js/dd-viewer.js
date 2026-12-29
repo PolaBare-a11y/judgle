@@ -113,7 +113,7 @@
      middle of the shin (m), to the front of it in a tuck and the back in a pike (front) and to the outside (out); how far the elbows swing out (degrees);
      how far down the shin (at). In a loose shape the arms can't get that far, so the hands hold on nearer the knee.
      Gives [sh, el] degrees in the arm's own plane; GRIP_Q then turns that plane in to the leg. */
-  var GRIP = { tuck: { off: 0.098, front: 0.8, out: 0.6, elbow: 24, at: 0.45 }, pike: { off: 0.068, front: -0.55, out: 0.85, elbow: 24, at: 0.6 } };
+  var GRIP = { tuck: { off: 0.098, front: 0.8, out: 0.6, elbow: 27, at: 0.45, palm: 110, curl: 75 }, pike: { off: 0.068, front: -0.55, out: 0.85, elbow: 24, at: 0.6, palm: 125, curl: 75 } };
   var GRIP_Q = new THREE.Quaternion(), GRIP_E = new THREE.Quaternion(), GRIP_A = new THREE.Vector3(), GRIP_B = new THREE.Vector3(), NO_Q = new THREE.Quaternion();
   function gripReach(B, p, side) {
     var s = p.spine * SPINE_K, g = p.knee > 60 ? GRIP.tuck : GRIP.pike, h = p.hip * DEG, kn = (p.hip - p.knee) * DEG, o = g.off * g.front, mid = B.torso * SPINE_MID, x, y, z, flat, L;
@@ -147,7 +147,7 @@
     parts.arms.forEach(function (A) {
       var sh = p.sh, el = p.el, abd = p.abd;
       var reach = grab > 0.01 ? gripReach(B, p, A.side) : null;
-      if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 0, grab) + 20 * Math.sin(Math.PI * grab); }
+      if (reach) { sh = lerp(sh, reach[0], grab); el = lerp(el, reach[1], grab); abd = lerp(abd, 0, grab) + 24 * Math.sin(Math.PI * grab); }
       // twisting: one arm wraps high across the chest, the other lower and tighter
       if (asym) {
         var wrap = asym * clamp01((el - 35) / 40);                  // only once the arms are folded in
@@ -167,7 +167,7 @@
         A.shPart.forEach(function (o, i) { o.quaternion.multiply(ROLL_Q.setFromAxisAngle(AX_Y, turnIn * BD.SH[i])); });
       }
       A.el.rotation.set(0, 0, el * DEG); BD.partWay(A, BD.ELBOW, A.elPart, 0, el * DEG);
-      var curl = lerp(p.curl || 0, 75, grab), palm = lerp(p.palm || 0, 80, grab);
+      var hold = p.knee > 60 ? GRIP.tuck : GRIP.pike, curl = lerp(p.curl || 0, hold.curl, grab), palm = lerp(p.palm || 0, hold.palm, grab);
       A.hand.rotation.set(0, -A.side * palm * DEG, -curl * 0.35 * DEG, 'YZX'); A.fingers.rotation.set(0, 0, -curl * 0.65 * DEG);
       if (p.wristP) A.hand.rotation.z = (A.side > 0 ? p.wristP : p.wristN) * DEG;   // the palm flat on the track (js/dd-ground.js)
       if (p.prone) {
@@ -286,7 +286,7 @@
     var geo = new THREE.PlaneGeometry(BED.hx * 2, BED.hz * 2, 48, 24); geo.rotateX(-Math.PI / 2);
     var pos = geo.attributes.position, prof = new Float32Array(pos.count);
     for (var i = 0; i < pos.count; i++) prof[i] = bedProfile(pos.getX(i), pos.getZ(i));
-    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.8, side: THREE.DoubleSide }));
+    var bed = new THREE.Mesh(geo, root.DDOutfit.underShade(THREE, new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.8, side: THREE.DoubleSide })));
     bed.receiveShadow = bed.castShadow = true; g.add(bed);
     var lastDip = 0, pcx = 0, pcz = 0, psp = 0, lastA = 0, lastB = 0, rest = new Float32Array(pos.array), wave = new Float32Array(pos.count);
     // springs: 38 along each side and 20 at each end, from the edge of the bed to the frame
@@ -952,7 +952,7 @@
     var nx = Math.round(L / 0.08), nz = Math.round(W / 0.08), box = new THREE.BoxGeometry(L, 0.3, W, nx, 1, nz), up = box.groups[2], ix = Array.from(box.index.array);
     ix.splice(up.start, up.count); box.setIndex(ix); box.clearGroups(); box.translate(x0 + L / 2, top - 0.15, 0);   // no top of its own: the zones are the top
     var m = new THREE.Mesh(box, side); m.receiveShadow = true; m.castShadow = true; g.add(m);
-    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W, nx, nz), new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), vertexColors: true, color: 0xe4e4e4, roughness: 0.95 }));
+    var face = new THREE.Mesh(new THREE.PlaneGeometry(L, W, nx, nz), root.DDOutfit.underShade(THREE, new THREE.MeshStandardMaterial({ map: zoneMatTex(L, W, zones), vertexColors: true, color: 0xe4e4e4, roughness: 0.95 })));
     face.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(face.geometry.attributes.position.count * 3).fill(1), 3));
     face.geometry.rotateX(-Math.PI / 2); face.geometry.translate(x0 + L / 2, top + 0.002, 0); face.receiveShadow = true; g.add(face);
     return softTop([box, face.geometry], true);
@@ -980,7 +980,7 @@
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    var bed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: root.DDLook.weaveTile(THREE, 24, 8), roughness: 0.8, side: THREE.DoubleSide }));
+    var bed = new THREE.Mesh(geo, root.DDOutfit.underShade(THREE, new THREE.MeshStandardMaterial({ vertexColors: true, map: root.DDLook.weaveTile(THREE, 24, 8), roughness: 0.8, side: THREE.DoubleSide })));
     bed.receiveShadow = bed.castShadow = true; g.add(bed);
     var last = { d: 0, x: 0, a: 0, b: 0 }, rest = new Float32Array(pos.array), sideN = 26;
     // springs along both sides, as on the trampoline
@@ -1242,7 +1242,7 @@
 
   function buildTUM(scene) {
     var g = new THREE.Group();
-    var trackM = new THREE.MeshStandardMaterial({ color: PAD, roughness: 0.8 }), lineM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 });
+    var trackM = root.DDOutfit.underShade(THREE, new THREE.MeshStandardMaterial({ color: PAD, roughness: 0.8 })), lineM = root.DDOutfit.underShade(THREE, new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8 }));
     var track = new THREE.Mesh(new THREE.BoxGeometry(TUMT.len, -TUMT.floor, TUMT.halfW * 2, 250, 1, 14), trackM), soft = [track.geometry];
     track.geometry.translate(TUMT.len / 2, TUMT.floor / 2, 0); track.receiveShadow = true; g.add(track);
     // markings: the centre line, and the two edge lines that mark the outer edge of the performing area
@@ -1732,6 +1732,9 @@
   // The wall is a plain mid grey-blue, so dark and light outfits, hair and skin all stand out against it; everything behind the
   // athlete is close to it in colour and lightness (quiet()), so the hall stays quieter than the athlete.
   var WALL = 0x26282d, QUIET = 0.72;
+  /* The stands, walls and roof are drawn on their own (this layer), a little out of focus as through a camera, so the athlete stands out. The picture is kept
+     and used again until the camera moves: the crowd is three quarters of all the triangles in the view (owner, 29 Dec 2026). */
+  var FAR = 1;
   var HALL = { x0: -28, x1: 46, z0: -15, z1: 15, h: 12, barrier: -8.5 };
   function canvasTex(w, h, draw, rx, ry) { return root.DDLook.canvasTex(THREE, w, h, draw, rx, ry); }
   function buildHall(scene) {
@@ -1751,11 +1754,14 @@
         var cut = rnd() * w; x.fillRect(cut, i * 16, 1, 16);
       }
     }, W / 4, D / 4);
-    var floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.75 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, 0); floor.receiveShadow = true; g.add(floor);
+    // (only as far as the barrier: everything behind that is drawn on its own, see FAR)
+    var floorD = HALL.z1 - HALL.barrier; wood.repeat.set(W / 4, floorD / 4);
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(W, floorD), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.75 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, (HALL.z1 + HALL.barrier) / 2); floor.receiveShadow = true; g.add(floor);
     // the competition area: blue carpet under the apparatus
     var area = new THREE.Mesh(new THREE.PlaneGeometry(62, 11), mat(0x26354d, 0.95));
     area.rotation.x = -Math.PI / 2; area.position.set(9, 0.004, -0.5); area.receiveShadow = true; g.add(area);
+    var near = [floor, area];
     // walls (a light concrete colour), with a darker skirting band
     var wallM = mat(WALL, 1), bandM = mat(0x2b2d32, 0.95);
     box(W, HALL.h, 0.3, new THREE.MeshStandardMaterial({ map: root.DDLook.drape(THREE, W / 12), roughness: 1 }), cx, HALL.h / 2, HALL.z0);
@@ -1798,7 +1804,7 @@
     var banW = 4, banMs = [new THREE.MeshStandardMaterial({ map: banA, roughness: 0.8 }), new THREE.MeshStandardMaterial({ map: banB, roughness: 0.8 })];
     for (var bx = HALL.x0 + 1 + banW / 2, k2 = 0; bx < HALL.x1 - 1; bx += banW + 0.05, k2++) {
       var b = new THREE.Mesh(new THREE.BoxGeometry(banW, 1, 0.06), [mat(0x1b2b5e), mat(0x1b2b5e), mat(0x1b2b5e), mat(0x1b2b5e), banMs[k2 % 2], mat(0x1b2b5e)]);
-      b.position.set(bx, 0.5, HALL.barrier); g.add(b);
+      b.position.set(bx, 0.5, HALL.barrier); g.add(b); near.push(b);
     }
     // roof: steel trusses across the hall with rows of light panels between them
     var steel = new THREE.MeshStandardMaterial({ color: lin(0x55606e), roughness: 0.8, metalness: 0.3 });
@@ -1830,6 +1836,7 @@
       var sc = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.03), screenM); sc.position.set(sx, 0.92, -0.15); sc.rotation.x = -0.25; judges.add(sc);
       var ps = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.005, 0.3), top); ps.position.set(sx + 0.35, 0.775, 0.05); judges.add(ps);
     }
+    g.children.forEach(function (o) { if (near.indexOf(o) < 0) o.layers.set(FAR); });
     g.add(judges);
     g.userData.judges = judges; g.userData.crowd = crowd.concat([backs, pans, webs]);
     scene.add(g);
@@ -1844,6 +1851,46 @@
     catch (e) { return false; }
   }
 
+  /* The thirteen rounded bars that stand in for the athlete when working out the shade (DDOutfit.shade): from, to and radius (m). */
+  function bodyShade(parts) {
+    var B = parts.B, U = root.DDOutfit.shade(THREE).bars.value, n = 0, big = B.shW > 0.19 ? 1.08 : 1; parts.root.updateMatrixWorld(true);
+    function bar(a, ay, b, by, r) { var p = U[n++], q = U[n++], m = a.matrixWorld.elements; p.set(m[4] * ay + m[12], m[5] * ay + m[13], m[6] * ay + m[14], r * big); m = b.matrixWorld.elements; q.set(m[4] * by + m[12], m[5] * by + m[13], m[6] * by + m[14], r * big); }
+    bar(parts.pelvis, -0.03, parts.chest, 0, 0.1); bar(parts.chest, 0.02, parts.neck, -0.1, 0.105); bar(parts.neck, 0.07, parts.neck, 0.14, 0.09);
+    parts.arms.forEach(function (A) { bar(A.sh, -0.04, A.el, 0, 0.04); bar(A.el, 0, A.hand, -0.06, 0.033); });
+    parts.legs.forEach(function (L) { bar(L.hip, -0.06, L.knee, 0, 0.068); bar(L.knee, 0, L.ankle, 0, 0.044); bar(L.ankle, 0, L.toes, 0, 0.045); });
+  }
+  function bounceFrom(c) { root.DDOutfit.shade(THREE).bounce.value.set(c[0] * 0.5, c[1] * 0.5, c[2] * 0.5, 0); }
+  /* The far side of the hall (layer FAR) as a picture of its own, a little soft, drawn behind everything else. draw(camera, size): makes it again only if the camera has
+     moved (size: its share of the screen's pixels). On a computer without the means, or after its 3D has stopped once, everything is drawn in one go as before. */
+  function backdrop(renderer, scene, simple) {
+    var on = renderer.capabilities.isWebGL2 && !simple;
+    var target = null, was = [], size = new THREE.Vector2(), quad = null;
+    if (on) {
+      // (marked like a headset's picture: three.js then finishes the colours as for the screen, so the hall's materials need only one version of their drawing code)
+      target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, encoding: THREE.sRGBEncoding }); target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
+      quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ toneMapped: false, depthTest: false, depthWrite: false, uniforms: { map: { value: target.texture }, blur: { value: new THREE.Vector2() } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+        fragmentShader: ['varying vec2 vUv; uniform sampler2D map; uniform vec2 blur;', 'void main() {',
+          'vec3 c = texture2D(map, vUv).rgb * 0.2;',
+          'c += (texture2D(map, vUv + blur * vec2(1.0, 0.0)).rgb + texture2D(map, vUv - blur * vec2(1.0, 0.0)).rgb + texture2D(map, vUv + blur * vec2(0.0, 1.0)).rgb + texture2D(map, vUv - blur * vec2(0.0, 1.0)).rgb) * 0.12;',
+          'c += (texture2D(map, vUv + blur * vec2(0.71, 0.71)).rgb + texture2D(map, vUv + blur * vec2(-0.71, 0.71)).rgb + texture2D(map, vUv + blur * vec2(0.71, -0.71)).rgb + texture2D(map, vUv - blur * vec2(0.71, 0.71)).rgb) * 0.08;',
+          'gl_FragColor = vec4(c, 1.0);', '}'].join('\n') }));
+      quad.frustumCulled = false; quad.renderOrder = -100; scene.add(quad);
+    }
+    return {
+      stale: function () { was = []; },
+      simple: function () { if (on) { on = false; quad.visible = false; } },
+      draw: function (camera, share) {
+        if (!on) { camera.layers.enable(FAR); return; }
+        camera.updateMatrixWorld(); renderer.getDrawingBufferSize(size); var w = Math.max(4, Math.round(size.x * share)), h = Math.max(4, Math.round(size.y * share)), now = camera.matrixWorld.elements.concat(camera.aspect, w, h);
+        if (was.length === now.length && now.every(function (x, i) { return Math.abs(x - was[i]) < 1e-4; })) return;
+        was = now; if (target.width !== w || target.height !== h) target.setSize(w, h);
+        quad.material.uniforms.blur.value.set(0.0034 / camera.aspect, 0.0034);            // the softness: a share of the picture's height, so it looks the same on every screen
+        var shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; camera.layers.set(FAR); renderer.setRenderTarget(target); renderer.render(scene, camera);
+        renderer.setRenderTarget(null); camera.layers.set(0); renderer.shadowMap.autoUpdate = shadows;
+      }
+    };
+  }
   function create(container, opts) {
     opts = opts || {};
     if (!THREE || !hasWebGL()) {
@@ -1874,7 +1921,7 @@
     });
     renderer.domElement.addEventListener('webglcontextrestored', function () {
       clearTimeout(backBy); if (stops > 3) { say('The 3D view keeps stopping on this computer. The skills are still described in words below.'); return; }
-      root.DDOutfit.setSimple(true); envLight = root.DDLook.environment(THREE, renderer); watch.done = true;
+      root.DDOutfit.setSimple(true); behind.simple(); envLight = root.DDLook.environment(THREE, renderer); watch.done = true;
       coach.userData.redo(); setAthlete({}); setDetail(stops > 1 ? 0 : Math.min(detail, 1)); frameAt(state.t); say(''); dirty = true;
     });
 
@@ -1901,7 +1948,8 @@
     [tramp, dmt, tum].forEach(function (g) {
       var seen = []; g.traverse(function (o) { if (o.isMesh && !o.material.map && !o.material.vertexColors && seen.indexOf(o.material) < 0) { seen.push(o.material); o.material.color.convertSRGBToLinear().multiplyScalar(0.8); } });
     });
-    scene.add(sun.target);
+    scene.add(sun.target); [soft, rim, fill, sun].forEach(function (l) { l.layers.enable(FAR); });
+    var behind = backdrop(renderer, scene, opts.simple);
     function makeTimeline() {
       return mode.disc === 'DMT' ? buildDMTTimeline(elements, parts, mode.passLens, mode.spotters) : mode.disc === 'TUM' ? buildTUMTimeline(elements, parts) : buildTimeline(elements, parts, mode.bounces);
     }
@@ -1911,7 +1959,7 @@
       if (!tu) coach.userData.place(mode.disc, d ? dmt : tramp);
       var fy = d ? DMT.floor - 0.005 : tu ? TUMT.floor - 0.005 : -1.16;
       if (!tu) { sun.position.x = 2; sun.target.position.x = 0; }
-      hall.position.y = fy;
+      hall.position.y = fy; behind.stale(); bounceFrom(d ? [0.62, 0.62, 0.6] : tu ? [0.1, 0.2, 0.42] : [0.66, 0.66, 0.64]);
       var ja = JUDGES_AT[mode.disc]; hall.userData.judges.position.set(ja[0], 0, ja[1]);
       if (!d) view.target.x = 0;
     }
@@ -2018,7 +2066,7 @@
       }
       if (view.follow) view.target.x = mode.disc === 'DMT' ? lerp(view.target.x, Math.min(Math.max(-1.5, Math.min(Math.max(3, landedX() - 0.5), f.x || 0)), (f.x || 0) + camDist() * Math.tan(camera.fov / 2 * DEG) * camera.aspect - 1.25), 0.08) : mode.disc === 'TUM' ? (Math.abs((f.x || 0) - view.target.x) > 3 ? (f.x || 0) : lerp(view.target.x, f.x || 0, 0.12)) : view.zoom ? (camera.aspect > 1.3 ? 0.5 : 0.85) * (f.x || 0) : 0;   // trampoline zoom: half the travel (most of it on a phone's narrower picture)
       if (parts.tail) parts.tail.update(t, bodyAt);                 // a ponytail or plait swings (js/dd-hair.js)
-      bodyAt(t);
+      bodyAt(t); bodyShade(parts);
       // zoom: follow the hips, but never below standing height (the camera would look up under the bed)
       if (view.follow) view.target.y = view.zoom ? Math.max(f.y, ZOOM_FLOOR[mode.disc] || 1) : fit.y;
       var k = -1;
@@ -2038,7 +2086,7 @@
       var want = state.slowTwists && Math.max(twistSpeed(state.t), twistSpeed(state.t + 0.05)) > 0.35 ? Math.min(1, SLOW_TWIST / state.speed) : 1;
       slowNow += (want - slowNow) * Math.min(1, dt * 14); return state.speed * slowNow;
     }
-    function render() { if (!ready) return; placeCamera(); renderer.render(scene, camera); dirty = false; }
+    function render() { if (!ready) return; placeCamera(); behind.draw(camera, detail > 2 ? 0.65 : 0.55); renderer.render(scene, camera); dirty = false; }
     /* Before the first picture: every piece of drawing code is started at once and the graphics driver prepares them side by side, while
        the page stays usable. One at a time (what drawing straight away does) froze a Windows PC for seconds. */
     var ready = false, started = 0;
@@ -2061,7 +2109,7 @@
       sun.castShadow = q.shadow > 0;
       scene.environment = d > 0 ? envLight : null; soft.intensity = d > 0 ? 0.12 : 0.6;
       if (q.shadow && sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-      hall.userData.crowd.forEach(function (o) { o.visible = !!q.crowd; });
+      hall.userData.crowd.forEach(function (o) { o.visible = !!q.crowd; }); behind.stale();
       resize();
     }
     // While playing, the time between pictures is watched: under about 45 a second for a second, the detail goes down a step. If
@@ -2201,7 +2249,7 @@
     return api;
   }
 
-  root.DDViewer = { create: create, _poses: P, _armsDown: armsDown,
+  root.DDViewer = { create: create, _poses: P, _grip: GRIP, _armsDown: armsDown,
     // for the tests: the figure and the bed's hollow, without a page or WebGL
     _give: { at: giveAt, shape: giveShape, sizes: GIVE, soft: softTop },
     _fig: { middle: middleOf, build: buildAthlete, applyPose: applyPose, bedProfile: bedProfile, bed: BED, ring: bedRing, pull: edgePull },

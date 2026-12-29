@@ -268,6 +268,10 @@
   // Skin: light soaks in and comes out warm where the light side turns to shade. Fabric: a soft sheen where it curves away.
   var SURFACE = [
     '{',
+    '  #ifdef SHADE',
+    '  reflectedLight.indirectDiffuse *= vShade.x; reflectedLight.indirectSpecular *= vShade.x; reflectedLight.directDiffuse *= mix(1.0, vShade.x, 0.55);',
+    '  reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce.rgb * vShade.y;',
+    '  #endif',
     '  float rimF = pow(1.0 - saturate(dot(normal, geometry.viewDir)), 3.0);',
     '  reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.8 + 0.03) * rimF * mix(0.4, 0.12, dSkin);',
     '  #if NUM_DIR_LIGHTS > 0',
@@ -278,6 +282,39 @@
     '  #endif',
     '}'
   ].join('\n');
+  /* Shade where the body is close to itself, and under it on the bed (owner, 29 Dec 2026: more like a real human). Real light can't get into the fold of a pike,
+     behind a knee or between an arm and the ribs. The athlete is stood in for by thirteen rounded bars (js/dd-viewer.js sets them each picture) and each
+     point works out how much of its own sky they block. Worked out per point, not per pixel, so it costs a phone next to nothing.
+     bounce: light coming back up off the bed or track (its colour, and how high up it is). */
+  var BARS = 13, shade = { bars: { value: null }, bounce: { value: null } };
+  function shadeUniforms(THREE) {
+    if (!shade.bars.value) { shade.bars.value = []; for (var i = 0; i < BARS * 2; i++) shade.bars.value.push(new THREE.Vector4(0, -99, 0, 0.01)); shade.bounce.value = new THREE.Vector4(0, 0, 0, 0); }
+    return shade;
+  }
+  var OPEN_SKY = ['uniform vec4 uBars[' + BARS * 2 + '];',
+    'float openSky(vec3 p, vec3 n) {',
+    '  float sky = 1.0;',
+    '  for (int i = 0; i < ' + BARS + '; i++) {',
+    '    vec3 a = uBars[i * 2].xyz, b = uBars[i * 2 + 1].xyz - a, d = p - a; d -= b * clamp(dot(d, b) / dot(b, b), 0.0, 1.0);',
+    '    float r = uBars[i * 2].w, l = max(length(d), r * 1.15), k = min(1.0, r / l); sky *= 1.0 - k * max(0.0, -dot(d, n) / l);',
+    '  }',
+    '  return sky;',
+    '}'].join('\n');
+  // The shade under the athlete on a bed, track or mat.
+  function underShade(THREE, m) {
+    var u = shadeUniforms(THREE);
+    m.onBeforeCompile = function (sh) {
+      if (simple) return;
+      sh.uniforms.uBars = u.bars;
+      sh.vertexShader = OPEN_SKY + '\nvarying float vSky;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSky = openSky((modelMatrix * vec4(transformed, 1.0)).xyz, vec3(0.0, 1.0, 0.0));');
+      sh.fragmentShader = 'varying float vSky;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, vSky, 0.8);');
+    };
+    m.customProgramCacheKey = function () { return 'dd-under' + (simple ? '-simple' : ''); }; return m;
+  }
+  // x: how much open sky a point sees; y: how much light comes back up to it from the bed (points facing down, near the bed)
+  var SHADE_AT = ['#include <project_vertex>',
+    '{ vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz, wn = normalize(mat3(modelMatrix) * objectNormal);',
+    '  float sky = openSky(wp, wn); vShade = vec2(mix(0.12, 1.0, sky), (0.5 - 0.5 * wn.y) * exp(-max(0.0, wp.y - uBounce.w) / 1.1) * sky); }'].join('\n');
   var noiseTex = null;
   function noise(THREE) {
     if (noiseTex) return noiseTex;
@@ -295,17 +332,18 @@
     key += '-' + u.uMale.value + u.uPart.value; if (simple) key += '-simple';
     var list = spare[key] || (spare[key] = []), m = list.pop(), plain = simple;
     if (m) {
-      var old = m.userData.uniforms; for (var n in u) old[n].value = u[n].value;
+      var old = m.userData.uniforms; for (var n in u) old[n].value = u[n].value;           // (the shade's own are shared by all)
       m.color.setRGB(1, 1, 1); m.userData.spare = false; return m;
     }
-    u.uNoise = { value: noise(THREE) };
+    u.uNoise = { value: noise(THREE) }; if (!plain) { shadeUniforms(THREE); u.uBars = shade.bars; u.uBounce = shade.bounce; }
     m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
     m.dispose = function () { if (!m.userData.spare) { m.userData.spare = true; list.push(m); } };
     m.onBeforeCompile = function (sh, renderer) {
       var fine = !plain && renderer.capabilities.isWebGL2;
       for (var k in u) sh.uniforms[k] = u[k];
-      sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + '\nvoid main');
-      sh.fragmentShader = (fine ? '#define NOISE\n' : '') + fixed + 'varying vec3 vStar; float dPix; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndPix = max(length(dFdx(vStar)), length(dFdy(vStar)));\n' + frag.main)
+      sh.vertexShader = 'varying vec3 vStar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStar = position;' + vert.main).replace('void main', vert.head + (plain ? '' : OPEN_SKY + '\nuniform vec4 uBounce; varying vec2 vShade;') + '\nvoid main');
+      if (!plain) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', SHADE_AT);
+      sh.fragmentShader = (fine ? '#define NOISE\n' : '') + (plain ? '' : '#define SHADE\nvarying vec2 vShade; uniform vec4 uBounce;\n') + fixed + 'varying vec3 vStar; float dPix; float dRough; float dSkin = 0.0; float dHeight = 0.0;\n' + GLSL + '\n' + (frag.head || '') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndPix = max(length(dFdx(vStar)), length(dFdy(vStar)));\n' + frag.main)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = dRough;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (fine ? RELIEF : ''))
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SURFACE);
@@ -396,5 +434,5 @@
     ].join('\n') });
   }
 
-  root.DDOutfit = { setSimple: function (on) { simple = !!on; }, choose: choose, shortsFor: shortsFor, footCover: footCover, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
+  root.DDOutfit = { shade: shadeUniforms, underShade: underShade, setSimple: function (on) { simple = !!on; }, choose: choose, shortsFor: shortsFor, footCover: footCover, material: material, shortsMaterial: shortsMaterial, hairMaterial: hairMaterial, tracksuitMaterial: tracksuitMaterial, uniforms: uniforms, GLSL: GLSL, apart: apart, light: light, BACKS: BACKS, DESIGNS: DESIGNS };
 })(typeof window !== 'undefined' ? window : this);

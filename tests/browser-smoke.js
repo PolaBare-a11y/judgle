@@ -910,6 +910,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       const n = { female: 0, male: 0 }; for (let s = 1; s <= 400; s++) n[v.randomLook(s).coach.sex]++; const same = JSON.stringify(v.randomLook(77).coach) === JSON.stringify(v.randomLook(77).coach);
       return [a === 'female' || a === 'male', b === '', n.female > 140 && n.male > 140, same].join(); });
     check('dd phone: a woman or man coach stands by the trampoline (left out on a slow phone)', coach === 'true,true,true,true', coach);
+    // the stands are drawn once and used again while the camera is still (they are most of the triangles), and they do show
+    const hall = await p.evaluate(() => { const v = window.__ddViewer, gl = v._gl(), d = v._detail, was = gl.drawElementsInstanced, t = v.time; let n = 0; gl.drawElementsInstanced = function (m, c, y, o, k) { n += c / 3 * k; return was.call(gl, m, c, y, o, k); };
+      const count = f => { n = 0; f(); return Math.round(n / 1000); }; v._setDetail(3); const still = count(() => { v.seek(1.2); v.seek(1.3); }), moved = count(() => { v._view(4, 5); v.seek(1.3); }); v._view(0, 5); v.seek(1.3);
+      const c = document.createElement('canvas'), cv = document.querySelector('#viewerMount canvas'); c.width = 80; c.height = 60; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 80, 60); const px = g.getImageData(0, 14, 80, 16).data, seen = new Set(); for (let i = 0; i < px.length; i += 4) seen.add([px[i] >> 3, px[i + 1] >> 3, px[i + 2] >> 3].join());
+      gl.drawElementsInstanced = was; v._setDetail(d); v.seek(t); return [still < 60, moved > 200, seen.size > 25, still, moved, seen.size].join(); });
+    check('dd phone: the crowd is drawn once, not in every picture', hall.startsWith('true,true,true'), hall);
     const where = await p.evaluate(async () => { const v = window.__ddViewer, d = v._detail, out = []; v._setDetail(3);
       for (const k of ['DMT', 'TUM', 'TRA']) { document.querySelector('[data-disc="' + k + '"]').click(); await new Promise(r => setTimeout(r, 600)); out.push(k + (v._coach ? ' coach' : ' none')); } v._setDetail(d); return out.join(); });
     check('dd phone: the coach is there on double mini and trampoline, not on tumbling', where === 'DMT coach,TUM none,TRA coach', where);

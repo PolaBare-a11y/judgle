@@ -416,6 +416,8 @@ Men, women and each kind of hair have their own short drawing code: one long ver
 the 3D with it, on every Windows PC. `tests/windows-smoke.js` checks this on a Windows machine on GitHub for every pull request.
 How light behaves on skin and fabric is `SURFACE` in `js/dd-outfit.js`. The drape is nearly black and the crowd calm on purpose, so
 the athlete stands out (a light from behind edges dark leotards and hair) (`QUIET` and `dim` in `js/dd-viewer.js`). On the slowest phones the soft light and crowd switch off.
+The stands, walls and roof (layer `FAR`) are a separate, slightly soft picture that is only drawn again when the camera moves (`backdrop` in `js/dd-viewer.js`). New things behind the
+barrier go on that layer; things in front of it don't. The shade in the folds of the body and under the feet is worked out per point from thirteen bars (`shade` in `js/dd-outfit.js`).
 
 ## Difficulty Trainer made-up routines and levels
 
