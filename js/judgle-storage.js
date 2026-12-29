@@ -20,6 +20,8 @@
     ddPadPrefs: 'judgle_ddpad_prefs',
     ddPadMarks: 'judgle_ddpad_marks',              // DD Pad: the judge's own marks, taught on the page [{name, strokes}]
     ddPadTries: 'judgle_ddpad_tries',              // DD Pad: the last routines written, with the ink, so the reader can be improved
+    ddLearnt: 'judgle_dd_learnt',                  // the judge's marks learned from misreads put right (Electronic Judging, Difficulty)
+    rtDdPrefs: 'judgle_rtinput_dd_prefs',          // Electronic Judging: execution or difficulty, the pause and the athlete
     qiraAudio: 'judgle_qira_audio',
     qiraVisited: 'judgle_qira_visited',            // Qira opened before: Guided is first, and already on, only on the first visit
     assessJudge: 'judgle_assess_judge',            // judge assessment sign-in: course code, name, GA number (js/judgle-signin.js)

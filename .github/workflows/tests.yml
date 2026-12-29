@@ -60,6 +60,8 @@ jobs:
         run: node tests/live-score-run.js
       - name: DD Pad (reading handwritten DD codes)
         run: node tests/ddpad-run.js
+      - name: Live DD (reading any routine, landings, double mini and tumbling)
+        run: node tests/dd-live-run.js
       - name: Difficulty Trainer rules (DD codes and DD)
         run: node tests/dd-run.js
       - name: Difficulty Trainer bulk check (thousands of routines and passes)

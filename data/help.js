@@ -38,10 +38,11 @@ window.JUDGLE_HELP = {
 
   rtinput: {
     title: 'Electronic Judging Interface',
-    purpose: 'Record execution deductions for each skill and the landing in real time, then review, adjust and export your log.',
+    purpose: 'Record execution deductions for each skill and the landing in real time, or write the DD codes by hand (in testing). Then review, adjust and export your log.',
     quick: [
-      'Choose the discipline: TRP (10 skills), DMT (2 skills) or TUM (8 skills).',
-      'Pick an input method: Number Recognition, Swipe, Multi-Touch or Grid, then tap its Start button.',
+      'Choose Execution or Difficulty, then the discipline: TRP (10 skills), DMT (2 skills) or TUM (8 skills).',
+      'Difficulty: tap Start Writing and write each DD code with your finger or a pen, eyes on the athlete.',
+      'Execution: pick an input method: Number Recognition, Swipe, Multi-Touch or Grid, then tap its Start button.',
       'Enter one deduction after each skill. The last entry is the landing.',
       'On the Review screen, fix any value with the minus and plus buttons and add an optional athlete or routine title.',
       'Tap Confirm & Next Routine. Open Log to revisit routines or export them as CSV.'
@@ -61,6 +62,24 @@ window.JUDGLE_HELP = {
       { heading: 'Grid', items: [
         ['Tap a zone', 'Skill values 0.0 to 0.5; landing 0.0, 0.1, 0.2, 0.3, 0.5, 1.0']
       ] },
+      { heading: 'Difficulty: writing', items: [
+        ['Feet to feet', 'Leave off the somersault count: 001< is 12001<, 01< is 801<, 1/ is 41/. A dash is the same as 0'],
+        ['Back or front landings', 'Write the whole code: 30/, 10/, 51<, 70<. Judgle uses the landing before to tell 31< (831<) from 51< (1 1/4)'],
+        ['Jumps and seat drops', 'o, < and ^. Two dashes for a seat drop, and again for seat to feet. Type a half twist jump (01) on the Review: by hand it looks like 0/'],
+        ['Tumbling', '( round-off, f flic-flac, ^ whipback, then --/ or 22/. A dot in front means forward. Write the pass without stopping'],
+        ['Pause', 'Ends each skill in TRP and DMT. One buzz: read. Two: unsure, or left blank'],
+        ['Teach my marks', 'Shows Judgle how you write each mark. For the tumbling marks, choose TUM first'],
+        ['Finish', 'By itself a couple of seconds after the last skill. Tap Finish if the routine stops early']
+      ] },
+      { heading: 'Difficulty: Review', items: [
+        ['Code box', 'Shows the whole code. Type over it to change it'],
+        ['Misread', 'After a change: Judgle read you wrongly, and learns from it'],
+        ['I wrote it wrong', 'After a change: your slip. Judgle doesn\'t learn from it'],
+        ['Repeat', 'Counts 0. Tap Not a repeat if it was done the other way (forward and backward can share a code)'],
+        ['Orange total', 'Some skills are missing from it. Type their codes'],
+        ['Skill number', 'Tap it to insert or remove a skill'],
+        ['Bonus', 'TRP: extra triples. TUM: extra big elements. Choose women or men']
+      ] },
       { heading: 'Any method', items: [
         ['Undo (top of the screen)', 'Take back the last entry. Tap again for the one before'],
         ['Two-finger double-tap', 'Also undoes, in Swipe and Number Recognition'], ['Ctrl or Cmd + Z', 'Undo (keyboard)'],
@@ -69,6 +88,7 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
+      'Difficulty is in testing: don\'t use it for official results yet. Repeats are checked within one routine or pass, not across passes.',
       'The landing scale is different from the skill scale: 0.0, 0.1, 0.2, 0.3, 0.5, 1.0.',
       'Train the handwriting recogniser by tapping a digit under Number Recognition and drawing it your way.',
       'If the routine ends early, tap Finish, then set the number of skills on the Review screen.',
