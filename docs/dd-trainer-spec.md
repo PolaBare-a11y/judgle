@@ -532,6 +532,14 @@ User: a thorough speed check of the model on all three apparatus.
 - Easier to judge from (22 Dec 2026, replaces the darker hall above): a plain mid grey-blue wall (`WALL`), with the crowd, stands and
   banners close to it in colour (`QUIET`), so light and dark outfits both stand out; a light from behind edges the athlete; true equipment
   colours; an off-white bed. On a phone the picture is nearly square, so the athlete is bigger, and the judges' table is left out.
+- Hands, light and crowd (owner, 29 Dec 2026: more like a real human bouncing; part 3, after the movement):
+  - Hands on the legs (`GRIP`, `gripReach`, `holding`): shoulders are wider than shins, so arms swinging straight ahead left the hands beside the legs, 8 to 21 cm from the shin. Now they
+    come in and hold on, round the calves in a pike and over the shins in a tuck, elbows a little out. In a loose shape they hold on just under the knee. The weight of the arms moves with them,
+    so a somersault's turn differs from before by up to 5 degrees on the way round.
+  - Shade where the body folds on itself, and under the feet on the bed, track and mats (`DDOutfit.shade`, `openSky`, `underShade`): thirteen rounded bars stand in for the athlete, and each point of
+    the skin works out how much of its sky they block. Light also comes back up off the white bed (`bounceFrom`). Off in the simple version.
+  - The stands, walls and roof are drawn on their own, slightly out of focus like a camera's background (`backdrop`, layer `FAR`), and kept until the camera moves. On trampoline that is
+    about 180,000 triangles in each picture instead of 490,000, so phones have more to spare. Double mini, tumbling and zoom follow the athlete, so there it is drawn every time, at lower sharpness.
 - "Progression" (user, 22 Dec 2026): `PROGRESSION` builds up through 35 skills: 40, 41 (tuck, pike, straight), 42, 43, 44, 800, 801, 811, 802/,
   803, 813, 820/, 821, 831, 822/, 823, 833, 825/, 844/. Lists keep the same height all through (`level`), so the last skills aren't rushed.
   It is a choice in the level drop-down, not a Skill lab button (user, 22 Dec 2026): a list to watch with the DD codes and DDs showing, clean

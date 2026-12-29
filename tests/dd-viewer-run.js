@@ -509,13 +509,22 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
       arm.forEach((pts, j) => { const other = arm[1 - j]; pts.forEach((c, m) => {
         hit('head', 0.078 - c.distanceTo(head), when);
         q.copy(c).applyMatrix4(inv.copy(p.chest.matrixWorld).invert()); if (q.y > -0.1 && q.y < 0.2) hit('trunk', (1 - Math.hypot(q.x / (0.082 * k), q.z / (0.13 * k))) * 0.09, when);
-        p.legs.forEach(L => { const h = at(L.hip, 0, 0), kn = at(L.knee, 0, 0), an = at(L.ankle, 0, 0); hit('thigh', 0.055 * k - seg(h, kn, c), when); hit('shin', 0.038 * k - seg(kn, an, c), when); });
+        p.legs.forEach(L => { const h = at(L.hip, 0, 0), kn = at(L.knee, 0, 0), an = at(L.ankle, 0, 0); const on = m > 1 && f.pose.grab > 0.2 ? 0.015 : 0;            // hands that hold the leg may press in a little
+          hit('thigh', 0.055 * k - seg(h, kn, c) - on, when); hit('shin', 0.038 * k - seg(kn, an, c) - on, when); });
         if (m) hit('other arm', 0.028 - seg(other[0], other[2], c), when); }); });
       const a0 = at(p.legs[0].ankle, 0, 0), a1 = at(p.legs[1].ankle, 0, 0); hit('other foot', 0.05 - a0.distanceTo(a1), when);
     } });
     Object.keys(worst).forEach(w => check('arms stay out of the ' + w + ': ' + d + ' ' + name + ' (' + sex + ')', worst[w][0] < 0.025, (worst[w][0] * 100).toFixed(1) + ' cm in at ' + worst[w][1] + ' s'));
   }));
 }
+
+/* ---------- Hands on the legs (owner, 29 Dec 2026) ----------
+   In every tuck and pike, tight or loose, the palms rest on the shins: 4 to 7.5 cm from the middle of the bone (they were 8 to 21 cm, out to the side). */
+['female', 'male'].forEach(sex => { const p = body[sex], w = (o, x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0).applyMatrix4(o.matrixWorld), gap = ps => { p.root.position.set(0, 0, 0); p.root.quaternion.identity(); F.applyPose(p, ps); p.root.updateMatrixWorld(true);
+    return Math.max(...p.arms.map(A => { const L = p.legs.find(l => l.side === A.side), a = w(L.knee), d = w(L.ankle).sub(a), q = w(A.hand, 0, -0.05, 0), t = q.clone().sub(a).dot(d) / d.lengthSq(), g = q.distanceTo(a.clone().addScaledVector(d, t)); return t < 0.03 || t > 0.8 || g < 0.04 ? 9 : g; })); };
+  ['tuck', 'tuckLoose', 'tuckJump', 'pike', 'pikeLoose', 'pikeJump'].forEach(n => { const g = gap(ctx.DDViewer._poses[n]); check('hands: on the legs in a ' + n + ' (' + sex + ')', g < 0.075, (g * 100).toFixed(1) + ' cm'); });
+  [['o', 0], ['o', 0.5], ['<', 0], ['<', 0.5]].forEach(([shape, tight]) => { const f = T.traTimeline([Object.assign(E(8, [0, 0], 'B', shape), { air: 1.6, tight })], sex).segs[2], g = Math.max(...[0.3, 0.4, 0.5].map(u => gap(f.at(u).pose))); check('hands: held on through a double back, ' + shape + ' ' + tight + ' (' + sex + ')', g < 0.085, (g * 100).toFixed(1) + ' cm'); });
+});
 
 /* ---------- The body: joint lengths, skin and shape angles ---------- */
 ['female', 'male'].forEach(sex => {
