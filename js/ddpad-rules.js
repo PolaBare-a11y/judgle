@@ -65,20 +65,29 @@
     '<': [line([[0.9, 0], [0.1, 0.5], [0.9, 1]]), line([[0.8, 0.1], [0, 0.5], [0.8, 0.9]]), line([[0.85, 0.12], [0.45, 0], [0.12, 0.3], [0.12, 0.7], [0.45, 1], [0.85, 0.88]])],   // also a c
     '/': [line([[0.8, 0], [0.2, 1]]), line([[0.5, 0], [0.5, 1]]), line([[1, 0], [0, 1]])]
   };
+  // Marks only some codes use (js/dd-live-rules.js asks for them): 7 for a 1 3/4 somersault, ^ straddle jump or whipback, ( round-off, f flic-flac.
+  var EXTRA_DRAWN = {
+    '7': [line([[0.1, 0.02], [0.85, 0], [0.4, 1]]), line([[0.1, 0.1], [0.8, 0], [0.55, 0.45], [0.35, 1]])],
+    '^': [line([[0.05, 0.95], [0.5, 0], [0.95, 0.95]]), line([[0, 0.8], [0.5, 0], [1, 0.8]]), line([[0.2, 1], [0.5, 0], [0.8, 1]])],
+    '(': [line([[0.6, 0], [0.4, 0.25], [0.33, 0.5], [0.4, 0.75], [0.6, 1]]), line([[0.75, 0], [0.42, 0.22], [0.3, 0.5], [0.42, 0.78], [0.75, 1]])],
+    f: [line([[0.8, 0.1], [0.6, 0], [0.42, 0.15], [0.4, 1]]).concat(line([[0.12, 0.45], [0.75, 0.45]], 2)),
+      line([[0.45, 0], [0.45, 1]]).concat(line([[0.1, 0.4], [0.8, 0.4]], 2)),
+      line([[0.8, 0.08], [0.55, 0], [0.42, 0.2], [0.4, 1], [0.15, 0.75], [0.3, 0.45], [0.8, 0.42]])]
+  };
   function strokesIn(points) { return points.length && points[points.length - 1].strokeId !== points[0].strokeId ? 2 : 1; }
   function pattern(name, points, taught) { return { name: name, taught: !!taught || name === 'o' && points === SHAPES_DRAWN.o[3], strokes: strokesIn(points), turn: strokesIn(points) === 1 ? turning({ pts: points.map(function (p) { return [p.X, p.Y]; }) }) : 0, set: new Rec.PDollarPointSet(name, points) }; }
 
   /* taught: [{ name, strokes: [[ [x, y], ... ], ...] }], from Teach my marks and from routines already written (learn).
      The judge's own marks are used beside the standard ones, except pike: a taught pike is read from their own only. */
-  function reader(taught) {
+  function reader(taught, extra) {                             // extra: marks from EXTRA_DRAWN to know as well
     var own = {}, list = [], seen = new Map();                 // seen: a stroke's costs, so each is worked out once
     (taught || []).forEach(function (t) {
-      var pts = toPoints(t.strokes || []); if (!pts.length || TEACH.indexOf(t.name) < 0 && t.name !== '0') return;
+      var pts = toPoints(t.strokes || []); if (!pts.length || TEACH.indexOf(t.name) < 0 && t.name !== '0' && (extra || []).indexOf(t.name) < 0) return;
       (own[t.name] = own[t.name] || []).push(pattern(t.name, pts, true));
       if (t.name === 'o' && !t.learnt) (own['0'] = own['0'] || []).push(pattern('0', pts, true));
     });
-    TWISTS.concat(SHAPES).forEach(function (n) {
-      (n === '<' && own[n] || SHAPES_DRAWN[n].map(function (p) { return pattern(n, p); }).concat(own[n] || [])).forEach(function (p) { list.push(p); });
+    TWISTS.concat(SHAPES, extra || []).forEach(function (n) {
+      (n === '<' && own[n] || (SHAPES_DRAWN[n] || EXTRA_DRAWN[n]).map(function (p) { return pattern(n, p); }).concat(own[n] || [])).forEach(function (p) { list.push(p); });
     });
     var dashes = (taught || []).filter(function (t) { return t.learnt && t.name === '-'; }).length, circles = (taught || []).some(function (t) { return t.learnt && t.name === '0'; });
     if (dashes >= HABIT && !circles) list.forEach(function (p) { if (p.name === '0') p.extra = HABIT_COST; });
@@ -87,7 +96,7 @@
       if (!seen.has(strokes[0])) seen.set(strokes[0], costs(list, strokes));
       return seen.get(strokes[0]);
     }
-    return { read: function (strokes, only) { return read(cost, strokes, only); }, cost: function (strokes) { return costs(list, strokes); } };
+    return { read: function (strokes, only) { return read(cost, strokes, only); }, cost: function (strokes) { return costs(list, strokes); }, seen: cost };
   }
   function toPoints(strokes) {
     var out = [];
@@ -309,6 +318,8 @@
     return out;
   }
 
-  var API = { TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, rejoin: rejoin, joined: joined, totals: totals, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
+  // Shared with js/dd-live-rules.js, so both read alike
+  var TUNING = { JOIN_MS: JOIN_MS, JOIN_COST: JOIN_COST, UNSURE_GAP: UNSURE_GAP, UNSURE_FIT: UNSURE_FIT, LEARN_FIT: LEARN_FIT, LEARN_EACH: LEARN_EACH, NEVER: NEVER, LIKELY: LIKELY };
+  var API = { TUNING: TUNING, familiar: familiar, size: size, TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, rejoin: rejoin, joined: joined, totals: totals, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
   if (node) module.exports = API; else root.DDPadRules = API;
 })(this);

@@ -954,6 +954,53 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   }
 
   // 3a. Results Integrity: event picker, flags from the fixture event, Reviewed button, polling
+  // Electronic Judging, Difficulty: codes written by hand on a phone-size pad
+  if (want('rtinput-dd')) { const H = require('./hand.js'); const c = await browser.newContext({ viewport: { width: 360, height: 740 } }); const p = await c.newPage(); watch(p); p.on('dialog', d => d.accept());
+    await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ rtinput: 1 })); } catch (e) {} });
+    await p.goto(base + 'rtinput.html'); H.seed(11);
+    check('rtinput-dd: opens on Execution, as before', await p.isVisible('#execSetup') && !(await p.isVisible('#ddSetup')));
+    await p.click('#roleDdCard'); check('rtinput-dd: Difficulty shows its own setup', await p.isVisible('#ddStart') && !(await p.isVisible('#execSetup')));
+    const write = async code => { const n = await p.textContent('#ddStatus'), B = await p.locator('#ddCanvas').boundingBox();
+      for (const s of H.write(code, .2)) { const at = q => [B.x + q[0], B.y + 60 + q[1]]; await p.mouse.move(...at(s.pts[0])); await p.mouse.down(); for (const q of s.pts.slice(1)) await p.mouse.move(...at(q)); await p.mouse.up(); }
+      await p.waitForFunction(x => document.getElementById('ddStatus').textContent !== x || !document.getElementById('reviewScreen').classList.contains('hidden'), n, { timeout: 8000 }); };
+    const codes = () => p.$$eval('#reviewList .dd-code', xs => xs.map(x => x.value).join(' ')), vals = () => p.$$eval('#reviewList .dd-val', xs => xs.map(x => x.firstChild.textContent).join(' '));
+    await p.click('#ddStart'); check('rtinput-dd: the pad fills the screen', (await p.locator('#ddCanvas').boundingBox()).height > 650);
+    for (const w of ['001<', '11<', '001<', '30/', '51<', 'o']) await write(w);
+    await p.click('#btnFinishRoutine');
+    check('rtinput-dd: doubles, triples, back landings and jumps are read', await codes() === '12001< 811< 12001< 30/ 51< o', await codes());
+    check('rtinput-dd: a repeat counts 0', await vals() === '2.0 1.5 0.0 0.3 0.7 0.1' && await p.textContent('#ddTotal') === '4.6', await vals());
+    await p.click('#reviewList [data-on-click*=ddNotRepeat]'); check('rtinput-dd: Not a repeat counts it', await p.textContent('#ddTotal') === '6.6', await p.textContent('#ddTotal'));
+    await p.fill('#reviewList .dd-code >> nth=1', '31<'); await p.press('#reviewList .dd-code >> nth=1', 'Enter');
+    await p.click('#reviewList [data-on-click*=ddMine]'); check('rtinput-dd: a judge\'s own slip isn\'t learned from', (await codes()).split(' ')[1] === '831<' && await p.evaluate(() => !localStorage.getItem('judgle_dd_learnt')));
+    await p.click('#reviewList .dd-add'); check('rtinput-dd: a missing skill shows by the total', await p.textContent('#ddMissing') === '1 skill missing');
+    await p.fill('#reviewList .dd-code >> nth=6', '41/'); await p.press('#reviewList .dd-code >> nth=6', 'Enter');
+    check('rtinput-dd: a typed 41/ is the single', await p.textContent('#ddTotal') === '7.4' && !(await p.locator('#ddMissing').count()), await p.textContent('#ddTotal'));
+    check('rtinput-dd: no sideways scrolling on Review', await p.evaluate(() => document.getElementById('reviewList').scrollWidth <= document.getElementById('reviewList').clientWidth));
+    await p.click('text=Confirm & Next Routine'); check('rtinput-dd: next routine starts with an empty pad', await p.isVisible('#ddScreen') && /first skill/.test(await p.textContent('#ddStatus')));
+    // unfinished routine, undo
+    await write('01<'); await write('22/'); await p.click('#btnUndo'); await p.reload();
+    check('rtinput-dd: an unfinished routine is offered again', /TRP difficulty, 1 of 10/.test(await p.textContent('#resumeInfo')), await p.textContent('#resumeInfo'));
+    await p.click('text=Discard');
+    // double mini and tumbling end by themselves
+    await p.click('#discDmtCard'); await p.click('#ddStart'); await write('01<'); await write('22/'); await p.waitForSelector('#reviewScreen', { state: 'visible', timeout: 9000 });
+    check('rtinput-dd: a double mini pass', await codes() === '801< 822/', await codes());
+    await p.click('text=Change Input Method'); await p.click('#discTumCard'); await p.click('#ddStart'); await write('(f00/^^^f22/'); await p.waitForSelector('#reviewScreen', { state: 'visible', timeout: 12000 });
+    check('rtinput-dd: a tumbling pass is read as one string', await codes() === '( F 00/ ^ ^ ^ F 22/', await codes());
+    // log: difficulty and execution side by side
+    await p.click('text=Change Input Method'); await p.click('#roleExecCard'); await p.click('#discDmtCard'); await p.click('text=Start Grid Judging'); for (let i = 0; i < 3; i++) await p.click('#zone2');
+    check('rtinput-dd: execution still works after it', await p.isVisible('#execBanner') && await p.textContent('#totalDeductDisplay') === '0.6');
+    await p.click('#btnNavPrev'); check('rtinput-dd: a logged difficulty routine opens from an execution one', await p.isVisible('#ddBanner') && /22\/$/.test(await codes()));
+    await p.click('#btnNavNext'); check('rtinput-dd: and back', await p.isVisible('#execBanner') && await p.textContent('#totalDeductDisplay') === '0.6');
+    const csv = await p.evaluate(() => new Promise(r => { const real = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(r); URL.createObjectURL = real; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}; exportLogCSV(); }));
+    check('rtinput-dd: the export has both kinds', /Difficulty,7\.4,/.test(csv) && /,Execution,/.test(csv) && csv.trim().split('\n').length === 5, csv);
+    // teaching
+    await p.click('text=Change Input Method'); await p.click('#roleDdCard'); await p.click('#discTrpCard'); await p.click('#ddTeach');
+    for (const m of ['-', '1', '2', '3', '4', '5', 'o', '<', '/']) for (let i = 0; i < 2; i++) { const t = await p.textContent('#ddPrompt'), B = await p.locator('#ddCanvas').boundingBox();
+      for (const s of H.mark(m, .2, 0)) { const at = q => [B.x + q[0], B.y + 40 + q[1]]; await p.mouse.move(...at(s.pts[0])); await p.mouse.down(); for (const q of s.pts.slice(1)) await p.mouse.move(...at(q)); await p.mouse.up(); }
+      await p.waitForFunction(x => !document.getElementById('setupScreen').classList.contains('hidden') || document.getElementById('ddPrompt').textContent !== x, t); }
+    check('rtinput-dd: taught marks are kept', /knows your writing/.test(await p.textContent('#ddTaught')) && await p.evaluate(() => JSON.parse(localStorage.getItem('judgle_ddpad_marks')).length) === 18);
+    await c.close(); }
+
   // DD Pad: a routine is written with the mouse, one code at a time, and marked
   if (want('ddpad')) { const c = await browser.newContext({ viewport: { width: 390, height: 780 } }); const p = await c.newPage(); watch(p);
     await p.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ ddpad: 1 })); } catch (e) {} });
