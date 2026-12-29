@@ -263,22 +263,37 @@
     return { elements: best.h.els.map(function (e) { return { code: e.code, strokes: e.strokes, fit: e.fit, sure: e.fit < 1.6, parts: e.parts }; }), open: strokes.slice(best.h.from) };
   }
 
+  /* Is what the judge wrote this skill? For practice, where the answer is known. e: { code, typed }. */
+  function fits(disc, el, e) {
+    if (!e || !e.code) return false;
+    if (disc === 'TUM') { var t = tumbling(e.code); return D.codeMatches('TUM', el, e.code) || !!t && D.codeMatches('TUM', el, D.code('TUM', t)); }
+    if (e.typed && D.codeMatches(disc, el, e.code)) return true;
+    if (!e.typed && e.code === '0/' && el.q === 0 && el.tw[0] === 1) return true;               // by hand a half twist jump, 01, is the same two strokes
+    function spot(x) { return x === 'front' || x === 'back' ? 'down' : x; }
+    return ways(disc, e.code, spot(el.from), e.typed).some(function (w) { return spot(w.el.to) === spot(el.to) && D.codeMatches(disc, el, show(w.el)); });
+  }
+
   /* The marks in some ink, once the judge says what it was (Misread): examples of their own writing to read by next time. */
-  function marksOf(rd, strokes, disc, code) {
+  // careful: nobody has said so, it only matches the answer. A slip can be misread as the right code, so skip a mark that looks much more like another.
+  function marksOf(rd, strokes, disc, code, careful) {
     var parts;
     if (disc === 'TUM') { var el = rd.pass(strokes, plainTum(code).replace(/^F$/, 'f')).elements; parts = el.length === 1 && el[0].fit < T.LEARN_FIT ? el[0].parts : null; }
     else { var r = rd.skill(strokes, disc, 'feet', asWritten(code)) || rd.skill(strokes, disc, 'down', D.normCode(code)); parts = r && r.fit < T.LEARN_FIT ? r.parts : null; }
-    return (parts || []).filter(function (p) { return p.name !== '.'; }).map(function (p) { return { name: p.name, learnt: true, strokes: p.strokes.map(function (s) { return s.pts; }) }; });
+    return (parts || []).filter(function (p) {
+      if (p.name === '.' || !careful) return p.name !== '.';
+      var c = rd.cost(p.strokes), kin = 'o</'.indexOf(p.name) >= 0 ? ['o', '<', '/'] : ['-', '0', '1', '2', '3', '4', '5'];
+      return !kin.some(function (k) { return c[k] < c[p.name] - T.CLEARLY; });
+    }).map(function (p) { return { name: p.name, learnt: true, strokes: p.strokes.map(function (s) { return s.pts; }) }; });
   }
   // 12001< -> 001<, 801< -> 01<, 41/ -> 1/; other codes are written in full
   function asWritten(code) {
     var t = D.normCode(code).replace(/\(.*$/, '');
     return t.replace(/^(?:12(?=\d{3}[o<\/]?$)|8(?=\d\d[o<\/]?$)|4(?=\d[o<\/]?$))/, '');
   }
-  // Newest first, a few of each mark
+  // Newest first, a few of each mark. The ones the judge told Judgle about (told) have their own places, so everyday ones don't push them out.
   function keepMarks(old, add) {
     var n = {};
-    return add.concat(old || []).filter(function (m) { return (n[m.name] = (n[m.name] || 0) + 1) <= T.LEARN_EACH; });
+    return add.concat(old || []).filter(function (m) { var k = m.name + (m.told ? '!' : ''); return (n[k] = (n[k] || 0) + 1) <= T.LEARN_EACH; });
   }
 
   /* More skills than the routine can have: a pause split one. Joins the pair that reads best together. entries: [{ strokes, code, ... }] */
@@ -302,7 +317,7 @@
   function whole(e) { return e.code.length > 1; }
   function entry(r, strokes) { var c = P.codeFor(r); return { code: c, first: c, sure: !!r && r.sure, strokes: strokes }; }
 
-  var API = { SKILLS: SKILLS, TEACH: TEACH, reader: reader, ways: ways, resolve: resolve, landed: landed, totals: totals, tumbling: tumbling, marksOf: marksOf, keepMarks: keepMarks,
+  var API = { SKILLS: SKILLS, TEACH: TEACH, reader: reader, ways: ways, resolve: resolve, landed: landed, totals: totals, tumbling: tumbling, fits: fits, marksOf: marksOf, keepMarks: keepMarks,
     asWritten: asWritten, rejoin: rejoin, entry: entry, isDot: isDot };
   if (node) module.exports = API; else root.DDLive = API;
 })(this);

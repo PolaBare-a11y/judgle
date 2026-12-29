@@ -74,6 +74,22 @@
           <input id="vScrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
         </div>
       </div>
+      <!-- Write it by hand (js/dd-write.js): only where there's a touch screen -->
+      <div class="dw-box" id="writeBox">
+        <button type="button" id="btnWrite" class="dd-btn dd-btn-primary dw-start"><i class="fas fa-pen" aria-hidden="true"></i> Write it by hand</button>
+        <details class="dd-options" id="writeOptions">
+          <summary>Handwriting</summary>
+          <div class="dw-settings">
+            <p class="dd-note" id="writeAbout"></p>
+            <label class="dw-pause">Pause that ends a skill <select id="writePause"><option value="300">0.3 seconds</option><option value="400">0.4 seconds</option><option value="500">0.5 seconds</option><option value="700">0.7 seconds</option><option value="900">0.9 seconds</option></select></label>
+            <div class="dd-actions">
+              <button type="button" class="dd-btn dd-btn-ghost" id="writeTeach">Teach my marks</button>
+              <button type="button" class="dd-btn dd-btn-ghost hidden" id="writeSave">Save my writing</button>
+              <button type="button" class="dd-btn dd-btn-ghost hidden" id="writeForget">Forget</button>
+            </div>
+          </div>
+        </details>
+      </div>
       <details class="dd-options" id="optionsBox">
         <summary>Options</summary>
         <div class="dd-opt-grid">
@@ -105,6 +121,7 @@
         </div>
         <div class="dd-actions dd-quiz-only"><button type="button" id="btnGenerate2" class="dd-btn dd-btn-primary"><i class="fas fa-shuffle"></i> New routine with these settings</button></div>
       </details>
+      <div id="writeScore" class="dw-score hidden" aria-live="polite"></div>
       <div id="skills"></div>
       <div class="dd-actions dd-quiz-only">
         <button type="button" id="btnCheck" class="dd-btn dd-btn-primary"><i class="fas fa-check"></i> Check answers</button>
@@ -113,6 +130,17 @@
       <div id="summary" class="dd-summary hidden" aria-live="polite"></div>
     </section>
   </main>
+
+  <!-- While writing: the routine on top, the pad below -->
+  <div class="dw-live hidden" id="writeLive">
+    <div id="writeTop"></div>
+    <div class="dw-prompt hidden" id="writePrompt" aria-live="polite">
+      <div><b id="writeAsk"></b><small id="writeAskNote"></small></div>
+      <button type="button" class="dd-btn dd-btn-ghost" id="writeCancel">Cancel</button>
+    </div>
+    <div class="dw-pad" id="writePad"><canvas id="writeCanvas" aria-label="Write the DD codes here"></canvas><span class="dw-count" id="writeCount" aria-hidden="true"></span></div>
+    <button type="button" class="dd-btn dd-btn-ghost dw-stop" id="writeStop">Finish</button>
+  </div>
 
   <div id="toast" class="dd-toast hidden"></div>
 
@@ -129,6 +157,11 @@
 <script src="js/dd-body.js"></script>
 <script src="js/dd-ground.js"></script>
 <script src="js/dd-viewer.js"></script>
+<script src="js/judgle-recognizer.js"></script>
+<script src="js/ddpad-rules.js"></script>
+<script src="js/dd-live-rules.js"></script>
+<script src="js/dd-ink.js"></script>
+<script src="js/dd-write.js"></script>
 <script src="js/dd.js"></script>
 <script src="js/register-sw.js"></script>
 </body>

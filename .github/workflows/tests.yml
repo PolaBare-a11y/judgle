@@ -58,7 +58,7 @@ jobs:
         run: node tests/dd-viewer-run.js
       - name: Live score sums
         run: node tests/live-score-run.js
-      - name: DD Pad (reading handwritten DD codes)
+      - name: Reading handwritten DD codes
         run: node tests/ddpad-run.js
       - name: Live DD (reading any routine, landings, double mini and tumbling)
         run: node tests/dd-live-run.js

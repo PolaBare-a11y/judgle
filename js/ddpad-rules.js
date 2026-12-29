@@ -1,6 +1,6 @@
 /* ==========================================================================
-   DD PAD - reads a judge's handwritten DD shorthand (ddpad.html). No page code, so tests/ddpad-run.js can check it.
-   Needs js/judgle-recognizer.js, js/dd-rules.js and js/live-score-rules.js.
+   DD PAD - reads a judge's handwritten DD shorthand. No page code, so tests/ddpad-run.js can check it.
+   Needs js/judgle-recognizer.js and js/dd-rules.js. It began on the DD Pad test page (Dec 2026), now "Write it by hand" in dd.html.
 
    The shorthand (owner, Dec 2026): the somersault count is left off, so the number of marks says single, double or triple.
      --1<  or 001<  is 12001<      -1<  is 801<      1/  is 41/
@@ -9,7 +9,7 @@
    How a skill is read: strokes are grouped into marks every way that makes sense (a 4 or a 5 can be two strokes), and the
    grouping whose marks fit best wins. The last mark is ALWAYS the shape and the others are ALWAYS twists, so a last circle is
    a tuck and never a 0, and a last upright line is straight and never a 1.
-   Feet-to-feet somersaults only for now: no landings on the back, front or seat, and no jumps.
+   Feet-to-feet somersaults only. js/dd-live-rules.js adds every other landing, jumps, double mini and tumbling.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -17,7 +17,6 @@
   if (node) { global.window = global.window || global; require('./judgle-recognizer.js'); }
   var Rec = node ? global.window.JudgleRecognizer : root.JudgleRecognizer;
   var DD = node ? require('./dd-rules.js') : root.DDRules;
-  var Live = node ? require('./live-score-rules.js') : root.LiveScore;
 
   var TWISTS = ['-', '0', '1', '2', '3', '4', '5'], SHAPES = ['o', '<', '/'];
   var TEACH = ['-', '1', '2', '3', '4', '5', 'o', '<', '/'];   // the marks a judge can teach (0 is the same circle as o)
@@ -35,7 +34,7 @@
   var BLANK_FIT = 5;                     // or one mark fits this badly, however far off the next best is
   var LEARN_EACH = 6, LEARN_FIT = 6, CLEARLY = 0.5;     // examples kept of each mark from the judge's own routines; worse fits than this aren't learnt from
   var CLOSED = 0.3, OPEN = 0.5, GAP_COST = 5, LINE = 0.7; // a circle's ends meet and a pike's don't: gap between the ends, as a share of the mark's size
-  var PIKE_MS = 350, CLEAR_FIT = 0.8, MAX_SKILLS = 10;
+  var PIKE_MS = 350, CLEAR_FIT = 0.8;
   var MIN_SIZE = 9;                      // smaller than this (pixels) is a palm or a slip, not a mark
 
   /* ---------- The patterns ---------- */
@@ -201,7 +200,7 @@
   function codeFor(reading) { return reading && (reading.fit < CLOSE_FIT || reading.clear && reading.fit < BLANK_FIT) ? reading.code : ''; }
 
   /* The judge's marks as they really write them mid-routine, from routines already written: skills whose code is one of the
-     routine's, or that the judge corrected or marked as their own mistake (mine). Newest first, a few of each mark. tries: as saved by js/ddpad.js. */
+     routine's, or that the judge corrected or marked as their own mistake (mine). Newest first, a few of each mark. tries: as saved by the old DD Pad page. */
   function learn(tries, taught) {
     var rd = reader(taught), out = [], n = {};
     (tries || []).slice().reverse().forEach(function (t) {
@@ -218,32 +217,6 @@
         });
       });
     });
-    return out;
-  }
-
-  /* A routine has ten skills at most, so an eleventh means a pause split one in two (11 then < was read as 1/ and <).
-     Joins the neighbours that read best together (closer in time counts too) until there are ten.
-     entries: [{ strokes, code, sure, ... }] in order. Gives a new list; joined ones have joined: true. */
-  function rejoin(entries, rd) {
-    var list = entries.slice();
-    while (list.length > MAX_SKILLS) {
-      var best = null;
-      for (var i = 0; i < list.length - 1; i++) {
-        var strokes = list[i].strokes.concat(list[i + 1].strokes), r = rd.read(strokes);
-        if (!r || r.fit >= UNSURE_FIT) continue;
-        var gap = list[i + 1].strokes[0].t0 - list[i].strokes[list[i].strokes.length - 1].t1;
-        var cost = r.total + gap / 1000;
-        if (!best || cost < best.cost) best = { at: i, cost: cost, r: r };
-      }
-      if (!best) break;
-      list.splice(best.at, 2, joined(list[best.at], list[best.at + 1], best.r));
-    }
-    return list;
-  }
-  // Two entries as one; the time written is the second one's.
-  function joined(a, b, r) {
-    var out = {}; for (var k in b) out[k] = b[k];
-    out.strokes = a.strokes.concat(b.strokes); out.code = out.first = codeFor(r); out.sure = !!r && r.sure; out.joined = true;
     return out;
   }
 
@@ -274,36 +247,18 @@
   }
   function same(el, text) { var f = fullCode(text); return !!f && DD.codeMatches('TRA', el, f); }
 
-  var FREE_TRIPLES = { female: 2, male: 5 }, TRIPLE_BONUS = 3, TRIPLE = /^12\d{3}/;
-
-  /* ---------- DD ----------
-     The DD of each skill as written, in order, and the running total (tenths). A repeat counts 0 (TRA 14.1).
-     -> [{ dd: counted, full: its own DD, repeatOf: index of the first one or -1, sum }]. A code that can't be read has dd null and adds nothing.
-     athlete: 'female' or 'male', for the bonus: 0.3 for each triple past the 2nd (women) or 5th (men), repeats aside (TRA 17.1.7).
-     bonus is what that skill added, and is already in sum. */
-  function totals(codes, athlete) {
-    var first = {}, sum = 0, triples = 0, free = athlete ? FREE_TRIPLES[athlete] : Infinity;
-    return codes.map(function (c, i) {
-      var f = fullCode(c), d = f ? Live.readDD(f) : null;
-      if (!d) return { dd: null, full: null, repeatOf: -1, bonus: 0, sum: sum };
-      var rep = first[d.key] !== undefined ? first[d.key] : -1;
-      var bonus = rep < 0 && TRIPLE.test(f) && ++triples > free ? TRIPLE_BONUS : 0;
-      if (rep < 0) { first[d.key] = i; sum += d.v + bonus; }
-      return { dd: rep < 0 ? d.v : 0, full: d.v, repeatOf: rep, bonus: bonus, sum: sum };
-    });
-  }
-
   /* ---------- Marking ----------
      Lines up what was written with the routine, so one missed skill doesn't make every later one wrong.
      codes: what was read, in order. els: the routine. late (optional): late(i, j) = seconds from skill j's landing to when code i was
      written, so a code goes with the skill it was written after. -> [{ got: index or -1, want: index or -1, ok }] */
-  function lineUp(codes, els, late) {
-    function swap(i, j) { return (same(els[j], codes[i]) ? 0 : 1) + (late ? Math.min(0.6, 0.12 * Math.abs(late(i, j))) : 0); }
+  function lineUp(codes, els, late, match) {              // match(i, j): does code i fit skill j? (js/dd-live-rules.js fits; the shorthand's own if left out)
+    match = match || function (i, j) { return same(els[j], codes[i]); };
+    function swap(i, j) { return (match(i, j) ? 0 : 1) + (late ? Math.min(0.6, 0.12 * Math.abs(late(i, j))) : 0); }
     var n = codes.length, m = els.length, c = [], i, j;
     for (i = 0; i <= n; i++) { c.push([]); for (j = 0; j <= m; j++) c[i][j] = i && j ? Math.min(c[i - 1][j - 1] + swap(i - 1, j - 1), c[i - 1][j] + 0.9, c[i][j - 1] + 0.9) : 0.9 * (i + j); }
     var out = []; i = n; j = m;
     while (i || j) {
-      var ok = i && j && same(els[j - 1], codes[i - 1]);
+      var ok = i && j && match(i - 1, j - 1);
       if (i && j && Math.abs(c[i][j] - c[i - 1][j - 1] - swap(i - 1, j - 1)) < 1e-9) out.unshift({ got: --i, want: --j, ok: !!ok });
       else if (j && Math.abs(c[i][j] - c[i][j - 1] - 0.9) < 1e-9) out.unshift({ got: -1, want: --j, ok: false });
       else out.unshift({ got: --i, want: -1, ok: false });
@@ -311,15 +266,8 @@
     return out;
   }
 
-  /* The routines to practise with: ten feet-to-feet somersaults. Gives indexes for DDRules.realRoutine / realClub. */
-  function pool(level) {
-    var club = level === 'club', src = club ? DD.REAL_CLUB : DD.REAL_TRA, out = [];
-    src.forEach(function (x, i) { var els = club ? DD.realClub(i) : DD.realRoutine(i); if (els.length === 10 && els.every(short)) out.push(i); });
-    return out;
-  }
-
   // Shared with js/dd-live-rules.js, so both read alike
-  var TUNING = { JOIN_MS: JOIN_MS, JOIN_COST: JOIN_COST, UNSURE_GAP: UNSURE_GAP, UNSURE_FIT: UNSURE_FIT, LEARN_FIT: LEARN_FIT, LEARN_EACH: LEARN_EACH, NEVER: NEVER, LIKELY: LIKELY };
-  var API = { TUNING: TUNING, familiar: familiar, size: size, TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, rejoin: rejoin, joined: joined, totals: totals, lineUp: lineUp, pool: pool, DRAWN: SHAPES_DRAWN };
+  var TUNING = { JOIN_MS: JOIN_MS, JOIN_COST: JOIN_COST, UNSURE_GAP: UNSURE_GAP, UNSURE_FIT: UNSURE_FIT, LEARN_FIT: LEARN_FIT, LEARN_EACH: LEARN_EACH, CLEARLY: CLEARLY, NEVER: NEVER, LIKELY: LIKELY };
+  var API = { TUNING: TUNING, familiar: familiar, size: size, TEACH: TEACH, reader: reader, isMark: isMark, fullCode: fullCode, short: short, same: same, finished: finished, codeFor: codeFor, learn: learn, lineUp: lineUp, DRAWN: SHAPES_DRAWN };
   if (node) module.exports = API; else root.DDPadRules = API;
 })(this);
