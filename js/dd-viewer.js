@@ -446,13 +446,18 @@
   var KICK_T = 0.2;                                              // seconds from shape to straight at the kick-out...
   var KICK_SHARE = 0.15;                                         // ...or this share of a short flight, so the shape is still held long enough to see
   /* A big twist out of a double or triple. Clock positions are for the last somersault: its progress is (hour - 6) / 12, so
-     9 o'clock is 0.25, 10 is 0.33, 12 (upside down) 0.5 and 3 is 0.75. 1 1/2 twists start at 10, 2 1/2 at 9. */
+     9 o'clock is 0.25, 10 is 0.33, 12 (upside down) 0.5 and 3 is 0.75; under 0 is before it starts. When the twist starts: bigOutStart. */
   var CLOSE_T = 0.17;                                            // seconds from a straight twist into the shape
   var LIVE = { size: 1, hug: 5 };                                // small movements in the air: size of the corrections, degrees a tuck or pike is squeezed in
-  var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 2.2, '<': 1.8 } };
-  // In a 1 1/2 out the turn nearly stops while the legs are thrown open, so the twist looked late. It starts about 25
-  // minutes on the clock earlier, 0.05 s (owner, 29 Dec 2026: 803 into the twist slightly earlier).
-  function bigOutStart(t) { return Math.max(0.2, t === 3 ? 0.295 : 0.333 - 0.0415 * (t - 3)); }
+  var BIG_OUT = { ramp: 0.07, lead: 0.03, open: 0.11, compact: { o: 2.2, '<': 1.8 }, start: { o: -0.08, '<': -0.12 }, end: 0.07 };
+  /* Trampoline 803, 805, 813 and 12003: the body opens as it comes upright at the end of the somersault before, so the first quarter of the twist is done
+     by about 6 o'clock (nearer 7 from a tuck or after a half in) and the last by about 2. Set from sixteen 1 1/2 twists out by nine athletes on video (owner, 30 Dec 2026: 803
+     should twist earlier, especially piked). They started near 10 o'clock, as these still do: 823 and 825, or the tuck or pike couldn't be seen between the
+     twists, and double mini and tumbling, where there was no 803 to look at. */
+  function bigOutStart(el) {
+    var n = el.tw.length, t = el.tw[n - 1]; if (!el.quick && !(el.tw[n - 2] >= 2)) return BIG_OUT.start[el.shape] + (el.tw[n - 2] ? 0.04 : 0);
+    return t === 3 ? 0.295 : Math.max(0.2, 0.333 - 0.0415 * (t - 3));
+  }
   /* Where the arms go in a straight-body twist: the share of athletes who keep them by the sides in this skill (owner, Dec 2026).
      The rest have them on the chest. most: the most half twists in any one somersault. */
   function armsDownShare(el) {
@@ -646,7 +651,10 @@
       // a half in (811, 813, 815) is turned quickly off the bed, then straight into the shape (owner, Dec 2026); bigger twist-ins take
       // longer, so they can be read
       } else if (k === 0) { a = 0.02; b = t === 1 ? 0.33 + (free ? 0.02 : 0.13) * (1 - openAmt) : Math.min(0.72, 0.4 + 0.09 * t); }
-      else if (bigOut && k === n - 1) { a = bigOutStart(t) - (free && n > 2 ? 0.01 : 0); b = twistEnd(t); rin = rout = BIG_OUT.ramp; }
+      else if (bigOut && k === n - 1) {
+        a = bigOutStart(el) - (free && n > 2 ? 0.01 : 0); b = twistEnd(t) - (a < 0.1 ? BIG_OUT.end : 0); rin = rout = BIG_OUT.ramp;
+        if (a < 0) { var part = t * -a / (b - a); wins.push({ k: k - 1, t: part, a: 1 + a, b: 1, rin: rin, rout: 0 }); t -= part; a = 0; rin = 0; }      // it starts before the last somersault does, and flows on
+      }
       else if (k === n - 1) { a = 0.4; b = twistEnd(t); if (free) { a = 0.405; rin = 0.1; } }
       else { a = 0.28; b = 0.72; }
       wins.push({ k: k, t: t, a: a, b: b, rin: rin, rout: rout });
@@ -672,7 +680,7 @@
     // How open-and-twisting the body is at r (0..1), with a little lead and lag for the shape change.
     function twisting(r) {
       var k = Math.min(n - 1, Math.floor(clamp01(r) * n)), local = clamp01(r) * n - k, g = 0;
-      if (bigOut && clamp01(r) * n > n - 1.2) return Math.max(outOpen(clamp01(r) * n - (n - 1)), k === n - 1 ? 0 : twistIn(r));   // opens as the twist starts, then stays open
+      if (bigOut && clamp01(r) * n > n - 1.5) return Math.max(outOpen(clamp01(r) * n - (n - 1)), k === n - 1 ? 0 : twistIn(r));   // opens as the twist starts, then stays open
       return twistIn(r);
     }
     function twistIn(r) {
@@ -681,8 +689,8 @@
       return smooth(g);
     }
 
-    var outFrom = bigOut ? bigOutStart(el.tw[n - 1]) - BIG_OUT.lead : 0;       // where the opening starts (moved earlier below so it takes KICK_T)
-    function outOpen(local) { return range(local, outFrom, bigOutStart(el.tw[n - 1]) + BIG_OUT.open); }
+    var outFrom = bigOut ? bigOutStart(el) - BIG_OUT.lead : 0;       // where the opening starts (moved earlier below so it takes KICK_T)
+    function outOpen(local) { return range(local, outFrom, bigOutStart(el) + BIG_OUT.open); }
 
     // Somersault progress: faster while the body is compact (a second pass uses the opened-up shape).
     var N = 200, cum, rot;
@@ -722,7 +730,7 @@
     var kickW = 0.13;
     // A big twist out opens to twist, before the usual 12 o'clock kick-out. That is how the skill is done, not a fault, so the
     // kick-out clock (early, late, never open) isn't used for it. 823o and 825o in an open tuck are straight by their late kick.
-    if (bigOut) { pOpen = kickLate ? 0.58 : bigOutStart(el.tw[n - 1]) + BIG_OUT.open; openMax = 1; kickW = BIG_OUT.lead + BIG_OUT.open; }
+    if (bigOut) { pOpen = kickLate ? 0.58 : bigOutStart(el) + BIG_OUT.open; openMax = 1; kickW = BIG_OUT.lead + BIG_OUT.open; }
     function kicked(r) { return range(r * n - (n - 1), pOpen - kickW, pOpen) * openMax; }
     if (bigOut) {
       // once the body opens it stays long to the landing, so the somersault is slower from there
@@ -783,7 +791,7 @@
       var o = {};
       function when(k, local) { return k === 0 && local <= 0 ? 0 : whenRot((k + local) / n); }
       if (byClock) { o.k1 = when(n - 1, pOpen); o.k0 = Math.max(0.02, o.k1 - OPEN_D); }
-      if (kickLate) { o.w1 = when(n - 1, bigOutStart(el.tw[n - 1]) + BIG_OUT.open); o.w0 = Math.max(0.02, o.w1 - OPEN_D); }
+      if (kickLate) { o.w1 = when(n - 1, bigOutStart(el) + BIG_OUT.open); o.w0 = Math.max(0.02, o.w1 - OPEN_D); }
       if (steady) {
         var list = [];
         wins.forEach(function (w) {
@@ -874,7 +882,7 @@
           var openArms = bigOut ? openK : range(u, K.k0 + 0.2 * OPEN_D, K.k1 + 0.05 * ST.lag / T) * openMax;
           pose = lerpParts(mid, openP, openK, openArms);
           if (X.pikeDown) pose = pikeBy(pose, X.pikeDown * (bigOut ? range(Lp, lastWin.b, lastWin.b + 0.1) : range(Lp, Math.min(0.62, pOpen + 0.02), 0.76)) * openK);
-          pose = lerpPose(pose, landP, range(Lp, bigOut ? lastWin.b : Math.max(0.8, pOpen + 0.05), 1));
+          pose = lerpPose(pose, landP, range(Lp, bigOut ? Math.max(0.8, lastWin.b) : Math.max(0.8, pOpen + 0.05), 1));
         }
         else if (u < holdA) pose = lerpPose(startP, mid, range(u, 0, holdA));
         else if (u < (backDrop ? 0.3 : relA)) pose = mid;

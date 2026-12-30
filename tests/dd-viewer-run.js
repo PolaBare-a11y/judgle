@@ -319,7 +319,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
       h += g.m * (r.x * v.y - r.y * v.x) + g.m * g.k * g.k * Math.hypot(g.d.x, g.d.y) ** 2 * Math.atan2(A.x * Z.y - A.y * Z.x, A.x * Z.x + A.y * Z.y) / (2 * dt); }); H.push(h); }
     const mean = H.reduce((x, y) => x + y, 0) / H.length; return { off, lean, even: H.filter(h => Math.abs(h / mean - 1) < 0.2).length / H.length, worst: Math.max(...H.map(h => Math.abs(h / mean - 1))) }; };
   // [codes, direction, how much of the time the turn is within 20% of its average, the least and most lean]
-  [['800o 800< 800/ 40o 40< 40/ 12000o 12000<', 'B', 0.97, 0, 0.1], ['801o 801< 801/ 41o 41< 41/ 12001o 12001<', 'F', 0.94, 4, 15], ['803o 803< 805o 12003<', 'F', 0.9, 14, 23], ['42/ 822/ 802/ 844/', 'B', 0.94, 5, 20], ['821< 823< 43/', 'F', 0.7, 14, 23], ['811o 811< 813< 831< 822o', 'B', 0.6, 14, 23]].forEach(([codes, dir, steady, lo, hi]) => codes.split(' ').forEach(code => ['female', 'male'].forEach(sex => {
+  [['800o 800< 800/ 40o 40< 40/ 12000o 12000<', 'B', 0.97, 0, 0.1], ['801o 801< 801/ 41o 41< 41/ 12001o 12001<', 'F', 0.94, 4, 15], ['803o 803< 805o 12003<', 'F', 0.9, 11, 23], ['42/ 822/ 802/ 844/', 'B', 0.94, 5, 20], ['821< 823< 43/', 'F', 0.7, 14, 23], ['811o 811< 813< 831< 822o', 'B', 0.6, 14, 23]].forEach(([codes, dir, steady, lo, hi]) => codes.split(' ').forEach(code => ['female', 'male'].forEach(sex => {
     const c = D.parseCode(code), s = T.traTimeline([Object.assign(E(c.q, c.tw, dir, c.shape), { air: 1.6 })], sex).segs[2], r = air(s, body[sex]), tag = code + ' (' + sex + ')';
     if (process.env.T) console.log(tag, 'off', (r.off * 100).toFixed(1), 'cm, steady', r.even.toFixed(2), 'worst', r.worst.toFixed(2), 'lean', r.lean.toFixed(0));
     check('air: the middle of the body flies one smooth curve, within 3 cm: ' + tag, r.off < 0.03, (r.off * 100).toFixed(1) + ' cm');
@@ -386,9 +386,9 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
 /* ---------- Twists: speed, start and finish ----------
    Clock positions are for the last somersault: 6 o'clock is its start, 12 upside down, 3 three quarters round.
    [code, direction, fastest allowed (twists a second), start between, finish between] for a trampoline skill on its own. */
-[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.4, 10.7, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 3.2, 9.8, 10.4, 2.3, 3], ['803<', 'F', 3.4, 9.8, 10.4, 2.3, 3],
-  ['813o', 'B', 3.8, 9.8, 11, 2.3, 3], ['813<', 'B', 3.8, 9.8, 11, 2.3, 3], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.3, 3], ['823<', 'F', 4, 9.8, 11, 2.3, 3],
-  ['805o', 'F', 4, 8.8, 10.2, 3, 3.6], ['825o', 'F', 4.9, 8.8, 10.2, 3, 3.6], ['825<', 'F', 5, 8.8, 10.2, 3, 3.6], ['12001o', 'F', 3.9, 11, 12, 1.5, 3], ['12003o', 'F', 3.8, 9.8, 11, 2.3, 3], ['12003<', 'F', 4.2, 9.8, 11, 2.3, 3],
+[['801o', 'F', 3.1, 11, 12, 1.5, 3], ['801<', 'F', 2.4, 10.7, 12, 1.5, 3], ['802o', 'B', 3.9, 11, 12, 2, 3.2], ['803o', 'F', 2.4, 5.3, 6.3, 1.5, 2.3], ['803<', 'F', 2.4, 4.8, 5.7, 1.5, 2.3],
+  ['813o', 'B', 3.2, 5.3, 6.8, 1.5, 2.3], ['813<', 'B', 3.2, 4.8, 6.4, 1.5, 2.3], ['821o', 'F', 4, 11, 12, 1.5, 3], ['823o', 'F', 3.9, 9.8, 11, 2.3, 3], ['823<', 'F', 4, 9.8, 11, 2.3, 3],
+  ['805o', 'F', 3.2, 5.3, 6.3, 2.2, 3.1], ['825o', 'F', 4.9, 8.8, 10.2, 3, 3.6], ['825<', 'F', 5, 8.8, 10.2, 3, 3.6], ['12001o', 'F', 3.9, 11, 12, 1.5, 3], ['12003o', 'F', 3, 5.2, 6.3, 1.5, 2.3], ['12003<', 'F', 3, 4.6, 5.7, 1.5, 2.3],
   ['822/', 'B', 2.2, 6, 7, 1.5, 3], ['43/', 'F', 1.9, 7, 8.5, 2, 3.6], ['45/', 'F', 2.6, 7, 8.5, 2.5, 3.3]]
   .forEach(([code, dir, top, sa, sb, ea, eb]) => [1, 0.4].forEach(open => {
     const c = D.parseCode(code), nS = c.q >= 8 ? c.q / 4 : 1, el = Object.assign(E(c.q, c.tw, dir, c.shape), { open, tight: open });
