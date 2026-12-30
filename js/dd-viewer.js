@@ -467,8 +467,9 @@
   /* Folding at the hips to land and to leave (degrees the trunk leans forward; the legs stay under it). Read by eye from five elite trampoline
      routines, four double mini passes and tumbling passes (STS, Dec 2026): 40-60 at touchdown when the athlete sees the bed; leaving the bed 45-75 for a
      forward skill that goes straight into its shape, 30-45 for one that twists first; none for a backward skill. A little under the middle of each, so
-     every shape and landing stays easy to read. bed: trampoline landings, only a little forward (owner, 24 Dec 2026: 42 looked too far down). el.fold: { off, land }, set by each apparatus. */
-  var FOLD = { bed: 10, land: 42, off: 38, offTwist: 28, tum: 48, vary: 5 };
+     every shape and landing stays easy to read. bed: trampoline landings: a straight skill folds less than a tucked or piked
+     one, as in eight landings on video (owner, 30 Dec 2026, picked from three side by side; it was 10 for all from 24 Dec, when 42 for all looked too far down). el.fold: { off, land }, set by each apparatus. */
+  var FOLD = { bed: { straight: 25, shaped: 40 }, land: 42, off: 38, offTwist: 28, tum: 48, vary: 5 };
   function foldPose(p, k) { return Object.assign({}, p, { hip: p.hip + k }); }
   function straightIn(el) { return el.shape !== '/' && !(el.tw[0] > 0); }          // goes straight into its tuck or pike
   /* A forward skill that goes straight into its tuck or pike (801, 803; owner, 24 Dec 2026: a small hitch, the hips need to drive up harder until
@@ -703,7 +704,7 @@
     // folds (FOLD): each athlete's own amount, and only where they can see the bed to fold towards it
     var fold = el.fold && el.q >= 4 && el.from === 'feet' ? el.fold : {}, twistFirst = wins.length > 0 && wins[0].k === 0 && wins[0].a < 0.15;
     var foldLand = fold.land && sees ? fold.land + FOLD.vary * ST.arch : 0, foldOff = fold.off && el.dir === 'F' ? (twistFirst ? fold.first || FOLD.offTwist : FOLD.off) + FOLD.vary * ST.arch : 0;
-    if (foldLand) landP = Object.assign(foldPose(P.landFold, foldLand - (fold.ahead || 0)), { sh: P.landFold.sh + 0.6 * Math.max(0, FOLD.land - foldLand), spine: foldLand < 25 ? 4 : P.landFold.spine });   // the more upright, the higher the arms
+    if (foldLand) landP = Object.assign(foldPose(P.landFold, foldLand - (fold.ahead || 0)), { sh: P.landFold.sh + 0.6 * Math.max(0, FOLD.land - foldLand), spine: lerp(4, P.landFold.spine, clamp01((foldLand - 15) / 15)) });   // the more upright, the higher the arms
     var startP = el.from === 'feet' ? P.takeoff : LIE[el.from];   // from the bed, the body opens out of the landing shape
     var drive = foldOff && straightIn(el) ? el.shape === '<' ? DRIVE.pike : DRIVE.tuck : null;
     if (foldOff) startP = Object.assign(foldPose(P.takeoff, foldOff + 4), { sh: twistFirst ? 160 : 122, spine: 6, head: 4 });
@@ -1728,7 +1729,7 @@
       var c = {}; for (var k in el) c[k] = el[k];
       var T = times[i];
       c.tScale = T / flightTime(el); c.n = i + 1;
-      if (!el.club && !(el.exec && el.exec.low)) c.fold = { off: true, land: FOLD.bed };   // Levels 1 to 3 land as in their own clips
+      if (!el.club && !(el.exec && el.exec.low)) c.fold = { off: true, land: el.shape === '/' ? FOLD.bed.straight : FOLD.bed.shaped };   // Levels 1 to 3 land as in their own clips
       return c;
     });
     // coming down from the build-up bounce into skill 1
