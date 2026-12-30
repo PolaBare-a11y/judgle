@@ -2060,7 +2060,7 @@
     var ZOOM_DIST = 5.5, ZOOM_FLOOR = { TRA: 0.75, DMT: 0.9, TUM: 1 };
     function camDist() {
       if (view.near) return view.near;                              // close-up pictures in tests
-      var tn = Math.tan(camera.fov / 2 * DEG), side = (view.zoom ? 1.75 : 1.3) / (tn * camera.aspect);
+      var tn = Math.tan(camera.fov / 2 * DEG), side = (view.zoom ? 1.75 : mode.disc === 'TUM' ? 1.36 : 1.3) / (tn * camera.aspect);      // tumblers reach out longest, hands to toes
       return view.zoom ? Math.max(ZOOM_DIST, side) : Math.max(view.dist, fit.half * 1.15 / tn, side);
     }
     function placeCamera() {
