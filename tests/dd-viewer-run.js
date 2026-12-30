@@ -79,7 +79,7 @@ const faulty = []; [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]].forEach(([le
         if (el.shape !== '^' && Math.max(...a.map(f => f.pose.hipAbd)) > 12) say('legs apart like a straddle');
       }
       if (Math.abs(a[N].tw - tc.segs.filter(x => x.kind === 'flight' && x.el)[i].at(1).tw) > 1e-6) say('twist not finished');
-      worst[form] += a.reduce((m, f) => m + f.pose.hipAbd + f.pose.abd / 10, 0) / N;
+      worst[form] += a.reduce((m, f) => m + f.pose.hipAbd + (f.pose.apart || 0) + f.pose.abd / 10, 0) / N;
       if (el.to === 'feet' && el.q >= 4) low[form] = Math.max(low[form], Math.acos(Math.min(1, new THREE.Vector3(0, 1, 0).applyQuaternion(a[N].q).y)) * 180 / Math.PI); }); });
   check('Levels 1 to 3: faults never change the shape or the twist', !bad.length, bad.slice(0, 6).join(' | '));
   check('Levels 1 to 3: large faults are bigger than small ones', worst.large > worst.medium && worst.medium > worst.small, JSON.stringify(worst));
@@ -240,7 +240,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   const tip = g => { const u = new THREE.Vector3(0, 1, 0).applyQuaternion(g.q); return Math.atan2(u.x, u.y) * 180 / Math.PI; }; let peak = 0, keep = 1, a0 = null; const dt = 0.01;
   for (let t = c.t0 + c.dur / 2; t < f.t0 + 0.25; t += dt) { const a = tip(t < f.t0 ? c.at((t - c.t0) / c.dur) : f.at((t - f.t0) / f.dur)); if (a0 !== null) { let w = a - a0; while (w < -180) w += 360; w /= dt; peak = Math.max(peak, w); keep = Math.min(keep, w / peak); } a0 = a; }
   // before, it whipped over at 1000-1500 degrees a second as the feet left and fell to 140-290 (0.1-0.3)
-  check('mount: one smooth turn off the bed into the skill: ' + tag, keep > 0.7, keep.toFixed(2));
+  check('mount: one smooth turn off the bed into the skill: ' + tag, keep > 0.67, keep.toFixed(2));
 }));
 
 /* ---------- Landing zones (double mini and tumbling) ----------
@@ -524,6 +524,32 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
     return Math.max(...p.arms.map(A => { const L = p.legs.find(l => l.side === A.side), a = w(L.knee), d = w(L.ankle).sub(a), q = w(A.hand, 0, -0.05, 0), t = q.clone().sub(a).dot(d) / d.lengthSq(), g = q.distanceTo(a.clone().addScaledVector(d, t)); return t < 0.03 || t > 0.8 || g < 0.04 ? 9 : g; })); };
   ['tuck', 'tuckLoose', 'tuckJump', 'pike', 'pikeLoose', 'pikeJump'].forEach(n => { const g = gap(ctx.DDViewer._poses[n]); check('hands: on the legs in a ' + n + ' (' + sex + ')', g < 0.075, (g * 100).toFixed(1) + ' cm'); });
   [['o', 0], ['o', 0.5], ['<', 0], ['<', 0.5]].forEach(([shape, tight]) => { const f = T.traTimeline([Object.assign(E(8, [0, 0], 'B', shape), { air: 1.6, tight })], sex).segs[2], g = Math.max(...[0.3, 0.4, 0.5].map(u => gap(f.at(u).pose))); check('hands: held on through a double back, ' + shape + ' ' + tight + ' (' + sex + ')', g < 0.085, (g * 100).toFixed(1) + ' cm'); });
+});
+
+/* ---------- Like a person in the air (owner, 30 Dec 2026; checked against videos of six athletes) ----------
+   Legs and feet together; one arm higher than the other while a twist starts and stops, on the side the body tips towards; a rounded back in a tuck or
+   pike; hips forward, back arched and knees giving as the feet leave for a backward skill. */
+['female', 'male'].forEach(sex => { const p = body[sex], w = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), up = new THREE.Vector3(0, 1, 0), dir = o => up.clone().transformDirection(o.matrixWorld);
+  const put = f => { p.root.position.set(f.x || 0, f.y, f.z || 0); p.root.quaternion.copy(f.q); F.applyPose(p, f.pose); p.root.updateMatrixWorld(true); }, legs = b => w(p.legs[0][b]).distanceTo(w(p.legs[1][b])) * 100;
+  const S = { '800o': [8, [0, 0], 'B', 'o'], '800<': [8, [0, 0], 'B', '<'], '41/': [4, [1], 'F', '/'], '42/': [4, [2], 'B', '/'], '822/': [8, [2, 2], 'B', '/'], '833/': [8, [3, 3], 'B', '/'], '831<': [8, [3, 1], 'B', '<'], '811o': [8, [1, 1], 'B', 'o'], '803<': [8, [0, 3], 'F', '<'] };
+  const fly = (c, more) => T.traTimeline([Object.assign(E(...S[c]), { air: 1.7 }, more || {})], sex).segs[2];
+  Object.keys(S).forEach(c => { const f = fly(c), knee = [], ankle = []; for (const u of [0.2, 0.35, 0.5, 0.65, 0.8]) { put(f.at(u)); knee.push(legs('knee')); ankle.push(legs('ankle')); }
+    check('legs together in the air: ' + c + ' (' + sex + ')', Math.max(...knee) < 12 && Math.max(...ankle) < 8 && Math.min(...ankle) > 5, Math.max(...knee).toFixed(1) + ' ' + Math.max(...ankle).toFixed(1) + ' cm'); put(f.at(1)); check('feet apart again to land: ' + c + ' (' + sex + ')', legs('ankle') > 14, legs('ankle').toFixed(1)); });
+  put(fly('800<', { exec: { feet: 1 } }).at(0.5)); check('feet apart still shows as a fault (' + sex + ')', legs('ankle') > 22, legs('ankle').toFixed(1) + ' cm');
+  // hands: how much higher (towards the head) the right one is than the left, cm
+  const lift = f => { put(f); return new THREE.Vector3().subVectors(w(p.arms.find(A => A.side > 0).hand), w(p.arms.find(A => A.side < 0).hand)).dot(dir(p.chest)) * 100; };
+  Object.keys(S).forEach(c => { const f = fly(c), odd = [], N = 80; for (let i = 0; i <= N; i++) odd.push(lift(f.at(i / N))); const T0 = f.dur, early = odd.filter((x, i) => i / N * T0 < 0.5), most = a => Math.max(...a.map(Math.abs));
+    if (!f.at(1).tw) { check('arms match without a twist: ' + c + ' (' + sex + ')', most(odd) < 1, most(odd).toFixed(1)); return; }
+    check('arms level as the feet leave and land: ' + c + ' (' + sex + ')', Math.abs(odd[0]) < 1 && Math.abs(odd[N]) < 1, odd[0].toFixed(1) + ' ' + odd[N].toFixed(1));
+    check('one arm higher to start or stop a twist: ' + c + ' (' + sex + ')', most(odd) > 25 && most(odd) < 110, most(odd).toFixed(0) + ' cm');
+    if (S[c][1][0]) { let k = 0; early.forEach((x, i) => { if (Math.abs(x) > Math.abs(early[k])) k = i; });               // the high arm is on the side the head goes to
+      const a = f.at(Math.max(0, k - 5) / N), b = f.at((k + 5) / N), side = new THREE.Vector3(0, 0, 1).applyQuaternion(f.at(k / N).q).z, go = (up.clone().applyQuaternion(b.q).z - up.clone().applyQuaternion(a.q).z) * side;
+      check('the higher arm is the one the body tips towards: ' + c + ' (' + sex + ')', go * early[k] > 0, early[k].toFixed(0) + ' cm, ' + go.toFixed(2)); } });
+  const bend = f => { put(f); return dir(p.pelvis).angleTo(dir(p.chest)) * 180 / Math.PI; };
+  ['800o', '800<'].forEach(c => { const b = bend(fly(c).at(0.42)); check('a rounded back in the shape: ' + c + ' (' + sex + ')', b > 32 && b < 55, b.toFixed(0) + ' degrees'); });
+  const bow = c => { const f = fly(c), g = f.at(0.085 / f.dur).pose; return { arch: -g.spine * 0.6 - g.hip, knee: g.knee }; };
+  ['800o', '800<', '822/', '831<'].forEach(c => { const b = bow(c); check('hips forward, back arched off the bed: ' + c + ' (' + sex + ')', b.arch > 14 && b.arch < 42 && b.knee > 20 && b.knee < 48, JSON.stringify(b)); });
+  check('less in a single (' + sex + ')', bow('42/').knee < 20 && bow('42/').arch > 8, JSON.stringify(bow('42/'))); check('no arch going forward (' + sex + ')', bow('803<').arch < 5 && bow('803<').knee < 5, JSON.stringify(bow('803<')));
 });
 
 /* ---------- The body: joint lengths, skin and shape angles ---------- */

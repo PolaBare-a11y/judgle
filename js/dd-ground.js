@@ -163,9 +163,10 @@
         w.add(new THREE.Vector3(-Math.sin(kn * DEG) * B.shin, -Math.cos(kn * DEG) * B.shin, 0).applyQuaternion(q1));
         add(w.x, w.y - 0.07, w.z + side * B.hipW, 0.045);
         q1.setFromEuler(E.set(-side * p.abd * Math.max(-1, Math.min(1, 4 * Math.cos(p.sh * DEG))) * DEG, 0, p.sh * DEG));
-        w.set(0, -B.upper, 0).applyQuaternion(q1); trunk(0, B.torso - 0.06 - mid, side * B.shW, 0.05); s.shoulder = v.clone(); trunk(w.x, w.y + B.torso - 0.06 - mid, w.z + side * B.shW, 0.04);
+        var lift = H.shrug(p), hs = B.torso - 0.06 - mid + lift[0], zs = side * (B.shW - lift[1]);        // the shoulders lift with the arms overhead
+        w.set(0, -B.upper, 0).applyQuaternion(q1); trunk(0, hs, zs, 0.05); s.shoulder = v.clone(); trunk(w.x, w.y + hs, w.z + zs, 0.04);
         var f = B.fore - 0.055; w.add(new THREE.Vector3(Math.sin(p.el * DEG) * f, -Math.cos(p.el * DEG) * f, 0).applyQuaternion(q1));
-        trunk(w.x, w.y + B.torso - 0.06 - mid, w.z + side * B.shW, 0.035);
+        trunk(w.x, w.y + hs, w.z + zs, 0.035);
       });
       return out;
     }

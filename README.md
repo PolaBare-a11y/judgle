@@ -402,6 +402,8 @@ link shows the same athlete. The faces are the same two shapes nudged on the gra
 **Somersaults obey physics on all three apparatus** (`js/dd-viewer.js`: `weigh`, `solve`, `truePath`). The middle of the body's weight flies the curve, not the hips. The
 poses are given, and the turn is worked out from them: it speeds up in a tuck and slows as the body opens. A twisting body leans to one side. The trampoline bed is a
 spring. Between skills the turn and the speed carry on through the feet (`bedLean`, `hipsCarry`, `turnThrough`). Change a pose and the turn follows by itself, so don't set the turning speed by hand. Details: "True to physics" in `docs/dd-trainer-spec.md`.
+**The athlete moves like the ones on video** (Dec 2026): legs and feet together, one arm higher than the other to start and stop a twist (`armsToTwist`), an arched
+take-off going backward (`ARCH`), a rounded back in a tuck or pike, and shoulders that lift with the arms. Details: "Like a person in the air" in the same file.
 **Ponytails and plaits move by themselves** (`js/dd-hair.js`): gravity, air and the pull of the head, in the routine's own time, so slow
 motion slows them too. The same moment always looks the same, however you get to it.
 
