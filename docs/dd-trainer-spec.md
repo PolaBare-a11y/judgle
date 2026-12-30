@@ -72,6 +72,13 @@ skill, and the page marks the answers.
   twists a second (was 3.8), 803< 3.1, 805o 3.6 (was 5.1), 825o 4.4 (was 6.0), 12003o 3.5 (was 4.7). Flight time and height are
   unchanged. This opening is part of the skill, so the kick-out clock fault isn't applied to these. 803o and 805o always open
   straight for the twist; 823o and 825o can still stay in the open tuck and kick late. 801 and 802 are unchanged.
+- 803, 805, 813 and 12003 on trampoline twist much earlier (owner, 30 Dec 2026: the 803 twist could be earlier, especially in the pike). Set from sixteen 1 1/2 twists out
+  by nine athletes on the STS videos (`JC24-tra-d-02` to `-09` and `-12`: twelve 803s, two 813<, an 813o, a 12003<). The body opens as it comes upright at the end of the
+  somersault before; a quarter of the twist was done between 4:15 and 6:15 in fifteen of them (one 803o at 9) and the last of it between 12:30 and 3, usually about 2.
+  Trainer (`bigOutStart`, `BIG_OUT.start`, `BIG_OUT.end`): a quarter by 6:10 in an 803<, 6:55 in an 803o, done by about 1:50; it was 10:30 to 10:50 and 2:50. The twist can now start before
+  the last somersault does. It is slower and steadier (803< 1.8 twists a second, was 2.8), and the pike is held for 0.33 s (was 0.64).
+  No 805 was on the videos: it starts with the 803, or it would start three hours after it. 823 and 825 are as they were, or their shape would be too short to see. So are double
+  mini and tumbling: there was no 803 on the double mini videos. These replace the figures for trampoline above.
 - Fine-tuned after the owner watched it (22 Dec 2026): twists finish about a quarter to half an hour earlier on the clock, as athletes don't
   usually twist to the bed (803 done by about 2:50, was 3:10; 805 and 825 by 3:20, was 3:55). The shape is reached about 0.035 s sooner
   (0.23 s after leaving the bed). The seeded late finish is smaller too (at most 0.05 of a somersault, was 0.08). Fastest twist now: 803o 3.0 a second, 803< 3.2, 805o 3.9, 825o 4.8. These replace the figures above.
