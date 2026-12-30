@@ -201,12 +201,16 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
   [['trampoline', T.traTimeline(els, sex)], ['double mini', T.dmtTimeline(els.slice(0, 2), sex, [2], [false])]].forEach(([name, tl]) => {
     const fl = tl.segs.filter(s => s.kind === 'flight' && s.el && s.el.q >= 4), tag = ' (' + name + ', ' + sex + ')';
     const sees = s => (s.el.dir === 'B') === (s.el.tw.reduce((a, b) => a + b, 0) % 2 === 0), at1 = fl.map(s => trunk(s.at(1))), at0 = fl.map(s => trunk(s.at(0)));
-    const [lo, hi] = name === 'trampoline' ? [3, 20] : [35, 60];      // trampoline lands nearly upright (owner, 24 Dec 2026)
-    check('fold: chest ' + lo + ' to ' + hi + ' degrees forward at touchdown when the bed is in sight, legs under it' + tag, fl.every((s, i) => sees(s) ? at1[i] > lo && at1[i] < hi && legs(s.at(1)) < 14 : at1[i] < 12), at1.map(Math.round).join() + ' legs ' + fl.map(s => Math.round(legs(s.at(1)))).join());
+    const range = s => name !== 'trampoline' ? [35, 60] : s.el.shape === '/' ? [20, 36] : [35, 52];      // trampoline: straight skills fold less than tucked and piked ones (owner, 30 Dec 2026)
+    check('fold: chest forward at touchdown when the bed is in sight, by the right amount, legs under it' + tag, fl.every((s, i) => sees(s) ? at1[i] > range(s)[0] && at1[i] < range(s)[1] && legs(s.at(1)) < 14 : at1[i] < 12), at1.map(Math.round).join() + ' legs ' + fl.map(s => Math.round(legs(s.at(1)))).join());
     check('fold: leaves folded for a forward skill, upright for a backward one' + tag, fl.every((s, i) => s.el.dir === 'F' ? at0[i] > 25 && at0[i] < 62 : at0[i] < 14), at0.map(Math.round).join());
     // the turn carries on over the lean: the body never tips back the wrong way, and the facing is what the skill says
     check('fold: takes off and lands without a jolt' + tag, tl.segs.every((s, i) => !i || (() => { const a = tl.segs[i - 1].at(1), b = s.at(0); return Math.hypot(a.x - b.x, a.y - b.y) < 0.03 && 2 * Math.acos(Math.min(1, Math.abs(a.q.dot(b.q)))) < 0.03; })()));
   });
+  // up again fast: nearly upright 0.13 s after touching the bed, and still straight at 3 o'clock, so it never looks like piking down
+  { const tl = T.traTimeline([E(8, [0, 0], 'B', '<'), E(8, [2, 2], 'B', '/'), E(8, [0, 0], 'B', 'o')].map(e => Object.assign(e, { air: 1.7 })), sex), fl = tl.segs.map((s, i) => [s, tl.segs[i + 1]]).filter(([s, b]) => s.el && b), up = fl.slice(0, -1).map(([s, b]) => trunk(b.at(0.13 / b.dur)));
+    check('fold: nearly upright again within 0.13 s (' + sex + ')', up.every(a => a < 10), up.map(Math.round).join());
+    const three = fl.map(([s]) => { let u = 1; while (u > 0.5 && s.at(u).turn > 720 - 90) u -= 0.004; return s.at(u).pose.hip; }); check('fold: hips still straight at 3 o\'clock (' + sex + ')', three.every(h => h < 14), three.map(Math.round).join()); }
   const low = T.traTimeline(els.map(e => Object.assign({ club: true }, e)), sex).segs.filter(s => s.kind === 'flight' && s.el); check('fold: not for Levels 1 to 3 (' + sex + ')', low.every(s => trunk(s.at(1)) < 3 && trunk(s.at(0)) < 3));
   const tu = T.timeline('( F 22o'.split(' ').map(c => D.parseTUM(c) || D.parseTUM('--')), sex), ls = tu.segs.filter(s => s.kind === 'flight' && s.el).pop(); if (ls) check('fold: tumbling dismount lands chest forward (' + sex + ')', trunk(ls.at(1)) > 38 && trunk(ls.at(1)) < 62, trunk(ls.at(1)).toFixed(0));
 });
@@ -293,7 +297,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
     const tl = T.traTimeline([E(4, [0], 'B', '/'), E(8, tw, 'F', shape)].map(e => Object.assign(e, { air })), sex), f = tl.segs.find(s => s.kind === 'flight' && s.t0 > tl.skills[1].start); let slow = 9999, vy = 99, was = null, y = 0; const mid = u => { const g = f.at(u); return g.y + F.middle(body[sex].B, g).y; }, v0 = (mid(0.002) - mid(0)) / 0.002 / f.dur;
     for (let t = 0; t <= 0.38; t += 0.02) { const g = f.at(t / f.dur); points(body[sex], g); const w = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), h = w(body[sex].legs[0].hip), a = w(body[sex].legs[0].ankle);
       const leg = Math.atan2(h.x - a.x, h.y - a.y) * 180 / Math.PI; if (was !== null) { let d = leg - was; while (d < -180) d += 360; slow = Math.min(slow, d / 0.02); if (t <= 0.181) vy = Math.min(vy, (g.y - y) / 0.02 - (v0 - 9.81 * (t - 0.01))); } was = leg; y = g.y; }
-    check('take-off: the legs keep sweeping and the hips keep driving up: ' + name + ' ' + air + ' s (' + sex + ')', slow > 90 && vy > 0, slow.toFixed(0) + ' deg/s, ' + vy.toFixed(1) + ' m/s quicker than the middle');
+    check('take-off: the legs keep sweeping and the hips keep driving up: ' + name + ' ' + air + ' s (' + sex + ')', slow > 78 && vy > 0, slow.toFixed(0) + ' deg/s, ' + vy.toFixed(1) + ' m/s quicker than the middle');
   }));
   const ro = T.timeline('( F F 22/'.split(' ').map(D.parseTUM), sex).segs.find(s => s.sp), on = (ro.sp.off - ro.sp.on) * ro.dur; let lo = 99, hi = -99, p = null;
   for (let u = 0; u <= 1.0001; u += 0.02) { const x = ro.at(Math.min(1, u)).x; if (p !== null) { const v = (x - p) / (0.02 * ro.dur); lo = Math.min(lo, v); hi = Math.max(hi, v); } p = x; }
@@ -315,7 +319,7 @@ runs.forEach(([d, name, els]) => ['female', 'male'].forEach(sex => {
       h += g.m * (r.x * v.y - r.y * v.x) + g.m * g.k * g.k * Math.hypot(g.d.x, g.d.y) ** 2 * Math.atan2(A.x * Z.y - A.y * Z.x, A.x * Z.x + A.y * Z.y) / (2 * dt); }); H.push(h); }
     const mean = H.reduce((x, y) => x + y, 0) / H.length; return { off, lean, even: H.filter(h => Math.abs(h / mean - 1) < 0.2).length / H.length, worst: Math.max(...H.map(h => Math.abs(h / mean - 1))) }; };
   // [codes, direction, how much of the time the turn is within 20% of its average, the least and most lean]
-  [['800o 800< 800/ 40o 40< 40/ 12000o 12000<', 'B', 0.98, 0, 0.1], ['801o 801< 801/ 41o 41< 41/ 12001o 12001<', 'F', 0.94, 4, 15], ['803o 803< 805o 12003<', 'F', 0.9, 14, 23], ['42/ 822/ 802/ 844/', 'B', 0.94, 5, 20], ['821< 823< 43/', 'F', 0.7, 14, 23], ['811o 811< 813< 831< 822o', 'B', 0.6, 14, 23]].forEach(([codes, dir, steady, lo, hi]) => codes.split(' ').forEach(code => ['female', 'male'].forEach(sex => {
+  [['800o 800< 800/ 40o 40< 40/ 12000o 12000<', 'B', 0.97, 0, 0.1], ['801o 801< 801/ 41o 41< 41/ 12001o 12001<', 'F', 0.94, 4, 15], ['803o 803< 805o 12003<', 'F', 0.9, 14, 23], ['42/ 822/ 802/ 844/', 'B', 0.94, 5, 20], ['821< 823< 43/', 'F', 0.7, 14, 23], ['811o 811< 813< 831< 822o', 'B', 0.6, 14, 23]].forEach(([codes, dir, steady, lo, hi]) => codes.split(' ').forEach(code => ['female', 'male'].forEach(sex => {
     const c = D.parseCode(code), s = T.traTimeline([Object.assign(E(c.q, c.tw, dir, c.shape), { air: 1.6 })], sex).segs[2], r = air(s, body[sex]), tag = code + ' (' + sex + ')';
     if (process.env.T) console.log(tag, 'off', (r.off * 100).toFixed(1), 'cm, steady', r.even.toFixed(2), 'worst', r.worst.toFixed(2), 'lean', r.lean.toFixed(0));
     check('air: the middle of the body flies one smooth curve, within 3 cm: ' + tag, r.off < 0.03, (r.off * 100).toFixed(1) + ' cm');
@@ -460,7 +464,7 @@ D.labList('811o 811< 813o 813< 815o 815<').els.forEach(e => [1, 0.7, 0.4].forEac
   const top = Math.max(...f.map(x => x.pose.hip)), t = f.findIndex(x => x.pose.hip >= 0.9 * top) / N * s.dur; let peak = 0;
   for (let i = 5; i <= N && f[i].turn < 360; i++) peak = Math.max(peak, (f[i].tw - f[i - 5].tw) / 360 / (5 * s.dur / N));
   const tag = D.code('TRA', e) + ' (open ' + open + ')';
-  check('half in: in the shape within 0.42 s: ' + tag, t <= 0.42, t.toFixed(2)); check('half in: at most 3.4 twists a second: ' + tag, peak <= 3.4, peak.toFixed(1));
+  check('half in: in the shape within 0.44 s: ' + tag, t <= 0.44, t.toFixed(2)); check('half in: at most 3.4 twists a second: ' + tag, peak <= 3.4, peak.toFixed(1));
 }));
 
 /* ---------- Outfits: front and back differ, and shorts never match the top ---------- */

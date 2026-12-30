@@ -110,7 +110,9 @@ skill, and the page marks the answers.
   passes, and the parts of the tumbling passes where the landing is in the picture. Angles are the trunk from upright.
   - Landing, when the bed is in sight (backward with whole twists, forward with a half): real 40-60 degrees, legs near upright, arms hanging in
     front; the hips start to fold about 0.2 s before touchdown; upright with the arms overhead by the bottom of the bed. Trainer: 42 on double
-    mini. Trampoline had 42 for a day, but the chest looked too far down (owner, 24 Dec 2026): 10 (`FOLD.bed`), coming into the bed nearly upright. A blind landing stays upright.
+    mini. Trampoline had 42 for a day, but the chest looked too far down (owner, 24 Dec 2026): 10, coming into the bed nearly upright.
+    Now 25 for a straight skill and 40 for a tucked or piked one (`FOLD.bed`; owner, 30 Dec 2026, picked from three side by side). Eight landings by four athletes on video: 42/ and 833/ about 30,
+    800<, 811<, 813<, 821< and 803o about 40 to 65, nearly upright again after about 0.1 s, as in the trainer. A blind landing stays upright.
   - Leaving the bed: real 45-75 for a forward skill straight into its shape, 30-45 with the arms still up when it twists first. Trainer: 48 and 32
     (was upright). Backward skills leave upright with the arms up, as before.
   - Mats: real double mini landings stay folded with bent knees and the arms out in front from about 0.1 s, and one is nearly up by 0.7 s (the others are cut off earlier). Trainer: the same,
