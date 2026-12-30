@@ -148,6 +148,24 @@ skill, and the page marks the answers.
     - Landing mats give at once (`GIVE.soft`), so the knees fold 20 to 37 degrees in the first sixtieth of a second (was about 50).
     - Not changed: the time in the air, where feet and hands touch, flic, round-off and handspring in the air (on and off the hands in 0.1 s), Levels 1 to 3 tumbling, and trampoline.
   - `tests/dd-viewer-run.js` measures all of this on the bones ("True to physics").
+  - Like a person in the air (owner, 30 Dec 2026: lifelike is the goal). First from a review of the model, then set against the STS videos frame by frame
+    (15 pictures a second): four trampoline routines (`JC24-tra-d-01`, `-05`, `-09`, `-12`), a double mini pass (`JC24-dmt-d-8`) and a tumbling pass
+    (`JC24-tum-d-9`), six athletes. On all three apparatus:
+    - Legs and feet together (`shut`, `TOGETHER`). The legs hung straight down from the hips, so the ankles were 18 cm apart in every skill. Now 7 cm between the
+      ankle joints and 11 between the knees, bent or straight. They close in the first 0.17 s and open again to land. The feet-apart fault (`apart`) now opens the
+      feet in a pike and tuck too: before, it brought them closer together.
+    - The arms start and stop the twist (`armsToTwist`, `UNEVEN`). Both arms used to do exactly the same thing. In the videos one hand is overhead while the other is
+      already at the hip as the twist starts (longest in a 41/ and 42/, about 0.35 s), and one arm goes 45 to 80 degrees out to the side to stop it. Now the
+      hands are 65 to 90 cm apart in height as a twist starts, and one arm goes 30 to 55 degrees out to stop it. That is also what physics asks for (Yeadon 1993), so the arms follow the body's lean (`truePath`): the higher arm is on the side the body is tipping towards.
+    - Arms going in to wrap bend at the elbows first and pass by the side; coming out, the elbows straighten last (`lerpParts`).
+    - Backward somersaults leave the bed arched (`ARCH`): hips forward, back bent and knees giving 30 to 50 degrees, gone after about 0.25 s. All eight backward
+      doubles by the men on trampoline and double mini do it (the woman's 800< and the tumbling 22/ arch with straighter knees). A single has about half.
+    - A rounder back in a tuck and pike (42 to 48 degrees from the hips to the chest at its most, was 12 to 20). The legs come up first and then the back rounds (`flat`, `roundUp`), so the
+      forward take-offs the owner tuned are as they were. The shapes close about 10 degrees more in all.
+    - The shoulders lift about 4 cm towards the ears with the arms overhead (`shrug`), handstands and flics too.
+    - Checked and left alone: the drift on the bed (js/dd.js). In the videos the landings of a routine are typically 0.2, 0.3, 0.6 and 0.9 m from the cross along the bed;
+      the trainer's are 0.3 to 0.85, half of them under 0.5.
+    - `tests/dd-viewer-run.js`, "Like a person in the air".
 - Double mini jump on (owner, 24 Dec 2026: faster, to show the speed they hit it): 0.33 s and 2.3 m (`HURDLE`; was about 0.55 s and 2.1 m), low, arriving
   sitting back with the feet well ahead of the hips and the arms coming up (`P.hurdleLand`), as in the STS passes (0.35-0.4 s). The run's speed carries on over the feet.
 - Tumbling (owner, 24 Dec 2026: round-offs and flics travelled too far, flics need more arch): round-off 2.25 m foot to foot (was 2.6), flic 2.45 m
