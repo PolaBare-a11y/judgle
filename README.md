@@ -6,6 +6,7 @@ events.html      Events: one list of events for the dashboard, AGC and squads / 
 qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (Admin tools only)
 athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (Admin tools only)
 analysis.html    Event Analysis: medians, averages, spread and completion for groups of routines, and comparisons (Admin tools only)
+selectors.html   Selectors: how senior trampoline scores are tracking against the world and GA's selection scores (Admin tools only)
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
 assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (Admin tools only)
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (Admin tools only)
@@ -244,6 +245,24 @@ athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; eve
 - Fewer than 10 complete routines is marked `*` (`SMALL`). `≈` marks completion worked out from the scores (`skills` in
   `data/events/index.json`: `counted` or `estimated`).
 
+The graphs, event loading and copying are in `js/analysis-shared.js`, which Selectors uses too.
+
+## Selectors (selectors.html)
+
+The start of a set of pages for selectors, hidden under Admin tools. First page: how are scores tracking? Senior individual trampoline
+at World Cups and World Championships. Groups only, no athlete is named, so it has no password. Pages that name athletes must have one.
+Rules in `js/selectors-rules.js`, page in `js/selectors.js`.
+
+- **Where we are**: how many events had an Australian in the semi-final and final, and the range of our best and of the two cut-offs.
+- **Spread**: a strip per event with Australians in green, the semi-final and final levels, and GA's scores drawn through all of them.
+- **Tracking**: the semi-final, final and our best from event to event, with GA's scores straight across.
+- **Our results**: our best, the place at the end of the competition with its World Cup points, and the gap to the semi-final and final.
+- **Where GA's scores place**: where each total would have placed in the first round of qualification. Green is inside the semi-final.
+- **Road to LA 2028**: the next events, which ones count, and how qualifying works (behind the ? icon). Sources are in the rules file.
+- GA's scores come from `SETS` in `js/selection-rules.js`, so new policies are typed in once. Bands for one age only are left out.
+- When World Gymnastics names the 2028 qualifying World Cups, add them to `OLYMPIC`. Each new season, update `COMING` (a test checks the
+  dates against Judge Allocation's `EVENTS`).
+
 ### Results books (data/events)
 World Championships, World Age Group, World Cup and World Games results that aren't on Sporttech are converted from the WGYM
 results-book PDFs (events on Sporttech don't need one):
@@ -380,6 +399,7 @@ and marked so search engines skip it.
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/analysis-run.js` - Event Analysis (which routines count, medians, Australia v the world, notes, the Nanjing 2026 numbers).
+- `node tests/selectors-run.js` - Selectors (places, World Cup points, Olympic qualifiers, our best, where GA's scores place, dates match Judge Allocation).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
   following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.

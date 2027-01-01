@@ -1,0 +1,28 @@
+/* Selectors (selectors.html). Builds on integrity.css, and on analysis.css for the graphs and tables (an-*). */
+.se-ga { display: inline-flex; align-items: center; gap: 6px; color: var(--text-sub); }
+.se-measures { max-width: 100%; overflow-x: auto; }
+#markChips, #lineChips { margin-bottom: 8px; }
+/* Where we are: a tile for men and one for women */
+.se-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.se-tile { background: var(--surface-3); border-radius: 10px; padding: 10px 12px; }
+.se-tile h3 { margin: 0 0 4px; font-size: .84rem; }
+.se-big { margin: 0 !important; font-size: .76rem; line-height: 1.35; color: var(--text-sub); }
+.se-big b { display: block; font-size: 1.5rem; line-height: 1.2; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.se-mid { margin-top: 4px !important; } .se-mid b { font-size: 1.1rem; }
+.se-tile dl { margin: 8px 0 0; display: grid; gap: 6px; font-size: .76rem; }
+.se-tile dt { color: var(--text-sub); } .se-tile dt svg { vertical-align: -2px; margin-right: 2px; }
+.se-tile dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Tables */
+.an-table th small { display: block; font-weight: 400; font-size: .68rem; font-variant-numeric: tabular-nums; }
+.an-table td.se-up { color: var(--an-aus-text); font-weight: 600; }
+main { --an-aus-text: #2fc9a8; }
+[data-theme="light"] main { --an-aus-text: #00735f; }
+[data-theme="mono"] main { --an-aus-text: #ffffff; }
+.se-og { display: inline-block; font-size: .62rem; font-weight: 600; white-space: nowrap; color: var(--text-main); border: 1px solid var(--border-hover); border-radius: 4px; padding: 0 4px; vertical-align: 1px; }
+/* Road to LA 2028 */
+.se-road { list-style: none; margin: 0; padding: 0; font-size: .84rem; }
+.se-road li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--border-col); }
+.se-road li:first-child { border-top: 0; }
+.se-when { min-width: 84px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.se-road .se-og { font-size: .7rem; }
+#roadNote p { margin: 0 0 6px; }

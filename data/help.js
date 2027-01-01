@@ -604,6 +604,48 @@ window.JUDGLE_HELP = {
     ]
   },
 
+  selectors: {
+    title: 'Selectors',
+    purpose: 'How senior trampoline scores are tracking: our results at World Cups and World Championships, what it took to reach the semi-final and final, and where Gymnastics Australia\'s selection scores sit. Groups only: no athlete is named.',
+    quick: [
+      'It opens on this Olympic cycle (2025 on), men and women, with GA\'s senior team scores.',
+      'Where we are: how many of these events had an Australian in the semi-final and the final.',
+      'Spread: every routine at each event is a dot, and ours are green. The dashed lines are GA\'s scores.',
+      'Tracking: what it took to reach the semi-final and final from event to event, with our best in green.',
+      'Our results: our best at each event, where it placed, and how far it was from the semi-final and the final.',
+      'Where GA\'s scores place: where each score would have put an athlete at each event.',
+      'Copy for email copies both tables. The link button copies a link that opens the same view.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Last 12 months / This Olympic cycle / All years', 'Which World Cups and World Championships to show'],
+        ['GA scores', 'Mark the senior team scores (A, B, C), the senior squad scores (Podium, Podium Ready, Podium Potential, Developing Senior), or none'],
+        ['Total, Objective, DD, ToF, E, HD', 'The number on both graphs and in Our results. Objective is DD + ToF + HD. GA sets a Total, an Objective and a DD'],
+        ['Semi-final, Final, 75%', 'Mark that level on the spread graph'], ['Tap a graph', 'The numbers for that event']
+      ] },
+      { heading: 'Signs', items: [
+        ['Green dots', 'Australians'], ['Yellow and orange dots', 'Semi-finalists and finalists'],
+        ['Green numbers', 'Our best was at or above that level, or that GA score was inside the semi-final places'],
+        ['Paris 2024 / LA 2028', 'The event counted, or counts, towards that Olympic Games'], ['Orange note', 'The rules changed between these events']
+      ] }
+    ],
+    tips: [
+      'A new World Cup or World Championships joins by itself once it is on the Events page or its results book is added.',
+      'GA\'s scores are the 2026 ones until the 2027 policies are out.',
+      'For other comparisons, such as Australian events, age groups, double mini and tumbling, use Event Analysis.'
+    ],
+    rulesTab: 'Numbers',
+    rules: [
+      ['Our best', 'The best Australian number from a complete qualification routine (the first round). For Total that is our highest score, for DD our highest DD, and so on, so they may be different athletes.'],
+      ['Place', 'The best Australian place at the end of the competition: finalists by the final, then the other semi-finalists, then everyone else by their better qualification routine.'],
+      ['World Cup points', 'From that place: 60 for 1st down to 1 for 30th. World Championships don\'t give World Cup points.'],
+      ['Semi-final and Final: Total', 'The real cut-off: the lowest score that got through. Each country has a limit, so it isn\'t always the 24th or 8th best score. The semi-final is Qualification 2, with 24 athletes, or 16 at smaller events.'],
+      ['Semi-final and Final: the other numbers', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached.'],
+      ['Where GA\'s scores place', 'Uses the total only, in the first round of qualification, against each athlete\'s better routine. GA also asks for an objective score and a DD, so reaching the total isn\'t enough by itself.'],
+      ['Rule changes', 'Trampoline DD values went up for harder skills on 1 January 2025, so this Olympic cycle compares like with like. Harsher HD deductions began at WGYM events on 1 November 2026.']
+    ]
+  },
+
   athlete: {
     title: 'Athlete Dashboard',
     purpose: 'One athlete at a glance: levels, scores, DD, time of flight, HD and execution per discipline, and how they have moved over time.',

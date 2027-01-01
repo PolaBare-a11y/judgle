@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Selectors - Judgle</title>
+  <meta name="jg-footer" content="Worked out from WGYM results books and published Sporttech results. Groups only: no athlete is named. Not an official Gymnastics Australia page.">
+  <meta name="jg-help" content="selectors">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/analysis.css">
+  <link rel="stylesheet" href="css/selectors.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
+    <div class="jg-header-title">
+      <h1>Selectors</h1>
+      <p class="jg-header-sub">How are scores tracking? Senior trampoline</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot wait" title="Connection"></span><span id="statusText" class="ig-status">Starting</span></span>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="ig-card an-controls" aria-label="What to show">
+      <div class="an-filters">
+        <div class="ig-seg" role="group" aria-label="Gender" id="sexSeg">
+          <button type="button" data-sex="">Both</button>
+          <button type="button" data-sex="M">Men</button>
+          <button type="button" data-sex="F">Women</button>
+        </div>
+        <select id="spanSel" class="ig-select" aria-label="Events"></select>
+        <label class="se-ga">GA scores <select id="gaSel" class="ig-select"></select></label>
+      </div>
+    </section>
+
+    <!-- Everything below is filled in by js/selectors.js -->
+    <section class="ig-card" id="nowCard">
+      <div class="an-head">
+        <h2>Where we are</h2>
+        <button type="button" class="jg-info" data-info="nowNote" aria-label="About this section"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="nowNote">How many of these World Cups and World Championships had an Australian in the semi-final and the final. Under it, the lowest and highest of three numbers: our best qualification score at each event, and the score it took to reach the semi-final and the final there.</p>
+      <div id="now" class="se-now"></div>
+    </section>
+
+    <section class="ig-card an-chart-card" id="spreadCard">
+      <div class="an-head">
+        <h2>Spread</h2>
+        <button type="button" class="jg-info" data-info="spreadNote" aria-label="How to read the spread graph"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="spreadNote"></p>
+      <div class="ig-seg an-measures se-measures" role="group" aria-label="Number on the graphs" id="measureSeg"></div>
+      <div id="markChips" class="an-chips" role="group" aria-label="Show on the spread graph"></div>
+      <p class="an-legend" id="spreadLegend"></p>
+      <div id="spread"></div>
+    </section>
+
+    <section class="ig-card an-chart-card" id="trackCard">
+      <div class="an-head">
+        <h2 id="trackTitle">Tracking</h2>
+        <button type="button" class="jg-info" data-info="trackNote" aria-label="How to read the tracking graph"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="trackNote"></p>
+      <div id="lineChips" class="an-chips" role="group" aria-label="Show on the tracking graph"></div>
+      <div id="track"></div>
+    </section>
+
+    <section class="ig-card" id="tableCard">
+      <div class="an-head">
+        <h2 id="tableTitle">Our results</h2>
+        <button type="button" class="jg-info" data-info="tableNote" aria-label="About this table"></button>
+        <div class="an-actions">
+          <button type="button" class="ig-btn" id="btnCopy" title="Copy both tables to paste into an email"><i class="fa-solid fa-copy" aria-hidden="true"></i> <span>Copy for email</span></button>
+          <button type="button" class="ig-btn ig-ibtn" id="btnLink" title="Copy a link to this view" aria-label="Copy a link to this view"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="tableNote">Our best is the best Australian number from a complete qualification routine. Place is the best Australian place at the end of the competition, with its World Cup points under it. To semi and To final are how far our best was above (+) or below (&minus;) the score that got through, and under them how many of our athletes made it.</p>
+      <div id="warnings"></div>
+      <div id="results" aria-live="polite"></div>
+    </section>
+
+    <section class="ig-card" id="gaCard">
+      <div class="an-head">
+        <h2 id="gaTitle">GA scores</h2>
+        <button type="button" class="jg-info" data-info="gaNote" aria-label="About this table"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="gaNote"></p>
+      <div id="ga"></div>
+    </section>
+
+    <section class="ig-card" id="roadCard">
+      <div class="an-head">
+        <h2>Road to LA 2028</h2>
+        <button type="button" class="jg-info" data-info="roadNote" aria-label="How qualifying works"></button>
+      </div>
+      <div class="ig-muted jg-info-text hidden" id="roadNote">
+        <p>There are 16 men and 16 women in the Olympic trampoline. Each country can earn one man and one woman. Only three countries can have two.</p>
+        <p><strong>2027 World Championships:</strong> the eight finalists earn a place, one per country.</p>
+        <p><strong>World Cups:</strong> six count, three in 2027 and three between February and April 2028 (not named yet). Points go to the top 30: 60 for 1st, 25 for 8th, 15 for 16th, 7 for 24th. An athlete&rsquo;s best three results count, with no more than two from 2027.</p>
+        <p><strong>Continental championships, 2028:</strong> a place for the best finisher from a continent that hasn&rsquo;t qualified anyone of that gender. Their country must have had someone of that gender at the 2027 Worlds and a qualifying World Cup.</p>
+        <p>From World Gymnastics&rsquo; LA 2028 qualification system, May 2026. Check the official document before relying on it.</p>
+      </div>
+      <ul id="road" class="se-road"></ul>
+    </section>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
+  <script src="js/athlete-data.js"></script>
+  <script src="js/athlete-rules.js"></script>
+  <script src="js/selection-rules.js"></script>
+  <script src="js/analysis-rules.js"></script>
+  <script src="js/analysis-shared.js"></script>
+  <script src="js/selectors-rules.js"></script>
+  <script src="js/selectors.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

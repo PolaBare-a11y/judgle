@@ -26,7 +26,7 @@ feature guide: read it before changing a tool.** This file gives the rules for w
   - `js/judgle-sporttech.js`: the proxy address (`DEFAULT_PROXY`).
   - `js/theme.js`, `js/judgle-help.js`, `css/theme.css`: header, footer, theme, help sheet, `jg-info` notes.
   - `css/integrity.css`: the shared card, button, toolbar and table styles (`ig-*`) used by the admin tools (integrity, qualify,
-    athlete, analysis, events, assess, allocation, history). Load it on any new page of that kind instead of copying the styles.
+    athlete, analysis, selectors, events, assess, allocation, history). Load it on any new page of that kind instead of copying the styles.
   - `css/components.css` is **not** for every page: it's the full-screen app layout of `jed.html` and `rtinput.html`
     (no page scrolling, no text selection). Don't add it to other pages.
 - Rules and limits go at the top of `*-rules.js` files, kept apart from page code so they can be tested in Node.
@@ -63,7 +63,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 2. **Any file changed?** Bump `VERSION` in `sw.js` (format `judgle-YYYY-MM-DD-N`) so phones pick up the new copy.
 3. **Run the tests** (Node 20, as in `.github/workflows/tests.yml`):
    ```
-   node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/analysis-run.js && node tests/selection-run.js && node tests/qira-run.js && node tests/landings-run.js \
+   node tests/run.js && node tests/integrity-run.js && node tests/qualify-run.js && node tests/athlete-run.js && node tests/analysis-run.js && node tests/selectors-run.js && node tests/selection-run.js && node tests/qira-run.js && node tests/landings-run.js \
      && node tests/worker-run.js && node tests/assess-run.js && node tests/alloc-run.js && node tests/judge-history-run.js && node tests/dd-run.js && node tests/dd-bulk-run.js && node tests/dd-real-run.js && node tests/dd-viewer-run.js && node tests/live-score-run.js && node tests/ddpad-run.js && node tests/dd-live-run.js \
      && node tests/precache-check.js && node tests/css-check.js && node tests/pick-run.js && python3 tests/results-books-run.py
    ```
@@ -101,7 +101,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 ## Product decisions to respect
 
 - **Don't link new tools from the home page** (`js/index.js`) until the owner says so. integrity, qualify, athlete,
-  analysis, events, assess, assess-admin, judge-allocation and judge-history are listed only under **Admin tools** (`ADMIN_TOOLS` in
+  analysis, selectors, events, assess, assess-admin, judge-allocation and judge-history are listed only under **Admin tools** (`ADMIN_TOOLS` in
   `js/index.js`), which shows after signing in with the editor password via the plain lock icon in the footer. Add new
   hidden tools there. This only hides links: the pages' data stays protected by the Worker passwords.
 - Video Quiz and the Difficulty Trainer (`admin: true`) show only under Admin tools until they're ready.
