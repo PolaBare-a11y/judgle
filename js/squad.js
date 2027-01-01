@@ -15,7 +15,8 @@
   var esc = JudgleUtils.escapeHtml, KEY = X.KEY, base = JudgleSporttech.proxyBase();
   var STORE = X.store(), run = 0;
 
-  var S = { sex: '', span: '12m', from: 'all', vs: '', m: 'total', marks: ['semi', 'fin'] };
+  var S = { sex: '', span: '12m', from: 'all', vs: '', m: 'all', marks: ['semi', 'fin'] };
+  var TOGETHER = Q.TOGETHER.map(L.measure);      // the numbers shown under each other for every athlete (m: 'all')
   var DEFAULTS = JSON.parse(JSON.stringify(S));
   var FROM = [['all', 'All events'], ['intl', 'World Cups and Worlds']];
   // P: what must never be in the address. squad: as the worker sent it. open: the athlete whose card is open. picks: results picked by hand for a name.
@@ -34,7 +35,7 @@
     if (S.sex !== 'M' && S.sex !== 'F') S.sex = '';
     if (!known(Q.SPANS, S.span)) S.span = DEFAULTS.span;
     if (!known(FROM, S.from)) S.from = DEFAULTS.from;
-    if (!known(L.MEASURES, S.m)) S.m = DEFAULTS.m;
+    if (S.m !== 'all' && !known(L.MEASURES, S.m)) S.m = DEFAULTS.m;
   }
   function address() {
     var q = new URLSearchParams(), proxy = new URLSearchParams(location.search).get('proxy');
@@ -124,7 +125,7 @@
     function opts(list, on) { return list.map(function (s) { return X.option(s[0], s[1], s[0] === on); }).join(''); }
     $('spanSel').innerHTML = opts(Q.SPANS, S.span); $('fromSel').innerHTML = opts(FROM, S.from);
     $('vsSel').innerHTML = refs.map(function (e) { return X.option(e.id, R.shortName(e), e === vs); }).join('');
-    $('measureSeg').innerHTML = L.MEASURES.map(function (x) { return '<button type="button" data-m="' + x.id + '"' + (x.id === S.m ? ' class="on"' : '') + ' aria-pressed="' + (x.id === S.m) + '">' + esc(x.label) + '</button>'; }).join('');
+    $('measureSeg').innerHTML = [{ id: 'all', label: TOGETHER.map(function (x) { return x.label; }).join(' \u00b7 ') }].concat(L.MEASURES).map(function (x) { return '<button type="button" data-m="' + x.id + '"' + (x.id === S.m ? ' class="on"' : '') + ' aria-pressed="' + (x.id === S.m) + '">' + esc(x.label) + '</button>'; }).join('');
     history.replaceState(null, '', address());
     function within(a, b) { return STORE.events.filter(function (e) { return (e.begin || '') >= a && (!b || e.begin < b) && (S.from === 'all' || kindIntl(e)); }).map(function (e) { return e.id; }); }
     var ids = within(per.from), before = per.before ? within(per.before[0], per.before[1]) : [];
@@ -146,7 +147,7 @@
 
   function draw(vs, per, withBefore) {
     X.hideTip();
-    var list = P.squad.athletes, vsName = R.shortName(vs), field = R.pick(STORE.rows[vs.id] || [], { disc: 'TRP', group: 'SEN' }), m = L.measure(S.m), noSex = [];
+    var list = P.squad.athletes, vsName = R.shortName(vs), field = R.pick(STORE.rows[vs.id] || [], { disc: 'TRP', group: 'SEN' }), noSex = [];
     var level = {}; R.SEXES.forEach(function (s) { level[s[0]] = Q.level(R.pick(field, { sex: s[0] })); });
     // One entry per athlete, in the list's order.
     var all = list.map(function (a) {
@@ -157,7 +158,7 @@
     if (noSex.length && !S.sex) groups.push({ sex: '', title: 'Men or women not known', lv: null, list: all.filter(function (x) { return !x.g; }) });
     $('emptyCard').classList.toggle('hidden', list.length > 0);
     ['controls', 'nowCard', 'spreadCard', 'tableCard'].forEach(function (id) { $(id).classList.toggle('hidden', !list.length); });
-    if (list.length) { now(groups, vsName); spread(groups, m, vsName); table(groups, vs, vsName); }
+    if (list.length) { now(groups, vsName); spread(groups, vsName); table(groups, vs, vsName); }
     if (P.squad.canEdit) check();
   }
 
@@ -172,19 +173,27 @@
   }
 
   function gaGuides(g, m) { return S.marks.indexOf('ga') > -1 && g.sex ? L.bands('snrTeam', g.sex).filter(function (b) { return b.v[m.id] != null; }).map(function (b) { return { k: b.k, v: b.v[m.id] }; }) : []; }
-  function spread(groups, m, vsName) {
-    var ga = groups.some(function (g) { return gaGuides(g, m).length; }), missing = [];
-    $('spreadNote').textContent = 'Each row is one athlete, and each dot is one of their complete routines. The line in each row, with its number on top, is their usual score: the middle one, with half their routines above it and half below. S and F mark what it took to reach the semi-final and the final at ' + vsName +
-      '. On Total that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached. ' + R.scaleText(m).trim() + ' Tap a row for its numbers.';
-    $('markChips').innerHTML = X.chips([['semi', 'Semi-final', 'semi'], ['fin', 'Final', 'fin'], ['ga', 'GA ' + L.scoresYear() + ' team scores', 'guide']], S.marks, 'mark');
+  function spread(groups, vsName) {
+    var all = S.m === 'all', m = L.measure(S.m), ga = !all && groups.some(function (g) { return gaGuides(g, m).length; }), missing = [];
+    $('spreadNote').textContent = (all ? 'Each athlete has a graph for ' + TOGETHER.map(function (x) { return x.label; }).join(', ') + ', and each' : 'Each row is one athlete, and each') + ' dot is one of their complete routines. The upright line, with its number on top, is their usual score: the middle one, with half their routines above it and half below. S and F mark what it took to reach the semi-final and the final at ' + vsName +
+      '. On Total that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached. ' +
+      (all ? 'The graphs are lined up on the semi-final (or the final, if there was no semi-final), so anything left of that line is short of it. The number on the right is how far their usual score is above or below it.' : R.scaleText(m).trim()) + ' Tap a row for its numbers.';
+    $('markChips').innerHTML = X.chips([['semi', 'Semi-final', 'semi'], ['fin', 'Final', 'fin']].concat(all ? [] : [['ga', 'GA ' + L.scoresYear() + ' team scores', 'guide']]), S.marks, 'mark');
     $('spreadLegend').innerHTML = [['aus', 'One routine'], ['mid', 'Usual score']].map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
     $('spread').innerHTML = '';
     var tiny = groups.some(function (g) { return g.list.some(function (x) { return x.r.done > 20; }); });
-    var drew = X.strips($('spread'), groups.map(function (g) {
+    function number(u, id) { return R.fmt(u.v[id]) + (u.n < Q.ENOUGH ? '*' : ''); }
+    function done(x) { return x.r.done + ' of ' + x.r.started + ' routines complete'; }
+    var drew = all ? X.together($('spread'), groups.map(function (g) {
+      return { title: g.title, lv: g.lv && g.lv.v, rows: g.list.filter(function (x) { if (!x.r.usual) missing.push(x.n); return x.r.usual; }).map(function (x) {
+        var by = {}; TOGETHER.forEach(function (q) { var d = R.describe(x.r.rows, q.id); by[q.id] = d && { d: d, bar: x.r.usual.v[q.id], value: number(x.r.usual, q.id) }; });
+        return { label: x.n, rows: x.r.rows, tiny: tiny, by: by, done: done(x) };
+      }) };
+    }), TOGETHER, { marks: S.marks, bar: 'Usual' }) : X.strips($('spread'), groups.map(function (g) {
       return { title: g.title, guides: gaGuides(g, m), lv: g.lv && g.lv.v[m.id], rows: g.list.map(function (x) {
         var d = R.describe(x.r.rows, m.id), u = x.r.usual; if (!d) { missing.push(x.n); return null; }
-        return { label: x.n, d: d, rows: x.r.rows, aus: true, tiny: tiny, bar: u.v[m.id], value: R.fmt(u.v[m.id]) + (u.n < Q.ENOUGH ? '*' : ''),
-          lines: ['Usual ' + R.fmt(u.v[m.id]), 'Lowest ' + R.fmt(d.min) + ', highest ' + R.fmt(d.max), x.r.done + ' of ' + x.r.started + ' routines complete'] };
+        return { label: x.n, d: d, rows: x.r.rows, aus: true, tiny: tiny, bar: u.v[m.id], value: number(u, m.id),
+          lines: ['Usual ' + R.fmt(u.v[m.id]), 'Lowest ' + R.fmt(d.min) + ', highest ' + R.fmt(d.max), done(x)] };
       }).filter(Boolean) };
     }), m, { stat: 'median', unit: 'routines', marks: S.marks, quiet: true, bar: 'Usual' });
     var few = drew && groups.some(function (g) { return g.list.some(function (x) { return x.r.usual && x.r.usual.n < Q.ENOUGH; }); });

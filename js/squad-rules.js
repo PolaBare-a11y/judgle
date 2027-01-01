@@ -21,6 +21,7 @@
      HOME_E  how much higher E usually is at Australian events than overseas, for the same athletes in the same year
      SPANS   how far back the results go
      PARTS   the parts compared with the semi-finalists and finalists, one by one
+     TOGETHER   the graphs every athlete has on the opening view
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -34,6 +35,7 @@
   var HOME_E = 0.7;         // 14 athletes, 27 athlete years, 2022 to 2026 (tools/selectors-check)
   var SPANS = [['12m', 'Last 12 months'], ['cycle', 'This Olympic cycle']];
   var PARTS = ['dd', 'tof', 'e', 'hd'];
+  var TOGETHER = ['total', 'dd', 'tof'];
   var IDS = ['total', 'obj', 'dd', 'tof', 'e', 'hd'];
 
   /* ---------- the squad list, as typed or pasted ----------
@@ -161,7 +163,7 @@
   // -> { from, before: [from, to] of the year before, or null }
   function period(span, today) { var y = yearBefore(today); return span === 'cycle' ? { from: L.CYCLE_FROM, before: null } : { from: y, before: [yearBefore(y), y] }; }
 
-  var API = { ENOUGH: ENOUGH, HOME_E: HOME_E, SPANS: SPANS, PARTS: PARTS, parseList: parseList, listText: listText, find: find, routines: routines, usual: usual, level: level, row: row, events: events, headline: headline, period: period };
+  var API = { ENOUGH: ENOUGH, HOME_E: HOME_E, SPANS: SPANS, PARTS: PARTS, TOGETHER: TOGETHER, parseList: parseList, listText: listText, find: find, routines: routines, usual: usual, level: level, row: row, events: events, headline: headline, period: period };
   if (node) module.exports = API;
   else root.SquadRules = API;
 })(this);
