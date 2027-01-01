@@ -253,7 +253,8 @@ athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; eve
 - Fewer than 10 complete routines is marked `*` (`SMALL`). `≈` marks completion worked out from the scores (`skills` in
   `data/events/index.json`: `counted` or `estimated`).
 
-The graphs, event loading and copying are in `js/analysis-shared.js`, which Selectors and Squad use too.
+The graphs, event loading and copying are in `js/analysis-shared.js`, which Selectors and Squad use too. On the spread graph, men and women each
+have their own scale for Total, Objective, DD and ToF, and share one for E, HD and landings (`OWN_SCALE` in `js/analysis-rules.js`).
 
 ## Selectors (selectors.html)
 
@@ -282,7 +283,7 @@ reach the semi-final and final at a World Cup or World Championships. Rules in `
   Editors open it with the editor sign-in. Selectors have their own password, which an editor makes on the page, and can only look.
 - **Best 3** (`BEST`): the average of their best three complete routines by total. Every other number comes from those same three routines, so the parts
   add up. Chosen over a personal best because athletes matched it far more often at their next event (2022 to 2026).
-- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: a strip per athlete on one scale, with one S and one F line
+- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: a strip per athlete, with one S and one F line
   through all of them. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
 - Tap a name: the gap on DD, ToF, E and HD, where their average would have placed, GA's team and squad scores, and every event.
 - **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Best 3.

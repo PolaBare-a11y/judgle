@@ -167,7 +167,7 @@
       var h = Q.headline(g.list.map(function (x) { return x.r; })), none = g.list.filter(function (x) { return !x.r.best; }).length;
       function line(k, text) { return '<div><dt>' + KEY[k] + ' ' + text + '</dt><dd>' + R.fmt(g.lv.v.total[k]) + '</dd></div>'; }
       return '<div class="se-tile"><h3>' + esc(g.title) + '</h3><p class="se-big">' + (g.lv.v.total.semi == null ? '<b>-</b> no semi-final was held' : '<b>' + h.semi + ' of ' + h.n + '</b> at the semi-final score') + '</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.n + '</b> at the final score</p><dl>' +
-        line('semi', 'Semi-final took') + line('fin', 'Final took') + (none ? '<div><dt>No complete routine yet</dt><dd>' + none + '</dd></div>' : '') + '</dl></div>';
+        line('semi', 'Semi-final cut-off') + line('fin', 'Final cut-off') + (none ? '<div><dt>No complete routine yet</dt><dd>' + none + '</dd></div>' : '') + '</dl></div>';
     }).join('');
   }
 
@@ -175,7 +175,7 @@
   function spread(groups, m, vsName) {
     var ga = groups.some(function (g) { return gaGuides(g, m).length; }), missing = [];
     $('spreadNote').textContent = 'Each row is one athlete, and each dot is one of their complete routines. The line in each row is the average of their best three routines (by total). S and F mark what it took to reach the semi-final and the final at ' + vsName +
-      '. On Total that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached. Everyone is on the same scale, so you can compare up and down. Tap a row for its numbers.';
+      '. On Total that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached. ' + R.scaleText(m).trim() + ' Tap a row for its numbers.';
     $('markChips').innerHTML = X.chips([['semi', 'Semi-final', 'semi'], ['fin', 'Final', 'fin'], ['ga', 'GA ' + L.scoresYear() + ' team scores', 'guide']], S.marks, 'mark');
     $('spreadLegend').innerHTML = [['aus', 'One routine'], ['mid', 'Best three, average']].map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
     $('spread').innerHTML = '';

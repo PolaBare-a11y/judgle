@@ -88,7 +88,7 @@
       function line(key, text, v) { return '<div><dt>' + KEY[key] + ' ' + text + '</dt><dd>' + range(v) + '</dd></div>'; }
       return '<div class="se-tile"><h3>' + esc(p.title) + '</h3><p class="se-big"><b>' + h.semi + ' of ' + h.n + '</b> events we made the semi-final</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.nFin + '</b> events we made the final</p><dl>' +
         (h.entered < h.all ? '<div><dt>Events we entered</dt><dd>' + h.entered + ' of ' + h.all + '</dd></div>' : '') +
-        line('home', 'Our best', h.best) + line('semi', 'Semi-final took', h.cutSemi) + line('fin', 'Final took', h.cutFin) + '</dl></div>';
+        line('home', 'Our best', h.best) + line('semi', 'Semi-final cut-off', h.cutSemi) + line('fin', 'Final cut-off', h.cutFin) + '</dl></div>';
     }).join('');
   }
 
@@ -99,7 +99,7 @@
   var LEVEL_TEXT = 'On Total, that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached.';
   function spread(per, m) {
     var any = per.some(function (p) { return guides(p, m).length; });
-    $('spreadNote').textContent = 'Each dot is one complete qualification routine. Green dots are Australians. S and F mark what it took to reach the semi-final and the final. ' + LEVEL_TEXT + (any ? ' The dashed grey lines are GA\u2019s scores.' : '') + ' Tap a row for its numbers.';
+    $('spreadNote').textContent = 'Each dot is one complete qualification routine. Green dots are Australians. S and F mark what it took to reach the semi-final and the final. ' + LEVEL_TEXT + (any ? ' The dashed grey lines are GA\u2019s scores.' : '') + R.scaleText(m) + ' Tap a row for its numbers.';
     $('markChips').innerHTML = X.chips([['semi', 'Semi-final cut-off', 'semi'], ['fin', 'Final cut-off', 'fin']], S.marks, 'mark');
     $('spreadLegend').innerHTML = [['aus', 'Australian'], ['dot', 'Everyone else']].concat(any ? [['guide', gaName()]] : [])
       .map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');

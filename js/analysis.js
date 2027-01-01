@@ -177,7 +177,7 @@
 
       var m = chartMeasure(), mixed = here.some(function (r) { return r.aus; }) && here.some(function (r) { return !r.aus; });
       if (m.lower) chartHead('Spread', 'Each circle is one size of landing penalty: the bigger it is, the more passes got it. The line is the average. Lower is better. ' + LEVEL_NOTE, [['dot', 'Share of passes'], ['mid', 'Average']]);
-      else chartHead('Spread', 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of them and the white line is the ' + statName().toLowerCase() + '. ' + LEVEL_NOTE + ' Tap a row for its numbers.', dotKeys(mixed, [['half', 'Middle half'], ['mid', statName()]]));
+      else chartHead('Spread', 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of them and the white line is the ' + statName().toLowerCase() + '. ' + LEVEL_NOTE + R.scaleText(m) + ' Tap a row for its numbers.', dotKeys(mixed, [['half', 'Middle half'], ['mid', statName()]]));
       markChips();
       var list = sum.filter(function (r) { return r.group !== ''; });
       var drew = X.strips($('charts'), sexes().map(function (s) {
@@ -294,7 +294,7 @@
       $('columnChips').innerHTML = '';
       tables((home ? R.shortName(home) : 'Australia') + ' v ' + world.label.replace(/^World c/, 'world c') + ': ' + numberName(m), sections, note, evs, [m.id]);
       if (m.lower) chartHead(m.name, 'Each circle is one size of landing penalty across the rest of the world: the bigger it is, the more passes got it. Lower is better. ' + LEVEL_NOTE, [['dot', 'World, share of passes'], ['mid', 'World average'], ['midAus', 'Australian average']]);
-      else chartHead(statName() + ' ' + m.label, 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of the world. ' + LEVEL_NOTE + ' Tap a row for its numbers.',
+      else chartHead(statName() + ' ' + m.label, 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of the world. ' + LEVEL_NOTE + R.scaleText(m) + ' Tap a row for its numbers.',
         dotKeys(true, [['midAus', 'Australian ' + statName().toLowerCase()], ['half', 'Middle half of the world'], ['mid', 'World ' + statName().toLowerCase()]]));
       markChips();
       var drew = X.strips($('charts'), per.map(function (p) {

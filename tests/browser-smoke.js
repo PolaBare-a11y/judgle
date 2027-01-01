@@ -1916,6 +1916,9 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('selectors: tracking lines for the semi-final, final and our best', await count('#track path.an-line') === 6 && await count('#track path.an-line.best') === 2);
     const men = await table('#results', 0), ga = await table('#ga', 0);
     check('selectors: our results', men.length === 7 && men[4] === 'Arosa World Cup 2026 60.28 11th20 pts +2.152 of 4 +1.120 of 4' && men[6] === 'Worlds 2026 58.81 28th \u22120.160 of 3 \u22123.890 of 3', JSON.stringify(men));
+    const axis = () => p.$$eval('#spread svg', l => l.map(v => { const y = Math.max(...[...v.querySelectorAll('text.an-tick')].map(t => +t.getAttribute('y'))); return [...v.querySelectorAll('text.an-tick')].filter(t => +t.getAttribute('y') === y).map(t => t.textContent + '@' + Math.round(t.getAttribute('x'))).join(' '); }));
+    const scales = [await axis()]; await p.click('[data-m="e"]'); await settled(); scales.push(await axis()); await p.click('[data-m="total"]'); await settled();
+    check('selectors: men and women have their own scale on Total, and share one on E', scales[0].length === 2 && scales[0][0] !== scales[0][1] && scales[1][0] === scales[1][1] && scales.flat().every(t => t.split(' ').length > 1), JSON.stringify(scales));
     check('selectors: where GA\'s scores place', ga[0] === 'Event A59.4 B56.8 C55.0 Semi' && ga[6] === 'Worlds 2026 21st 44th 55th top 24' && await count('#ga .se-up') > 5, JSON.stringify(ga));
     check('selectors: no athlete is named', !/[A-Z]{3,} |Surname/.test(await text('#spread')) && await p.evaluate(() => !/"(Surname|GivenName)"/.test(document.body.innerHTML)));
     check('selectors: fits a phone', await fits());

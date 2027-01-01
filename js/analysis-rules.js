@@ -51,6 +51,10 @@
     ]
   };
   MEASURES.TUM = MEASURES.DMT;
+  // Men and women are far apart on these, so on the spread graph each has its own scale. E, HD and landings keep one for both.
+  var OWN_SCALE = ['total', 'obj', 'dd', 'tof'];
+  function ownScale(m) { return OWN_SCALE.indexOf(m.id) > -1; }
+  function scaleText(m) { return ownScale(m) ? ' Men and women each have their own scale.' : ' Men and women are on the same scale.'; }
   function measure(disc, id) { return MEASURES[disc].filter(function (m) { return m.id === id; })[0] || MEASURES[disc][0]; }
 
   /* ---------- events ---------- */
@@ -320,7 +324,7 @@
   }
 
   var API = { SMALL: SMALL, THROUGH_SHARE: THROUGH_SHARE, DD_RULE_FROM: DD_RULE_FROM, AGES: AGES, ROUNDS: ROUNDS, DISCS: DISCS, SEXES: SEXES, MEASURES: MEASURES, SERIES: SERIES,
-    measure: measure, kindOf: kindOf, yearOf: yearOf, isOverseas: isOverseas, shortName: shortName, worldSets: worldSets, seriesEvents: seriesEvents, homeEvents: homeEvents, newestFirst: newestFirst,
+    measure: measure, ownScale: ownScale, scaleText: scaleText, kindOf: kindOf, yearOf: yearOf, isOverseas: isOverseas, shortName: shortName, worldSets: worldSets, seriesEvents: seriesEvents, homeEvents: homeEvents, newestFirst: newestFirst,
     routines: routines, pick: pick, groupsIn: groupsIn, groupLabel: groupLabel, describe: describe, completion: completion, shown: shown, fmt: fmt, fmtGap: fmtGap,
     summary: summary, levels: levels, trend: trend, against: against, hdNew: hdNew, warnings: warnings, notes: notes, emailCopy: emailCopy };
   if (node) module.exports = API;
