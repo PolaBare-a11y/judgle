@@ -66,7 +66,8 @@ function homeRows(aus, sexOf) {
   const rows = [];
   aus.forEach(e => A.readEvent(e.model, { id: e.id, name: e.name, host: e.host }).records.forEach(r => {
     const name = nameOf(r.athlete), sex = r.compGender || r.athlete.gender || sexOf(name); if (r.disc !== 'TRP' || !r.source || !SR.counts(r) || !sex) return;
-    r.routines.forEach(x => { if (r.phase === 'Q' && !r.senior && !r.single && x.n === 1) return; rows.push({ ev: e.id, date: e.begin, who: sex + ' ' + name, sex, aus: true, round: 'home', ok: x.complete, v: { total: x.mark / 1000 } }); });
+    r.routines.forEach(x => { if (r.phase === 'Q' && !r.senior && !r.single && x.n === 1) return; rows.push({ ev: e.id, date: e.begin, who: sex + ' ' + name, sex, aus: true, round: 'home', sen: r.source.div === 'SEN', ok: x.complete,
+      v: { total: x.mark / 1000, tof: x.tof / 1000, dd: x.dd / 10, e: x.e / 10, hd: x.hd / 100 } }); });
   }));
   return rows;
 }
@@ -91,6 +92,13 @@ function pairs(rows, use) {
   return out;
 }
 
+// Do our scores run higher at home? One athlete in one calendar year, so the same rules and about the same routines.
+function homeAndAway(ours, home) {
+  const key = r => r.who + r.date.slice(0, 4), away = group(ours.filter(r => r.ok), key), at = group(home.filter(r => r.ok && r.sen), key), list = [];
+  away.forEach((w, k) => { const h = at.get(k); if (!h || h.length < 2 || w.length < 2) return; const d = { who: w[0].who, sex: w[0].sex }; ['total', 'e', 'dd', 'tof', 'hd'].forEach(p => { d[p] = median(h.map(r => r.v[p])) - median(w.map(r => r.v[p])); }); list.push(d); });
+  return [['All', list], ['Men', list.filter(d => d.sex === 'M')], ['Women', list.filter(d => d.sex === 'F')]].filter(x => x[1].length).map(x => [x[0], ...['total', 'e', 'dd', 'tof', 'hd'].map(p => signed(median(x[1].map(d => d[p])))), x[1].filter(d => d.total > 0).length + ' of ' + x[1].length, x[1].length, new Set(x[1].map(d => d.who)).size]);
+}
+
 let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 // How a guide did: the share who reached it next time (with a 95% margin), how far off it typically was, and which way
 function score(list, id) {
@@ -113,9 +121,11 @@ function report(events, aus, failed, rows) {
   if (online.size) say('Names: ' + [...online].filter(w => inBooks.has(w)).length + ' of the ' + online.size + ' athletes on Sporttech are in a results book too.\n\n' +
     table(['Event', 'Men', 'Women', 'Complete routines'], events.map(e => { const l = rows.filter(r => r.ev === e.id), q = l.filter(r => r.round === 'Q1'); return [R.shortName(e), ...['M', 'F'].map(x => new Set(q.filter(r => r.sex === x).map(r => r.who)).size), pct(q.filter(r => r.ok).length / q.length)]; })));
   if (failed.length) say('**Not loaded:** ' + failed.join(', '));
+  let same = null;
   const sets = [['Everyone', P], ['Men', P.filter(p => p.sex === 'M')], ['Women', P.filter(p => p.sex === 'F')], ['Events since 2025', P.filter(p => p.date >= '2025-01-01')], ['Australians', P.filter(p => p.aus)]];
   if (aus.length) {
     const ours = rows.filter(r => r.aus), names = new Set(ours.map(r => r.who)), home = homeRows(aus, n => (names.has('M ' + n) ? 'M' : names.has('F ' + n) ? 'F' : null)).filter(r => names.has(r.who));
+    same = homeAndAway(ours, home);
     sets.push(['Australians, counting Australian events as Squad does (' + aus.length + ' events)', pairs(ours.concat(home))], ['Australians, Australian events only', pairs(ours.concat(home), r => r.round === 'home')]);
   }
   sets.forEach(s => {
@@ -123,6 +133,7 @@ function report(events, aus, failed, rows) {
     say('### ' + s[0] + '\n\n' + had + ' times an athlete came to an event with three complete routines from the year before. ' + done + ' had a complete qualification routine to compare.\n\n' +
       table(['Guide', 'Reached it', '95% margin', 'Typically out by', 'Next result, usually', 'Results', 'Athletes'], GUIDES.map(g => { const x = score(s[1], g[0]); return x ? [g[1], pct(x.reached), pct(x.lo) + ' to ' + pct(x.hi), x.miss.toFixed(2), signed(x.change), x.n, x.people] : [g[1], '-', '-', '-', '-', 0, 0]; })));
   });
+  if (same) say('### The same Australians at home and at World Cups and Worlds\n\nSenior, each calendar year on its own, two or more complete routines in each place. Their middle routine at home, less their middle routine overseas.\n\n' + table(['', 'Total', 'E', 'DD', 'ToF', 'HD', 'Higher at home', 'Athlete years', 'Athletes'], same));
   // The other things the selectors plan leans on, for events since 2025
   const since = rows.filter(r => r.date >= '2025-01-01'), fin = new Set(rows.filter(r => r.round === 'F').map(r => r.ev + r.who));
   say('### Semi-finals since 2025\n\n' + table(['', 'Missed the final', 'With an interrupted routine', 'Finalists ahead on E', 'DD', 'ToF', 'HD', 'Events'], ['M', 'F'].map(sex => {
