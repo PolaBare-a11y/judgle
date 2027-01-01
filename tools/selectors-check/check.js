@@ -78,7 +78,7 @@ function group(list, key) { const m = new Map(); list.forEach(x => { const k = k
 
 const GUIDES = [['best', 'Best routine', t => t[0]], ['second', 'Second best', t => t[1]], ['best3', 'Best three, average', t => avg(t.slice(0, BEST))], ['best5', 'Best five, average', t => (t.length >= 5 ? avg(t.slice(0, 5)) : null)],
   ['median', 'Middle routine', t => median(t)], ['last', 'Best at their last event', (t, l) => l]];
-// One per athlete and event with enough behind it: { who, sex, aus, date, now: best complete qualification total, or null, g: { guide id: number } }
+// One per athlete and event with enough behind it: { who, sex, aus, date, n: routines behind it, now: best complete qualification total, or null, g: { guide id: number } }
 // use: which earlier routines count (everything, if left out)
 function pairs(rows, use) {
   const out = [], mine = group(rows, r => r.who);
@@ -87,7 +87,7 @@ function pairs(rows, use) {
     if (before.length < BEST) return;
     const t = before.map(r => r.v.total).sort((a, b) => b - a), last = before.reduce((m, r) => (r.date > m ? r.date : m), ''), now = q.filter(r => r.ok).map(r => r.v.total), g = {};
     GUIDES.forEach(x => { g[x[0]] = x[2](t, Math.max(...before.filter(r => r.date === last).map(r => r.v.total))); });
-    out.push({ who, sex: q[0].sex, aus: q[0].aus, date, now: now.length ? Math.max(...now) : null, g });
+    out.push({ who, sex: q[0].sex, aus: q[0].aus, date, n: before.length, now: now.length ? Math.max(...now) : null, g });
   }));
   return out;
 }
@@ -133,6 +133,12 @@ function report(events, aus, failed, rows) {
     say('### ' + s[0] + '\n\n' + had + ' times an athlete came to an event with three complete routines from the year before. ' + done + ' had a complete qualification routine to compare.\n\n' +
       table(['Guide', 'Reached it', '95% margin', 'Typically out by', 'Next result, usually', 'Results', 'Athletes'], GUIDES.map(g => { const x = score(s[1], g[0]); return x ? [g[1], pct(x.reached), pct(x.lo) + ' to ' + pct(x.hi), x.miss.toFixed(2), signed(x.change), x.n, x.people] : [g[1], '-', '-', '-', '-', 0, 0]; })));
   });
+  // The best three of many routines are rarer highs than the best three of a few.
+  const COUNTS = [['3 to 5', 3, 5], ['6 to 9', 6, 9], ['10 or more', 10, 999]], most = sets.find(s => /as Squad does/.test(s[0]));
+  say('### Best three, by how many routines it was picked from\n\n' + table(['', 'Routines', 'Reached it', 'Next result, usually', 'Middle routine: reached it', 'Next result, usually', 'Results'],
+    [['Everyone, World Cups and Worlds', P]].concat(most ? [['Australians, all events', most[1]]] : []).reduce((l, s) => l.concat(COUNTS.map(c => { const q = s[1].filter(p => p.n >= c[1] && p.n <= c[2]), x = score(q, 'best3'), y = score(q, 'median');
+      return [s[0], c[0], ...(x ? [pct(x.reached), signed(x.change), pct(y.reached), signed(y.change), x.n] : ['-', '-', '-', '-', 0])]; })), [])));
+  if (most) say('Routines in the year before, usually: everyone ' + median(P.map(p => p.n)) + ', Australians ' + median(most[1].map(p => p.n)) + ' (all events) or ' + median(P.filter(p => p.aus).map(p => p.n)) + ' (World Cups and Worlds).');
   if (same) say('### The same Australians at home and at World Cups and Worlds\n\nSenior, each calendar year on its own, two or more complete routines in each place. Their middle routine at home, less their middle routine overseas.\n\n' + table(['', 'Total', 'E', 'DD', 'ToF', 'HD', 'Higher at home', 'Athlete years', 'Athletes'], same));
   // The other things the selectors plan leans on, for events since 2025
   const since = rows.filter(r => r.date >= '2025-01-01'), fin = new Set(rows.filter(r => r.round === 'F').map(r => r.ev + r.who));
