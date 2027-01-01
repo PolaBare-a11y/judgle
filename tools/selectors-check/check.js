@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Is the average of an athlete's best three routines a fair guide to their next event? The Squad page (squad.html) is built on it.
+/* Which number is the fairest guide to an athlete's next event? The Squad page (squad.html) uses the middle routine, as their usual score.
 
    Run by GitHub Actions (.github/workflows/selectors-check.yml), because GitHub can reach Sporttech:
      node tools/selectors-check/check.js          -> every World Cup and World Championships since 2022
@@ -77,7 +77,7 @@ function median(a) { const s = a.slice().sort((x, y) => x - y), i = (s.length - 
 function group(list, key) { const m = new Map(); list.forEach(x => { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; }
 
 const GUIDES = [['best', 'Best routine', t => t[0]], ['second', 'Second best', t => t[1]], ['best3', 'Best three, average', t => avg(t.slice(0, BEST))], ['best5', 'Best five, average', t => (t.length >= 5 ? avg(t.slice(0, 5)) : null)],
-  ['median', 'Middle routine', t => median(t)], ['last', 'Best at their last event', (t, l) => l]];
+  ['median', 'Middle routine (usual score)', t => median(t)], ['last', 'Best at their last event', (t, l) => l]];
 // One per athlete and event with enough behind it: { who, sex, aus, date, n: routines behind it, now: best complete qualification total, or null, g: { guide id: number } }
 // use: which earlier routines count (everything, if left out)
 function pairs(rows, use) {
@@ -115,7 +115,7 @@ function table(head, rows) { return ['| ' + head.join(' | ') + ' |', '|' + head.
 
 function report(events, aus, failed, rows) {
   const P = pairs(rows), out = [], say = t => out.push(t);
-  say('## Is best three a fair guide?\n\n' + events.length + ' events: ' + events.map(e => R.shortName(e) + (e.book ? '' : ' (Sporttech)')).join(', ') + '.');
+  say('## What is a fair guide to the next event?\n\n' + events.length + ' events: ' + events.map(e => R.shortName(e) + (e.book ? '' : ' (Sporttech)')).join(', ') + '.');
   // Names that don't match across the two sources would quietly lose results: most Sporttech athletes should be in a results book too.
   const inBooks = new Set(rows.filter(r => events.find(e => e.id === r.ev).book).map(r => r.who)), online = new Set(rows.filter(r => !events.find(e => e.id === r.ev).book).map(r => r.who));
   if (online.size) say('Names: ' + [...online].filter(w => inBooks.has(w)).length + ' of the ' + online.size + ' athletes on Sporttech are in a results book too.\n\n' +

@@ -13,6 +13,7 @@
   .sq-filters .ig-seg button { flex: 1; } .sq-filters .se-ga { white-space: nowrap; }
 }
 /* Athletes: each name opens their card under the row */
+@media (max-width: 600px) { #athletes > .an-table th, #athletes > .an-table td { padding-left: 4px; padding-right: 0; } #athletes > .an-table th:first-child, #athletes > .an-table td:first-child { padding-left: 0; } }
 .sq-name { background: none; border: 0; padding: 4px 0; margin: -4px 0; font: inherit; text-align: left; color: var(--text-main); cursor: pointer; }
 .sq-name span { white-space: nowrap; }
 .sq-name i { color: var(--text-sub); font-size: .62rem; margin-left: 5px; transition: transform .15s; }
