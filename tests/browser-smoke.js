@@ -1932,6 +1932,27 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('[data-m="e"]'); await settled(); check('selectors: a number GA sets no score for', /Our results: E/.test(await text('#tableTitle')) && await count('#spread .an-hit') === 10);
     await nc.close(); }
 
+  // 3d-3b. World Cups as they are on Sporttech: competitions called just "Men", women straight to a final, and one that is also a results book
+  if (want('events')) { const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await nc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ selectors: 1, athlete: 1 })); } catch (e) {} });
+    const p = await nc.newPage(); watch(p); await p.clock.setFixedTime(new Date('2027-01-01T12:00:00+10:00'));
+    const like = (fig, id, title, begin) => { const m = JSON.parse(fs.readFileSync(path.join(root, 'data/events/b0000000-2026-4000-8000-0000000' + fig + '.json'), 'utf8')); m.Event = { Title: title, StartDate: begin + 'T00:00:00Z', UUID: id };
+      Object.values(m.Competitions).forEach(c => { const w = /Women/.test(c.Title); Object.assign(c, { Title: w ? 'Women' : 'Men', AgeGroup: 'SEN' }); if (w && fig === '18302') c.Stages = c.Stages.filter(s => m.Stages[s].Kind !== 6); });
+      return { id, name: title, begin, host: 'Other', book: false, uses: { dash: true }, m }; };
+    const two = [like('18302', '11111111-2222-4333-8444-000000000001', 'FIG World Cup 2026 COTTBUS', '2026-10-17'), like('18300', '11111111-2222-4333-8444-000000000002', 'FIG TRA World Cup - 53rd Nissen Cup - ID 18300', '2026-06-26')];
+    const list = two.map(({ m, ...e }) => e), arosa = { id: 'b0000000-2026-4000-8000-000000018300', name: 'FIG Trampoline World Cup Arosa 2026 (53rd Nissen Cup)', begin: '2026-06-25', host: 'Other' };
+    await p.route('**/qualify/decisions', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ eventLibrary: { events: list }, athleteDefaults: { events: list.concat(arosa) } }) }));
+    await p.route('**/qualify/event/*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(two.find(e => r.request().url().endsWith(e.id)).m) }));
+    const ready = re => p.waitForFunction(x => new RegExp(x).test(document.getElementById('statusText').textContent), re, { timeout: 15000 }).catch(() => {}).then(() => p.waitForTimeout(200));
+    await p.goto(base + 'selectors.html'); await ready('^(Ready|.*load)$');
+    const rows = n => p.$$eval('#results table', (t, i) => [...t[i].rows].slice(1).map(r => [...r.cells].map(c => c.textContent.trim()).join(' ')), n), men = await rows(0), women = await rows(1);
+    check('selectors: a World Cup on Sporttech with plain names counts, and one in both places counts once', men.length === 7 && men.filter(t => /^Arosa World Cup 2026 60\.28 11th/.test(t)).length === 1 && /^Cottbus World Cup 2026 59\.67/.test(men[5]), JSON.stringify(men));
+    check('selectors: no semi-final held: said so, and only counted for the finals', /^Cottbus World Cup 2026 .*-none held/.test(women[5]) && /Women2 of 6 events we made the semi-final0 of 7 events we made the final/.test(await p.textContent('#now')) && /-final 8$/.test((await p.$$eval('#ga table', t => [...t[1].rows].map(r => r.textContent.trim())))[6]), JSON.stringify(women[5]) + await p.textContent('#now'));
+    await p.goto(base + 'athlete.html'); await ready('loaded');
+    const evs = await p.$$eval('#eventsTable tr', t => t.map(r => r.textContent));
+    check('athlete dashboard: an event in both places is counted once, from Sporttech', evs.filter(t => /Listed twice, counted once/.test(t)).length === 1 && /results bookListed twice/.test(evs.find(t => /Listed twice/.test(t))) && / 2 events /.test(await p.textContent('#headSub')), JSON.stringify(evs) + await p.textContent('#headSub'));
+    await nc.close(); }
+
   // 3d-4. Squad: one row per athlete, against the real worker. Who is in the squad is private, so the Australians in the World Cup and World
   // Championships results books are given made-up names here ("Testa Alpha", "Testa Bravo" ... in the order they appear).
   if (want('events')) { const QR = require('../js/qualify-rules.js'), AR = require('../js/analysis-rules.js');

@@ -56,9 +56,9 @@
       if (!S.events.length) { status('No events in the last ' + SR.MONTHS + ' months yet: editors choose them on the Events page.'); return; }
       status('Loading 0 of ' + S.events.length + ' events...');
       return DATA.loadAll(S.events, function (n, of) { status('Loading ' + n + ' of ' + of + ' events...'); }).then(function (failed) {
-        var ok = S.events.filter(function (e) { return DATA.models[e.id]; });
+        var ok = DATA.once(S.events).filter(function (e) { return DATA.models[e.id]; });
         S.result = A.analyse(ok.map(function (e) { return DATA.models[e.id]; }), {
-          meta: ok.map(function (e) { return { id: e.id, host: e.host || null }; }), merges: d.merges || [],
+          meta: ok.map(function (e) { return { id: e.id, name: e.name, host: e.host || null }; }), merges: d.merges || [],
           notSame: (d.notSame || []).map(function (n) { return [n.a, n.b]; }) });
         // AGC: from the events' own names and dates (the list may only have ids and names).
         var named = ok.map(function (e) { var m = DATA.models[e.id], ev = m && m.Event || {}; return { name: ev.Title || e.name || '', begin: String(ev.StartDate || e.begin || '').slice(0, 10) }; });

@@ -86,7 +86,7 @@
     $('now').innerHTML = per.map(function (p) {
       var h = L.headline(p.list.map(function (x) { return x.t || x.r; })); if (!h) return '';
       function line(key, text, v) { return '<div><dt>' + KEY[key] + ' ' + text + '</dt><dd>' + range(v) + '</dd></div>'; }
-      return '<div class="se-tile"><h3>' + esc(p.title) + '</h3><p class="se-big"><b>' + h.semi + ' of ' + h.n + '</b> events we made the semi-final</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.n + '</b> events we made the final</p><dl>' +
+      return '<div class="se-tile"><h3>' + esc(p.title) + '</h3><p class="se-big"><b>' + h.semi + ' of ' + h.n + '</b> events we made the semi-final</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.nFin + '</b> events we made the final</p><dl>' +
         line('home', 'Our best', h.best) + line('semi', 'Semi-final took', h.cutSemi) + line('fin', 'Final took', h.cutFin) + '</dl></div>';
     }).join('');
   }
@@ -108,7 +108,7 @@
       return { title: p.title, guides: g, note: g.map(function (x) { return x.k + ' ' + x.v.toFixed(1); }).join('  \u00b7  '), rows: p.list.map(function (x) {
         var r = x.r, og = L.olympic(x.ev);
         return { label: R.shortName(x.ev) + (og ? ' \u00b7 ' + og : ''), d: r.world, rows: r.rows, aus: true, lv: { p75: r.p75, semi: r.semi, fin: r.fin, nSemi: r.nSemi, nFin: r.nFin },
-          value: r.best == null ? 'No Australian' : 'Our best ' + R.fmt(r.best), more: [r.entered ? 'Australians: ' + r.entered + ' entered, ' + r.toSemi + ' in the semi-final, ' + r.toFin + ' in the final' : 'No Australians entered'].concat(r.best == null ? [] : ['Our best ' + R.fmt(r.best)]) };
+          value: r.best == null ? 'No Australian' : 'Our best ' + R.fmt(r.best), more: [r.entered ? 'Australians: ' + r.entered + ' entered, ' + (r.nSemi ? r.toSemi + ' in the semi-final, ' : '') + r.toFin + ' in the final' : 'No Australians entered'].concat(r.best == null ? [] : ['Our best ' + R.fmt(r.best)]) };
       }) };
     }), m, { stat: 'median', unit: 'routines', marks: S.marks, quiet: true });
   }
@@ -131,11 +131,12 @@
   function results(per, m) {
     var head = [['Event'], ['Our best'], ['Place'], ['To semi'], ['To final']], mail = [], evs = [], used = [];
     function gap(v, n, of) { return { text: R.fmtGap(v), small: of ? n + ' of ' + of : '', cls: v == null ? '' : Math.round(v * 100) >= 0 ? 'se-up' : '' }; }
+    var NO_SEMI = { text: '-', small: 'none held' };      // straight from qualification to the final
     $('tableTitle').textContent = 'Our results: ' + m.label;
     $('results').innerHTML = per.map(function (p) {
       var rows = p.list.map(function (x) {
         var r = x.r; if (evs.indexOf(x.ev) < 0) evs.push(x.ev); used = used.concat(r.rows);
-        return { ev: x.ev, cells: [{ text: R.fmt(r.best) }, { text: r.place ? L.ordinal(r.place) : '-', small: r.place && R.kindOf(x.ev) === 'wcup' ? L.points(r.place) + ' pts' : '' }, gap(r.gapSemi, r.toSemi, r.entered), gap(r.gapFin, r.toFin, r.entered)] };
+        return { ev: x.ev, cells: [{ text: R.fmt(r.best) }, { text: r.place ? L.ordinal(r.place) : '-', small: r.place && R.kindOf(x.ev) === 'wcup' ? L.points(r.place) + ' pts' : '' }, r.nSemi ? gap(r.gapSemi, r.toSemi, r.entered) : NO_SEMI, gap(r.gapFin, r.toFin, r.entered)] };
       });
       mail.push(forEmail(p.title + ': our results, ' + m.label, head, rows));
       return table(p.title, head, rows);
@@ -151,10 +152,10 @@
   function ga(per) {
     var on = per.some(function (p) { return p.bands.length; }); $('gaCard').classList.toggle('hidden', !on); if (!on) return;
     $('gaTitle').textContent = 'Where GA\u2019s ' + L.scoresYear() + (S.ga === 'snrSquad' ? ' squad' : ' team') + ' scores place';
-    $('gaNote').textContent = 'Where each total would have placed in the first round of qualification, counting each athlete\u2019s better routine. Green is inside the number who went to the semi-final. It is a guide: each country has a limit, so the last one through isn\u2019t always 24th.';
+    $('gaNote').textContent = 'Where each total would have placed in the first round of qualification, counting each athlete\u2019s better routine. Green is inside the number who went to the semi-final (or to the final, at an event with no semi-final). It is a guide: each country has a limit, so the last one through isn\u2019t always 24th.';
     $('ga').innerHTML = per.map(function (p) {
       var head = [['Event']].concat(p.bands.map(function (b) { return [b.k, b.v.total.toFixed(1)]; }), [['Semi']]), rows = p.list.map(function (x) {
-        return { ev: x.ev, cells: p.bands.map(function (b) { var w = L.wouldPlace(x.rows, b.v.total); return { text: L.ordinal(w.place), cls: w.place <= x.r.nSemi ? 'se-up' : '' }; }).concat([{ text: 'top ' + x.r.nSemi }]) };
+        return { ev: x.ev, cells: p.bands.map(function (b) { var w = L.wouldPlace(x.rows, b.v.total); return { text: L.ordinal(w.place), cls: w.place <= (x.r.nSemi || x.r.nFin) ? 'se-up' : '' }; }).concat([x.r.nSemi ? { text: 'top ' + x.r.nSemi } : { text: '-', small: 'final ' + x.r.nFin }]) };
       });
       last.sections.push(forEmail(p.title + ': where the ' + gaName() + ' scores would have placed', head, rows));
       return table(p.title, head, rows);

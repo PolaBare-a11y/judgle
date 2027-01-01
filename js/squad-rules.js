@@ -125,10 +125,11 @@
   // change: the best-three average against the year before, only when both have three routines to average.
   function row(rows, before, lv) {
     var b = best(rows), p = before ? best(before) : null, short = null;
+    var to = lv && lv.v.total.semi == null && lv.v.total.fin != null ? 'fin' : 'semi';      // an event with no semi-final: compared with the finalists
     var parts = PARTS.map(function (id) { return { id: id, best: b ? b.v[id] : null, semi: gap(b, lv, id, 'semi'), fin: gap(b, lv, id, 'fin') }; });
-    parts.forEach(function (x) { if (x.semi != null && x.semi < -0.004 && (!short || x.semi < short.semi)) short = x; });
+    parts.forEach(function (x) { if (x[to] != null && x[to] < -0.004 && (!short || x[to] < short[to])) short = x; });
     return { rows: rows, best: b, done: rows.filter(function (r) { return r.complete; }).length, started: rows.length, semi: gap(b, lv, 'total', 'semi'), fin: gap(b, lv, 'total', 'fin'),
-      change: b && p && b.n === BEST && p.n === BEST ? round2(b.v.total - p.v.total) : null, parts: parts, short: short ? short.id : null, place: b && lv ? L.wouldPlace(lv.rows, b.v.total) : null };
+      change: b && p && b.n === BEST && p.n === BEST ? round2(b.v.total - p.v.total) : null, parts: parts, to: to, short: short ? short.id : null, place: b && lv ? L.wouldPlace(lv.rows, b.v.total) : null };
   }
   // Their events, newest first. places: { event id: { who: place } } for the World Cups and World Championships among them.
   // -> [{ ev, title, begin, best, done, started, got: the furthest individual round, place }]

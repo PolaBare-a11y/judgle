@@ -32,6 +32,9 @@
   // World Championships, World Age Group, World Games, Olympics, continental championships, FIG / WGYM in the name.
   // Other overseas events (e.g. NZ competitions) aren't marked.
   var WORLD_EVENT = /\bworld\b|\bworlds\b|olympic|\b(oceania|oceanic|asian|european|pan[\s-]*am(erican)?|african|continental)\b.*\b(championships|champs|games|cup)\b|\b(FIG|WGYM)\b/i;
+  // Only Seniors compete at a World Cup or the World Championships, and on Sporttech their competitions are often just "Men" or
+  // "Individual Women". Overseas events only: an Australian event with no age group in the name can be a mixed category.
+  var SENIOR_EVENT = /\bworld\s*cup\b|\bworld\s+(championships|champs)\b/i, NOT_SENIOR_EVENT = /\bjunior|\bage[\s-]*group|\bwagc\b|\byouth\b|\bfriendly\b/i;
   var AVG_MONTHS = 12;
 
   /* ALP pass marks, as written in the ALP (points). Each level: [code, [[format, where, marks], ...]] - any one alternative passes.
@@ -166,8 +169,46 @@
   // Size of a "real" change for the trend arrow, in raw units.
   var STEP = { score: 100, tof: 50, hd: 5, dd: 1, e: 1, pct: 5, pen: 1 };
 
+  // A Senior competition with no age group in its name: Sporttech's own age group says so, or it is a Seniors-only event.
+  function seniorComp(ev, comp, meta) {
+    if (comp.AgeGroup) return /^SEN/i.test(comp.AgeGroup);
+    var names = (ev.Title || '') + ' ' + (meta.name || '');
+    return SENIOR_EVENT.test(names) && !NOT_SENIOR_EVENT.test(names + ' ' + (comp.Title || ''));
+  }
+
+  /* ---------- the same event from two places: its WGYM results book, and Sporttech ---------- */
+  function worldKind(name) {
+    return /\bworld\s*cup\b/i.test(name) ? 'cup' : /\bjunior world|\bworld age[\s-]*group|\bwagc\b/i.test(name) ? 'ages' : /\bworld\s+(championships|champs)\b/i.test(name) ? 'worlds' : '';
+  }
+  // The WGYM event number: a results book has it (fig), and Sporttech names often end with it ("ID 18300").
+  function wgymId(ev) { var m = /\bID\s*(\d{4,6})\b/i.exec(ev.name || ''); return String(ev.fig || (m ? m[1] : '') || ''); }
+  function sameEvent(a, b) {
+    var x = wgymId(a), y = wgymId(b); if (x && y) return x === y;
+    var k = worldKind(a.name || ''), days = Math.abs(Date.parse(a.begin) - Date.parse(b.begin)) / 864e5;
+    return !!k && k === worldKind(b.name || '') && days <= 3;
+  }
+  // Individual routines with a score in an event model.
+  function routineCount(M) {
+    var c = 0, perfs = (M && M.Performances) || {}, frames = (M && M.Frames) || {};
+    Object.keys(perfs).forEach(function (k) { var p = perfs[k]; if ((p.Athletes || []).length === 1) (p.Frames || []).forEach(function (f) { if (usable(frames[f]) && n(frames[f].MarkTTT_G)) c++; }); });
+    return c;
+  }
+  // events: [{ id, name, begin, fig, book }] -> the ids to leave out, so that no event counts twice. The results book is the one kept.
+  // With models ({ id: event model }), Sporttech's copy is kept instead when it has every routine: it has the skill-by-skill deductions too.
+  function copies(events, models) {
+    var out = [], books = events.filter(function (e) { return e.book; });
+    events.forEach(function (e) {
+      if (e.book) return;
+      var mine = books.filter(function (b) { return sameEvent(b, e); }); if (!mine.length) return;       // one Sporttech event can hold two books (WAGC and Junior Worlds)
+      var whole = models && models[e.id] && mine.every(function (b) { return models[b.id]; }) &&
+        routineCount(models[e.id]) >= mine.reduce(function (s, b) { return s + routineCount(models[b.id]); }, 0);
+      out = out.concat(whole ? mine.map(function (b) { return b.id; }) : e.id);
+    });
+    return out;
+  }
+
   // One Sporttech event -> one record per athlete, competition and round (qualification rounds together).
-  // meta: { id, host } (host: 'Australia', a state, 'Other' for overseas events, or null when not known)
+  // meta: { id, host, name } (host: 'Australia', a state, 'Other' for overseas events, or null when not known; name: its name on the Events page)
   function readEvent(M, meta) {
     meta = meta || {};
     var ev = M.Event || {}, date = String(ev.StartDate || '').slice(0, 10), year = +date.slice(0, 4) || null;
@@ -180,6 +221,7 @@
       // "Level 7A" etc. (non-badged levels) aren't read by the shared name reader.
       var la = !cs.source && String(comp.Title || '').match(/\blevel\s*(\d{1,2})\s*a\b/i);
       if (la) cs = Object.assign({}, cs, { source: { kind: 'level', level: +la[1], a: true, label: 'Level ' + la[1] + 'A' } });
+      if (!cs.source && overseas && seniorComp(ev, comp, meta)) cs = Object.assign({}, cs, { source: { kind: 'intl', div: 'SEN', label: 'Senior' } });
       var cov = { event: ev.Title || '', title: comp.Title, disc: cs.disc, source: cs.source, athletes: 0 };
       coverage.push(cov);
       if (['TRP', 'DMT', 'TUM'].indexOf(cs.disc) < 0) { cov.note = cs.note; return; }
@@ -597,7 +639,7 @@
 
   var API = {
     HD_RULE_FROM: HD_RULE_FROM, HD_WORLD_RULE_FROM: HD_WORLD_RULE_FROM, WORLD_EVENT: WORLD_EVENT, DISC_FROM: DISC_FROM, AVG_MONTHS: AVG_MONTHS, ALP: ALP, INTL_LEVEL: INTL_LEVEL, levelRank: levelRank, alpRound: alpRound, roundPasses: roundPasses, nextLevel: nextLevel, METRICS: METRICS, ELEMENTS: ELEMENTS, STAGE_NAMES: STAGE_NAMES,
-    readEvent: readEvent, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
+    readEvent: readEvent, copies: copies, values: values, completion: completion, points: points, summary: summary, trend: trend, consistency: consistency,
     highestCompeted: highestCompeted, levelPassed: levelPassed, recordLevel: recordLevel, analyse: analyse, dashboard: dashboard, isStateTeam: isStateTeam, isOtherNation: isOtherNation,
     fmt: fmt, metricLabel: metricLabel, skillDeducts: skillDeducts, skillProfile: skillProfile, skillTracks: skillTracks, routineKey: routineKey, monthsBefore: monthsBefore, byDate: byDate
   };

@@ -28,7 +28,9 @@ eq('an event: the cut-offs and the gaps', [ev.semi, ev.fin, ev.gapSemi, ev.gapFi
 eq('an interrupted routine is never our best', L.event(rowsOf([['a', 0, [50, 51]], ['b', 1, [22, 12]]]), L.measure('total')).best, null);
 eq('no Australians: no place, no gap', (({ best, place, entered, gapSemi }) => [best, place, entered, gapSemi])(L.event(meet.filter(r => !r.aus), L.measure('total'))), [null, null, 0, null]);
 eq('where a score would have placed: behind better scores, level with equal ones', [61.5, 60, 57, 30].map(s => { const w = L.wouldPlace(meet, s); return w.place + '/' + w.of; }), ['1/7', '2/7', '4/7', '8/7']);
-eq('in a few numbers', L.headline([ev, L.event(meet.filter(r => !r.aus), L.measure('total'))]), { n: 2, semi: 1, fin: 1, best: [59, 59], cutSemi: [56, 60], cutFin: [60, 61] });
+eq('in a few numbers', L.headline([ev, L.event(meet.filter(r => !r.aus), L.measure('total'))]), { n: 2, nFin: 2, semi: 1, fin: 1, best: [59, 59], cutSemi: [56, 60], cutFin: [60, 61] });
+const straight = L.event(rowsOf([['a', 0, [58, 60], null, 62], ['b', 1, [59, 57], null, 61], ['c', 1, [55, 50]], ['d', 0, [56, 54]]]), L.measure('total'));
+eq('straight to a final: no semi-final cut-off, and it only counts for the finals', [straight.semi, straight.fin, straight.nSemi, straight.toFin, (({ n, nFin, semi, fin }) => [n, nFin, semi, fin])(L.headline([ev, straight]))], [null, 59, 0, 1, [1, 2, 1, 2]]);
 eq('ordinals', [1, 2, 3, 4, 11, 12, 13, 21, 22, 33, 101].map(L.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '33rd', '101st']);
 
 /* ---------- GA's scores ---------- */
