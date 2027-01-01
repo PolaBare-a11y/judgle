@@ -190,15 +190,15 @@
         var isQ = Q_KINDS.indexOf(st.Kind) > -1;
         if (!isQ && F_KINDS.indexOf(st.Kind) < 0) return;
         var key = isQ ? 'Q' : 'S' + sid;
-        var rd = rounds[key] || (rounds[key] = { kind: isQ ? 0 : st.Kind, phase: isQ ? 'Q' : 'F', byAthlete: {}, order: [], sub: [], stageId: st.ID != null ? st.ID : +sid });
+        var rd = rounds[key] || (rounds[key] = { kind: isQ ? 0 : st.Kind, phase: isQ ? 'Q' : 'F', byAthlete: {}, kinds: {}, order: [], sub: [], stageId: st.ID != null ? st.ID : +sid });
         rd.sub.push(st.Kind);
         (st.Groups || []).forEach(function (gid) {
           var g = groups[gid]; if (!g) return;
           (g.Performances || []).forEach(function (pid) {
             var p = perfs[pid]; if (!p || (p.Athletes || []).length !== 1) return;
             var aid = p.Athletes[0];
-            if (!rd.byAthlete[aid]) { rd.byAthlete[aid] = []; rd.order.push(aid); }
-            (p.Frames || []).forEach(function (fid) { rd.byAthlete[aid].push(frames[fid] || null); });
+            if (!rd.byAthlete[aid]) { rd.byAthlete[aid] = []; rd.kinds[aid] = []; rd.order.push(aid); }
+            (p.Frames || []).forEach(function (fid) { rd.byAthlete[aid].push(frames[fid] || null); rd.kinds[aid].push(st.Kind); });
           });
         });
       });
@@ -236,7 +236,8 @@
           var routines = [];
           fr.forEach(function (f, i) {
             if (!usable(f)) return;
-            routines.push({ n: i + 1, mark: n(f.MarkTTT_G), dd: n(f.DifficultyT_G), tof: n(f.TimeTMS_G), hd: n(f.Displacement_G), e: n(f.ETotalT_G),
+            // kind: the stage it was done in (0 Qualification, 6 Qualification 2, 3 Final ...)
+            routines.push({ n: i + 1, kind: rd.kinds[aid][i], mark: n(f.MarkTTT_G), dd: n(f.DifficultyT_G), tof: n(f.TimeTMS_G), hd: n(f.Displacement_G), e: n(f.ETotalT_G),
               elements: n(f.NElements), need: need, complete: n(f.NElements) >= need, rank: f.Rank_G == null ? null : f.Rank_G,
               skills: leadSkip(skillDeducts(f, need), leadIns), track: track, pen: f.PenaltyT == null ? null : n(f.PenaltyT) });
           });
@@ -262,7 +263,8 @@
     });
     // Team competitions repeat the individual routines (same frames copied into the team round): leave out a team
     // record whose routines are all already in one of the athlete's individual rounds at this event.
-    function sig(x) { return x.mark + '/' + x.dd + '/' + x.elements; }
+    // Time of flight, HD and E are in it too: a team final routine can score the same as a qualification routine by chance.
+    function sig(x) { return [x.mark, x.dd, x.elements, x.tof, x.hd, x.e].join('/'); }
     var own = {};
     records.forEach(function (r) { if (!r.team) r.routines.forEach(function (x) { own[r.aid + '|' + r.disc + '|' + sig(x)] = 1; }); });
     records = records.filter(function (r) {

@@ -79,8 +79,8 @@ def model(disc, start, frames_by_athlete):
     return [[b.m['Frames'][fid]['NElements'] for fid in p['Frames']] for p in b.m['Performances'].values()]
 
 
-def trp(h, e, t, mark=50.0):
-    return {'State': 3, 'SubState': 0, 'MarkTTT_G': round(mark * 1000), 'DifficultyT_G': 150,
+def trp(h, e, t, mark=50.0, dd=15.0):
+    return {'State': 3, 'SubState': 0, 'MarkTTT_G': round(mark * 1000), 'DifficultyT_G': round(dd * 10),
             'ETotalT_G': round(e * 10), 'TimeTMS_G': round(t * 1000), 'Displacement_G': round(h * 100)}
 
 
@@ -94,6 +94,14 @@ eq('TRP: short ToF against own other routine is stopped',
    model(0, '2025-05-01', {'a': [trp(8.5, 16.0, 15.0), trp(9.2, 16.5, 17.5)]}), [[9, 10]])
 eq('TRP: ToF close to own other routine is complete',
    model(0, '2025-05-01', {'a': [trp(8.5, 16.0, 16.5), trp(9.2, 16.5, 17.5)]}), [[10, 10]])
+# HD 7.0-7.9 is complete when the time of flight fits the DD (women, DD 15.0: 15.45 s, less 0.7) and the athlete's other routine
+eq('TRP: HD 7.8 with a full routine\'s ToF for its DD is complete', model(0, '2026-11-04', {'a': [trp(7.8, 14.0, 14.8)]}), [[10]])
+eq('TRP: HD 7.8 with a ToF too short for its DD is stopped', model(0, '2026-11-04', {'a': [trp(7.8, 14.0, 14.7)]}), [[8]])
+eq('TRP: HD 7.8, ToF fits the DD but is short of their other routine: stopped',
+   model(0, '2026-11-04', {'a': [trp(7.8, 14.0, 15.0), trp(9.2, 16.5, 16.0)]}), [[8, 10]])
+eq('TRP: HD under 7.0 is stopped whatever the ToF', model(0, '2026-11-04', {'a': [trp(6.9, 13.0, 16.0)]}), [[7]])
+eq('TRP: HD 7.8 on a 1st routine\'s part DD is stopped (the DD line doesn\'t apply)',
+   model(0, '2026-11-04', {'a': [trp(7.8, 14.0, 14.8, dd=2.4)]}), [[8]])
 
 
 def dmt(e, dd):
@@ -175,6 +183,7 @@ for e in index:
     check('index %s: name, begin, end, source' % e['id'][-6:],
           e.get('name') and len(e.get('begin', '')) == 10 and len(e.get('end', '')) == 10 and e['begin'] <= e['end']
           and e.get('source') == 'results book', e)
+    check('index %s: says if the book gives the skills done' % e['id'][-6:], e.get('skills') in ('counted', 'estimated'), e)
 
 MAX_SKILLS = {0: 10, 2: 2, 3: 8}
 # Arosa, GymResult and Gaofei (Nanjing 2026 Junior Worlds and WAGC, not the senior Worlds) books give each routine's skills done
@@ -216,7 +225,9 @@ for path in files:
     dates = [a for a in m['Athletes'].values() if set(a) - {'GivenName', 'Surname', 'Representing', 'Sex', 'YearOfBirth'}]
     check(tag + ': athletes keep only name, country, sex and year of birth', not dates, dates[:3])
 
-    if any(w in m['Event']['Title'] for w in BOOK_GIVES_SKILLS):
+    gives = any(w in m['Event']['Title'] for w in BOOK_GIVES_SKILLS)
+    eq(tag + ': index says counted or estimated skills', entry.get('skills'), 'counted' if gives else 'estimated')
+    if gives:
         continue
     redo = copy.deepcopy(m)
     for f in redo['Frames'].values():

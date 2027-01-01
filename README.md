@@ -5,6 +5,7 @@ integrity.html   Results Integrity dashboard for live Sporttech events (Admin to
 events.html      Events: one list of events for the dashboard, AGC and squads / teams, chosen by editors (Admin tools only)
 qualify.html     AGC Qualification: who has met the AGC qualifying standards across chosen Sporttech events (Admin tools only)
 athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (Admin tools only)
+analysis.html    Event Analysis: medians, averages, spread and completion for groups of routines, and comparisons (Admin tools only)
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
 assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (Admin tools only)
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (Admin tools only)
@@ -213,6 +214,30 @@ deduction in the A column, and results books, are left out; Sporttech publishes 
   Needs the proxy worker's v2 event copies (finals, HD, execution): redeploy `worker.js` after updating.
   Test events are built by `tests/fixtures/make-athlete-fixture.js`.
 
+## Event Analysis (analysis.html)
+
+Medians, averages, spread and completion for whole groups of routines. Hidden: listed only under Admin tools. Groups only, no
+athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; events are read with the Athlete Dashboard's
+`readEvent`, so both pages count the same routines.
+
+- **Events**: a table of the events chosen (one at a time, or a whole year of Worlds, Junior Worlds and WAGC), by age group or
+  level, for everyone, finalists or Australians, with a strip chart of every routine.
+- **Over time**: Worlds, WAGC and Junior Worlds, World Cups, AGC or National Clubs year after year: everyone, finalists,
+  Australians. Dashed lines mark the 2025 DD values and the harsher HD deductions.
+- **Age groups**: 11-12 to senior at one year's world championships, or one Australian event.
+- **Aus v world**: the Australians at a world event against everyone else there, or an Australian event against the same age groups
+  at a world event: both numbers, the gap, and the share of the rest of the world's routines the Australian number beats.
+- Trampoline, double mini and tumbling. Complete routines only; Senior and Levels 8-10 both qualification routines, other
+  groups not the 1st routine (no full DD). Double mini and tumbling count each pass, with the landing penalty (CJP) always as an
+  average; results books don't print it, so it is E + DD less the pass total.
+- Qualification, Qualification 2, finals and team finals are never mixed (`kind` on each routine from `readEvent`).
+- Events: every results book, plus every event on the Events page whatever it is ticked for. Each is downloaded only when a view
+  needs it. Without the proxy the page still works with the results books.
+- Copy for email puts a table and the what's included notes on the clipboard (`emailCopy`). The choices are in the address, so a
+  link opens the same view.
+- Fewer than 10 complete routines is marked `*` (`SMALL`). `≈` marks completion worked out from the scores (`skills` in
+  `data/events/index.json`: `counted` or `estimated`).
+
 ### Results books (data/events)
 World Championships, World Age Group, World Cup and World Games results that aren't on Sporttech are converted from the WGYM
 results-book PDFs (events on Sporttech don't need one):
@@ -348,6 +373,7 @@ and marked so search engines skip it.
 - `node tests/integrity-run.js` - Results Integrity rules (name matching, DD penalties, CJP penalties).
 - `node tests/qualify-run.js` - AGC Qualification rules (standards, age, matching athletes across events).
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
+- `node tests/analysis-run.js` - Event Analysis (which routines count, medians, Australia v the world, notes, the Nanjing 2026 numbers).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
   following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.

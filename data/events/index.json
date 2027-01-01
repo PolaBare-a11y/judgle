@@ -6,7 +6,8 @@
   "end": "2026-11-15",
   "host": "Other",
   "source": "results book",
-  "fig": "18557"
+  "fig": "18557",
+  "skills": "counted"
  },
  {
   "id": "b0000000-2026-4000-8000-000000000032",
@@ -15,7 +16,8 @@
   "end": "2026-11-15",
   "host": "Other",
   "source": "results book",
-  "fig": "18190"
+  "fig": "18190",
+  "skills": "counted"
  },
  {
   "id": "b0000000-2026-4000-8000-000000000039",
@@ -24,7 +26,8 @@
   "end": "2026-11-08",
   "host": "Other",
   "source": "results book",
-  "fig": "18189"
+  "fig": "18189",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2026-4000-8000-000000018302",
@@ -33,7 +36,8 @@
   "end": "2026-10-04",
   "host": "Other",
   "source": "results book",
-  "fig": "18302"
+  "fig": "18302",
+  "skills": "counted"
  },
  {
   "id": "b0000000-2026-4000-8000-000000018300",
@@ -42,7 +46,8 @@
   "end": "2026-06-27",
   "host": "Other",
   "source": "results book",
-  "fig": "18300"
+  "fig": "18300",
+  "skills": "counted"
  },
  {
   "id": "b0000000-2026-4000-8000-000000018495",
@@ -51,7 +56,8 @@
   "end": "2026-06-27",
   "host": "Other",
   "source": "results book",
-  "fig": "18495"
+  "fig": "18495",
+  "skills": "counted"
  },
  {
   "id": "b0000000-2026-4000-8000-000000018224",
@@ -60,7 +66,8 @@
   "end": "2026-03-13",
   "host": "Other",
   "source": "results book",
-  "fig": "18224"
+  "fig": "18224",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2025-4000-8000-000000000002",
@@ -69,7 +76,8 @@
   "end": "2025-11-16",
   "host": "Other",
   "source": "results book",
-  "fig": "18465"
+  "fig": "18465",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2025-4000-8000-000000000031",
@@ -78,7 +86,8 @@
   "end": "2025-11-16",
   "host": "Other",
   "source": "results book",
-  "fig": "17773"
+  "fig": "17773",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2025-4000-8000-000000000038",
@@ -87,7 +96,8 @@
   "end": "2025-11-09",
   "host": "Other",
   "source": "results book",
-  "fig": "17772"
+  "fig": "17772",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2025-4000-8000-000000016882",
@@ -96,7 +106,8 @@
   "end": "2025-08-10",
   "host": "Other",
   "source": "results book",
-  "fig": "16882"
+  "fig": "16882",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2025-4000-8000-000000017906",
@@ -105,7 +116,8 @@
   "end": "2025-04-06",
   "host": "Other",
   "source": "results book",
-  "fig": "17906"
+  "fig": "17906",
+  "skills": "counted"
  },
  {
   "id": "b0000000-2024-4000-8000-000000017515",
@@ -114,7 +126,8 @@
   "end": "2024-02-25",
   "host": "Other",
   "source": "results book",
-  "fig": "17515"
+  "fig": "17515",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2023-4000-8000-000000017612",
@@ -123,7 +136,8 @@
   "end": "2023-11-19",
   "host": "Other",
   "source": "results book",
-  "fig": "17612"
+  "fig": "17612",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2023-4000-8000-000000016245",
@@ -132,7 +146,8 @@
   "end": "2023-11-18",
   "host": "Other",
   "source": "results book",
-  "fig": "16245"
+  "fig": "16245",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2023-4000-8000-000000016244",
@@ -141,7 +156,8 @@
   "end": "2023-11-12",
   "host": "Other",
   "source": "results book",
-  "fig": "16244"
+  "fig": "16244",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2023-4000-8000-000000017305",
@@ -150,7 +166,8 @@
   "end": "2023-08-05",
   "host": "Other",
   "source": "results book",
-  "fig": "17305"
+  "fig": "17305",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2022-4000-8000-000000016463",
@@ -159,7 +176,8 @@
   "end": "2022-11-26",
   "host": "Other",
   "source": "results book",
-  "fig": "16463"
+  "fig": "16463",
+  "skills": "estimated"
  },
  {
   "id": "b0000000-2022-4000-8000-000000016462",
@@ -168,6 +186,7 @@
   "end": "2022-11-19",
   "host": "Other",
   "source": "results book",
-  "fig": "16462"
+  "fig": "16462",
+  "skills": "estimated"
  }
 ]
