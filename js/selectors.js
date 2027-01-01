@@ -95,12 +95,12 @@
   function guides(p, m) { return p.bands.filter(function (b) { return b.v[m.id] != null; }).map(function (b) { return { k: b.k, v: b.v[m.id], name: b.name }; }); }
   function gaName() { return 'GA ' + L.scoresYear() + ' ' + (L.SETS.filter(function (s) { return s[0] === S.ga; })[0] || ['', ''])[1].toLowerCase(); }
 
-  var LEVEL_TEXT = 'On Total, the semi-final and final lines are the lowest score that got through. On the other numbers they are what three in four of those who got through reached.';
+  var LEVEL_TEXT = 'On Total, that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached.';
   function spread(per, m) {
     var any = per.some(function (p) { return guides(p, m).length; });
-    $('spreadNote').textContent = 'Each dot is one complete qualification routine. Green dots are Australians. The band holds the middle half of the field and the white line is the median. ' + LEVEL_TEXT + (any ? ' The dashed grey lines are GA\u2019s scores.' : '') + ' Tap a row for its numbers.';
-    $('markChips').innerHTML = X.chips([['semi', 'Semi-final', 'semi'], ['fin', 'Final', 'fin'], ['p75', '75%', 'p75']], S.marks, 'mark');
-    $('spreadLegend').innerHTML = [['aus', 'Australian'], ['dot', 'Everyone else']].concat(S.marks.indexOf('semi') > -1 ? [['dSemi', 'Semi-finalist']] : [], S.marks.indexOf('fin') > -1 ? [['dFin', 'Finalist']] : [], any ? [['guide', gaName()]] : [])
+    $('spreadNote').textContent = 'Each dot is one complete qualification routine. Green dots are Australians. S and F mark what it took to reach the semi-final and the final. ' + LEVEL_TEXT + (any ? ' The dashed grey lines are GA\u2019s scores.' : '') + ' Tap a row for its numbers.';
+    $('markChips').innerHTML = X.chips([['semi', 'Semi-final cut-off', 'semi'], ['fin', 'Final cut-off', 'fin']], S.marks, 'mark');
+    $('spreadLegend').innerHTML = [['aus', 'Australian'], ['dot', 'Everyone else']].concat(any ? [['guide', gaName()]] : [])
       .map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
     $('spread').innerHTML = '';
     X.strips($('spread'), per.map(function (p) {
@@ -110,7 +110,7 @@
         return { label: R.shortName(x.ev) + (og ? ' \u00b7 ' + og : ''), d: r.world, rows: r.rows, aus: true, lv: { p75: r.p75, semi: r.semi, fin: r.fin, nSemi: r.nSemi, nFin: r.nFin },
           value: r.best == null ? 'No Australian' : 'Our best ' + R.fmt(r.best), more: [r.entered ? 'Australians: ' + r.entered + ' entered, ' + r.toSemi + ' in the semi-final, ' + r.toFin + ' in the final' : 'No Australians entered'].concat(r.best == null ? [] : ['Our best ' + R.fmt(r.best)]) };
       }) };
-    }), m, { stat: 'median', unit: 'routines', marks: S.marks });
+    }), m, { stat: 'median', unit: 'routines', marks: S.marks, quiet: true });
   }
 
   function track(per, m) {
@@ -124,7 +124,7 @@
     per.forEach(function (p) {
       X.lineChart($('track'), p.title, p.list.map(function (x) {
         return { label: R.shortName(x.ev) + (L.olympic(x.ev) ? ' (' + L.olympic(x.ev) + ')' : ''), tick: R.shortName(x.ev, true).replace(/ World Cup$/, ''), strong: R.kindOf(x.ev) === 'worlds', year: R.yearOf(x.ev), begin: x.ev.begin, v: { all: x.r.all, semi: x.r.semi, fin: x.r.fin, best: x.r.best } };
-      }), show, m, { stat: 'median', names: names, rule: rule, guides: guides(p, m) });
+      }), show, m, { stat: 'median', names: names, ends: { all: 'Median', semi: 'Semi', fin: 'Final', best: 'Ours' }, rule: rule, guides: guides(p, m) });
     });
   }
 

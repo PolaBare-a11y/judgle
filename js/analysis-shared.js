@@ -58,19 +58,19 @@
     return list.map(function (c) { var o = on.indexOf(c[0]) > -1; return '<button type="button" class="an-chip an-chip-key' + (o ? ' on' : '') + '" data-' + attr + '="' + c[0] + '" aria-pressed="' + o + '">' + (c[2] ? KEY[c[2]] : '') + esc(c[1]) + '</button>'; }).join('');
   }
   function lineKey(c) { return '<svg width="20" height="10"><line class="an-line ' + c + '" x1="0" x2="20" y1="5" y2="5"/><circle class="an-pt ' + c + '" cx="10" cy="5" r="4"/></svg>'; }
+  function flagKey(c, letter) { return '<svg width="13" height="13" viewBox="0 0 13 13"><rect class="an-flag ' + c + '" x=".5" y=".5" width="12" height="12" rx="2.5"/><text class="an-flag-text ' + c + '" x="6.5" y="10" text-anchor="middle">' + letter + '</text></svg>'; }
   var KEY = {
     dot: '<svg width="9" height="9"><circle class="an-dot" cx="4.5" cy="4.5" r="3.5"/></svg>', aus: '<svg width="11" height="11"><circle class="an-dot-aus" cx="5.5" cy="5.5" r="4.5"/></svg>',
     half: '<svg width="18" height="10"><rect class="an-half" width="18" height="10" rx="2"/></svg>', mid: '<svg width="4" height="12"><line class="an-mid" x1="2" x2="2" y1="0" y2="12"/></svg>',
     midAus: '<svg width="12" height="12"><path class="an-mid-aus" d="M6 0L12 6L6 12L0 6Z"/></svg>',
     p75: '<svg width="6" height="13"><line class="an-lv p75" x1="3" x2="3" y1="0" y2="13"/></svg>',
-    semi: '<svg width="9" height="14"><path class="an-lv-tip semi" d="M4.5 6L8.5 13H.5Z"/><line class="an-lv semi" x1="4.5" x2="4.5" y1="0" y2="9"/></svg>',
-    fin: '<svg width="9" height="14"><path class="an-lv-tip fin" d="M4.5 6L8.5 13H.5Z"/><line class="an-lv fin" x1="4.5" x2="4.5" y1="0" y2="9"/></svg>',
-    dSemi: '<svg width="9" height="9"><circle class="an-dot semi" cx="4.5" cy="4.5" r="3.5"/></svg>', dFin: '<svg width="9" height="9"><circle class="an-dot fin" cx="4.5" cy="4.5" r="3.5"/></svg>',
+    semi: flagKey('semi', 'S'), fin: flagKey('fin', 'F'),
     home: '<svg width="12" height="12"><path class="an-mid-aus" d="M6 0L12 6L6 12L0 6Z"/></svg>',
     few: '<svg width="11" height="11"><circle class="an-key-few" cx="5.5" cy="5.5" r="4"/></svg>',
     guide: '<svg width="6" height="13"><line class="an-guide" x1="3" x2="3" y1="0" y2="13"/></svg>', lBest: lineKey('best'),
     lAll: lineKey('all'), lP75: lineKey('p75'), lSemi: lineKey('semi'), lFin: lineKey('fin'), lAus: '<svg width="11" height="10"><circle class="an-pt aus" cx="5.5" cy="5" r="4"/></svg>'
   };
+  Object.keys(KEY).forEach(function (k) { KEY[k] = KEY[k].replace('<svg ', '<svg aria-hidden="true" '); });      // the words beside them say it
 
   /* ---------- charts ---------- */
   var NS = 'http://www.w3.org/2000/svg';
@@ -113,7 +113,7 @@
   // The spread graph. A strip per group: every routine a dot, the middle half a band. One scale for all, so men and women compare.
   // host: the element to draw in. sections: [{ title, note: text beside it, guides: [{ k: 'A', v }], rows: [{ label, d: R.describe, rows, aus: show Australians, home: an
   // Australian event, mid / dAus: the Australian number and its R.describe, lv: R.levels, value: text at the right, more: [lines for the pop-up] }] }]
-  // guides: set scores drawn down through every strip. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown] } -> true if anything was drawn
+  // guides: set scores drawn down through every strip. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
   function strips(host, sections, m, o) {
     function marked(id) { return o.marks.indexOf(id) > -1; }
     var all = []; sections.forEach(function (s) { s.rows.forEach(function (r) { all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max); LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); }); }); if (s.rows.length) (s.guides || []).forEach(function (g) { all.push(g.v); }); });
@@ -121,7 +121,7 @@
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo || 1) * 0.03; lo -= pad; hi += pad;
     sections.forEach(function (s) {
       if (!s.rows.length) return;
-      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, TOP = guides.length ? 36 : 22, ROW = m.lower ? 62 : 52, H = TOP + s.rows.length * ROW + 18;
+      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, TOP = guides.length ? 36 : 22, ROW = m.lower ? 70 : 58, H = TOP + s.rows.length * ROW + 18;
       var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - RT); };
       var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each group' }, b);
       svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
@@ -137,7 +137,7 @@
         if (r.home) svgEl('circle', { cx: 4.5, cy: top + 9, r: 4.5, class: 'an-dot-aus' }, svg);
         svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' + (guides.length ? ' clear' : '') }, svg, r.label);
         svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value', 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
-        if (!m.lower) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' + (r.home ? ' home' : '') }, svg);
+        if (!m.lower && !o.quiet) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' + (r.home ? ' home' : '') }, svg);
         // Landing penalties only take a few values: a bubble for each, sized by its share of the passes.
         if (m.lower) {
           var share = {}; d.vals.forEach(function (q) { share[q] = (share[q] || 0) + 1 / d.n; });
@@ -147,20 +147,27 @@
           });
         }
         // Dots that would sit on each other are stacked up and down from the middle.
-        function kind(q) { return r.aus && q.aus ? 3 : r.lv && marked('fin') && r.lv.fin != null && q.fin ? 2 : r.lv && marked('semi') && r.lv.semi != null && q.semi ? 1 : 0; }
+        // Only two kinds of dot, so they stay easy to follow: Australians (on top), and everyone else.
+        function ours(q) { return r.aus && q.aus ? 1 : 0; }
         var many = r.aus && r.rows.filter(function (q) { return q.aus && q.complete; }).length > 20;      // a whole Australian event: smaller dots
-        var cols = {}, dots = m.lower ? [] : r.rows.filter(function (q) { return q.complete && q.v[m.id] != null; }).sort(function (a, c) { return kind(a) - kind(c); });
+        var cols = {}, dots = m.lower ? [] : r.rows.filter(function (q) { return q.complete && q.v[m.id] != null; }).sort(function (a, c) { return ours(a) - ours(c); });
         dots.forEach(function (q) {
-          var k = Math.round(x(q.v[m.id]) / 4), n = cols[k] = (cols[k] || 0) + 1, off = Math.ceil((n - 1) / 2) * (n % 2 ? 1 : -1) * 3.4, kd = kind(q);
-          svgEl('circle', { cx: x(q.v[m.id]).toFixed(1), cy: (mid + Math.max(-11, Math.min(11, off))).toFixed(1), r: kd === 3 && !many ? 4.5 : 2.4, class: ['an-dot' + (r.home ? ' home' : ''), 'an-dot semi', 'an-dot fin', many ? 'an-dot home aus' : 'an-dot-aus'][kd] }, svg);
+          var k = Math.round(x(q.v[m.id]) / 4), n = cols[k] = (cols[k] || 0) + 1, off = Math.ceil((n - 1) / 2) * (n % 2 ? 1 : -1) * 3.4, us = ours(q);
+          svgEl('circle', { cx: x(q.v[m.id]).toFixed(1), cy: (mid + Math.max(-11, Math.min(11, off))).toFixed(1), r: us && !many ? 4.5 : 2.4, class: us ? (many ? 'an-dot home aus' : 'an-dot-aus') : 'an-dot' + (r.home ? ' home' : '') }, svg);
         });
-        // What it took to get through: a line with a pointer under the dots.
+        // What it took to get through: a line with a flag under the dots and its number. The lower one's flag flies to the left and
+        // the higher one's to the right, so they never cover each other (on HD or ToF the final can be the lower one).
+        var swap = r.lv && marked('semi') && r.lv.semi != null && r.lv.fin != null && x(r.lv.fin) < x(r.lv.semi);
         if (r.lv) LEVELS.forEach(function (l) {
-          var q = r.lv[l[0]]; if (q == null || !marked(l[0])) return;
-          svgEl('line', { x1: x(q), x2: x(q), y1: mid - 13, y2: mid + 15, class: 'an-lv ' + l[0] }, svg);
-          if (l[0] !== 'p75') svgEl('path', { d: 'M' + x(q).toFixed(1) + ' ' + (mid + 12) + 'l4.5 8h-9Z', class: 'an-lv-tip ' + l[0] }, svg);
+          var q = r.lv[l[0]], fy = mid + (m.lower ? 29 : 16); if (q == null || !marked(l[0])) return;
+          var px = x(q), dir = (l[0] === 'semi') !== swap ? -1 : 1;
+          svgEl('line', { x1: px, x2: px, y1: mid - 13, y2: l[0] === 'p75' ? mid + 13 : fy + 12, class: 'an-lv ' + l[0] }, svg);
+          if (l[0] === 'p75') return;
+          svgEl('rect', { x: dir < 0 ? px - 12 : px, y: fy, width: 12, height: 12, rx: 2.5, class: 'an-flag ' + l[0] }, svg);
+          svgEl('text', { x: px + dir * 6, y: fy + 9.5, class: 'an-flag-text ' + l[0], 'text-anchor': 'middle' }, svg, l[0] === 'semi' ? 'S' : 'F');
+          if (px + dir * 44 > -8 && px + dir * 44 < W + 8) svgEl('text', { x: px + dir * 15, y: fy + 10, class: 'an-tick clear', 'text-anchor': dir < 0 ? 'end' : 'start' }, svg, R.fmt(q));
         });
-        svgEl('line', { x1: x(v), x2: x(v), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
+        if (!o.quiet) svgEl('line', { x1: x(v), x2: x(v), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
         if (r.mid != null) svgEl('path', { d: 'M' + x(r.mid) + ' ' + (mid - 8) + 'l7 8l-7 8l-7 -8Z', class: 'an-mid-aus' }, svg);
         var hit = svgEl('rect', { x: 0, y: top + 1, width: W, height: ROW - 2, rx: 4, class: 'an-hit' }, svg);
         function open() {
@@ -180,9 +187,9 @@
   // pts: [{ label, tick, year, begin, strong, home, v: R.trend }] in date order, evenly spaced: a season's events are weeks apart
   // and the years between them would squash them together. show: the lines on, by id. An Australian event laid over the
   // international line is a green diamond on its own, not joined to it.
-  // o: { stat, names: { id: name }, rule: [date, text] of a rule change to mark, guides: [{ k: 'A', v }] set scores drawn straight across }
+  // o: { stat, names: { id: name }, ends: { id: short name beside the latest number }, rule: [date, text] of a rule change to mark, guides: [{ k: 'A', v }] set scores drawn straight across }
   function lineChart(host, title, pts, show, m, o) {
-    var guides = o.guides || [], b = box(host, title), W = Math.max(280, host.clientWidth), L = 38, RT = 46, TOP = 24, PH = 190, H = TOP + PH + 34, vals = [];
+    var guides = o.guides || [], b = box(host, title), W = Math.max(280, host.clientWidth), L = 38, RT = 72, TOP = 24, PH = 190, H = TOP + PH + 34, vals = [];
     function at1(p, id) { var q = p.v[id]; return q == null ? null : id === 'all' || id === 'aus' ? R.shown(q, m, o.stat) : q; }
     pts.forEach(function (p) { show.forEach(function (id) { if (p.home && id !== 'all') return; var v = at1(p, id); if (v != null) vals.push(v); }); if (p.home) { var h = at1(p, 'all'); if (h != null) vals.push(h); } });
     if (!vals.length) { b.remove(); return; }
@@ -205,9 +212,9 @@
     });
     var taken = [];
     pts.map(function (p, i) { return i; }).sort(function (a, c) { return (pts[c].strong ? 1 : 0) - (pts[a].strong ? 1 : 0) || a - c; }).forEach(function (i) {
-      var w = pts[i].tick.length * 5.2; if (pts.length > 1 && pts.every(function (p) { return p.tick === pts[0].tick; })) return;
+      var w = pts[i].tick.length * 5; if (pts.length > 1 && pts.every(function (p) { return p.tick === pts[0].tick; })) return;
       var px = Math.max(w / 2, Math.min(W - w / 2, x(i)));
-      if (taken.some(function (k) { return Math.abs(k[0] - px) < (k[1] + w) / 2 + 7; })) return;
+      if (taken.some(function (k) { return Math.abs(k[0] - px) < (k[1] + w) / 2 + 4; })) return;
       taken.push([px, w]); svgEl('text', { x: px, y: TOP + PH + 13, class: 'an-tick', 'text-anchor': 'middle' }, svg, pts[i].tick);
     });
     // A rule change sits between the last event before it and the first one after.
@@ -227,12 +234,12 @@
       pts.forEach(function (p, i) {
         var v = p.home ? null : at1(p, id); if (v == null) return;
         svgEl('circle', { cx: x(i).toFixed(1), cy: y(v).toFixed(1), r: 4, class: 'an-pt ' + id + ((id === 'all' || id === 'aus') && few(p.v[id]) ? ' few' : '') }, svg);
-        if (p === main[main.length - 1]) ends.push({ y: y(v), v: v, x: x(i) });
+        if (p === main[main.length - 1]) ends.push({ y: y(v), v: v, x: x(i), name: o.ends[id] });
       });
     });
     pts.forEach(function (p, i) { var v = p.home ? at1(p, 'all') : null; if (v != null) svgEl('path', { d: 'M' + x(i).toFixed(1) + ' ' + (y(v) - 6.5).toFixed(1) + 'l6.5 6.5l-6.5 6.5l-6.5 -6.5Z', class: 'an-mid-aus' }, svg); });
     // The latest numbers, kept apart so they can be read.
-    ends.sort(function (a, c) { return a.y - c.y; }).forEach(function (e, i) { if (i && e.y < ends[i - 1].y + 12) e.y = ends[i - 1].y + 12; svgEl('text', { x: W - RT + 4, y: e.y + 4, class: 'an-value' }, svg, R.fmt(e.v)); });
+    ends.sort(function (a, c) { return a.y - c.y; }).forEach(function (e, i) { if (i && e.y < ends[i - 1].y + 12) e.y = ends[i - 1].y + 12; svgEl('text', { x: W - RT + 4, y: e.y + 4, class: 'an-value' }, svg, R.fmt(e.v)); svgEl('text', { x: W - RT + 37, y: e.y + 4, class: 'an-tick' }, svg, e.name); });
     var hit = svgEl('rect', { x: 0, y: TOP - 6, width: W, height: PH + 40, class: 'an-hit' }, svg), at = -1;
     function open(e) {
       var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, best = 0;

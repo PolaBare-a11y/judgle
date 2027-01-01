@@ -223,7 +223,8 @@ athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; eve
 - **Events**: a table of the events chosen (one at a time, or a whole year of Worlds, Junior Worlds and WAGC), by age group or
   level, for everyone, finalists or Australians, with a strip chart of every routine.
 - **75%, Semi-final and Final**: rows in the table and markers on the strip chart, each with its own button (`levels`).
-  Semi-finalists and finalists get their own dot colours. Total is the real cut-off where one routine decides it: the lowest score
+  On the chart they are flags (S and F) with the number beside them. Dots are only ever blue or, for Australians, green (the owner found
+  more colours hard to follow, Jan 2027). Total is the real cut-off where one routine decides it: the lowest score
   that got through (the semi-final is Qualification 2). Every other number is what three in four of those who got through reached
   (`THROUGH_SHARE`). "All ages" has no levels, and WAGC has no semi-final.
 - **Trends**: one kind of event after another in date order, for all years or one: World Cups and Worlds together (the default),
@@ -254,7 +255,8 @@ at World Cups and World Championships. Groups only, no athlete is named, so it h
 Rules in `js/selectors-rules.js`, page in `js/selectors.js`.
 
 - **Where we are**: how many events had an Australian in the semi-final and final, and the range of our best and of the two cut-offs.
-- **Spread**: a strip per event with Australians in green, the semi-final and final levels, and GA's scores drawn through all of them.
+- **Spread**: a strip per event with Australians in green, a flag at the semi-final and final cut-offs, and GA's scores drawn through all
+  of them. The band and median are left to the pop-up (`quiet`).
 - **Tracking**: the semi-final, final and our best from event to event, with GA's scores straight across.
 - **Our results**: our best, the place at the end of the competition with its World Cup points, and the gap to the semi-final and final.
 - **Where GA's scores place**: where each total would have placed in the first round of qualification. Green is inside the semi-final.

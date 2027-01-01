@@ -568,13 +568,13 @@ window.JUDGLE_HELP = {
         ['Round', 'Qualification is the first round, where everyone competes. Qualification 2, Finals and Team finals are kept apart, so finalists don\'t count twice'],
         ['Athletes (Events)', 'Everyone, only those who went on to a final, or only Australians'],
         ['ToF, DD, E, HD, Total (Events)', 'Show or hide that column'], ['Range (Events)', 'Adds the lowest and highest under each number'],
-        ['75%, Semi-final, Final (Events table)', 'Adds a row under each event with that level'], ['75%, Semi-final, Final (chart)', 'Marks that level with a line. Semi-final and Final also colour the dots of those who got that far'],
+        ['75%, Semi-final, Final (Events table)', 'Adds a row under each event with that level'], ['75%, Semi-final, Final (chart)', 'Marks that level: S for the semi-final, F for the final, each with its number'],
         ['Events, Year (Trends)', 'Which events to follow, and one season or all years'],
         ['Chart buttons', 'Which number the chart (and, outside Events, the table) shows'], ['Tap a chart', 'The numbers for that event or group']
       ] },
       { heading: 'Signs', items: [
         ['Green', 'Australians. An Australian event has a green AUS tag, and its dots are green'],
-        ['Yellow and orange dots', 'Semi-finalists and finalists'],
+        ['S and F flags', 'What it took to reach the semi-final and the final'],
         ['* and hollow dots', 'Fewer than 10 complete routines, so one athlete can move the number a lot'],
         ['\u2248', 'A close estimate: that results book doesn\'t list the skills done'],
         ['Complete', 'Complete routines out of routines started (did not start isn\'t counted)'],
@@ -621,10 +621,10 @@ window.JUDGLE_HELP = {
         ['Last 12 months / This Olympic cycle / All years', 'Which World Cups and World Championships to show'],
         ['GA scores', 'Mark the senior team scores (A, B, C), the senior squad scores (Podium, Podium Ready, Podium Potential, Developing Senior), or none'],
         ['Total, Objective, DD, ToF, E, HD', 'The number on both graphs and in Our results. Objective is DD + ToF + HD. GA sets a Total, an Objective and a DD'],
-        ['Semi-final, Final, 75%', 'Mark that level on the spread graph'], ['Tap a graph', 'The numbers for that event']
+        ['Semi-final cut-off, Final cut-off', 'Show or hide that mark on the spread graph'], ['Tap a graph', 'The numbers for that event']
       ] },
       { heading: 'Signs', items: [
-        ['Green dots', 'Australians'], ['Yellow and orange dots', 'Semi-finalists and finalists'],
+        ['Green dots', 'Australians. Everyone else is blue'], ['S and F flags', 'What it took to reach the semi-final and the final, with the number beside it'],
         ['Green numbers', 'Our best was at or above that level, or that GA score was inside the semi-final places'],
         ['Paris 2024 / LA 2028', 'The event counted, or counts, towards that Olympic Games'], ['Orange note', 'The rules changed between these events']
       ] }

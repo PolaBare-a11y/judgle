@@ -14,7 +14,7 @@
 
   var VIEWS = ['events', 'time', 'aus'];
   // lev: rows added under each event in the table. marks: levels marked on the strips. lines: lines on the trend chart.
-  var S = { view: 'events', disc: 'TRP', sex: '', round: 'Q1', stat: 'median', ev: null, group: '', who: 'all', hide: [], range: false, lev: [], marks: ['p75', 'semi', 'fin'], m: '',
+  var S = { view: 'events', disc: 'TRP', sex: '', round: 'Q1', stat: 'median', ev: null, group: '', who: 'all', hide: [], range: false, lev: [], marks: ['semi', 'fin'], m: '',
     series: 'intl', age: '', year: '', lines: ['all', 'semi', 'fin', 'aus'], aus: 'same', world: '' };
   var LISTS = ['ev', 'hide', 'lev', 'marks', 'lines'];
   var events = [], byId = {}, run = 0, last = null;
@@ -124,14 +124,9 @@
   /* ---------- the three views ---------- */
   var VIEW = {};
 
-  var LEVEL_NOTE = '75%: three quarters are below it. Semi-final and Final: on Total, the lowest score that got through, where one routine decides it. On the other numbers, what three in four of those who got through reached. The semi-final is Qualification 2; WAGC goes straight to a final.';
-  function marked(id) { return S.marks.indexOf(id) > -1; }
+  var LEVEL_NOTE = 'S and F mark what it took to reach the semi-final and the final: on Total, the lowest score that got through, where one routine decides it. On the other numbers, what three in four of those who got through reached. The semi-final is Qualification 2; WAGC goes straight to a final. 75%: three quarters are below it, the right edge of the band.';
   function markChips() { $('chartChips').innerHTML = chips(LEVELS.map(function (l) { return [l[0], l[1], l[0]]; }), S.marks, 'mark'); }
-  // Dots are coloured by how far the athlete went, when that level is switched on.
-  function dotKeys(aus, rest) {
-    var semi = marked('semi') && S.round === 'Q1', fin = marked('fin') && (S.round === 'Q1' || S.round === 'Q2');
-    return [['dot', S.disc === 'TRP' ? 'One routine' : 'One pass']].concat(semi ? [['dSemi', 'Semi-finalist']] : [], fin ? [['dFin', 'Finalist']] : [], aus ? [['aus', 'Australian']] : [], rest);
-  }
+  function dotKeys(aus, rest) { return [['dot', S.disc === 'TRP' ? 'One routine' : 'One pass']].concat(aus ? [['aus', 'Australian']] : [], rest); }
 
   // 1. Events: a table of the events chosen, and the spread of one number.
   VIEW.events = {
@@ -195,6 +190,7 @@
   };
 
   // 2. Trends: one kind of event after another, as lines for everyone, the Australians, and what it took to get through.
+  var ENDS = { p75: '75%', semi: 'Semi', fin: 'Final', aus: 'Aus' };
   var LINES = [['all', 'Everyone', 'lAll'], ['p75', '75%', 'lP75'], ['semi', 'Semi-final', 'lSemi'], ['fin', 'Final', 'lFin'], ['aus', 'Australians', 'lAus']];
   function lineName(id) { return id === 'all' ? statName() : LINES.filter(function (l) { return l[0] === id; })[0][1]; }
   function trendEvents() {
@@ -253,7 +249,7 @@
       var names = {}; LINES.forEach(function (l) { names[l[0]] = lineName(l[0]); });
       var drawn = false; sexes().forEach(function (s) {
         var pts = points.filter(function (p) { return p.sexes[s[0]]; }).map(function (p) { return { label: p.label, tick: p.tick, strong: p.strong, year: p.year, begin: p.begin, home: p.home, v: p.sexes[s[0]] }; });
-        if (pts.length) { drawn = true; X.lineChart($('charts'), s[1], pts, show, m, { stat: S.stat, names: names, rule: S.disc === 'TRP' && RULES[m.id] }); }
+        if (pts.length) { drawn = true; X.lineChart($('charts'), s[1], pts, show, m, { stat: S.stat, names: names, ends: Object.assign({ all: statName() }, ENDS), rule: S.disc === 'TRP' && RULES[m.id] }); }
       });
       $('chartCard').classList.toggle('hidden', !drawn && !show.length && !points.length);
     }

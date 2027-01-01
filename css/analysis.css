@@ -53,9 +53,9 @@
 
 /* Charts. Blue, orange and green are the validated slots the Athlete Dashboard uses (css/athlete.css): all everyone / the world,
    fin the final, aus Australians. The semi-final is a lighter step of the final's colour (they are stages of one path), checked
-   against the other three for colour blindness; it always has a label or pointer too. */
-main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a888; }
-[data-theme="light"] main { --an-all: #257de0; --an-semi: #d99000; --an-fin: #c2410c; --an-aus: #00937a; }
+   against the other three for colour blindness; it always has a letter or a name too. Dots are only ever blue (everyone) or green (Australians). */
+main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a888; --an-semi-ink: #14141c; --an-fin-ink: #14141c; }
+[data-theme="light"] main { --an-all: #257de0; --an-semi: #d99000; --an-fin: #c2410c; --an-aus: #00937a; --an-fin-ink: #ffffff; }
 [data-theme="mono"] main { --an-all: #9e9eae; --an-semi: #c4c4cf; --an-fin: #ffffff; --an-aus: #e4e4ec; }
 .an-chart-card { position: relative; }
 #chartChips { margin-bottom: 8px; }
@@ -75,7 +75,7 @@ main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a8
 .an-chart + .an-chart { margin-top: 14px; }
 .an-ptitle { font-size: 12px; font-weight: 600; fill: var(--text-main); }
 .an-row-label { font-size: 11px; fill: var(--text-main); }
-.an-row-label.clear { paint-order: stroke; stroke: var(--surface-2); stroke-width: 4px; stroke-linejoin: round; }
+.an-row-label.clear, .an-tick.clear { paint-order: stroke; stroke: var(--surface-2); stroke-width: 4px; stroke-linejoin: round; }
 .an-row-value { font-size: 11px; font-weight: 600; fill: var(--text-main); font-variant-numeric: tabular-nums; }
 .an-tick { font-size: 10px; fill: var(--text-sub); font-variant-numeric: tabular-nums; }
 .an-tick.strong { fill: var(--text-main); font-weight: 600; }
@@ -88,12 +88,11 @@ main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a8
 .an-guide { stroke: var(--text-sub); stroke-width: 1.25; stroke-dasharray: 5 4; } .an-guide-text { font-size: 10px; font-weight: 600; fill: var(--text-sub); }
 .an-half { fill: var(--an-all); opacity: .16; }
 .an-dot { fill: var(--an-all); opacity: .5; }
-.an-dot.semi { fill: var(--an-semi); opacity: .9; } .an-dot.fin { fill: var(--an-fin); opacity: 1; }
 .an-half.home, .an-dot.home { fill: var(--an-aus); }
 .an-dot.home.aus { opacity: .85; }
 .an-lv { stroke-width: 2; } .an-lv.p75 { stroke: var(--an-all); stroke-dasharray: 3 2; } .an-lv.semi { stroke: var(--an-semi); } .an-lv.fin { stroke: var(--an-fin); }
-.an-lv-tip.semi { fill: var(--an-semi); } .an-lv-tip.fin { fill: var(--an-fin); }
-[data-theme="mono"] .an-lv-tip.semi { fill: var(--surface-2); stroke: var(--an-semi); stroke-width: 1.5; }
+.an-flag.semi { fill: var(--an-semi); } .an-flag.fin { fill: var(--an-fin); }
+.an-flag-text { font-size: 9.5px; font-weight: 700; } .an-flag-text.semi { fill: var(--an-semi-ink); } .an-flag-text.fin { fill: var(--an-fin-ink); }
 .an-dot-aus { fill: var(--an-aus); stroke: var(--surface-2); stroke-width: 1.5; }
 .an-mid { stroke: var(--text-main); stroke-width: 2; }
 .an-mid-aus { fill: var(--an-aus); stroke: var(--surface-2); stroke-width: 1.5; }
@@ -118,6 +117,6 @@ main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a8
   .an-table th, .an-table td { padding: 7px 0 7px 7px; font-size: .74rem; }
   .an-table th:first-child, .an-table td:first-child { min-width: 58px; }
   .an-table tr.an-sub td:first-child { padding-left: 0; }
-  .an-table tr.an-sub td:first-child svg { margin-right: 3px; }
+  .an-table tr.an-sub td:first-child svg { margin-right: 3px; max-width: 11px; }
   .an-table td small { font-size: .66rem; }
 }
