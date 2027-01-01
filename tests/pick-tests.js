@@ -15,10 +15,10 @@ const GROUPS = { pages: 33, small: 38, jed: 5, position: 8, offline: 25, alloc: 
   integrity: 25, events: 19, assess: 24 };
 const ALL = Object.keys(GROUPS), DD = ['dd', 'dd-links', 'dd-camera', 'dd-travel', 'dd-write'];
 // Which groups open each page. "small" covers the pages with only a few checks each. "events" is every tool that shares the
-// saved event list (AGC Qualification, Athlete Dashboard, Event Analysis, Selectors, Events, Judge History): each one's tests carry on from the last.
+// saved event list (AGC Qualification, Athlete Dashboard, Event Analysis, Selectors, Squad, Events, Judge History): each one's tests carry on from the last.
 const PAGE_GROUPS = { index: ['small'], resources: ['small'], judgle: ['small'], qira: ['small'], rtinput: ['small', 'rtinput-dd'], landings: ['small'],
   jed: ['small', 'jed'], position: ['small', 'position', 'offline'], dd: DD, integrity: ['integrity'], qualify: ['events'],
-  athlete: ['events'], analysis: ['events'], selectors: ['events'], events: ['events'], assess: ['assess'], 'assess-admin': ['assess'], 'judge-allocation': ['alloc'],
+  athlete: ['events'], analysis: ['events'], selectors: ['events'], squad: ['events'], events: ['events'], assess: ['assess'], 'assess-admin': ['assess'], 'judge-allocation': ['alloc'],
   'judge-history': ['events'], ddpad: ['dd-write'], about: [], '404': [] };
 const BATCH_SECONDS = 200;
 

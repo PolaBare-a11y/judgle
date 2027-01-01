@@ -1,4 +1,9 @@
-/* Selectors (selectors.html). Builds on integrity.css, and on analysis.css for the graphs and tables (an-*). */
+/* Selectors (selectors.html), and the tiles and page links of Squad (squad.html). Builds on integrity.css, and on analysis.css for the graphs and tables (an-*). */
+/* The selectors' pages: Tracking and Squad */
+.se-nav { display: flex; gap: 6px; margin-bottom: 12px; }
+.se-nav a { flex: 1; text-align: center; text-decoration: none; font-size: .84rem; color: var(--text-sub); background: var(--surface-3); border: 1px solid var(--border-col); border-radius: 8px; padding: 9px 10px; }
+.se-nav a:hover, .se-nav a:focus-visible { border-color: var(--wgym-blue); }
+.se-nav a.on { color: var(--text-main); font-weight: 600; background: var(--wgym-blue-bg); border-color: var(--wgym-blue); }
 .se-ga { display: inline-flex; align-items: center; gap: 6px; color: var(--text-sub); }
 .se-measures { max-width: 100%; overflow-x: auto; }
 #markChips, #lineChips { margin-bottom: 8px; }

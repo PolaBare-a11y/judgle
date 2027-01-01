@@ -488,6 +488,47 @@ function eq(name, got, want) {
     eq('alloc: changing the password signs everyone out', (await go('/alloc/get', {}, S)).status, 401);
   }
 
+  /* ---------------- Squad (made-up athletes only) ---------------- */
+  { const kv = {}, puts = [];
+    const senv = { EDITOR_PASSWORD: 'jump', ALLOC_PASSWORD: 'barani', QUALIFY: { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { puts.push(k); kv[k] = v; }, delete: async k => { delete kv[k]; } } };
+    const go = (p, body, h, e) => W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+      headers: Object.assign({ Origin: 'https://www.judgle.com', 'Content-Type': 'application/json' }, h || {}) }), e || senv, {});
+    eq('squad: nothing without signing in, and no password yet says so', await (async () => { const r = await go('/squad/get'); return [r.status, /no selectors' password yet/.test((await r.json()).error)]; })(), [401, true]);
+    eq('squad: GET refused (nothing is public)', (await W.worker.fetch(new Request('https://proxy.test/squad/get', { headers: { Origin: 'https://www.judgle.com' } }), senv, {})).status, 404);
+    eq('squad: other pages refused', (await go('/squad/get', {}, { 'X-Editor-Password': 'jump', Origin: 'https://evil.example' })).status, 403);
+    eq('squad: wrong editor password refused', (await go('/squad/get', {}, { 'X-Editor-Password': 'barani' })).status, 401);
+    eq('squad: an allocation sign-in does not open it', (await go('/squad/get', {}, { 'X-Editor-Session': (await (await go('/alloc/signin', {}, { 'X-Alloc-Password': 'barani' })).json()).token })).status, 401);
+    const E = { 'X-Editor-Session': (await (await go('/qualify/editor', { name: 'Ed' }, { 'X-Editor-Password': 'jump' })).json()).token };
+    eq('squad: an editor opens it, empty to start', await (await go('/squad/get', {}, E)).json(), { rev: 0, at: '', by: '', title: '', athletes: [], canEdit: true, password: { on: false } });
+    const s1 = await (await go('/squad/save', { base: 0, title: ' 2027 Squad ', athletes: [{ n: ' Ann  Example ', g: 'F', k: 'ann example|2004', x: 'y' }, { n: 'ann example' }, { n: '' }, { n: 'Bo Sample', g: 'Q' }] }, E)).json();
+    eq('squad: save tidies names and drops repeats', [s1.rev, s1.by, s1.title, s1.athletes], [1, 'Ed', '2027 Squad', [{ n: 'Ann Example', g: 'F', k: 'ann example|2004' }, { n: 'Bo Sample', g: '', k: '' }]]);
+    const st = await go('/squad/save', { base: 0, title: 'Old', athletes: [{ n: 'Cy Other' }] }, E), stj = await st.json();
+    eq('squad: a save from an out-of-date page is refused with the squad as it is', [st.status, stj.title, stj.athletes.length], [409, '2027 Squad', 2]);
+    eq('squad: an empty list is refused', (await go('/squad/save', { base: 1, athletes: [] }, E)).status, 400);
+    eq('squad: too big refused', (await go('/squad/save', { base: 1, athletes: [{ n: 'x'.repeat(70000) }] }, E)).status, 413);
+    const p1 = await (await go('/squad/password', { op: 'new' }, E)).json(), code = p1.newPassword;
+    eq('squad: a password is made, in three groups of four', [/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(code), p1.password.on, p1.password.by], [true, true, 'Ed']);
+    eq('squad: only its hash is kept, and it is not sent again', [JSON.stringify(kv).includes(code) || JSON.stringify(kv).includes(code.replace(/-/g, '')), 'newPassword' in await (await go('/squad/get', {}, E)).json()], [false, false]);
+    eq('squad: a wrong selectors password refused', (await go('/squad/signin', {}, { 'X-Squad-Password': 'AAAA-BBBB-CCCC' })).status, 401);
+    eq('squad: the editor password is not the selectors password', (await go('/squad/signin', {}, { 'X-Squad-Password': 'jump' })).status, 401);
+    const si = await (await go('/squad/signin', { name: 'Sel', remember: true }, { 'X-Squad-Password': code.toLowerCase().replace(/-/g, ' ') })).json(), S = { 'X-Squad-Session': si.token };
+    eq('squad: a selector signs in, however it is typed, for 30 days', [si.name, Math.round((si.expires - Date.now()) / 864e5)], ['Sel', 30]);
+    eq('squad: a selector sees the squad and nothing about the password', await (await go('/squad/get', {}, S)).json(), { rev: 1, at: s1.at, by: 'Ed', title: '2027 Squad', athletes: s1.athletes, canEdit: false });
+    const n = puts.length;
+    eq('squad: a selector can change nothing', [(await go('/squad/save', { base: 1, athletes: [{ n: 'Cy Other' }] }, S)).status, (await go('/squad/password', { op: 'new' }, S)).status, (await go('/squad/password', { op: 'off' }, S)).status, puts.length], [403, 403, 403, n]);
+    eq('squad: a selector sign-in opens nothing else', [(await go('/judges/get', {}, { 'X-Editor-Session': si.token })).status, (await go('/alloc/get', {}, { 'X-Alloc-Session': si.token })).status, (await go('/qualify/decisions', { op: 'notsame', item: { a: 'a', b: 'b' } }, { 'X-Editor-Session': si.token })).status], [401, 401, 401]);
+    eq('squad: an editor sign-in is not a selector sign-in', (await go('/squad/get', {}, { 'X-Squad-Session': E['X-Editor-Session'] })).status, 401);
+    eq('squad: unknown paths and changes', [(await go('/squad/other', {}, E)).status, (await go('/squad/password', { op: 'x' }, E)).status], [404, 400]);
+    const p2 = (await (await go('/squad/password', { op: 'new' }, E)).json()).newPassword;
+    eq('squad: a new password signs selectors out and stops the old one', [p2 !== code, (await go('/squad/get', {}, S)).status, (await go('/squad/signin', {}, { 'X-Squad-Password': code })).status, (await go('/squad/signin', {}, { 'X-Squad-Password': p2 })).status], [true, 401, 401, 200]);
+    const off = await (await go('/squad/password', { op: 'off' }, E)).json();
+    eq('squad: turned off', [off.password, (await go('/squad/signin', {}, { 'X-Squad-Password': p2 })).status, (await go('/squad/get', {}, E)).status], [{ on: false }, 401, 200]);
+    const p3 = (await (await go('/squad/password', { op: 'new' }, E)).json()).newPassword, ip = { 'CF-Connecting-IP': '203.0.113.77' };
+    for (let i = 0; i < 10; i++) await go('/squad/signin', {}, Object.assign({ 'X-Squad-Password': 'guess' + i }, ip));
+    eq('squad: ten wrong guesses lock that address out, and only that one', [(await go('/squad/signin', {}, Object.assign({ 'X-Squad-Password': p3 }, ip))).status, (await go('/squad/signin', {}, { 'X-Squad-Password': p3 })).status], [429, 200]);
+    eq('squad: CORS allows its headers', /X-Squad-Password, X-Squad-Session/.test((await W.worker.fetch(new Request('https://proxy.test/squad/get', { method: 'OPTIONS' }), senv, {})).headers.get('Access-Control-Allow-Headers')), true);
+  }
+
   /* ---------------- Judge history (made-up judges only) ---------------- */
   { const kv = {};
     const jenv = { EDITOR_PASSWORD: 'jump', ALLOC_PASSWORD: 'barani', QUALIFY: { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { kv[k] = v; }, delete: async k => { delete kv[k]; } } };

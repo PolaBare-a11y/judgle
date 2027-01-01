@@ -102,13 +102,13 @@ async function qualifyStore(req, res) {
 }
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
-  if (u.startsWith('/sporttech/qualify/') || u.startsWith('/sporttech/assess/') || u.startsWith('/sporttech/judges/')) return qualifyStore(req, res);
+  if (u.startsWith('/sporttech/qualify/') || u.startsWith('/sporttech/assess/') || u.startsWith('/sporttech/judges/') || u.startsWith('/sporttech/squad/')) return qualifyStore(req, res);
   if (u.startsWith('/sporttech/')) return sporttech(req, res, u, req.url.split('?')[1] || ''); const f = path.join(root, u === '/' ? 'index.html' : u);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
-const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'analysis', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', analysis: 'Event Analysis', selectors: 'Selectors', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
+const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'analysis', 'selectors', 'squad', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', analysis: 'Event Analysis', selectors: 'Selectors', squad: 'Squad', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 // Groups: every section below starts with want('<group>'). No names given: all of them run.
 // node tests/browser-smoke.js dd jed   runs just those two. tests/pick-tests.js chooses the groups a change needs.
@@ -156,7 +156,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('index: wrong admin password is refused', /not right|wait|many/i.test(await p.textContent('#adminError')), await p.textContent('#adminError'));
     await p.fill('#adminPassword', 'jump'); await p.click('#adminSubmit'); await p.waitForSelector('.admin-group');
     const adm = await p.$$eval('.admin-group .project-card', cs => cs.map(c => c.getAttribute('href')));
-    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'analysis.html', 'selectors.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 12, adm.join(','));
+    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'analysis.html', 'selectors.html', 'squad.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 13, adm.join(','));
     check('index: own-password admin cards show a lock', await p.$$eval('.admin-group .admin-lock', ls => ls.length) === 2);
     const cards2 = await p.$$eval('.project-group:not(.admin-group)', gs => gs.map(g => g.querySelectorAll('.project-card').length).join(','));
     check('index: other groups unchanged when signed in', cards2 === '1,3,1,1', cards2);
@@ -1930,6 +1930,73 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('selectors: the address opens the same view', await count('#spread line.an-lv.fin') === 0 && await count('#spread line.an-lv.semi') === 10 && await count('#track path.an-line.best') === 0 && await p.inputValue('#spanSel') === 'all' && await fits(), p.url());
     await p.selectOption('#gaSel', 'none'); await settled(); check('selectors: GA scores can be hidden', await count('.an-guide') === 0 && await p.isHidden('#gaCard'));
     await p.click('[data-m="e"]'); await settled(); check('selectors: a number GA sets no score for', /Our results: E/.test(await text('#tableTitle')) && await count('#spread .an-hit') === 10);
+    await nc.close(); }
+
+  // 3d-4. Squad: one row per athlete, against the real worker. Who is in the squad is private, so the Australians in the World Cup and World
+  // Championships results books are given made-up names here ("Testa Alpha", "Testa Bravo" ... in the order they appear).
+  if (want('events')) { const QR = require('../js/qualify-rules.js'), AR = require('../js/analysis-rules.js');
+    const SURNAMES = 'Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey Xray Yankee Zulu'.split(' ');
+    const given = {}, renamed = {}, dir = path.join(root, 'data', 'events');
+    JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).filter(e => e.begin >= '2025-01-01' && ['wcup', 'worlds'].includes(AR.kindOf(e))).sort((a, b) => a.begin.localeCompare(b.begin)).forEach(e => {
+      const m = JSON.parse(fs.readFileSync(path.join(dir, e.id + '.json'), 'utf8')), trp = new Set();
+      Object.values(m.Competitions).filter(c => QR.competitionSource(c).disc === 'TRP').forEach(c => c.Stages.forEach(s => m.Stages[s].Groups.forEach(g => m.Groups[g].Performances.forEach(x => m.Performances[x].Athletes.forEach(a => trp.add(String(a)))))));
+      Object.keys(m.Athletes).filter(a => trp.has(a) && m.Athletes[a].Representing === 'AUS').forEach(a => {
+        const k = QR.nameKey(m.Athletes[a].GivenName + ' ' + m.Athletes[a].Surname); given[k] = given[k] || SURNAMES[Object.keys(given).length] || 'Other';
+        Object.assign(m.Athletes[a], { GivenName: 'Testa', Surname: given[k] }); });
+      renamed[e.id] = JSON.stringify(m); });
+    const open = async () => { const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });      // blocked: it would fetch the real names
+      await nc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ squad: 1 })); } catch (e) {} });
+      const p = await nc.newPage(); watch(p); p.on('dialog', d => d.accept()); await p.clock.setFixedTime(new Date('2027-01-01T12:00:00+10:00'));
+      await p.route('**/qualify/decisions', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
+      await p.route('**/data/events/*.json', r => { const id = r.request().url().match(/([^/]+)\.json/)[1]; return renamed[id] ? r.fulfill({ contentType: 'application/json', body: renamed[id] }) : r.continue(); });
+      await p.goto(base + 'squad.html'); await p.waitForTimeout(300); return { nc, p }; };
+    const { nc, p } = await open(), text = (sel, q) => (q || p).textContent(sel), count = async (sel, q) => (await (q || p).$$(sel)).length;
+    const settled = q => (q || p).waitForFunction(() => /^(Ready|Saved|Results books only|.*load)$/.test(document.getElementById('statusText').textContent), null, { timeout: 15000 }).catch(() => {}).then(() => (q || p).waitForTimeout(250));
+    const rows = n => p.$$eval('#athletes > .an-table > table', (t, i) => [...t[i].rows].map(r => [...r.cells].map(c => c.textContent.trim()).join(' ')), n);
+    const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.an-table')].every(e => e.scrollWidth <= e.clientWidth + 1));
+    check('squad: signed out shows only the sign-in', await p.isVisible('#signinCard') && await p.isHidden('#app') && await text('#athletes') === '');
+    await p.fill('#pw', 'AAAA-BBBB-CCCC'); await p.click('#signinForm [type=submit]'); await p.waitForTimeout(300);
+    check('squad: no selectors\' password yet says so', /no selectors' password yet/.test(await text('#signinError')), await text('#signinError'));
+    await p.click('#btnMode'); await p.fill('#pw', 'jump'); await p.fill('#who', 'Ed'); await p.click('#signinForm [type=submit]'); await p.waitForSelector('#app:not(.hidden)'); await settled();
+    check('squad: an editor starts with an empty list, open', await p.isVisible('#emptyCard') && await p.isHidden('#tableCard') && await p.isVisible('#sqText') && /only editors can open/.test(await text('#passText')), await text('#passText'));
+    const list = 'Senior Men\nNAME\tCLUB\tSTATE\nTesta Bravo\tSometown Gymnastics\tNSW\nTesta Charlie\tSometown Gymnastics\tNSW\nTesta Delta\nSometown Youth Club\nVIC\nSenior Women\n', checks = () => p.$$eval('#sqCheck li', l => l.map(x => x.textContent.trim()).join('; '));
+    await p.fill('#sqTitle', '2027 Test Squad'); await p.fill('#sqText', list + 'Testa Ecco\nTesta Kilo\nNobody Known'); await p.waitForTimeout(450);
+    check('squad: pasted names are checked against the results, clubs left out', /^Testa Bravo18 routines found; Testa Charlie9 routines found; Testa Delta4 routines found; Testa Ecconot found\. Is it:Testa Echo; Testa Kilo2 routines found; Nobody Knownno results yet$/.test(await checks()) && await text('#sqLeft') === 'Left out: Sometown Youth Club', await checks() + ' | ' + await text('#sqLeft'));
+    await p.click('#sqCheck [data-pick="Testa Ecco"]'); check('squad: tapping the similar name uses those results', /Testa Eccoresults of Testa Echo, \d+ routines found/.test(await checks()), await checks());
+    await p.click('#btnSave'); await p.waitForSelector('#tableCard:not(.hidden)'); await settled();
+    const kept = JSON.parse(qualifyKV['squad:data']);
+    check('squad: saved on the proxy, with the record picked', kept.title === '2027 Test Squad' && kept.by === 'Ed' && kept.athletes.map(x => x.n + x.g).join() === 'Testa BravoM,Testa CharlieM,Testa DeltaM,Testa EccoF,Testa KiloF,Nobody KnownF' && /echo/.test(kept.athletes[3].k), qualifyKV['squad:data']);
+    const men = await rows(0), women = await rows(1);
+    check('squad: a row per athlete in the list\'s order, best three against Worlds 2026', men.join('; ') === 'Athlete Best 3 To semi To final Done; Testa Bravo 60.42\u22120.18 +1.45 \u22122.28 67%8/12; Testa Charlie 57.70* \u22121.28 \u22125.01 40%2/5; Testa Delta - - - 0%0/2' && women.length === 4 && /^Nobody Known - - - -$/.test(women[3]), JSON.stringify([men, women]));
+    check('squad: how many are at the semi-final and final scores', /Men1 of 3 at the semi-final score0 of 3 at the final score.*58\.97.*62\.70.*No complete routine yet1/.test(await text('#now')) && /Women0 of 3/.test(await text('#now')), await text('#now'));
+    check('squad: a strip per athlete, one S and one F line through each graph, a line at the best three', await count('#spread .an-hit') === 4 && await count('#spread line.an-lv') === 4 && await count('#spread .an-flag') === 4 && await count('#spread .an-mid') === 4 && await count('#spread .an-dot') === 0 && /62\.70/.test(await text('#spread')) && /No complete routine in this period: Testa Delta, Nobody Known/.test(await text('#spreadKey')), await text('#spreadKey'));
+    await p.click('#spread .an-hit'); check('squad: tapping a strip shows that athlete\'s numbers', /^Testa BravoBest three, average 60\.42Lowest .*8 of 12 routines complete$/.test(await text('.an-tip')), await text('.an-tip').catch(() => 'no tip'));
+    await p.click('[data-open="Testa Charlie"]'); await settled();
+    check('squad: a name opens where the gap is, GA\'s scores and every event', /would have been 35th of 90 in qualification at Worlds 2026\. Furthest from the semi-finalists on DD\./.test(await text('.sq-card')) && /Team: [ABC]\./.test(await text('.sq-card')) && /Arosa World Cup 2026.*2 of 3 complete.*Alkmaar World Cup 2026/.test(await text('.sq-card')) && await count('.sq-card .sq-short') === 1 && await fits(), await text('.sq-card').catch(() => 'no card'));
+    await p.click('[data-open="Testa Charlie"]'); await settled(); check('squad: tapping again closes it', await count('.sq-card') === 0);
+    await p.selectOption('#vsSel', { label: 'Arosa World Cup 2026' }); await settled(); await p.click('[data-m="dd"]'); await settled(); await p.click('[data-mark="ga"]'); await settled(); await p.click('[data-sex="M"]'); await settled();
+    check('squad: compare with another event, DD, GA scores, men only', (await rows(0))[1] !== men[1] && /^Testa Bravo 60\.42/.test((await rows(0))[1]) && await count('#spread .an-guide') === 3 && await count('#athletes > .an-table') === 1 && await fits(), JSON.stringify(await rows(0)));
+    check('squad: the address keeps the view but never a name', /vs=/.test(p.url()) && /m=dd/.test(p.url()) && !/testa|bravo|charlie|nobody/i.test(p.url()), p.url());
+    await p.selectOption('#spanSel', 'cycle'); await settled(); await p.selectOption('#fromSel', 'intl'); await settled();
+    check('squad: this Olympic cycle has more routines and no change on the year before', /^Testa Bravo \d\d\.\d\d [+\u2212]\S+ [+\u2212]\S+ 72%13\/18$/.test((await rows(0))[1]), (await rows(0))[1]);
+    // the selectors' password: made on the page, shown once, opens the page on another phone but changes nothing
+    await p.click('#passCard summary'); await p.click('#btnNewPass'); await p.waitForSelector('#newPass:not(.hidden)'); const code = await text('#newPassText'); await p.click('#btnCopyPass'); await p.waitForTimeout(150);
+    check('squad: a selectors\' password is made and can be copied', /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) && await p.evaluate(() => navigator.clipboard.readText()) === code && /On since 1 Jan 2027, made by Ed/.test(await text('#passText')) && !JSON.stringify(qualifyKV).includes(code.replace(/-/g, '')), code + ' ' + await text('#passText'));
+    const two = await open(), q = two.p;
+    await q.fill('#pw', code.toLowerCase()); await q.fill('#who', 'Sel'); await q.click('#signinForm [type=submit]'); await q.waitForSelector('#tableCard:not(.hidden)'); await settled(q);
+    check('squad: a selector sees the athletes and can\'t edit', /Testa Bravo/.test(await text('#athletes', q)) && await q.isHidden('#listCard') && await q.isHidden('#passCard') && /Signed in as Sel \u00b7/.test(await text('#signedIn', q)), await text('#signedIn', q));
+    const held = await q.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)));
+    check('squad: no names and no password kept on the phone', !/testa|bravo/i.test(held) && !held.includes(code) && !held.toUpperCase().includes(code), held);
+    await q.click('#btnSignOut'); check('squad: signing out takes the names off the page', await q.isVisible('#signinCard') && !/Testa/.test(await q.evaluate(() => document.body.innerHTML)));
+    await q.fill('#pw', code); await q.click('#signinForm [type=submit]'); await q.waitForSelector('#app:not(.hidden)');
+    await p.click('#btnPassOff'); await p.waitForTimeout(300); await q.reload(); await q.waitForSelector('#signinCard:not(.hidden)');
+    check('squad: turning the password off signs selectors out', /no selectors' password yet|ended/.test(await text('#signinError', q)) && await q.isHidden('#app'), await text('#signinError', q));
+    await two.nc.close();
+    // another device saved first
+    qualifyKV['squad:data'] = JSON.stringify(Object.assign({}, kept, { rev: kept.rev + 1, title: 'Changed elsewhere', athletes: kept.athletes.slice(0, 2) }));
+    await p.evaluate(() => { document.getElementById('listCard').open = true; }); await p.fill('#sqTitle', 'Mine'); await p.click('#btnSave'); await p.waitForTimeout(500); await settled();
+    check('squad: a save over someone else\'s change loads theirs instead', await p.inputValue('#sqTitle') === 'Changed elsewhere' && JSON.parse(qualifyKV['squad:data']).title === 'Changed elsewhere' && /Changed elsewhere/.test(await text('#headSub')), await text('#headSub'));
+    delete qualifyKV['squad:data']; delete qualifyKV['squad:password'];
     await nc.close(); }
 
   // 3e. Judge assessment: GA admin builds an exam pack and a course, a judge sits it, the admin sees the results.

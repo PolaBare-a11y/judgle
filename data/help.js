@@ -632,7 +632,8 @@ window.JUDGLE_HELP = {
     tips: [
       'A new World Cup or World Championships joins by itself once it is on the Events page or its results book is added.',
       'GA\'s scores are the 2026 ones until the 2027 policies are out.',
-      'For other comparisons, such as Australian events, age groups, double mini and tumbling, use Event Analysis.'
+      'For other comparisons, such as Australian events, age groups, double mini and tumbling, use Event Analysis.',
+      'Squad, beside Tracking at the top, has a row for each squad athlete. It is private, with its own password.'
     ],
     rulesTab: 'Numbers',
     rules: [
@@ -643,6 +644,53 @@ window.JUDGLE_HELP = {
       ['Semi-final and Final: the other numbers', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached.'],
       ['Where GA\'s scores place', 'Uses the total only, in the first round of qualification, against each athlete\'s better routine. GA also asks for an objective score and a DD, so reaching the total isn\'t enough by itself.'],
       ['Rule changes', 'Trampoline DD values went up for harder skills on 1 January 2025, so this Olympic cycle compares like with like. Harsher HD deductions began at WGYM events on 1 November 2026.']
+    ]
+  },
+
+  squad: {
+    title: 'Squad',
+    purpose: 'One row per athlete in the senior national trampoline squad, against what it took to reach the semi-final and final at a World Cup or World Championships. Private: for selectors and editors.',
+    quick: [
+      'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
+      'Where the squad is: how many athletes are at the semi-final score and the final score, on the average of their best three routines.',
+      'Spread: a row for each athlete on one scale. Each green dot is a routine, and the upright line is their best-three average.',
+      'S and F run through every row: what it took to reach the semi-final and the final.',
+      'Athletes: the same in numbers. Tap a name to see where the gap is (DD, ToF, E or HD) and every event.',
+      'Compare with: change the World Cup or World Championships they are measured against.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Last 12 months / This Olympic cycle', 'How far back the routines go'], ['All events / World Cups and Worlds', 'Count Australian events too, or only World Cups and World Championships'],
+        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total, Objective, DD, ToF, E, HD', 'The number on the graph. Objective is DD + ToF + HD'],
+        ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph'], ['Tap a name', 'Open or close that athlete\'s details']
+      ] },
+      { heading: 'Editors only', items: [
+        ['Squad list', 'Type or paste one athlete on each line, with Men and Women on their own lines. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
+        ['Is it:', 'The name wasn\'t found but a similar one was. Tap it to use those results'],
+        ['Selectors\' password', 'Judgle makes it and shows it once: copy it and send it to the selectors. Making a new one, or Turn off, signs every selector out']
+      ] },
+      { heading: 'Signs', items: [
+        ['Green numbers', 'At or above that level'], ['*', 'Fewer than three complete routines, so it is the average of what there is'], ['Small number under Best 3', 'The change on the year before'],
+        ['Orange note', 'The rules changed between these events']
+      ] }
+    ],
+    tips: [
+      'Athletes stay in the squad list\'s order. Nobody is ranked, and no scores are combined: choosing is up to the selectors.',
+      'An athlete\'s Australian results show once the event is on the Events page.',
+      'Selectors can look but not change anything. The squad is never kept on a phone or put in a link.'
+    ],
+    rulesTab: 'Numbers',
+    rules: [
+      ['Best 3', 'The average of their three highest complete routines by total. It is a fairer guide than a personal best: at World Cups and World Championships from 2022 to 2026, athletes matched it at their next event about 47% of the time, and their personal best about 28% of the time.'],
+      ['Which routines', 'Complete routines (10 skills) in international stream divisions, in every round, finals and team finals too. In the younger age groups the 1st routine is left out, because it doesn\'t carry a full DD.'],
+      ['To semi and To final: Total', 'The lowest score that got through at the event you compare with. Each country has a limit, so it isn\'t always the 24th or 8th best score.'],
+      ['To semi and To final: DD, ToF, E, HD', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached. The athlete\'s number is from the same best three routines, so the parts add up to their total (less any penalty).'],
+      ['Would have been 44th', 'Where their best-three average would have placed in the first round of qualification at that event, against each athlete\'s better routine.'],
+      ['Small number under Best 3', 'This year\'s best-three average less the year before\'s. It only shows when both years have three complete routines.'],
+      ['Done', 'Complete routines out of routines started.'],
+      ['Different judging', 'E and HD come from each event\'s own panel, so scores at home and overseas don\'t compare exactly. Choose World Cups and Worlds to leave Australian events out.'],
+      ['Rule changes', 'Harsher HD deductions began on 17 September 2026 in Australia and 1 November 2026 at WGYM events, so HD before then can look higher.'],
+      ['Same name', 'Results under the same name are read together, unless the years of birth differ or an editor marked them as not the same person. Merges made on the Athlete Dashboard apply here too.']
     ]
   },
 

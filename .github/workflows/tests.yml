@@ -46,6 +46,8 @@ jobs:
         run: node tests/analysis-run.js
       - name: Selectors tests
         run: node tests/selectors-run.js
+      - name: Squad tests
+        run: node tests/squad-run.js
       - name: Selection rules tests
         run: node tests/selection-run.js
       - name: Qira Timing practice tests

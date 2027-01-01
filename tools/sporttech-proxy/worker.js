@@ -24,6 +24,10 @@
       Who sat on which state, national and national clubs panels. Confidential: kept here (one KV entry, 'judges:data'),
       never in the public repo, and only sent to a signed-in editor. See "Judge history" below.
 
+   6. Squad (needs the QUALIFY KV binding and the EDITOR_PASSWORD secret), for squad.html, one of the selectors' pages.
+      Who is in the national squad. Only sent to a signed-in editor, or to a selector signed in with the selectors' password,
+      which an editor makes on the page (no secret to set up). See "Squad" below.
+
    Sign-ins, the same for editors (AGC Qualification, Athlete Dashboard) and GA admins (Assessment Admin):
    the password is sent once (POST /qualify/editor, POST /assess/admin/check, with { name, remember }) and swapped for a
    signed sign-in (X-Editor-Session / X-Admin-Session) that lasts SESSION_HOURS, or REMEMBER_DAYS when "Keep me signed in"
@@ -67,7 +71,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': okOrigin ? origin : ALLOWED_ORIGINS[0],
       'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password, X-Admin-Session, X-Editor-Session, X-Alloc-Password, X-Alloc-Session',
+      'Access-Control-Allow-Headers': 'If-None-Match, Content-Type, X-Editor-Password, X-Admin-Password, X-Admin-Session, X-Editor-Session, X-Alloc-Password, X-Alloc-Session, X-Squad-Password, X-Squad-Session',
       'Access-Control-Expose-Headers': 'ETag, X-Qualify-Source',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin'
@@ -78,6 +82,7 @@ export default {
     if (url.pathname.startsWith('/assess/')) return assess(request, env, url, cors, okOrigin);
     if (url.pathname.startsWith('/alloc/')) return alloc(request, env, url, cors, okOrigin);
     if (url.pathname.startsWith('/judges/')) return judges(request, env, url, cors, okOrigin);
+    if (url.pathname.startsWith('/squad/')) return squad(request, env, url, cors, okOrigin);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Read-only proxy', { status: 405, headers: cors });
 
     const isList = EVENT_LIST.test(url.pathname);
@@ -779,6 +784,87 @@ async function judges(request, env, url, cors, okOrigin) {
     return json({ error: 'Unknown change.' }, 400, cors);
   }
   return json({ error: 'Not found.' }, 404, cors);
+}
+
+/* ---------------- Squad ----------------
+   Two KV entries in QUALIFY:
+     'squad:data'      { rev, at, by, title, athletes: [{ n: name, g: 'M' | 'F' | '', k: the athlete record picked by hand, or '' }] }
+     'squad:password'  { hash, at, by }: the SHA-256 of the selectors' password. The password is made here, 12 random letters and
+                       numbers (60 bits), and shown to the editor once.
+   POST only, only from the allowed pages:
+     POST /squad/signin    { name, remember }        selectors: swaps the password (X-Squad-Password) for a sign-in (X-Squad-Session)
+     POST /squad/get                                 the squad. Editors also get canEdit and whether there is a password
+     POST /squad/save      { base: rev, title, athletes }   editors. 409 with the squad as it is now if it changed since rev
+     POST /squad/password  { op: new | off }         editors: make a new password (shown once, older sign-ins stop) or turn it off
+   Editors use their own sign-in (X-Editor-Session, or X-Editor-Password), so one editor sign-in works here too. */
+const SQ_DATA = 'squad:data', SQ_PASS = 'squad:password', SQ_MAX = 100, SQ_MAX_BYTES = 60000;
+async function readSquad(kv) {
+  let d = null; try { d = JSON.parse(await kv.get(SQ_DATA) || 'null'); } catch (e) { /* treated as empty */ }
+  return d && Array.isArray(d.athletes) ? d : { rev: 0, at: '', by: '', title: '', athletes: [] };
+}
+async function squadPass(kv) { try { const r = JSON.parse(await kv.get(SQ_PASS) || 'null'); return r && r.hash ? r : null; } catch (e) { return null; } }
+function squadCode(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40); }       // typed with or without the dashes, in any case
+function cleanSquad(list) {
+  const seen = {};
+  return (Array.isArray(list) ? list.slice(0, SQ_MAX) : []).map(function (a) {
+    const n = str(a && a.n, 80).trim().replace(/\s+/g, ' '), g = a && (a.g === 'M' || a.g === 'F') ? a.g : '', low = n.toLowerCase();
+    if (!n || seen[low]) return null;
+    seen[low] = true;
+    return { n: n, g: g, k: str(a.k, 120) };
+  }).filter(Boolean);
+}
+async function squad(request, env, url, cors, okOrigin) {
+  if (!env.QUALIFY) return json({ error: 'Shared storage is not set up (no QUALIFY KV binding).' }, 501, cors);
+  if (request.method !== 'POST') return json({ error: 'Not found.' }, 404, cors);
+  if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
+  const kv = env.QUALIFY, now = Date.now(), path = url.pathname;
+  const editor = !!(request.headers.get('X-Editor-Session') || request.headers.get('X-Editor-Password'));
+  const pass = await squadPass(kv);
+  let session = null;
+  if (editor) {
+    if (!env.EDITOR_PASSWORD) return json({ error: 'No editor password set (EDITOR_PASSWORD secret).' }, 501, cors);
+    const who = await signedIn(request, kv, 'editor', env.EDITOR_PASSWORD, 'X-Editor-Session', 'X-Editor-Password', now, cors);
+    if (who.refused) return who.refused;
+    session = who.session;
+  } else {
+    if (!pass) return json({ error: 'There is no selectors\' password yet. Ask the editor to make one.' }, 401, cors);
+    const token = request.headers.get('X-Squad-Session') || '', given = squadCode(request.headers.get('X-Squad-Password'));
+    session = token ? await readSession(kv, 'selectors', pass.hash, token, now) : null;
+    if (!session) {
+      if (token && !given) return json({ error: 'Your sign-in has ended. Sign in again.', ended: true }, 401, cors);
+      const pw = await checkPassword(kv, 'selectors', request, given ? await sha256hex(given) : '', pass.hash);
+      if (pw === 'locked') return json({ error: LOCKED_TEXT }, 429, cors);
+      if (pw !== 'ok') return json({ error: 'Wrong selectors\' password.' }, 401, cors);
+    }
+  }
+  const text = await request.text();
+  if (text.length > SQ_MAX_BYTES) return json({ error: 'Too much to save at once.' }, 413, cors);
+  let body = {};
+  try { body = text ? (JSON.parse(text) || {}) : {}; } catch (e) { return json({ error: 'Not JSON.' }, 400, cors); }
+  const by = str((session && session.name) || body.by, 40);
+  const reply = function (d, p, extra) { return Object.assign({}, d, editor ? { canEdit: true, password: p ? { on: true, at: p.at, by: p.by } : { on: false } } : { canEdit: false }, extra || {}); };
+
+  if (path === '/squad/signin' && !editor) return json(await signInReply(kv, 'selectors', pass.hash, session, body, now), 200, cors);
+  if (path === '/squad/get') return json(reply(await readSquad(kv), pass), 200, cors);
+  if (path !== '/squad/save' && path !== '/squad/password') return json({ error: 'Not found.' }, 404, cors);
+  if (!editor) return json({ error: 'Only an editor can change this.' }, 403, cors);
+
+  const d = await readSquad(kv);
+  if (path === '/squad/save') {
+    if ((d.rev || 0) !== (+body.base || 0)) return json(reply(d, pass, { error: 'The squad was changed on another device.' }), 409, cors);
+    const athletes = cleanSquad(body.athletes);
+    if (!athletes.length) return json({ error: 'Add at least one athlete.' }, 400, cors);
+    const next = { rev: (d.rev || 0) + 1, at: new Date(now).toISOString(), by: by, title: str(body.title, 80).trim(), athletes: athletes };
+    await kv.put(SQ_DATA, JSON.stringify(next));
+    return json(reply(next, pass), 200, cors);
+  }
+  if (body.op === 'off') { await kv.delete(SQ_PASS); return json(reply(d, null), 200, cors); }
+  if (body.op !== 'new') return json({ error: 'Unknown change.' }, 400, cors);
+  const b = new Uint8Array(12); crypto.getRandomValues(b);
+  const code = Array.from(b, function (x) { return CODE_CHARS[x % CODE_CHARS.length]; }).join('');       // 32 characters, so each is as likely
+  const made = { hash: await sha256hex(code), at: new Date(now).toISOString(), by: by };
+  await kv.put(SQ_PASS, JSON.stringify(made));
+  return json(reply(d, made, { newPassword: code.replace(/(.{4})(?=.)/g, '$1-') }), 200, cors);
 }
 
 /* ---- Sign-ins (editors and GA admins alike): "<expires>.<name>.<signature>". Signed with a random key kept in that
