@@ -10,7 +10,7 @@
    Prints group numbers only: no athlete is named. */
 'use strict';
 const fs = require('fs'), path = require('path');
-const A = require('../../js/athlete-rules.js'), R = require('../../js/analysis-rules.js'), Q = require('../../js/qualify-rules.js');
+const A = require('../../js/athlete-rules.js'), SR = require('../../js/selection-rules.js'), R = require('../../js/analysis-rules.js'), Q = require('../../js/qualify-rules.js');
 
 const DATA = path.join(__dirname, '..', '..', 'data', 'events');
 const PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
@@ -30,17 +30,21 @@ async function get(url) {
 // -> [{ id, name, begin, book, model }], oldest first, each event once
 async function load(booksOnly) {
   const books = read('index.json').map(e => ({ id: e.id, name: e.name, begin: e.begin, host: 'Other', book: true, fig: e.fig })), failed = [];
-  let list = books;
+  let list = books, home = [];
   if (!booksOnly) {
     const lib = ((await get(PROXY + '/qualify/decisions')).eventLibrary || {}).events || [];
     list = books.concat(lib.filter(e => !e.book && e.host === 'Other' && !books.some(b => b.id === e.id)));
+    home = lib.filter(e => !e.book && e.host && e.host !== 'Other' && e.begin >= '2021-06-01');
     const drop = A.copies(list); list = list.filter(e => !drop.includes(e.id));
   }
   const today = new Date().toISOString().slice(0, 10), out = [];
   for (const e of R.seriesEvents(list, 'intl').filter(e => e.begin >= FROM && e.begin <= today)) {
     try { out.push(Object.assign({}, e, { model: e.book ? read(e.id + '.json') : await get(PROXY + '/qualify/event/' + e.id) })); } catch (x) { failed.push(R.shortName(e) + ' (' + x.message + ')'); }
   }
-  return { events: out, failed };
+  // Australian events, for our own athletes: Squad counts those as well.
+  const aus = [], queue = home.slice();
+  await Promise.all([1, 2, 3, 4].map(async () => { for (let e; (e = queue.shift());) { try { aus.push(Object.assign({}, e, { model: await get(PROXY + '/qualify/event/' + e.id) })); } catch (x) { failed.push(e.name + ' (' + x.message + ')'); } } }));
+  return { events: out, aus, failed };
 }
 
 // Names differ between results books and Sporttech (order, capitals, accents): compare the words in them, in any order.
@@ -56,6 +60,17 @@ function rowsOf(events) {
   return rows;
 }
 
+// What our athletes did at Australian events, as Squad counts it: complete international stream routines, every round, without the 1st routine of
+// the younger age groups.
+function homeRows(aus, sexOf) {
+  const rows = [];
+  aus.forEach(e => A.readEvent(e.model, { id: e.id, name: e.name, host: e.host }).records.forEach(r => {
+    const name = nameOf(r.athlete), sex = r.compGender || r.athlete.gender || sexOf(name); if (r.disc !== 'TRP' || !r.source || !SR.counts(r) || !sex) return;
+    r.routines.forEach(x => { if (r.phase === 'Q' && !r.senior && !r.single && x.n === 1) return; rows.push({ ev: e.id, date: e.begin, who: sex + ' ' + name, sex, aus: true, round: 'home', ok: x.complete, v: { total: x.mark / 1000 } }); });
+  }));
+  return rows;
+}
+
 const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
 function median(a) { const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) / 2; return s.length ? (s[Math.floor(i)] + s[Math.ceil(i)]) / 2 : NaN; }
 function group(list, key) { const m = new Map(); list.forEach(x => { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; }
@@ -63,10 +78,11 @@ function group(list, key) { const m = new Map(); list.forEach(x => { const k = k
 const GUIDES = [['best', 'Best routine', t => t[0]], ['second', 'Second best', t => t[1]], ['best3', 'Best three, average', t => avg(t.slice(0, BEST))], ['best5', 'Best five, average', t => (t.length >= 5 ? avg(t.slice(0, 5)) : null)],
   ['median', 'Middle routine', t => median(t)], ['last', 'Best at their last event', (t, l) => l]];
 // One per athlete and event with enough behind it: { who, sex, aus, date, now: best complete qualification total, or null, g: { guide id: number } }
-function pairs(rows) {
+// use: which earlier routines count (everything, if left out)
+function pairs(rows, use) {
   const out = [], mine = group(rows, r => r.who);
   mine.forEach((all, who) => group(all.filter(r => r.round === 'Q1'), r => r.ev).forEach(q => {
-    const date = q[0].date, from = new Date(Date.parse(date) - YEAR).toISOString().slice(0, 10), before = all.filter(r => r.ok && r.date < date && r.date >= from);
+    const date = q[0].date, from = new Date(Date.parse(date) - YEAR).toISOString().slice(0, 10), before = all.filter(r => r.ok && r.date < date && r.date >= from && (!use || use(r)));
     if (before.length < BEST) return;
     const t = before.map(r => r.v.total).sort((a, b) => b - a), last = before.reduce((m, r) => (r.date > m ? r.date : m), ''), now = q.filter(r => r.ok).map(r => r.v.total), g = {};
     GUIDES.forEach(x => { g[x[0]] = x[2](t, Math.max(...before.filter(r => r.date === last).map(r => r.v.total))); });
@@ -89,7 +105,7 @@ function score(list, id) {
 const pct = x => Math.round(x * 100) + '%', signed = v => (v < 0 ? '-' : '+') + Math.abs(v).toFixed(2);
 function table(head, rows) { return ['| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|'].concat(rows.map(r => '| ' + r.join(' | ') + ' |')).join('\n'); }
 
-function report(events, failed, rows) {
+function report(events, aus, failed, rows) {
   const P = pairs(rows), out = [], say = t => out.push(t);
   say('## Is best three a fair guide?\n\n' + events.length + ' events: ' + events.map(e => R.shortName(e) + (e.book ? '' : ' (Sporttech)')).join(', ') + '.');
   // Names that don't match across the two sources would quietly lose results: most Sporttech athletes should be in a results book too.
@@ -98,6 +114,10 @@ function report(events, failed, rows) {
     table(['Event', 'Men', 'Women', 'Complete routines'], events.map(e => { const l = rows.filter(r => r.ev === e.id), q = l.filter(r => r.round === 'Q1'); return [R.shortName(e), ...['M', 'F'].map(x => new Set(q.filter(r => r.sex === x).map(r => r.who)).size), pct(q.filter(r => r.ok).length / q.length)]; })));
   if (failed.length) say('**Not loaded:** ' + failed.join(', '));
   const sets = [['Everyone', P], ['Men', P.filter(p => p.sex === 'M')], ['Women', P.filter(p => p.sex === 'F')], ['Events since 2025', P.filter(p => p.date >= '2025-01-01')], ['Australians', P.filter(p => p.aus)]];
+  if (aus.length) {
+    const ours = rows.filter(r => r.aus), names = new Set(ours.map(r => r.who)), home = homeRows(aus, n => (names.has('M ' + n) ? 'M' : names.has('F ' + n) ? 'F' : null)).filter(r => names.has(r.who));
+    sets.push(['Australians, counting Australian events as Squad does (' + aus.length + ' events)', pairs(ours.concat(home))], ['Australians, Australian events only', pairs(ours.concat(home), r => r.round === 'home')]);
+  }
   sets.forEach(s => {
     const had = s[1].length, done = s[1].filter(p => p.now != null).length;
     say('### ' + s[0] + '\n\n' + had + ' times an athlete came to an event with three complete routines from the year before. ' + done + ' had a complete qualification routine to compare.\n\n' +
@@ -113,8 +133,8 @@ function report(events, failed, rows) {
   return out.join('\n\n') + '\n';
 }
 
-if (require.main === module) load(process.argv.includes('--books')).then(({ events, failed }) => {
-  const text = report(events, failed, rowsOf(events)); console.log(text);
+if (require.main === module) load(process.argv.includes('--books')).then(({ events, aus, failed }) => {
+  const text = report(events, aus, failed, rowsOf(events)); console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   if (failed.length) process.exitCode = 1;
 }).catch(e => { console.error(e.message); process.exit(1); });
