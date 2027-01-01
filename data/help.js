@@ -610,7 +610,7 @@ window.JUDGLE_HELP = {
     quick: [
       'It opens on this Olympic cycle (2025 on), men and women, with GA\'s senior team scores.',
       'Where we are: of the events Australians entered, how many had one in the semi-final and the final.',
-      'Spread: every routine at each event is a dot, and ours are green. The dashed lines are GA\'s scores.',
+      'Spread: every routine at each event is a dot, and ours are green. The dashed lines are GA\'s scores. Men and women each have their own scale, except on E and HD.',
       'Tracking: what it took to reach the semi-final and final from event to event, with our best in green.',
       'Our results: our best at each event, where it placed, and how far it was from the semi-final and the final.',
       'Where GA\'s scores place: where each score would have put an athlete at each event.',
@@ -654,7 +654,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
       'Where the squad is: how many athletes are at the semi-final score and the final score, on the average of their best three routines.',
-      'Spread: a row for each athlete on one scale. Each green dot is a routine, and the upright line is their best-three average.',
+      'Spread: a row for each athlete. Men and women each have their own scale, except on E and HD. Each green dot is a routine, and the upright line is their best-three average.',
       'S and F run through every row: what it took to reach the semi-final and the final.',
       'Athletes: the same in numbers. Tap a name to see where the gap is (DD, ToF, E or HD) and every event.',
       'Compare with: change the World Cup or World Championships they are measured against.'

@@ -112,24 +112,34 @@
     return out.map(function (g) { return { k: g.k, at: (g.lo + g.hi) / 2, edge: g.lo }; });
   }
 
-  // The spread graph. A strip per group: every routine a dot, the middle half a band. One scale for all, so men and women compare.
+  // The spread graph. A strip per group: every routine a dot, the middle half a band. Every strip in a section is on the same scale.
   // host: the element to draw in. sections: [{ title, note: text beside it, guides: [{ k: 'A', v }], rows: [{ label, d: R.describe, rows, aus: show Australians, home: an
   // Australian event, mid / dAus: the Australian number and its R.describe, lv: R.levels, value: text at the right, more: [lines for the pop-up] }] }]
   //   For one person's row (Squad): bar: a number marked with a white line, lines: what the pop-up says, tiny: true / false sets the size of the dots.
   // guides: set scores drawn down through every strip. lv (R.levels-like { semi, fin }) on a section: one pair of cut-offs for every strip, flagged at the top. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
   function strips(host, sections, m, o) {
     function marked(id) { return o.marks.indexOf(id) > -1; }
-    var all = []; sections.forEach(function (s) { s.rows.forEach(function (r) { all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max); LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); }); }); if (s.rows.length) { (s.guides || []).forEach(function (g) { all.push(g.v); }); LEVELS.forEach(function (l) { if (s.lv && marked(l[0]) && s.lv[l[0]] != null) all.push(s.lv[l[0]]); }); } });
-    if (!all.length) return false;
-    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo || 1) * 0.03; lo -= pad; hi += pad;
+    function scale(list) {
+      var all = []; list.forEach(function (s) {
+        s.rows.forEach(function (r) {
+          all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max);
+          LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); });
+        });
+        if (s.rows.length) { (s.guides || []).forEach(function (g) { all.push(g.v); }); LEVELS.forEach(function (l) { if (s.lv && marked(l[0]) && s.lv[l[0]] != null) all.push(s.lv[l[0]]); }); }
+      });
+      if (!all.length) return null;
+      var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo || 1) * 0.03; return [lo - pad, hi + pad];
+    }
+    var shared = scale(sections); if (!shared) return false;
     sections.forEach(function (s) {
       if (!s.rows.length) return;
+      var ends = R.ownScale(m) ? scale([s]) : shared, lo = ends[0], hi = ends[1];
       var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, FLAGS = s.lv && LEVELS.some(function (l) { return marked(l[0]) && s.lv[l[0]] != null; }) ? 16 : 0, TOP = (guides.length ? 36 : 22) + FLAGS, END = FLAGS ? 46 : RT, ROW = m.lower ? 70 : 58, H = TOP + s.rows.length * ROW + 18;
       var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - END); };      // END: room for the last flag's number
       var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each ' + (FLAGS ? 'athlete' : 'group') }, b);
       svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
       if (s.note) svgEl('text', { x: W - RT, y: 12, class: 'an-tick', 'text-anchor': 'end' }, svg, s.note);
-      var ticks = niceTicks(lo, hi, W > 500 ? 8 : 5);
+      var ticks = niceTicks(lo, hi, W > 500 ? 8 : 6);
       ticks.forEach(function (v) {
         svgEl('line', { x1: x(v), x2: x(v), y1: TOP, y2: H - 16, class: 'an-grid' }, svg); svgEl('text', { x: x(v), y: H - 3, class: 'an-tick', 'text-anchor': 'middle' }, svg, ticks.text(v));
       });

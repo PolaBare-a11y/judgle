@@ -164,6 +164,8 @@ const cutAt = (year, sex) => { const e = all.find(x => R.kindOf(x) === 'worlds' 
 eq('Worlds men: semi-final and final cut-offs', [2022, 2023, 2025, 2026].map(y => cutAt(y, 'M')), ['56.06 57.20 24 8 true', '57.66 59.67 24 8 true', '59.62 60.58 24 8 true', '58.97 62.70 24 8 true']);
 eq('Worlds women: semi-final and final cut-offs', [2022, 2023, 2025, 2026].map(y => cutAt(y, 'F')), ['52.68 54.15 24 8 true', '53.17 54.29 24 8 true', '54.11 55.49 24 8 true', '53.61 55.61 24 8 true']);
 
+eq('own scale for men and women: Total, Objective, DD and ToF only', ['total', 'obj', 'dd', 'tof', 'e', 'hd', 'pen'].map(id => R.ownScale({ id })), [true, true, true, true, false, false, false]);
+
 /* ---------- events as named on Sporttech ---------- */
 eq('World Cup names', ['FIG TRA World Cup - 53rd Nissen Cup - ID 18300', 'FIG World Cup - 51st Nissen Cup - ID 16778', 'FIG Trampoline World Cup - SANTAR\u00c9M 2023', 'WGYM Trampoline World Cup - COIMBRA 2026', 'FIG WORLD CUP 2024 COTTBUS', 'TRA World Cup Varna 2025', 'FIG World Cup DTO Alkmaar 2024']
   .map(name => R.shortName({ name, begin: '2026-06-26' }, true)), ['Arosa World Cup', 'Arosa World Cup', 'Santar\u00e9m World Cup', 'Coimbra World Cup', 'Cottbus World Cup', 'Varna World Cup', 'Alkmaar World Cup']);
