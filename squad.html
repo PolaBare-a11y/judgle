@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Squad - Judgle</title>
+  <meta name="jg-footer" content="Private: for selectors. Worked out from published Sporttech results and WGYM results books. Not an official Gymnastics Australia page.">
+  <meta name="jg-help" content="squad">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/analysis.css">
+  <link rel="stylesheet" href="css/selectors.css">
+  <link rel="stylesheet" href="css/squad.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
+    <div class="jg-header-title">
+      <h1>Squad</h1> <span class="jg-header-tag">Private</span>
+      <p class="jg-header-sub" id="headSub">For selectors</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot wait" title="Connection"></span><span id="statusText" class="ig-status">Starting</span></span>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="se-nav" aria-label="Selectors pages"><a href="selectors.html">Tracking</a><a href="squad.html" class="on" aria-current="page">Squad</a></nav>
+
+    <section id="signinCard" class="ig-card sq-narrow hidden">
+      <h2>Sign in</h2>
+      <p class="ig-muted" id="signinText"></p>
+      <form id="signinForm">
+        <label class="ig-label" for="pw" id="pwLabel"></label>
+        <input id="pw" class="ig-input" type="password" autocomplete="current-password" required>
+        <label class="ig-label" for="who">Your name</label>
+        <input id="who" class="ig-input" type="text" maxlength="40" autocomplete="name">
+        <label class="ig-check jg-remember" for="remember"><input type="checkbox" id="remember"> Keep me signed in on this device for 30 days</label>
+        <p id="signinError" class="sq-error" role="alert"></p>
+        <div class="sq-row"><button class="ig-btn ig-primary" type="submit">Sign in</button><button class="ig-btn" type="button" id="btnMode"></button></div>
+      </form>
+    </section>
+
+    <div id="app" class="hidden">
+      <section class="ig-card an-controls" aria-label="What to show" id="controls">
+        <div class="an-filters sq-filters">
+          <div class="ig-seg" role="group" aria-label="Gender" id="sexSeg">
+            <button type="button" data-sex="">Both</button>
+            <button type="button" data-sex="M">Men</button>
+            <button type="button" data-sex="F">Women</button>
+          </div>
+          <select id="spanSel" class="ig-select" aria-label="Period"></select>
+          <select id="fromSel" class="ig-select" aria-label="Which events"></select>
+          <label class="se-ga">Compare with <select id="vsSel" class="ig-select"></select></label>
+        </div>
+      </section>
+
+      <!-- Everything below is filled in by js/squad.js -->
+      <section class="ig-card" id="emptyCard">
+        <h2>No squad yet</h2>
+        <p class="ig-muted" id="emptyText"></p>
+      </section>
+
+      <section class="ig-card" id="nowCard">
+        <div class="an-head">
+          <h2>Where the squad is</h2>
+          <button type="button" class="jg-info" data-info="nowNote" aria-label="About this section"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="nowNote"></p>
+        <div id="now" class="se-now"></div>
+      </section>
+
+      <section class="ig-card an-chart-card" id="spreadCard">
+        <div class="an-head">
+          <h2>Spread</h2>
+          <button type="button" class="jg-info" data-info="spreadNote" aria-label="How to read the spread graph"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="spreadNote"></p>
+        <div class="ig-seg an-measures se-measures" role="group" aria-label="Number on the graph" id="measureSeg"></div>
+        <div id="markChips" class="an-chips" role="group" aria-label="Show on the graph"></div>
+        <p class="an-legend" id="spreadLegend"></p>
+        <div id="spread"></div>
+        <p class="ig-muted an-key" id="spreadKey"></p>
+      </section>
+
+      <section class="ig-card" id="tableCard">
+        <div class="an-head">
+          <h2>Athletes</h2>
+          <button type="button" class="jg-info" data-info="tableNote" aria-label="About this table"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="tableNote">Best 3 is the average of their best three routines. The small number under it is the change on the year before, when both years have three routines to average. To semi and To final are how far that is above (+) or below (&minus;) the score that got through at the event you compare with. Done is how many of their routines were complete. Athletes are in the squad list&rsquo;s order, not ranked. Tap a name for where the gap is and every event.</p>
+        <div id="warnings"></div>
+        <div id="athletes" aria-live="polite"></div>
+        <p class="ig-muted an-key hidden" id="tableKey">* fewer than three complete routines, so it is the average of what there is</p>
+      </section>
+
+      <!-- Editors only -->
+      <details class="ig-card hidden" id="listCard">
+        <summary>Squad list</summary>
+        <div class="sq-sub">
+          <span class="ig-muted">One athlete on each line</span>
+          <button type="button" class="jg-info" data-info="listNote" aria-label="About the squad list"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="listNote">Type or paste the names, with Men on a line above the men and Women above the women. You can copy the tables straight from Gymnastics Australia&rsquo;s squad page: the clubs and states are left out. Each name is checked against the results below the box. A new squad replaces the old one, so paste the whole list. The list is private: only editors and selectors can see it.</p>
+        <label class="ig-label" for="sqTitle">Squad name</label>
+        <input id="sqTitle" class="ig-input" type="text" maxlength="80" placeholder="2027 Senior National Squad">
+        <label class="ig-label" for="sqText">Athletes</label>
+        <textarea id="sqText" class="ig-input sq-text" rows="10" spellcheck="false" autocapitalize="words" placeholder="Men&#10;First name Surname&#10;&#10;Women&#10;First name Surname"></textarea>
+        <ul id="sqCheck" class="sq-check" aria-live="polite"></ul>
+        <p class="ig-muted" id="sqLeft"></p>
+        <div class="sq-row"><button type="button" class="ig-btn ig-primary" id="btnSave">Save squad</button><span class="ig-muted" id="savedText"></span></div>
+      </details>
+
+      <details class="ig-card hidden" id="passCard">
+        <summary>Selectors&rsquo; password</summary>
+        <div class="sq-sub">
+          <span class="ig-muted" id="passText"></span>
+          <button type="button" class="jg-info" data-info="passNote" aria-label="About the selectors&rsquo; password"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="passNote">Judgle makes the password and shows it once. Send it to the selectors with the address of this page. It only opens this page, and they can look but not change the squad. Making a new one, or turning it off, signs every selector out. Editors use their own password, so this doesn&rsquo;t affect you.</p>
+        <div id="newPass" class="sq-pass hidden" role="status">
+          <strong id="newPassText"></strong>
+          <button type="button" class="ig-btn" id="btnCopyPass"><i class="fa-solid fa-copy" aria-hidden="true"></i> <span>Copy</span></button>
+          <p class="ig-muted">Copy it now: it won&rsquo;t be shown again.</p>
+        </div>
+        <div class="sq-row"><button type="button" class="ig-btn" id="btnNewPass"></button><button type="button" class="ig-btn" id="btnPassOff">Turn off</button></div>
+      </details>
+
+      <p class="ig-muted sq-who" id="signedIn"></p>
+    </div>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-signin.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
+  <script src="js/athlete-data.js"></script>
+  <script src="js/athlete-rules.js"></script>
+  <script src="js/selection-rules.js"></script>
+  <script src="js/analysis-rules.js"></script>
+  <script src="js/analysis-shared.js"></script>
+  <script src="js/selectors-rules.js"></script>
+  <script src="js/squad-rules.js"></script>
+  <script src="js/squad.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

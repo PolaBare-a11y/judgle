@@ -1,0 +1,48 @@
+/* Squad (squad.html). Builds on integrity.css, analysis.css (graphs and tables, an-*) and selectors.css (se-*). */
+.sq-narrow { max-width: 460px; }
+.sq-narrow .ig-input { margin-bottom: 10px; }
+.sq-error { color: var(--wgym-orange); font-size: .82rem; min-height: 1em; margin: 6px 0 !important; }
+.sq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.sq-sub { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+#markChips { margin-bottom: 8px; }
+#spreadKey, #tableKey { font-size: .76rem; }
+#spreadKey:empty, #sqLeft:empty { display: none; }
+@media (max-width: 600px) {
+  .sq-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sq-filters .ig-seg, .sq-filters .se-ga { grid-column: 1 / -1; }
+  .sq-filters .ig-seg button { flex: 1; } .sq-filters .se-ga { white-space: nowrap; }
+}
+/* Athletes: each name opens their card under the row */
+.sq-name { background: none; border: 0; padding: 4px 0; margin: -4px 0; font: inherit; text-align: left; color: var(--text-main); cursor: pointer; }
+.sq-name span { white-space: nowrap; }
+.sq-name i { color: var(--text-sub); font-size: .62rem; margin-left: 5px; transition: transform .15s; }
+.sq-name[aria-expanded="true"] i { transform: rotate(90deg); }
+.an-table tr.sq-on > td { border-bottom: 0; }
+.an-table tr.sq-more > td, .an-table tr.sq-more > td:first-child { position: static; white-space: normal; text-align: left; padding: 0 0 12px; }
+.sq-card { background: var(--surface-3); border-radius: 10px; padding: 10px 12px; font-size: .8rem; }
+.sq-card p { margin: 0 0 8px; line-height: 1.45; }
+.sq-card a { color: var(--wgym-blue); }
+.sq-card h4 { font-size: .78rem; margin: 12px 0 4px; }
+.sq-card h4:first-child { margin-top: 0; }
+.sq-card .an-table th:first-child, .sq-card .an-table td:first-child { background: none; position: static; }
+.sq-card tr.sq-short td { font-weight: 600; }
+.sq-evs { list-style: none; margin: 0; padding: 0; }
+.sq-evs li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 0; border-top: 1px solid var(--border-col); }
+.sq-evs li:first-child { border-top: 0; }
+.sq-evs b { font-variant-numeric: tabular-nums; }
+.sq-evs small { grid-column: 1 / -1; color: var(--text-sub); font-size: .72rem; }
+.sq-none { color: var(--text-sub); }
+/* Editors: the list and the password */
+#listCard .ig-label { margin-top: 10px; }
+.sq-text { min-height: 190px; resize: vertical; line-height: 1.5; }
+.sq-check { list-style: none; margin: 10px 0 0; padding: 0; font-size: .8rem; }
+.sq-check li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 5px 0; border-top: 1px solid var(--border-col); }
+.sq-check li:first-child { border-top: 0; }
+.sq-check i { width: 14px; color: var(--an-aus-text); } .sq-check li.sq-warn i { color: var(--wgym-orange); }
+.sq-check .ig-btn { padding: 3px 9px; font-size: .74rem; }
+.sq-pass { background: var(--surface-3); border-radius: 10px; padding: 12px; margin: 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.sq-pass strong { font-size: 1.15rem; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.sq-pass p { flex-basis: 100%; margin: 0; }
+.sq-who { text-align: center; }
+.sq-who button { background: none; border: 0; padding: 0; color: var(--wgym-blue); font: inherit; text-decoration: underline; cursor: pointer; }
+#btnSave:disabled { opacity: .5; cursor: default; }

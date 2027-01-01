@@ -31,6 +31,7 @@
     allocSignin: 'judgle_alloc_signin',            // judge allocation sign-in (js/judgle-signin.js); never the password
     allocCache: 'judgle_alloc_cache',              // judge allocation plan kept on this device while signed in (tab only, or 30 days)
     editorSignin: 'judgle_qualify_editor',         // editor sign-in (js/judgle-signin.js), shared by AGC Qualification, Events and Judge History
+    squadSignin: 'judgle_squad_signin',            // Squad: a selector's sign-in (js/judgle-signin.js); never the password, and never the squad
     judgeHistoryFilters: 'judgle_judge_history_filters'  // Judge History filters (no judge data: panels are never kept on the device)
   };
   function getJSON(key, fallback) {

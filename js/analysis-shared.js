@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SHARED BY EVENT ANALYSIS AND SELECTORS (analysis.html, selectors.html)
+   SHARED BY EVENT ANALYSIS, SELECTORS AND SQUAD (analysis.html, selectors.html, squad.html)
    Loading the events, the spread graph (strips), the line graph, their keys, and copying a table for an email.
    Drawing only: the sums are in js/analysis-rules.js. The styles (an-*) are in css/analysis.css.
    Needs judgle-utils.js, judgle-sporttech.js, athlete-data.js, athlete-rules.js and analysis-rules.js loaded first.
@@ -11,15 +11,17 @@
   var LEVELS = [['p75', '75%'], ['semi', 'Semi-final'], ['fin', 'Final']];
 
   /* ---------- events: every WGYM results book, and the events on the suite's list (events.html) through the proxy ---------- */
-  // -> { events (newest first), byId, rows: { id: rows }, failed: { id: message }, load(), need(ids, onLoading) }
+  // -> { events (newest first), byId, rows: { id: rows }, failed: { id: message }, models: { id: event model }, decisions (shared merges, squad and
+  //      team events), load(), need(ids, onLoading) }
   function store() {
-    var base = JudgleSporttech.proxyBase(), DATA = window.AthleteData.create(base), st = { events: [], byId: {}, rows: {}, failed: {}, problem: '' };
+    var base = JudgleSporttech.proxyBase(), DATA = window.AthleteData.create(base), st = { events: [], byId: {}, rows: {}, failed: {}, models: DATA.models, decisions: {}, problem: '' };
     st.load = function () {
       return DATA.loadBooks().then(function () {
         st.events = DATA.books.slice();
         if (!base) return 'Results books only';
         return fetch(base + '/qualify/decisions', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (d) {
-          ((d.eventLibrary || {}).events || []).forEach(function (e) {
+          st.decisions = d || {};
+          ((st.decisions.eventLibrary || {}).events || []).forEach(function (e) {
             if (e.id && e.name && !e.book && !st.events.some(function (x) { return x.id === e.id; })) st.events.push({ id: e.id, name: e.name, begin: e.begin || '', host: e.host || '' });
           });
         }).catch(function () { return 'Results books only'; });
@@ -113,17 +115,18 @@
   // The spread graph. A strip per group: every routine a dot, the middle half a band. One scale for all, so men and women compare.
   // host: the element to draw in. sections: [{ title, note: text beside it, guides: [{ k: 'A', v }], rows: [{ label, d: R.describe, rows, aus: show Australians, home: an
   // Australian event, mid / dAus: the Australian number and its R.describe, lv: R.levels, value: text at the right, more: [lines for the pop-up] }] }]
-  // guides: set scores drawn down through every strip. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
+  //   For one person's row (Squad): bar: a number marked with a white line, lines: what the pop-up says, tiny: true / false sets the size of the dots.
+  // guides: set scores drawn down through every strip. lv (R.levels-like { semi, fin }) on a section: one pair of cut-offs for every strip, flagged at the top. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
   function strips(host, sections, m, o) {
     function marked(id) { return o.marks.indexOf(id) > -1; }
-    var all = []; sections.forEach(function (s) { s.rows.forEach(function (r) { all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max); LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); }); }); if (s.rows.length) (s.guides || []).forEach(function (g) { all.push(g.v); }); });
+    var all = []; sections.forEach(function (s) { s.rows.forEach(function (r) { all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max); LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); }); }); if (s.rows.length) { (s.guides || []).forEach(function (g) { all.push(g.v); }); LEVELS.forEach(function (l) { if (s.lv && marked(l[0]) && s.lv[l[0]] != null) all.push(s.lv[l[0]]); }); } });
     if (!all.length) return false;
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo || 1) * 0.03; lo -= pad; hi += pad;
     sections.forEach(function (s) {
       if (!s.rows.length) return;
-      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, TOP = guides.length ? 36 : 22, ROW = m.lower ? 70 : 58, H = TOP + s.rows.length * ROW + 18;
-      var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - RT); };
-      var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each group' }, b);
+      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, FLAGS = s.lv && LEVELS.some(function (l) { return marked(l[0]) && s.lv[l[0]] != null; }) ? 16 : 0, TOP = (guides.length ? 36 : 22) + FLAGS, END = FLAGS ? 46 : RT, ROW = m.lower ? 70 : 58, H = TOP + s.rows.length * ROW + 18;
+      var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - END); };      // END: room for the last flag's number
+      var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each ' + (FLAGS ? 'athlete' : 'group') }, b);
       svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
       if (s.note) svgEl('text', { x: W - RT, y: 12, class: 'an-tick', 'text-anchor': 'end' }, svg, s.note);
       var ticks = niceTicks(lo, hi, W > 500 ? 8 : 5);
@@ -132,11 +135,26 @@
       });
       guides.forEach(function (g) { svgEl('line', { x1: x(g.v), x2: x(g.v), y1: TOP - 2, y2: H - 16, class: 'an-guide' }, svg); });
       guideLabels(guides, x, 7).forEach(function (g) { svgEl('text', { x: g.at, y: TOP - 6, class: 'an-guide-text', 'text-anchor': 'middle' }, svg, g.k); });
+      // What it took to get through: a line with a flag and its number. The lower one's flag flies to the left and the higher one's
+      // to the right, so they never cover each other (on HD or ToF the final can be the lower one).
+      function cutoffs(lv, y1, fy, y2) {
+        var swap = marked('semi') && lv.semi != null && lv.fin != null && x(lv.fin) < x(lv.semi);
+        LEVELS.forEach(function (l) {
+          var q = lv[l[0]]; if (q == null || !marked(l[0])) return;
+          var px = x(q), dir = (l[0] === 'semi') !== swap ? -1 : 1;
+          svgEl('line', { x1: px, x2: px, y1: y1, y2: y2(l[0]), class: 'an-lv ' + l[0] }, svg);
+          if (l[0] === 'p75') return;
+          svgEl('rect', { x: dir < 0 ? px - 12 : px, y: fy, width: 12, height: 12, rx: 2.5, class: 'an-flag ' + l[0] }, svg);
+          svgEl('text', { x: px + dir * 6, y: fy + 9.5, class: 'an-flag-text ' + l[0], 'text-anchor': 'middle' }, svg, l[0] === 'semi' ? 'S' : 'F');
+          if (px + dir * 44 > -8 && px + dir * 44 < W + 8) svgEl('text', { x: px + dir * 15, y: fy + 10, class: 'an-tick clear', 'text-anchor': dir < 0 ? 'end' : 'start' }, svg, R.fmt(q));
+        });
+      }
+      if (FLAGS) cutoffs(s.lv, 18, 18, function () { return H - 16; });
       s.rows.forEach(function (r, i) {
         var top = TOP + i * ROW, mid = top + 30, d = r.d, v = R.shown(d, m, o.stat);
         if (r.home) svgEl('circle', { cx: 4.5, cy: top + 9, r: 4.5, class: 'an-dot-aus' }, svg);
-        svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' + (guides.length ? ' clear' : '') }, svg, r.label);
-        svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value', 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
+        svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' + (guides.length || FLAGS ? ' clear' : '') }, svg, r.label);
+        svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value' + (FLAGS ? ' clear' : ''), 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
         if (!m.lower && !o.quiet) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' + (r.home ? ' home' : '') }, svg);
         // Landing penalties only take a few values: a bubble for each, sized by its share of the passes.
         if (m.lower) {
@@ -149,32 +167,22 @@
         // Dots that would sit on each other are stacked up and down from the middle.
         // Only two kinds of dot, so they stay easy to follow: Australians (on top), and everyone else.
         function ours(q) { return r.aus && q.aus ? 1 : 0; }
-        var many = r.aus && r.rows.filter(function (q) { return q.aus && q.complete; }).length > 20;      // a whole Australian event: smaller dots
+        var many = r.tiny != null ? r.tiny : r.aus && r.rows.filter(function (q) { return q.aus && q.complete; }).length > 20;      // a whole Australian event: smaller dots
         var cols = {}, dots = m.lower ? [] : r.rows.filter(function (q) { return q.complete && q.v[m.id] != null; }).sort(function (a, c) { return ours(a) - ours(c); });
         dots.forEach(function (q) {
           var k = Math.round(x(q.v[m.id]) / 4), n = cols[k] = (cols[k] || 0) + 1, off = Math.ceil((n - 1) / 2) * (n % 2 ? 1 : -1) * 3.4, us = ours(q);
           svgEl('circle', { cx: x(q.v[m.id]).toFixed(1), cy: (mid + Math.max(-11, Math.min(11, off))).toFixed(1), r: us && !many ? 4.5 : 2.4, class: us ? (many ? 'an-dot home aus' : 'an-dot-aus') : 'an-dot' + (r.home ? ' home' : '') }, svg);
         });
-        // What it took to get through: a line with a flag under the dots and its number. The lower one's flag flies to the left and
-        // the higher one's to the right, so they never cover each other (on HD or ToF the final can be the lower one).
-        var swap = r.lv && marked('semi') && r.lv.semi != null && r.lv.fin != null && x(r.lv.fin) < x(r.lv.semi);
-        if (r.lv) LEVELS.forEach(function (l) {
-          var q = r.lv[l[0]], fy = mid + (m.lower ? 29 : 16); if (q == null || !marked(l[0])) return;
-          var px = x(q), dir = (l[0] === 'semi') !== swap ? -1 : 1;
-          svgEl('line', { x1: px, x2: px, y1: mid - 13, y2: l[0] === 'p75' ? mid + 13 : fy + 12, class: 'an-lv ' + l[0] }, svg);
-          if (l[0] === 'p75') return;
-          svgEl('rect', { x: dir < 0 ? px - 12 : px, y: fy, width: 12, height: 12, rx: 2.5, class: 'an-flag ' + l[0] }, svg);
-          svgEl('text', { x: px + dir * 6, y: fy + 9.5, class: 'an-flag-text ' + l[0], 'text-anchor': 'middle' }, svg, l[0] === 'semi' ? 'S' : 'F');
-          if (px + dir * 44 > -8 && px + dir * 44 < W + 8) svgEl('text', { x: px + dir * 15, y: fy + 10, class: 'an-tick clear', 'text-anchor': dir < 0 ? 'end' : 'start' }, svg, R.fmt(q));
-        });
+        if (r.lv) cutoffs(r.lv, mid - 13, mid + (m.lower ? 29 : 16), function (id) { return id === 'p75' ? mid + 13 : mid + (m.lower ? 41 : 28); });
         if (!o.quiet) svgEl('line', { x1: x(v), x2: x(v), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
+        if (r.bar != null) svgEl('line', { x1: x(r.bar), x2: x(r.bar), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
         if (r.mid != null) svgEl('path', { d: 'M' + x(r.mid) + ' ' + (mid - 8) + 'l7 8l-7 8l-7 -8Z', class: 'an-mid-aus' }, svg);
         var hit = svgEl('rect', { x: 0, y: top + 1, width: W, height: ROW - 2, rx: 4, class: 'an-hit' }, svg);
         function open() {
           if (hit.classList.contains('on')) return; hideTip(); hit.classList.add('on');
           var lv = r.lv ? LEVELS.filter(function (l) { return r.lv[l[0]] != null; }).map(function (l) { return '<br>' + KEY[l[0]] + ' ' + l[1] + ' ' + R.fmt(r.lv[l[0]]) + (l[0] === 'semi' ? ' (' + r.lv.nSemi + ' through)' : l[0] === 'fin' ? ' (' + r.lv.nFin + ' through)' : ''); }).join('') : '';
-          tip(b, '<strong>' + esc(s.title + ', ' + r.label) + '</strong>' + (r.dAus ? 'World: ' : '') + numbers(d, m, o.stat) + lv + '<br>' + d.n + ' complete ' + o.unit + (r.dAus ? '<br>Australia: ' + R.fmt(R.shown(r.dAus, m, o.stat)) + ' from ' + r.dAus.n : '') +
-            (r.more || []).map(function (t) { return '<br>' + esc(t); }).join(''), W / 2, top);
+          tip(b, '<strong>' + esc(r.lines ? r.label : s.title + ', ' + r.label) + '</strong>' + (r.lines ? r.lines.map(esc).join('<br>') : (r.dAus ? 'World: ' : '') + numbers(d, m, o.stat) + lv + '<br>' + d.n + ' complete ' + o.unit + (r.dAus ? '<br>Australia: ' + R.fmt(R.shown(r.dAus, m, o.stat)) + ' from ' + r.dAus.n : '') +
+            (r.more || []).map(function (t) { return '<br>' + esc(t); }).join('')), W / 2, top);
         }
         hit.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(); });
         hit.addEventListener('click', open);

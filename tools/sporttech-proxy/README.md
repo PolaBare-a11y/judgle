@@ -65,6 +65,14 @@ It uses the editor password (`EDITOR_PASSWORD`), so anyone who can edit AGC Qual
 every request needs the editor sign-in. Deleting the `judges:data` key deletes the history. About 5,500 panel spots take
 about 0.5 MB, well inside the KV limit (25 MB).
 
+## Squad (squad.html) - nothing to set up
+
+Keeps the senior national squad (each athlete's name, men or women, and the athlete record an editor picked when the name wasn't enough)
+in the `QUALIFY` store under `squad:data`. Editors sign in with the editor password and can change it. Selectors can only look, with their own
+password: an editor makes it on the page (12 random letters and numbers, shown once), and only its SHA-256 is kept, under `squad:password`.
+Making a new one or turning it off signs every selector out. Wrong guesses are locked out as below (`fail:selectors:<address>`).
+Everything needs a sign-in. Deleting `squad:data` deletes the squad.
+
 ## Judge Assessment (assess.html, assess-admin.html) - about 5 minutes
 
 Keeps GA Education's exam packs (with the panel's answers), courses and every judge's answers, and does the marking, so the

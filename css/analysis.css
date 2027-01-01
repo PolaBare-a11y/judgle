@@ -1,4 +1,4 @@
-/* Event Analysis (analysis.html), and the graphs and tables of Selectors (selectors.html). Builds on integrity.css; tokens from theme.css. */
+/* Event Analysis (analysis.html), and the graphs and tables of Selectors (selectors.html) and Squad (squad.html). Builds on integrity.css; tokens from theme.css. */
 .an-controls { display: grid; gap: 10px; }
 .an-views { width: 100%; }
 .an-views button { flex: 1 1 auto; padding: 8px 6px; font-size: .82rem; white-space: nowrap; }
@@ -75,7 +75,7 @@ main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a8
 .an-chart + .an-chart { margin-top: 14px; }
 .an-ptitle { font-size: 12px; font-weight: 600; fill: var(--text-main); }
 .an-row-label { font-size: 11px; fill: var(--text-main); }
-.an-row-label.clear, .an-tick.clear { paint-order: stroke; stroke: var(--surface-2); stroke-width: 4px; stroke-linejoin: round; }
+.an-row-label.clear, .an-row-value.clear, .an-tick.clear { paint-order: stroke; stroke: var(--surface-2); stroke-width: 4px; stroke-linejoin: round; }
 .an-row-value { font-size: 11px; font-weight: 600; fill: var(--text-main); font-variant-numeric: tabular-nums; }
 .an-tick { font-size: 10px; fill: var(--text-sub); font-variant-numeric: tabular-nums; }
 .an-tick.strong { fill: var(--text-main); font-weight: 600; }

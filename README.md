@@ -7,6 +7,7 @@ qualify.html     AGC Qualification: who has met the AGC qualifying standards acr
 athlete.html     Athlete Dashboard: one athlete's levels, best / average / latest numbers and history (Admin tools only)
 analysis.html    Event Analysis: medians, averages, spread and completion for groups of routines, and comparisons (Admin tools only)
 selectors.html   Selectors: how senior trampoline scores are tracking against the world and GA's selection scores (Admin tools only)
+squad.html       Squad: one row per national squad athlete against the semi-final and final scores (private, Admin tools only)
 resources.html   Resources: guides, PDFs and example videos from data/resources.js, with topic filters and watched ticks
 assess.html      Judge Assessment for GA Education: course code sign-in, routines, deductions / DD, submit (Admin tools only)
 assess-admin.html  Assessment Admin: exam packs with the panel's answers, courses and codes, results and CSV (Admin tools only)
@@ -45,8 +46,8 @@ js/judgle-sporttech.js and connect-src in both pages (tests/assess-run.js checks
 
 ## Admin tools (home page)
 The hidden pages are listed on the home page only under **Admin tools**, after signing in with the editor password.
-The sign-in is the plain lock icon at the end of the footer links. It is the same sign-in as AGC Qualification, Events and
-Judge History, so signing in on one signs you in on all of them (and signing out on the home page signs you out there too).
+The sign-in is the plain lock icon at the end of the footer links. It is the same sign-in as AGC Qualification, Events,
+Squad and Judge History, so signing in on one signs you in on all of them (and signing out on the home page signs you out there too).
 Admin cards share one muted grey style. A small lock on a card (Judge Allocation, Assessment Admin) means that page has its
 own password, which it asks for when opened. The list is `ADMIN_TOOLS` in `js/index.js`; cards with `admin: true`
 (Video Quiz, Difficulty Trainer) also show there. This only hides links: anyone with the address can open the pages,
@@ -246,7 +247,7 @@ athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; eve
 - Fewer than 10 complete routines is marked `*` (`SMALL`). `≈` marks completion worked out from the scores (`skills` in
   `data/events/index.json`: `counted` or `estimated`).
 
-The graphs, event loading and copying are in `js/analysis-shared.js`, which Selectors uses too.
+The graphs, event loading and copying are in `js/analysis-shared.js`, which Selectors and Squad use too.
 
 ## Selectors (selectors.html)
 
@@ -264,6 +265,22 @@ Rules in `js/selectors-rules.js`, page in `js/selectors.js`.
 - GA's scores come from `SETS` in `js/selection-rules.js`, so new policies are typed in once. Bands for one age only are left out.
 - When World Gymnastics names the 2028 qualifying World Cups, add them to `OLYMPIC`. Each new season, update `COMING` (a test checks the
   dates against Judge Allocation's `EVENTS`).
+
+## Squad (squad.html)
+
+The second page for selectors, linked from the top of Selectors. One row per athlete in the senior national squad, against what it took to
+reach the semi-final and final at a World Cup or World Championships. Rules in `js/squad-rules.js`, page in `js/squad.js`.
+
+- **Private.** The squad is kept by the Cloudflare Worker (`/squad/...`, KV `squad:data`), never in this repo, on the device or in the address.
+  Editors open it with the editor sign-in. Selectors have their own password, which an editor makes on the page, and can only look.
+- **Best 3** (`BEST`): the average of their best three complete routines by total. Every other number comes from those same three routines, so the parts
+  add up. Chosen over a personal best because athletes matched it far more often at their next event (2022 to 2026).
+- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: a strip per athlete on one scale, with one S and one F line
+  through all of them. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
+- Tap a name: the gap on DD, ToF, E and HD, where their average would have placed, GA's team and squad scores, and every event.
+- **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Best 3.
+- **Squad list** (`parseList`): one name a line, or the tables copied from GA's squad page. Names are matched to results as on the Athlete Dashboard.
+  Records with the same name are read together unless the years of birth differ or an editor marked them not the same (`find`).
 
 ### Results books (data/events)
 World Championships, World Age Group, World Cup and World Games results that aren't on Sporttech are converted from the WGYM
@@ -402,12 +419,13 @@ and marked so search engines skip it.
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/analysis-run.js` - Event Analysis (which routines count, medians, Australia v the world, notes, the Nanjing 2026 numbers).
 - `node tests/selectors-run.js` - Selectors (places, World Cup points, Olympic qualifiers, our best, where GA's scores place, dates match Judge Allocation).
+- `node tests/squad-run.js` - Squad (reading the list, matching names, which routines count, best three, gaps, places; made-up athletes only).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
   following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.
 - `node tests/landings-run.js` - Landings Trainer: what counts as a miss, the plain line, Practise my misses, and which videos match.
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
-  judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split).
+  judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split), the squad and the selectors' password.
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
 - `node tests/alloc-run.js` - Judge allocation: category requirements, clashes, Suggest, nominations import, email summary
   (made-up judges only).
