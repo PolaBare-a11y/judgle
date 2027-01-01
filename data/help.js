@@ -537,6 +537,7 @@ window.JUDGLE_HELP = {
       'Dashboard: the event loads on the Athlete Dashboard (and Squads and teams can use it).',
       'AGC: tap once for Scores (the event counts for AGC qualification), again for Details (only year of birth and gender, e.g. last year\'s AGC), and again to turn it off. Set the AGC year at the top.',
       'Snr squad, Jnr squad, Snr team, Jnr team: the events that count for that squad or team (the policy\'s nominated events). With none ticked for a squad or team, every international event in the last 12 months counts.',
+      'Event Analysis can use every event on this list, whatever is ticked.',
       'Add events (below the list): search Sporttech or the results books and tap an event to put it on the list (Dashboard ticked). Tap it again to take it off.',
       'Tap Save for everyone when you are done. It needs the editor password (the same one as AGC Qualification), and goes in the change log.'
     ],
@@ -546,6 +547,52 @@ window.JUDGLE_HELP = {
         ['AGC year', 'The year AGC Qualification checks for'], ['X on an event', 'Take it off the list'],
         ['Save for everyone', 'Every page uses the new list straight away'], ['Editor sign-in', 'Needed to save. Tick Keep me signed in to stay signed in on this device for 30 days']
       ] }
+    ]
+  },
+
+  analysis: {
+    title: 'Event Analysis',
+    purpose: 'Medians, averages, spread and completion for whole groups of routines: by event, over the years, by age group, and Australia against the rest of the world. Groups only: no athlete is named.',
+    quick: [
+      'It opens on the latest World Championships, Junior Worlds and WAGC: the first round of qualification, complete routines only.',
+      'Events: a table of the events you choose. Add events adds one event, or a whole year of world championships in one tap. Tap an event to take it off.',
+      'Over time: the same kind of event year after year, for everyone, the finalists and the Australians.',
+      'Age groups: how the numbers climb from 11-12 to senior at one set of events.',
+      'Aus v world: the Australians at a world event against everyone else there, or an Australian event (AGC, National Clubs) against the same age groups at a world event.',
+      'The buttons at the top (TRP, DMT, TUM, men or women, median or average, and the round) apply to every view.',
+      'Copy for email copies the tables, with what is and isn\'t included. Paste it into an email. The link button copies a link that opens the same view.'
+    ],
+    controls: [
+      { heading: 'Buttons', items: [
+        ['Median / Average', 'Median is the middle routine, so a few very high or low ones don\'t move it. Average adds them all up and shares them out'],
+        ['Round', 'Qualification is the first round, where everyone competes. Qualification 2, Finals and Team finals are kept apart, so finalists don\'t count twice'],
+        ['Athletes (Events)', 'Everyone, only those who went on to a final, or only Australians'],
+        ['ToF, DD, E, HD, Total (Events)', 'Show or hide that column'], ['Range (Events)', 'Adds the lowest and highest under each number'],
+        ['Chart buttons', 'Which number the chart (and, outside Events, the table) shows'], ['Tap a chart', 'The numbers for that event or group']
+      ] },
+      { heading: 'Signs', items: [
+        ['* and hollow dots', 'Fewer than 10 complete routines, so one athlete can move the number a lot'],
+        ['\u2248', 'A close estimate: that results book doesn\'t list the skills done'],
+        ['Complete', 'Complete routines out of routines started (did not start isn\'t counted)'],
+        ['Ahead of (Aus v world)', 'The share of the rest of the world\'s routines the Australian number beats. 50% is level with the middle of the field'],
+        ['Orange line or note', 'The rules changed between these events']
+      ] }
+    ],
+    tips: [
+      'The Australian events are the ones on the Events page. To add one, an editor adds it there.',
+      'For numbers on one athlete, use the Athlete Dashboard.',
+      'A group with one or two Australians is really about those athletes, not the country.'
+    ],
+    rulesTab: 'Numbers',
+    rules: [
+      ['Trampoline', 'Complete routines (10 skills). Senior, and Levels 8-10: both qualification routines. Ages 11-21 and Levels 1-7: the 2nd routine only, because the 1st doesn\'t carry a full DD. If a competition only had one routine, that one.'],
+      ['Double mini and tumbling', 'Complete passes, each on its own. There is no ToF or HD, so DD, E, the landing penalty and the pass total are shown.'],
+      ['Landing penalty', 'The CJP penalty on a pass, always as an average (most passes have none, so the median is usually 0). Results books don\'t print it by itself: it is worked out from E, DD and the pass total.'],
+      ['Skills done', 'Sporttech, Arosa, Riccione, Junior Worlds 2026 and WAGC 2026 give the skills done. For the other results books, complete routines are worked out from HD, E, time of flight and DD. Against the books that do give them, that is right about 98 times in 100.'],
+      ['15-16s', 'At WAGC until 2023 and at the Junior World Championships from 2025, so Over time joins them. The 2023 Junior Worlds had only 16 athletes an event: it is left out of Over time, but you can still choose it under Events.'],
+      ['Rule changes', 'Trampoline DD values went up for harder skills on 1 January 2025. Harsher HD deductions began on 17 September 2026 in Australia and 1 November 2026 at WGYM events.'],
+      ['Australians', 'Overseas: athletes entered as AUS. At an Australian event: everyone except athletes entered by another country.'],
+      ['Different judging', 'E and HD come from each event\'s own panel, so small gaps between two events may be the judging.']
     ]
   },
 
@@ -606,7 +653,7 @@ window.JUDGLE_HELP = {
       ['Same athlete across events', 'Matched as on AGC Qualification, with the same shared merges. At overseas events the country is not treated as a club. Virtual selection activity codes ("Troy F_VSA3") are removed so those results join the athlete\'s others.'],
       ['Team competitions', 'Each routine is read on its own. Team results that repeat routines already counted are left out. Team finals count as finals.'],
       ['Results books', 'World Championships, World Cup and World Age Group results not on Sporttech are read from the WGYM results-book PDFs (marked "results book"). Age groups: Youth U13 (11-12), Youth U15 (13-14), Junior U17 (15-16) and Junior 17+ (17-21). Arosa, Riccione, Junior Worlds 2026 and WAGC 2026 books give the skills done. For the others, a complete routine is estimated as below.'],
-      ['Results books: trampoline', 'HD over 9.0 or E over 18.0 is complete. HD under 8.0, or time of flight under 90% of the athlete\'s longest other routine there, is interrupted (about 1 skill per point of HD).'],
+      ['Results books: trampoline', 'HD over 9.0 or E over 18.0 is complete, and so is HD 7.0-7.9 when the time of flight fits a full routine of that DD. Otherwise HD under 8.0, or time of flight under 90% of the athlete\'s longest other routine there, is interrupted (about 1 skill per point of HD).'],
       ['Results books: double mini', 'E above the one-skill maximum (18.0 in 2022-2024, 16.0 from 2025) is a full pass. Otherwise, a DD no more than 75% of the athlete\'s full-pass DD there is one skill.'],
       ['Results books: tumbling', 'E under 13.5, or under 16.5 with a DD no more than 70% of the athlete\'s highest other pass there, is interrupted. Its skills come from the E ceiling (each judge marks out of 10 for 8 skills, 9 for 7, and so on).']
     ]

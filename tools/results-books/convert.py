@@ -37,9 +37,9 @@ Layouts read:
 Individual trampoline, double mini and tumbling only (synchro and team-ranking pages are skipped; team finals are kept).
 
 Results books don't give the number of skills done, so it is estimated. A trampoline routine is complete with HD over 9.0
-or E over 18.0 (the most 9 skills can get); otherwise it is interrupted with HD under 8.0, or a time of flight under 90% of
-the athlete's longest other routine in the book (no other routine: HD under 8.5, 8.2 under the harsher HD deductions); its
-skills ~ HD (one point of HD per skill), see estimate_trp. A double mini pass is complete with E above the one-skill ceiling (18.0 in 2022-2024, 16.0 from 2025);
+or E over 18.0 (the most 9 skills can get); otherwise it is interrupted with HD under 8.0 (HD 7.0-7.9 with a full routine's
+time of flight for its DD is complete), or a time of flight under 90% of the athlete's longest other routine in the book (no
+other routine: HD under 8.5, 8.2 under the harsher HD deductions); its skills ~ HD (one point of HD per skill), see estimate_trp. A double mini pass is complete with E above the one-skill ceiling (18.0 in 2022-2024, 16.0 from 2025);
 at or below it, it is one skill when its DD is no more than 75% of the athlete's DD on a full pass in that competition (with no
 full pass of their own: 60% of the competition's median), see DMT_ONE_SKILL_*. A tumbling pass is interrupted with E under
 13.5, or under 16.5 with a DD no more than 70% of the athlete's highest DD on another pass there; its skills are read from the
@@ -227,17 +227,33 @@ TRP_FULL_HD = [('2022-01-01', 850), ('2026-11-01', 820)]   # HD (hundredths) bel
 TRP_STOPPED_HD = 800             # HD under this: interrupted, whatever the time of flight; between this and TRP_FULL_HD the
                                  # time of flight decides when the athlete has another routine in the book
 TRP_TOF_SHARE = 0.9              # ToF under this share of the athlete's longest other routine in the book: interrupted
+# A full routine can score HD 7.0-7.9: in the books that give the skills done, 6 of the 15 second routines and finals with HD
+# 7.6-7.9 had all ten. Its time of flight gives it away: a missing skill costs about a tenth. So it is complete when its ToF fits its DD (the line in DDRules.airTime, js/dd-rules.js: usually within 0.6 s) and is no
+# shorter than the athlete's longest other routine. Checked against every book that gives the skills done: no false hits.
+TRP_LOW_HD = 700                 # HD from here up to TRP_STOPPED_HD can still be a full routine
+TRP_AIR = {'male': (11400, 31), 'female': (11700, 25)}   # ToF (ms) of a full routine = first + second x DD (tenths)
+TRP_AIR_UNDER = 700              # ms under that line that still fits
+TRP_AIR_DD = 60                  # the line was measured from DD 6.0 up; a 1st routine's part DD is under it
+TRP_AIR_SHARE = 0.97             # and at least this share of the athlete's longest other routine
 
 
 def estimate_trp(model):
     """NElements for trampoline routines. Over either ceiling (HD 9.0, E 18.0): 10 skills. Otherwise interrupted with HD
-    under TRP_STOPPED_HD; from there the time of flight decides (under TRP_TOF_SHARE of the athlete's longest other routine
-    in the book: interrupted), or, with no other routine, HD under TRP_FULL_HD. An interrupted routine's skills: HD rounded
-    (about one point per skill), at least what its HD and E ceilings need."""
+    under TRP_STOPPED_HD (unless its time of flight is a full routine's, see full_air); from there the time of flight
+    decides (under TRP_TOF_SHARE of the athlete's longest other routine in the book: interrupted), or, with no other routine,
+    HD under TRP_FULL_HD. An interrupted routine's skills: HD rounded (about one point per skill), at least what its HD and
+    E ceilings need."""
     def get(d, k):
         return d[k] if k in d else d[str(k)]
     date = model['Event']['StartDate'][:10]
     full_hd = next((h for since, h in reversed(TRP_FULL_HD) if date >= since), TRP_FULL_HD[0][1])
+    def full_air(f, sex, ref):
+        """HD 7.0-7.9, but in the air as long as a full routine of its DD, and as long as the athlete's other routines."""
+        h, d, t = f.get('Displacement_G', 0), f.get('DifficultyT_G', 0), f.get('TimeTMS_G', 0)
+        if h < TRP_LOW_HD or d < TRP_AIR_DD or sex not in TRP_AIR:
+            return False
+        return t >= TRP_AIR[sex][0] + TRP_AIR[sex][1] * d - TRP_AIR_UNDER and t >= TRP_AIR_SHARE * ref
+
     own = {}
     for c in model['Competitions'].values():
         if c['Discipline'] != 0:
@@ -249,13 +265,14 @@ def estimate_trp(model):
                     f = get(model['Frames'], fid)
                     if not f.get('SubState') and f.get('MarkTTT_G'):
                         own.setdefault(p['Athletes'][0], []).append(f)
-    for fs in own.values():
+    for aid, fs in own.items():
+        sex = get(model['Athletes'], aid).get('Sex')
         for f in fs:
             if 'NElements' in f:
                 continue
             h, e, t = f.get('Displacement_G', 0), f.get('ETotalT_G', 0), f.get('TimeTMS_G', 0)
             ref = max([g.get('TimeTMS_G', 0) for g in fs if g is not f] or [0])
-            if h > 900 or e > 180:
+            if h > 900 or e > 180 or h < TRP_STOPPED_HD and full_air(f, sex, ref):
                 stopped = False
             elif h < TRP_STOPPED_HD or not ref:
                 stopped = h < full_hd
@@ -946,13 +963,14 @@ def main():
     else:
         swiss_timing(pages, book, entries, a.division, a.only)
     book.finish()
+    counted = any('NElements' in f for f in book.m['Frames'].values() if f.get('MarkTTT_G'))   # the book gives the skills done
     estimate_elements(book.m)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, a.id + '.json'), 'w') as f:
         json.dump(book.m, f, separators=(',', ':'), ensure_ascii=False)
     idx_path = os.path.join(OUT, 'index.json')
     idx = json.load(open(idx_path)) if os.path.exists(idx_path) else []
-    idx = [e for e in idx if e['id'] != a.id] + [{'id': a.id, 'name': a.title, 'begin': a.start, 'end': a.end or a.start, 'host': 'Other', 'source': 'results book', 'fig': fig}]
+    idx = [e for e in idx if e['id'] != a.id] + [{'id': a.id, 'name': a.title, 'begin': a.start, 'end': a.end or a.start, 'host': 'Other', 'source': 'results book', 'fig': fig, 'skills': 'counted' if counted else 'estimated'}]
     idx.sort(key=lambda e: e['begin'], reverse=True)
     with open(idx_path, 'w') as f:
         json.dump(idx, f, indent=1, ensure_ascii=False)

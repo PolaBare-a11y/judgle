@@ -119,6 +119,7 @@
             { id: "events",     title: "Events",               description: "Choose the events for the dashboard, AGC and squads",  url: "events.html",           icon: "fas fa-calendar-days" },
             { id: "qualify",    title: "AGC Qualification",    description: "AGC-qualified athletes, squads and teams",              url: "qualify.html",          icon: "fas fa-medal" },
             { id: "athlete",    title: "Athlete Dashboard",    description: "Scores and selection per athlete",                      url: "athlete.html",          icon: "fas fa-user" },
+            { id: "analysis",   title: "Event Analysis",        description: "Medians and comparisons across events",                 url: "analysis.html",         icon: "fas fa-chart-line" },
             { id: "integrity",  title: "Results Integrity",    description: "Check Sporttech results for scoring problems",          url: "integrity.html",        icon: "fas fa-scale-balanced" },
             { id: "history",    title: "Judge History",        description: "Judges' panel roles over time",                         url: "judge-history.html",    icon: "fas fa-clock-rotate-left" },
             { id: "alloc",      title: "Judge Allocation",     description: "Plan judges for WGYM events",                           url: "judge-allocation.html", icon: "fas fa-users-gear",      ownSignin: "allocSignin" },

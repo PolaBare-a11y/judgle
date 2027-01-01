@@ -40,6 +40,8 @@ jobs:
         run: node tests/qualify-run.js
       - name: Athlete Dashboard tests
         run: node tests/athlete-run.js
+      - name: Event Analysis tests
+        run: node tests/analysis-run.js
       - name: Selection rules tests
         run: node tests/selection-run.js
       - name: Qira Timing practice tests

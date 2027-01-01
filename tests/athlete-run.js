@@ -134,6 +134,9 @@ dupEv.Stages[3] = { ID: 3, Kind: 0, Groups: [3] }; dupEv.Groups[3] = { Performan
 dupEv.Frames[5] = dupEv.Frames[1]; dupEv.Frames[6] = dupEv.Frames[2];
 eq('team copy of the individual routines dropped', A.readEvent(dupEv, {}).records.map(r => r.comp.title), ['Senior TRP Male']);
 eq('team qualification: the better routine, no total or 1st routine', [tr.team, tv.r2.map(v => v.value), tv.total, tv.r1, tv.dd.map(v => v.value)], [true, [58120], undefined, undefined, [150]]);
+// The same score and DD by chance, but another routine (a different time of flight): kept
+const twin = JSON.parse(JSON.stringify(dupEv)); twin.Frames[5] = { ...twin.Frames[1], TimeTMS_G: 17000 }; twin.Frames[6] = { ...twin.Frames[2], TimeTMS_G: 17100 };
+eq('team routines that only share a score with the individual ones are kept', A.readEvent(twin, {}).records.length, 2);
 // Team final (stage kind 5) is a final: on the F line, kept even when the team qualification is a copy
 const tf = JSON.parse(JSON.stringify(dupEv));
 tf.Stages[2] = { ID: 2, Kind: 5, Groups: [4] }; tf.Groups[4] = { Performances: [4] }; tf.Performances[4] = { Athletes: [1], Frames: [7] };

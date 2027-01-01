@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Event Analysis - Judgle</title>
+  <meta name="jg-footer" content="Worked out from published Sporttech results and WGYM results books. Groups only: no athlete is named.">
+  <meta name="jg-help" content="analysis">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="data/meta.js"></script>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/integrity.css">
+  <link rel="stylesheet" href="css/analysis.css">
+</head>
+<body>
+  <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
+    <div class="jg-header-title">
+      <h1>Event Analysis</h1>
+      <p class="jg-header-sub" id="headSub">Loading events...</p>
+    </div>
+    <div class="jg-header-actions">
+      <span class="jg-header-status"><span id="liveDot" class="ig-dot wait" title="Connection"></span><span id="statusText" class="ig-status">Starting</span></span>
+      <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="ig-card an-controls" aria-label="What to show">
+      <div class="ig-seg an-views" role="group" aria-label="View" id="viewSeg">
+        <button type="button" data-view="events">Events</button>
+        <button type="button" data-view="time">Over time</button>
+        <button type="button" data-view="ages">Age groups</button>
+        <button type="button" data-view="aus">Aus v world</button>
+      </div>
+      <div class="an-filters">
+        <div class="ig-seg" role="group" aria-label="Discipline" id="discSeg">
+          <button type="button" data-disc="TRP">TRP</button>
+          <button type="button" data-disc="DMT">DMT</button>
+          <button type="button" data-disc="TUM">TUM</button>
+        </div>
+        <div class="ig-seg" role="group" aria-label="Gender" id="sexSeg">
+          <button type="button" data-sex="">Both</button>
+          <button type="button" data-sex="M">Men</button>
+          <button type="button" data-sex="F">Women</button>
+        </div>
+        <div class="ig-seg" role="group" aria-label="Number shown" id="statSeg">
+          <button type="button" data-stat="median">Median</button>
+          <button type="button" data-stat="mean">Average</button>
+        </div>
+        <select id="roundSel" class="ig-select" aria-label="Round"></select>
+      </div>
+    </section>
+
+    <!-- What this view compares: filled in by js/analysis.js -->
+    <section class="ig-card" id="pickCard">
+      <div class="an-head">
+        <h2 id="pickTitle"></h2>
+        <button type="button" class="jg-info" data-info="pickNote" aria-label="About this view"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="pickNote"></p>
+      <div id="pickBody" class="an-pick"></div>
+    </section>
+
+    <section class="ig-card" id="tableCard">
+      <div class="an-head">
+        <h2 id="tableTitle"></h2>
+        <div class="an-actions">
+          <button type="button" class="ig-btn" id="btnCopy" title="Copy the tables to paste into an email"><i class="fa-solid fa-copy" aria-hidden="true"></i> <span>Copy for email</span></button>
+          <button type="button" class="ig-btn ig-ibtn" id="btnLink" title="Copy a link to this view" aria-label="Copy a link to this view"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="columnChips" class="an-chips" role="group" aria-label="Numbers in the table"></div>
+      <div id="warnings"></div>
+      <div id="tables" aria-live="polite"></div>
+      <p class="ig-muted an-key hidden" id="tableKey"></p>
+      <details class="an-notes" id="notesBox">
+        <summary>What&rsquo;s included</summary>
+        <div id="notesBody"></div>
+      </details>
+    </section>
+
+    <section class="ig-card an-chart-card" id="chartCard">
+      <div class="an-head">
+        <h2 id="chartTitle"></h2>
+        <button type="button" class="jg-info" data-info="chartNote" aria-label="How to read the chart"></button>
+      </div>
+      <p class="ig-muted jg-info-text hidden" id="chartNote"></p>
+      <div class="ig-seg an-measures" role="group" aria-label="Number on the chart" id="measureSeg"></div>
+      <p class="an-legend" id="chartLegend"></p>
+      <div id="charts"></div>
+    </section>
+  </main>
+
+  <script src="js/judgle-storage.js"></script>
+  <script src="js/judgle-utils.js"></script>
+  <script src="js/judgle-sporttech.js"></script>
+  <script src="data/help.js"></script>
+  <script src="js/judgle-help.js"></script>
+  <script src="js/integrity-rules.js"></script>
+  <script src="js/qualify-rules.js"></script>
+  <script src="js/athlete-data.js"></script>
+  <script src="js/athlete-rules.js"></script>
+  <script src="js/analysis-rules.js"></script>
+  <script src="js/analysis.js"></script>
+  <script src="js/register-sw.js"></script>
+</body>
+</html>

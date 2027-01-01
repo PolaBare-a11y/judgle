@@ -1,0 +1,281 @@
+/* ==========================================================================
+   EVENT ANALYSIS RULES - pure functions, no page code. Used by analysis.html
+   and by the node tests (tests/analysis-run.js).
+
+   Turns event models (Sporttech events and WGYM results books) into one row per routine or pass, then works out the
+   median, average, spread and completion for any group of them. Reading an event is shared with the Athlete Dashboard
+   (readEvent in js/athlete-rules.js), so both pages count the same routines.
+
+   What counts:
+     Trampoline       complete routines (10 skills). Senior format: every routine. Ages 11-21 and Levels 1-7: not the 1st
+                      routine, which doesn't carry a full DD (unless the competition only had one routine).
+     Double mini,     complete passes, each pass on its own.
+     tumbling
+   Values are in points and seconds.
+
+   Needs js/integrity-rules.js, js/qualify-rules.js and js/athlete-rules.js loaded first.
+
+   EDIT HERE:
+     SMALL              fewer complete routines than this is marked as a small group
+     DD_RULE_FROM       trampoline DD values went up for harder skills (Code of Points 2025-2028)
+     JUNIOR_WORLDS_FROM the year the 15-16s moved from WAGC to the Junior World Championships
+     MEASURES, ROUNDS   the numbers and rounds on offer
+   ========================================================================== */
+(function (root) {
+  'use strict';
+  var node = typeof module !== 'undefined' && module.exports;
+  var IR = root.IntegrityRules || (node ? require('./integrity-rules.js') : null);
+  var A = root.AthleteRules || (node ? require('./athlete-rules.js') : null);
+
+  var SMALL = 10;
+  var DD_RULE_FROM = '2025-01-01';
+  var JUNIOR_WORLDS_FROM = 2025;
+
+  // Age groups in order, by the division id readEvent gives. Levels ('L7', 'L7A') come after them.
+  var AGES = [['Y13', '11-12'], ['Y15', '13-14'], ['JU17', '15-16'], ['J17', '17-21'], ['SEN', 'Senior']];
+  var ROUNDS = [['Q1', 'Qualification'], ['Q2', 'Qualification 2'], ['F', 'Finals'], ['T', 'Team finals']];
+  var DISCS = { TRP: 'Trampoline', DMT: 'Double mini', TUM: 'Tumbling' };
+  var SEXES = [['M', 'Men'], ['F', 'Women']];
+  // div: raw Sporttech units -> points or seconds. mean: always shown as an average (the median landing penalty is mostly 0).
+  var MEASURES = {
+    TRP: [
+      { id: 'tof', label: 'ToF', name: 'Time of flight', div: 1000 }, { id: 'dd', label: 'DD', name: 'DD', div: 10 },
+      { id: 'e', label: 'E', name: 'Execution', div: 10 }, { id: 'hd', label: 'HD', name: 'HD', div: 100 }, { id: 'total', label: 'Total', name: 'Routine total', div: 1000 }
+    ],
+    DMT: [
+      { id: 'dd', label: 'DD', name: 'DD (one pass)', div: 10 }, { id: 'e', label: 'E', name: 'Execution (one pass)', div: 10 },
+      { id: 'pen', label: 'Landing', name: 'Landing penalty (CJP), average', div: 10, mean: true, lower: true }, { id: 'total', label: 'Total', name: 'Pass total', div: 1000 }
+    ]
+  };
+  MEASURES.TUM = MEASURES.DMT;
+  function measure(disc, id) { return MEASURES[disc].filter(function (m) { return m.id === id; })[0] || MEASURES[disc][0]; }
+
+  /* ---------- events ---------- */
+  // What kind of event this is, from its name.
+  var KINDS = [
+    ['jworlds', /\bjunior world/i], ['wagc', /\bworld age[\s-]*group|\bwagc\b/i], ['games', /\bworld games\b|olympic/i], ['wcup', /\bworld\s*cup\b/i],
+    ['worlds', /\bworld (championships|champs)\b|\bworlds\b/i], ['clubs', /\bnational clubs?\b|\baus\b.*\bclubs?\b/i],
+    ['agc', /australian (gymnastics |gymsports )?championships|\bAGC\b/i]
+  ];
+  function kindOf(ev) { var hit = KINDS.filter(function (k) { return k[1].test(ev.name || ''); })[0]; return hit ? hit[0] : 'other'; }
+  function yearOf(ev) { return +(ev.begin || '').slice(0, 4) || null; }
+  function isOverseas(ev) { return ev.host ? ev.host === 'Other' : !IR.isAustralianEvent(ev.name || ''); }
+  var SHORT = { jworlds: 'Junior Worlds', wagc: 'WAGC', worlds: 'Worlds', clubs: 'National Clubs', agc: 'AGC' };
+  // "FIG Trampoline World Cup Baku 2024 (AGF Trophy)" -> "Baku World Cup 2024". noYear: when every event on show is the same year.
+  function shortName(ev, noYear) {
+    var k = kindOf(ev), y = yearOf(ev), name = SHORT[k];
+    if (k === 'wcup') {
+      var place = (ev.name || '').replace(/\([^)]*\)/g, ' ').replace(/\b(FIG|WGYM|trampoline|tumbling|gymnastics|world\s*cup|and|20\d\d)\b|&/gi, ' ').replace(/\s+/g, ' ').trim();
+      name = (place ? place + ' ' : '') + 'World Cup';
+    }
+    if (!name) return (ev.name || ev.id || '').replace(/^(FIG|WGYM)\s+/i, '').replace(/\s*\((trampoline gymnastics)\)/i, '').trim();
+    return name + (y && !noYear ? ' ' + y : '');
+  }
+  function newestFirst(a, b) { return (b.begin || '').localeCompare(a.begin || ''); }
+  var WORLD_ORDER = ['worlds', 'jworlds', 'wagc'];
+  // The world championship events of each year as one choice: Worlds, Junior Worlds and WAGC. The 2023 Junior Worlds are left
+  // out (16 athletes an event, and the 15-16s were at WAGC that year).
+  function worldSets(events) {
+    var by = {};
+    events.forEach(function (ev) {
+      var k = kindOf(ev), y = yearOf(ev);
+      if (!y || WORLD_ORDER.indexOf(k) < 0 || (k === 'jworlds' && y < JUNIOR_WORLDS_FROM)) return;
+      (by[y] = by[y] || []).push(ev);
+    });
+    return Object.keys(by).sort().reverse().map(function (y) {
+      var list = by[y].sort(function (a, b) { return WORLD_ORDER.indexOf(kindOf(a)) - WORLD_ORDER.indexOf(kindOf(b)); });
+      return { id: 'w' + y, year: +y, label: 'World championships ' + y, ids: list.map(function (e) { return e.id; }) };
+    });
+  }
+  // Events that run every year, for Over time. ages: which age groups they have (null: read from the events).
+  var SERIES = [
+    { id: 'worlds', label: 'World Championships', kinds: ['worlds'] },
+    { id: 'ages', label: 'WAGC and Junior Worlds', kinds: ['wagc', 'jworlds'] },
+    { id: 'wcup', label: 'World Cups', kinds: ['wcup'] },
+    { id: 'agc', label: 'AGC', kinds: ['agc'] },
+    { id: 'clubs', label: 'National Clubs', kinds: ['clubs'] }
+  ];
+  function seriesEvents(events, id) {
+    var s = SERIES.filter(function (x) { return x.id === id; })[0]; if (!s) return [];
+    return events.filter(function (ev) {
+      var k = kindOf(ev); return s.kinds.indexOf(k) > -1 && !(k === 'jworlds' && yearOf(ev) < JUNIOR_WORLDS_FROM);
+    }).sort(function (a, b) { return -newestFirst(a, b); });
+  }
+
+  /* ---------- rows: one per routine or pass ---------- */
+  function groupOf(source) {
+    if (!source) return null;
+    if (source.kind === 'intl') return source.div;
+    return 'L' + source.level + (source.a ? 'A' : '');
+  }
+  function groupLabel(g) { var hit = AGES.filter(function (x) { return x[0] === g; })[0]; return hit ? hit[1] : 'Level ' + String(g).slice(1); }
+  function groupRank(g) {
+    for (var i = 0; i < AGES.length; i++) if (AGES[i][0] === g) return i;
+    return 100 + parseInt(String(g).slice(1), 10) * 2 + (/A$/.test(g) ? 1 : 0);
+  }
+  // Australian: entered as AUS overseas; at an Australian event, anyone not entered by another country.
+  function isAus(r, overseas) {
+    var rep = r.athlete.clubEntered || '';
+    return overseas ? /^AUS\d?$/.test(String(r.athlete.nation || rep).trim()) : !A.isOtherNation(rep);
+  }
+  // ev: { id, name, begin, host } -> [{ ev, disc, group, sex, round, who, aus, fin, complete, v: { tof, dd, e, hd, total, pen } }]
+  function routines(model, ev) {
+    var overseas = isOverseas(ev), out = [], fin = {};
+    var recs = A.readEvent(model, { id: ev.id, host: overseas ? 'Other' : ev.host || 'Australia' }).records.filter(function (r) {
+      return !A.DISC_FROM[r.disc] || !r.event.date || r.event.date >= A.DISC_FROM[r.disc];
+    });
+    recs.forEach(function (r) { if (r.phase === 'F' && !r.team) fin[r.comp.id + '|' + r.aid] = true; });
+    recs.forEach(function (r) {
+      var g = groupOf(r.source), sex = r.compGender || r.athlete.gender;
+      if (!g || !MEASURES[r.disc] || (sex !== 'M' && sex !== 'F')) return;
+      r.routines.forEach(function (x) {
+        if (r.disc === 'TRP' && r.phase === 'Q' && !r.senior && !r.single && x.n === 1) return;      // the 1st routine: no full DD
+        var trp = r.disc === 'TRP';
+        out.push({ ev: ev.id, disc: r.disc, group: g, sex: sex, who: r.comp.id + '|' + r.aid,
+          round: r.team ? 'T' : r.phase === 'F' ? 'F' : x.kind === 6 ? 'Q2' : 'Q1',
+          aus: isAus(r, overseas), fin: !!fin[r.comp.id + '|' + r.aid], complete: x.complete,
+          // A results book doesn't give the penalty by itself: it is what is missing from the pass total.
+          v: { tof: trp && x.tof ? x.tof / 1000 : null, dd: x.dd / 10, e: x.e / 10, hd: trp && x.hd ? x.hd / 100 : null, total: x.mark / 1000,
+            pen: trp ? null : x.pen != null ? x.pen / 10 : Math.max(0, Math.round((x.e + x.dd) - x.mark / 100) / 10) } });
+      });
+    });
+    return out;
+  }
+  // f: { disc, sex, group, round, who: 'all' | 'fin' | 'aus' | 'world' (not Australian), evs: [ids] } - anything left out matches all
+  function pick(rows, f) {
+    return rows.filter(function (r) {
+      return (!f.disc || r.disc === f.disc) && (!f.sex || r.sex === f.sex) && (!f.group || r.group === f.group) && (!f.round || r.round === f.round) &&
+        (!f.evs || f.evs.indexOf(r.ev) > -1) && (!f.who || f.who === 'all' || (f.who === 'fin' ? r.fin : f.who === 'aus' ? r.aus : !r.aus));
+    });
+  }
+  function groupsIn(rows) {
+    var seen = {}; rows.forEach(function (r) { seen[r.group] = 1; });
+    return Object.keys(seen).sort(function (a, b) { return groupRank(a) - groupRank(b); });
+  }
+
+  /* ---------- numbers ---------- */
+  function quantile(sorted, q) {
+    if (!sorted.length) return null;
+    var i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+  }
+  // One number across the complete routines: null when there are none.
+  function describe(rows, id) {
+    var vals = rows.filter(function (r) { return r.complete && r.v[id] != null; }).map(function (r) { return r.v[id]; }).sort(function (a, b) { return a - b; });
+    if (!vals.length) return null;
+    return { n: vals.length, median: quantile(vals, 0.5), mean: vals.reduce(function (s, v) { return s + v; }, 0) / vals.length,
+      min: vals[0], max: vals[vals.length - 1], q1: quantile(vals, 0.25), q3: quantile(vals, 0.75), vals: vals };
+  }
+  function completion(rows) {
+    var done = rows.filter(function (r) { return r.complete; }).length;
+    return { done: done, started: rows.length, pct: rows.length ? done / rows.length * 100 : null };
+  }
+  // The number to show: the median or average, except for measures always shown as an average.
+  function shown(d, m, stat) { return d ? (m.mean || stat === 'mean' ? d.mean : d.median) : null; }
+  // Two decimals, halves rounded up (15.485 is held as 15.48499...).
+  function fmt(v) { return v == null || !isFinite(v) ? '-' : (Math.round((v + (v < 0 ? -1e-9 : 1e-9)) * 100) / 100).toFixed(2); }
+  function fmtGap(v) { return v == null ? '-' : (Math.round(v * 100) > 0 ? '+' : Math.round(v * 100) < 0 ? '\u2212' : '') + fmt(Math.abs(v)); }
+
+  // Table rows for the events chosen: each event's age groups, with an "all" row first for WAGC.
+  // f: { disc, round, who, group } -> [{ ev, group ('' = all ages), sexes: { M: cell, F: cell } }], cell: { completion, by: { measure id: describe } }
+  function summary(rows, events, f) {
+    var out = [];
+    events.forEach(function (ev) {
+      var mine = pick(rows, { evs: [ev.id], disc: f.disc, round: f.round, who: f.who }), groups = groupsIn(mine).filter(function (g) { return !f.group || g === f.group; });
+      var list = (kindOf(ev) === 'wagc' && groups.length > 1 ? [''] : []).concat(groups);
+      list.forEach(function (g) {
+        var sexes = {};
+        SEXES.forEach(function (s) {
+          var cell = pick(mine, { sex: s[0], group: g }); if (!cell.length) return;
+          var by = {}; MEASURES[f.disc].forEach(function (m) { by[m.id] = describe(cell, m.id); });
+          sexes[s[0]] = { completion: completion(cell), by: by, rows: cell };
+        });
+        if (sexes.M || sexes.F) out.push({ ev: ev, group: g, sexes: sexes });
+      });
+    });
+    return out;
+  }
+  // One line of numbers per event: everyone, finalists and Australians.
+  function lines(rows, id) {
+    return { all: describe(rows, id), fin: describe(pick(rows, { who: 'fin' }), id), aus: describe(pick(rows, { who: 'aus' }), id), completion: completion(rows) };
+  }
+  // Australians against the rest of the world, per age group. ahead: the share (%) of the world's routines the Australian number beats.
+  function against(ausRows, worldRows, m, stat) {
+    var groups = groupsIn(ausRows.concat(worldRows)).filter(function (g) { return pick(ausRows, { group: g }).length && pick(worldRows, { group: g }).length; });
+    return groups.map(function (g) {
+      var a = pick(ausRows, { group: g, who: 'aus' }), w = pick(worldRows, { group: g, who: 'world' });
+      var da = describe(a, m.id), dw = describe(w, m.id), df = describe(pick(worldRows, { group: g, who: 'fin' }), m.id);
+      var va = shown(da, m, stat), vw = shown(dw, m, stat), ahead = null;
+      if (va != null && dw) {
+        var beat = 0; dw.vals.forEach(function (v) { beat += Math.abs(v - va) < 1e-9 ? 0.5 : (m.lower ? v > va : v < va) ? 1 : 0; });
+        ahead = beat / dw.vals.length * 100;
+      }
+      return { group: g, aus: da, world: dw, fin: df, ausRows: a, worldRows: w, gap: va != null && vw != null ? va - vw : null, ahead: ahead };
+    }).filter(function (x) { return x.aus && x.world; });
+  }
+
+  /* ---------- what to say about the numbers ---------- */
+  function hdNew(ev) { return (ev.begin || '') >= (isOverseas(ev) ? A.HD_WORLD_RULE_FROM : A.HD_RULE_FROM); }
+  function straddles(events, test) { return events.some(test) && !events.every(test); }
+  function listed(words) { return words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1]; }
+  // Warnings for a comparison: rule changes between the events. ids: the measures on show.
+  function warnings(disc, events, ids) {
+    var out = [], has = function (id) { return ids.indexOf(id) > -1; };
+    if (disc !== 'TRP') return out;
+    if ((has('dd') || has('total')) && straddles(events, function (ev) { return (ev.begin || '') >= DD_RULE_FROM; }))
+      out.push('DD values for harder skills went up on 1 January 2025, so part of any DD rise is the new values.');
+    if ((has('hd') || has('total')) && straddles(events, hdNew))
+      out.push('Harsher HD deductions began in late 2026 (17 September in Australia, 1 November at WGYM events), so HD before and after doesn\u2019t compare directly.');
+    return out;
+  }
+  var ROUND_TEXT = { Q1: 'the first round of qualification', Q2: 'Qualification 2', F: 'finals', T: 'team finals' };
+  // What the numbers include and leave out, for under the table and in the email copy.
+  // o: { disc, round, who, events, rows }
+  function notes(o) {
+    var trp = o.disc === 'TRP', unit = trp ? 'routines' : 'passes', inc = [], not = [];
+    var groups = groupsIn(o.rows), young = groups.some(function (g) { return g !== 'SEN' && !(g.charAt(0) === 'L' && parseInt(g.slice(1), 10) >= 8); });
+    var old = groups.some(function (g) { return g === 'SEN' || (g.charAt(0) === 'L' && parseInt(g.slice(1), 10) >= 8); });
+    inc.push('Individual ' + DISCS[o.disc].toLowerCase() + ', ' + ROUND_TEXT[o.round] + ', complete ' + unit + ' only');
+    if (o.who === 'fin' && o.round !== 'F') inc.push('Only athletes who went on to a final');
+    if (o.who === 'aus') inc.push('Only Australian athletes');
+    if (trp && o.round === 'Q1') {
+      if (old) inc.push('Senior: both qualification routines');
+      if (young) inc.push((old ? 'Younger age groups' : 'All age groups') + ': the 2nd routine only');
+    }
+    if (!trp) inc.push('Each pass on its own');
+    var est = o.events.filter(function (ev) { return ev.skills === 'estimated'; }).map(function (ev) { return shortName(ev); });
+    if (est.length) inc.push(listed(est) + ': the results book doesn\u2019t list the skills done, so which ' + unit + ' were complete is a close estimate');
+    not.push('Interrupted ' + unit);
+    var others = ROUNDS.filter(function (r) { return r[0] !== o.round; }).map(function (r) { return r[0] === 'Q1' ? 'The first round of qualification' : r[1]; });
+    not.push(listed(others.map(function (t, i) { return i ? t.charAt(0).toLowerCase() === 'q' ? t : t.toLowerCase() : t; })));
+    if (trp && o.round === 'Q1' && young) not.push('1st routines of the younger age groups, as they don\u2019t carry a full DD');
+    return { inc: inc, not: not };
+  }
+
+  /* ---------- copy for email ----------
+     sections: [{ title, head: [..], rows: [[..]] }] -> { html, text }: a table that pastes into an email, and a plain copy */
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function emailCopy(title, sections, note) {
+    var td = 'border:1px solid #ccc;padding:5px 8px', html = '<p><b>' + esc(title) + '</b></p>', text = title + '\n';
+    sections.forEach(function (s) {
+      if (s.title) { html += '<p><b>' + esc(s.title) + '</b></p>'; text += '\n' + s.title.toUpperCase(); }
+      text += ' (' + s.head.slice(1).join(' / ') + ')\n';
+      html += '<table cellspacing="0" style="border-collapse:collapse"><tr style="background:#f0f0f0">' + s.head.map(function (h, i) { return '<th align="' + (i ? 'right' : 'left') + '" style="' + td + '">' + esc(h) + '</th>'; }).join('') + '</tr>' +
+        s.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td align="' + (i ? 'right' : 'left') + '" style="' + td + '">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+      text += s.rows.map(function (r) { return r[0] + ': ' + r.slice(1).join(' / '); }).join('\n') + '\n';
+    });
+    [['What\u2019s included', note.inc.concat(note.warn || [])], ['What\u2019s not', note.not]].forEach(function (b) {
+      if (!b[1].length) return;
+      html += '<p><b>' + b[0] + '</b></p><ul>' + b[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      text += '\n' + b[0] + '\n' + b[1].map(function (x) { return '- ' + x; }).join('\n') + '\n';
+    });
+    return { html: html, text: text };
+  }
+
+  var API = { SMALL: SMALL, DD_RULE_FROM: DD_RULE_FROM, AGES: AGES, ROUNDS: ROUNDS, DISCS: DISCS, SEXES: SEXES, MEASURES: MEASURES, SERIES: SERIES,
+    measure: measure, kindOf: kindOf, yearOf: yearOf, isOverseas: isOverseas, shortName: shortName, worldSets: worldSets, seriesEvents: seriesEvents, newestFirst: newestFirst,
+    routines: routines, pick: pick, groupsIn: groupsIn, groupLabel: groupLabel, describe: describe, completion: completion, shown: shown, fmt: fmt, fmtGap: fmtGap,
+    summary: summary, lines: lines, against: against, hdNew: hdNew, warnings: warnings, notes: notes, emailCopy: emailCopy };
+  if (node) module.exports = API;
+  else root.AnalysisRules = API;
+})(this);

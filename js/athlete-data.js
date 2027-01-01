@@ -20,7 +20,7 @@
     // gymnastics.sport (results book under its documents).
     D.loadBooks = function () {
       return fetch('data/events/index.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
-        D.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true, fig: e.fig || null }; });
+        D.books = (Array.isArray(l) ? l : []).map(function (e) { return { id: e.id, name: e.name, begin: e.begin, end: e.end, host: 'Other', hosts: [], book: true, fig: e.fig || null, skills: e.skills || 'estimated' }; });
       }, function () { D.books = []; });
     };
     D.book = function (id) { return D.books.filter(function (b) { return b.id === id; })[0] || null; };
