@@ -1,7 +1,7 @@
 /* ==========================================================================
    EVENT ANALYSIS (analysis.html)
-   Medians, averages, spread and completion for whole groups of routines: by event, over the years, by age group, and
-   Australia against the rest of the world. No athlete is named. Rules in js/analysis-rules.js.
+   Medians, averages, spread and completion for whole groups of routines, what it took to reach the semi-final and final,
+   trends from event to event, and Australia against the rest of the world. No athlete is named. Rules in js/analysis-rules.js.
    Events: every WGYM results book (data/events), and the events on the suite's list (events.html) through the proxy.
    An event is only downloaded when a view needs it. The choices are kept in the address, so a link opens the same view.
    ========================================================================== */
@@ -12,9 +12,11 @@
   var esc = JudgleUtils.escapeHtml;
   var DATA = window.AthleteData.create(JudgleSporttech.proxyBase());
 
-  var VIEWS = ['events', 'time', 'ages', 'aus'];
-  var S = { view: 'events', disc: 'TRP', sex: '', round: 'Q1', stat: 'median', ev: null, group: '', who: 'all', hide: [], range: false, m: '',
-    series: 'worlds', age: '', set: '', aus: 'same', world: '' };
+  var VIEWS = ['events', 'time', 'aus'];
+  // lev: rows added under each event in the table. marks: levels marked on the strips. lines: lines on the trend chart.
+  var S = { view: 'events', disc: 'TRP', sex: '', round: 'Q1', stat: 'median', ev: null, group: '', who: 'all', hide: [], range: false, lev: [], marks: ['p75', 'semi', 'fin'], m: '',
+    series: 'intl', age: '', year: '', lines: ['all', 'semi', 'fin', 'aus'], aus: 'same', world: '' };
+  var LISTS = ['ev', 'hide', 'lev', 'marks', 'lines'], LEVELS = [['p75', '75%'], ['semi', 'Semi-final'], ['fin', 'Final']];
   var events = [], byId = {}, rowsOf = {}, failed = {}, run = 0, last = null;
 
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
@@ -26,21 +28,23 @@
     Object.keys(DEFAULTS).forEach(function (k) {
       if (!q.has(k)) return;
       var v = q.get(k);
-      S[k] = k === 'ev' || k === 'hide' ? v.split(',').filter(Boolean) : k === 'range' ? v === '1' : v;
+      S[k] = LISTS.indexOf(k) > -1 ? v.split(',').filter(function (x) { return x && x !== 'none'; }) : k === 'range' ? v === '1' : v;
     });
+    if (S.view === 'ages') S.view = 'time';         // the age group view became part of Trends
     if (VIEWS.indexOf(S.view) < 0) S.view = 'events';
     if (!R.MEASURES[S.disc]) S.disc = 'TRP';
     if (!R.ROUNDS.some(function (r) { return r[0] === S.round; })) S.round = 'Q1';
     if (S.stat !== 'mean') S.stat = 'median';
     if (S.sex !== 'M' && S.sex !== 'F') S.sex = '';
   }
-  var USED = { events: ['ev', 'group', 'who', 'hide', 'range'], time: ['series', 'age'], ages: ['set'], aus: ['aus', 'world'] };
+  var USED = { events: ['ev', 'group', 'who', 'hide', 'range', 'lev', 'marks'], time: ['series', 'age', 'year', 'lines'], aus: ['aus', 'world', 'marks'] };
   function address() {
     var q = new URLSearchParams(), proxy = new URLSearchParams(location.search).get('proxy');
     if (proxy) q.set('proxy', proxy);
     ['view', 'disc', 'sex', 'round', 'stat', 'm'].concat(USED[S.view]).forEach(function (k) {
       var v = Array.isArray(S[k]) ? S[k].join(',') : S[k] === true ? '1' : S[k] === false ? '' : S[k] || '';
-      if (v && v !== String(DEFAULTS[k])) q.set(k, v);
+      if (v === String(DEFAULTS[k] == null ? '' : DEFAULTS[k])) return;
+      if (v || Array.isArray(DEFAULTS[k])) q.set(k, v || 'none');      // every button in a list turned off
     });
     var s = q.toString().replace(/%2C/g, ',');
     return location.pathname + (s ? '?' + s : '');
@@ -117,6 +121,7 @@
       ready(ids);
       $('headSub').textContent = events.length + ' events \u00b7 ' + R.DISCS[S.disc].toLowerCase() + ' \u00b7 ' + R.ROUNDS.filter(function (r) { return r[0] === S.round; })[0][1].toLowerCase();
       hideTip();
+      document.querySelector('main').classList.toggle('an-chart-first', S.view === 'time');
       VIEW[S.view].draw(rows, sets);
     });
   }
@@ -129,9 +134,9 @@
     $('tables').innerHTML = !any ? '<p class="an-empty">' + esc(note.empty || 'No ' + unit() + ' for this choice. Try another round or discipline.') + '</p>' : sections.filter(function (s) { return s.rows.length; }).map(function (s) {
       return (s.title ? '<h3 class="an-sex">' + esc(s.title) + '</h3>' : '') + '<div class="ig-table-wrap an-table"><table><thead><tr>' + s.head.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         s.rows.map(function (r) {
-          return '<tr' + (r.all ? ' class="an-all"' : '') + '>' + r.cells.map(function (c, i) {
+          return '<tr' + (r.all ? ' class="an-all"' : r.sub ? ' class="an-sub"' : r.open ? ' class="an-open"' : '') + '>' + r.cells.map(function (c, i) {
             if (c.few) marks.few = true; if (/^\u2248/.test(c.text)) marks.est = true;
-            return '<td' + (c.few ? ' class="an-few"' : '') + '>' + esc(c.text) + (c.few && i ? '*' : '') + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</td>';
+            return '<td' + (c.few ? ' class="an-few"' : '') + '>' + (c.home ? AUS_TAG : '') + (c.key ? KEY[c.key] : '') + esc(c.text) + (c.few && i ? '*' : '') + (c.small ? '<small>' + esc(c.small) + '</small>' : '') + '</td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>';
     }).join('');
@@ -143,27 +148,45 @@
       return { title: s.title, head: s.head, rows: s.rows.map(function (r) { return r.cells.map(function (c, i) { return c.text + (c.few && i ? '*' : '') + (c.small ? ' (' + c.small + ')' : ''); }); }) };
     }), note: { inc: note.inc.concat(marks.few ? ['* fewer than ' + R.SMALL + ' complete ' + unit()] : []), warn: warn, not: note.not } };
   }
+  var AUS_TAG = '<span class="an-home">AUS</span> ';
+  // Buttons that show and hide things on a chart, each with its own mark, so they double as the key.
+  function chips(list, on, attr) {
+    return list.map(function (c) { var o = on.indexOf(c[0]) > -1; return '<button type="button" class="an-chip an-chip-key' + (o ? ' on' : '') + '" data-' + attr + '="' + c[0] + '" aria-pressed="' + o + '">' + (c[2] ? KEY[c[2]] : '') + esc(c[1]) + '</button>'; }).join('');
+  }
   function measureSeg() {
     var m = chartMeasure();
     $('measureSeg').innerHTML = measures().map(function (x) { return '<button type="button" data-m="' + x.id + '"' + (x.id === m.id ? ' class="on"' : '') + ' aria-pressed="' + (x.id === m.id) + '">' + esc(x.label) + '</button>'; }).join('');
   }
   function chartHead(title, note, keys) {
-    $('chartTitle').textContent = title; $('chartNote').textContent = note; $('charts').innerHTML = '';
+    $('chartTitle').textContent = title; $('chartNote').textContent = note; $('charts').innerHTML = ''; $('chartChips').innerHTML = '';
     $('chartLegend').innerHTML = keys.map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
     measureSeg();
   }
+  function lineKey(c) { return '<svg width="20" height="10"><line class="an-line ' + c + '" x1="0" x2="20" y1="5" y2="5"/><circle class="an-pt ' + c + '" cx="10" cy="5" r="4"/></svg>'; }
   var KEY = {
     dot: '<svg width="9" height="9"><circle class="an-dot" cx="4.5" cy="4.5" r="3.5"/></svg>', aus: '<svg width="11" height="11"><circle class="an-dot-aus" cx="5.5" cy="5.5" r="4.5"/></svg>',
     half: '<svg width="18" height="10"><rect class="an-half" width="18" height="10" rx="2"/></svg>', mid: '<svg width="4" height="12"><line class="an-mid" x1="2" x2="2" y1="0" y2="12"/></svg>',
     midAus: '<svg width="12" height="12"><path class="an-mid-aus" d="M6 0L12 6L6 12L0 6Z"/></svg>',
+    p75: '<svg width="6" height="13"><line class="an-lv p75" x1="3" x2="3" y1="0" y2="13"/></svg>',
+    semi: '<svg width="9" height="14"><path class="an-lv-tip semi" d="M4.5 6L8.5 13H.5Z"/><line class="an-lv semi" x1="4.5" x2="4.5" y1="0" y2="9"/></svg>',
+    fin: '<svg width="9" height="14"><path class="an-lv-tip fin" d="M4.5 6L8.5 13H.5Z"/><line class="an-lv fin" x1="4.5" x2="4.5" y1="0" y2="9"/></svg>',
+    dSemi: '<svg width="9" height="9"><circle class="an-dot semi" cx="4.5" cy="4.5" r="3.5"/></svg>', dFin: '<svg width="9" height="9"><circle class="an-dot fin" cx="4.5" cy="4.5" r="3.5"/></svg>',
+    home: '<svg width="12" height="12"><path class="an-mid-aus" d="M6 0L12 6L6 12L0 6Z"/></svg>',
     few: '<svg width="11" height="11"><circle class="an-key-few" cx="5.5" cy="5.5" r="4"/></svg>',
-    s1: '<svg width="20" height="10"><line class="an-line s1" x1="1" x2="19" y1="5" y2="5"/><circle class="an-pt s1" cx="10" cy="5" r="4"/></svg>',
-    s2: '<svg width="20" height="10"><line class="an-line s2" x1="1" x2="19" y1="5" y2="5"/><circle class="an-pt s2" cx="10" cy="5" r="4"/></svg>',
-    s3: '<svg width="20" height="10"><line class="an-line s3" x1="1" x2="19" y1="5" y2="5"/><circle class="an-pt s3" cx="10" cy="5" r="4"/></svg>'
+    lAll: lineKey('all'), lP75: lineKey('p75'), lSemi: lineKey('semi'), lFin: lineKey('fin'), lAus: '<svg width="11" height="10"><circle class="an-pt aus" cx="5.5" cy="5" r="4"/></svg>'
   };
 
-  /* ---------- the four views ---------- */
+  /* ---------- the three views ---------- */
   var VIEW = {};
+
+  var LEVEL_NOTE = '75%: three quarters are below it. Semi-final and Final: on Total, the lowest score that got through, where one routine decides it. On the other numbers, what three in four of those who got through reached. The semi-final is Qualification 2; WAGC goes straight to a final.';
+  function marked(id) { return S.marks.indexOf(id) > -1; }
+  function markChips() { $('chartChips').innerHTML = chips(LEVELS.map(function (l) { return [l[0], l[1], l[0]]; }), S.marks, 'mark'); }
+  // Dots are coloured by how far the athlete went, when that level is switched on.
+  function dotKeys(aus, rest) {
+    var semi = marked('semi') && S.round === 'Q1', fin = marked('fin') && (S.round === 'Q1' || S.round === 'Q2');
+    return [['dot', S.disc === 'TRP' ? 'One routine' : 'One pass']].concat(semi ? [['dSemi', 'Semi-finalist']] : [], fin ? [['dFin', 'Finalist']] : [], aus ? [['aus', 'Australian']] : [], rest);
+  }
 
   // 1. Events: a table of the events chosen, and the spread of one number.
   VIEW.events = {
@@ -177,7 +200,8 @@
       $('pickTitle').textContent = 'Events to compare';
       $('pickNote').textContent = 'Add one or more events: each gets its own rows in the table. World championships adds Worlds, Junior Worlds and WAGC of that year together. Tap an event to take it off. Australian events come from the Events page.';
       $('pickBody').innerHTML = '<div class="an-chips">' + evs.map(function (e) {
-        return '<button type="button" class="an-chip an-chip-ev" data-drop="' + esc(e.id) + '" aria-label="Take off ' + esc(R.shortName(e)) + '">' + esc(R.shortName(e)) + '<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+        var home = !R.isOverseas(e);
+        return '<button type="button" class="an-chip an-chip-ev' + (home ? ' an-chip-home' : '') + '" data-drop="' + esc(e.id) + '" aria-label="Take off ' + esc(R.shortName(e)) + '">' + (home ? AUS_TAG : '') + esc(R.shortName(e)) + '<i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
       }).join('') + '</div><div class="an-pick-row">' +
         select('addEvent', 'Add events', option('', 'Choose...', true) + '<optgroup label="A whole year">' + sets.map(function (s) { return option(s.id, s.label); }).join('') + '</optgroup>' +
           byYear(events.filter(function (e) { return S.ev.indexOf(e.id) < 0; })), true) +
@@ -186,6 +210,7 @@
 
       var cols = measures().filter(function (m) { return S.hide.indexOf(m.id) < 0; });
       $('columnChips').innerHTML = measures().map(function (m) { var on = S.hide.indexOf(m.id) < 0; return '<button type="button" class="an-chip' + (on ? ' on' : '') + '" data-col="' + m.id + '" aria-pressed="' + on + '">' + esc(m.label) + '</button>'; }).join('') +
+        '<span class="an-chip-sep" aria-hidden="true"></span>' + LEVELS.map(function (l) { var on = S.lev.indexOf(l[0]) > -1; return '<button type="button" class="an-chip' + (on ? ' on' : '') + '" data-lev="' + l[0] + '" aria-pressed="' + on + '">' + l[1] + '</button>'; }).join('') +
         '<button type="button" class="an-chip' + (S.range ? ' on' : '') + '" data-range aria-pressed="' + S.range + '">Range</button>';
       var sum = R.summary(rows, evs, { disc: S.disc, round: S.round, who: S.who, group: S.group }), noYear = sameYear(evs);
       function label(r) {
@@ -193,107 +218,101 @@
         return R.shortName(r.ev, noYear) + (r.group === '' ? ' (all)' : r.group === 'SEN' && !many ? '' : R.kindOf(r.ev) === 'jworlds' ? ' (15-16)' : ' ' + R.groupLabel(r.group));
       }
       var sections = sexes().map(function (s) {
-        return { title: s[1], head: ['Event'].concat(cols.map(function (m) { return m.label + (m.mean && S.stat !== 'mean' ? ' (avg)' : ''); }), 'Complete'), rows: sum.filter(function (r) { return r.sexes[s[0]]; }).map(function (r) {
+        return { title: s[1], head: ['Event'].concat(cols.map(function (m) { return m.label + (m.mean && S.stat !== 'mean' ? ' (avg)' : ''); }), 'Complete'), rows: [].concat.apply([], sum.filter(function (r) { return r.sexes[s[0]]; }).map(function (r) {
           var c = r.sexes[s[0]], est = r.ev.skills === 'estimated' ? '\u2248' : '', small = c.completion.done < R.SMALL;
-          return { all: r.group === '', cells: [{ text: label(r) }].concat(cols.map(function (m) {
+          var more = !c.levels ? [] : LEVELS.filter(function (l) {
+            return S.lev.indexOf(l[0]) > -1 && cols.some(function (m) { return c.levels[m.id][l[0]] != null; });
+          });
+          return [{ all: r.group === '', open: more.length > 0, cells: [{ text: label(r), home: !R.isOverseas(r.ev) }].concat(cols.map(function (m) {
             var d = c.by[m.id]; return { text: val(d, m), few: !!d && small, small: S.range && d ? R.fmt(d.min) + '-' + R.fmt(d.max) : '' };
-          }), { text: est + Math.round(c.completion.pct) + '%', small: c.completion.done + '/' + c.completion.started }) };
-        }) };
+          }), { text: est + Math.round(c.completion.pct) + '%', small: c.completion.done + '/' + c.completion.started }) }].concat(more.map(function (l) {
+            var n = l[0] === 'semi' ? c.levels.total.nSemi : l[0] === 'fin' ? c.levels.total.nFin : 0;
+            return { sub: true, cells: [{ text: l[1], key: l[0] }].concat(cols.map(function (m) { return { text: R.fmt(c.levels[m.id][l[0]]) }; }), { text: n ? 'top ' + n : '' }) };
+          }));
+        })) };
       });
-      var note = R.notes({ disc: S.disc, round: S.round, who: S.who, events: evs, rows: here });
+      var note = R.notes({ disc: S.disc, round: S.round, who: S.who, events: evs, rows: here, levels: S.lev });
       if (!evs.length) note.empty = 'Add an event above.';
       tables((noYear && evs.length ? R.yearOf(evs[0]) + ': ' : '') + statName() + 's', sections, note, evs, cols.map(function (m) { return m.id; }));
 
       var m = chartMeasure(), mixed = here.some(function (r) { return r.aus; }) && here.some(function (r) { return !r.aus; });
-      if (m.lower) chartHead('Spread', 'Each circle is one size of landing penalty: the bigger it is, the more passes got it. The line is the average. Lower is better.', [['dot', 'Share of passes'], ['mid', 'Average']]);
-      else chartHead('Spread', 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of them and the line is the ' + statName().toLowerCase() + '. Tap a row for its numbers.',
-        [['dot', S.disc === 'TRP' ? 'One routine' : 'One pass']].concat(mixed ? [['aus', 'Australian']] : [], [['half', 'Middle half'], ['mid', statName()]]));
+      if (m.lower) chartHead('Spread', 'Each circle is one size of landing penalty: the bigger it is, the more passes got it. The line is the average. Lower is better. ' + LEVEL_NOTE, [['dot', 'Share of passes'], ['mid', 'Average']]);
+      else chartHead('Spread', 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of them and the white line is the ' + statName().toLowerCase() + '. ' + LEVEL_NOTE + ' Tap a row for its numbers.', dotKeys(mixed, [['half', 'Middle half'], ['mid', statName()]]));
+      markChips();
       var list = sum.filter(function (r) { return r.group !== ''; });
       strips(sexes().map(function (s) {
         return { title: s[1], rows: list.filter(function (r) { return r.sexes[s[0]] && r.sexes[s[0]].by[m.id]; }).map(function (r) {
-          var c = r.sexes[s[0]]; return { label: label(r), d: c.by[m.id], rows: c.rows, aus: mixed };
+          var c = r.sexes[s[0]], home = !R.isOverseas(r.ev); return { label: label(r), d: c.by[m.id], rows: c.rows, aus: mixed && !home, home: home, lv: c.levels && c.levels[m.id] };
         }) };
       }), m);
     }
   };
 
-  // Everyone, finalists and Australians, per event (Over time) or per age group (Age groups).
-  function threeWay(title, first, points, evs, rows, note) {
-    // points: [{ label, tick, date, sexes: { M: lines, F: lines } }]
-    var m = chartMeasure(), fin = S.round === 'Q1' || S.round === 'Q2' || S.round === 'T';
-    var hasAus = points.some(function (p) { return sexes().some(function (s) { return p.sexes[s[0]] && p.sexes[s[0]].aus; }); }) &&
-      rows.some(function (r) { return !r.aus; });
-    var sections = sexes().map(function (s) {
-      var list = points.filter(function (p) { return p.sexes[s[0]] && p.sexes[s[0]].all; });
-      return { title: s[1], head: [first, 'Everyone', 'Change'].concat(fin ? ['Finalists'] : [], hasAus ? ['Aus'] : []), rows: list.map(function (p, i) {
-        var L = p.sexes[s[0]], before = i ? R.shown(list[i - 1].sexes[s[0]].all, m, S.stat) : null, now = R.shown(L.all, m, S.stat);
-        function cell(d) { return { text: val(d, m), few: few(d), small: d ? String(d.n) : '' }; }
-        return { cells: [{ text: p.label }, cell(L.all), { text: before == null ? '-' : R.fmtGap(now - before) }].concat(fin ? [cell(L.fin)] : [], hasAus ? [cell(L.aus)] : []) };
-      }) };
-    });
-    $('columnChips').innerHTML = '';
-    note.inc.push('Small numbers under each figure are how many complete ' + unit() + ' it comes from');
-    tables(title, sections, note, evs, [m.id]);
-    var small = points.some(function (p) { return sexes().some(function (s) { var L = p.sexes[s[0]]; return L && (few(L.all) || (fin && few(L.fin)) || (hasAus && few(L.aus))); }); });
-    chartHead(m.mean ? m.name : statName() + ' ' + m.label, 'A hollow dot is a group of fewer than ' + R.SMALL + '. ' + (S.view === 'time' ? 'A dashed orange line marks a rule change. ' : '') + 'Tap the chart for the numbers.',
-      [['s2', 'Everyone']].concat(fin ? [['s1', 'Finalists']] : [], hasAus ? [['s3', 'Australians']] : [], small ? [['few', 'Fewer than ' + R.SMALL]] : []));
-    sexes().forEach(function (s) {
-      lineChart(s[1], points.filter(function (p) { return p.sexes[s[0]] && p.sexes[s[0]].all; }).map(function (p) {
-        var L = p.sexes[s[0]]; return { label: p.label, tick: p.tick, date: p.date, all: L.all, fin: fin ? L.fin : null, aus: hasAus ? L.aus : null };
-      }), m);
-    });
+  // 2. Trends: one kind of event after another, as lines for everyone, the Australians, and what it took to get through.
+  var LINES = [['all', 'Everyone', 'lAll'], ['p75', '75%', 'lP75'], ['semi', 'Semi-final', 'lSemi'], ['fin', 'Final', 'lFin'], ['aus', 'Australians', 'lAus']];
+  function lineName(id) { return id === 'all' ? statName() : LINES.filter(function (l) { return l[0] === id; })[0][1]; }
+  function trendEvents() {
+    var list = R.seriesEvents(events, S.series), years = list.map(R.yearOf).filter(function (y, i, a) { return a.indexOf(y) === i; }).reverse();
+    if (S.year && years.indexOf(+S.year) < 0) S.year = '';
+    return { all: list, years: years, used: list.filter(function (e) { return !S.year || R.yearOf(e) === +S.year; }) };
   }
-  function bySex(rows, m) {
-    var out = {}; sexes().forEach(function (s) { var r = R.pick(rows, { sex: s[0] }); if (r.length) out[s[0]] = R.lines(r, m.id); });
-    return out;
+  // AGC and National Clubs laid over an international line, from its first event to its last (or the chosen year).
+  function overlay(list) {
+    if (S.series !== 'intl' || S.lines.indexOf('home') < 0 || !list.length) return [];
+    return R.homeEvents(events).filter(function (e) { return S.year ? R.yearOf(e) === +S.year : e.begin >= list[0].begin; });
   }
-
-  // 2. Over time: one kind of event, year after year.
   VIEW.time = {
     ids: function () {
       if (!R.seriesEvents(events, S.series).length) S.series = (R.SERIES.filter(function (s) { return R.seriesEvents(events, s.id).length; })[0] || R.SERIES[0]).id;
-      return R.seriesEvents(events, S.series).map(function (e) { return e.id; });
+      var t = trendEvents(); return t.used.concat(overlay(t.used)).map(function (e) { return e.id; });
     },
     draw: function (rows) {
-      var evs = R.seriesEvents(events, S.series), all = R.pick(rows, { disc: S.disc, round: S.round }), groups = R.groupsIn(R.pick(rows, { disc: S.disc })), m = chartMeasure();
-      if (groups.indexOf(S.age) < 0) S.age = groups[0] || '';
-      $('pickTitle').textContent = 'The same event over time';
-      $('pickNote').textContent = 'Choose a kind of event to follow year after year. The 15-16s were at WAGC until 2023 and have been at the Junior World Championships since 2025, so they are joined into one line.';
+      var t = trendEvents(), m = chartMeasure(), intl = S.series === 'intl', mine = R.pick(rows, { disc: S.disc }), groups = intl ? ['SEN'] : R.groupsIn(mine);
+      if (groups.indexOf(S.age) < 0) S.age = groups[groups.length - 1] === 'SEN' ? 'SEN' : groups[0] || '';
+      $('pickTitle').textContent = 'Events to follow';
+      $('pickNote').textContent = 'World Cups and Worlds puts the senior international events on one line in date order. Choose a year to see one season. WAGC and Junior Worlds are joined because the 15-16s moved from one to the other in 2025.';
       $('pickBody').innerHTML = '<div class="an-pick-row">' + select('seriesSel', 'Events', R.SERIES.filter(function (s) { return R.seriesEvents(events, s.id).length; }).map(function (s) { return option(s.id, s.label, s.id === S.series); }).join(''), true) +
-        select('ageSel', 'Age group or level', groups.map(function (g) { return option(g, R.groupLabel(g), g === S.age); }).join('')) + '</div>';
-      var mine = R.pick(all, { group: S.age }), used = evs.filter(function (e) { return mine.some(function (r) { return r.ev === e.id; }); });
-      var points = used.map(function (e) {
-        var d = new Date(e.begin + 'T00:00:00Z');
-        return { label: R.shortName(e), date: d.getTime(), tick: d.toLocaleDateString([], { month: 'short', year: '2-digit', timeZone: 'UTC' }), sexes: bySex(R.pick(mine, { evs: [e.id] }), m) };
+        select('yearSel', 'Year', option('', 'All years', !S.year) + t.years.map(function (y) { return option(y, y, String(y) === S.year); }).join('')) +
+        (intl ? '' : select('ageSel', 'Age group or level', groups.map(function (g) { return option(g, R.groupLabel(g), g === S.age); }).join(''))) + '</div>';
+      mine = R.pick(mine, { group: S.age });
+      var here = R.pick(mine, { round: S.round }), evs = t.used.concat(overlay(t.used)).filter(function (e) { return here.some(function (r) { return r.ev === e.id; }); }).sort(function (a, b) { return -R.newestFirst(a, b); });
+      var canSemi = S.round === 'Q1', canFin = S.round === 'Q1' || S.round === 'Q2', homeSeries = !evs.some(R.isOverseas);
+      var points = evs.map(function (e) {
+        var home = !R.isOverseas(e), k = R.kindOf(e), sexes1 = {};
+        sexes().forEach(function (s) { var r = R.pick(mine, { evs: [e.id], sex: s[0] }); if (R.pick(r, { round: S.round }).length) sexes1[s[0]] = R.trend(r, m, S.round); });
+        return { ev: e, home: home && !homeSeries, label: R.shortName(e), begin: e.begin, sexes: sexes1,
+          year: R.yearOf(e), strong: k === 'worlds', tick: R.shortName(e, true).replace(/ World Cup$/, '').replace('National Clubs', 'Clubs') };
       });
-      var kind = R.SERIES.filter(function (s) { return s.id === S.series; })[0];
-      threeWay((kind ? kind.label : '') + (S.age && S.age !== 'SEN' ? ', ' + R.groupLabel(S.age) : '') + ': ' + numberName(m), 'Event', points, used, mine,
-        R.notes({ disc: S.disc, round: S.round, who: 'all', events: used, rows: mine }));
+      var show = LINES.filter(function (l) {
+        if (S.lines.indexOf(l[0]) < 0 || (l[0] === 'semi' && !canSemi) || (l[0] === 'fin' && !canFin) || (l[0] === 'aus' && homeSeries)) return false;
+        return points.some(function (p) { return sexes().some(function (s) { var q = p.sexes[s[0]]; return q && q[l[0]] != null; }); });
+      }).map(function (l) { return l[0]; });
+      var sections = sexes().map(function (s) {
+        return { title: s[1], head: ['Event'].concat(show.map(function (id) { return id === 'semi' ? 'Semi' : id === 'aus' ? 'Aus' : lineName(id); })), rows: points.filter(function (p) { return p.sexes[s[0]]; }).map(function (p) {
+          var q = p.sexes[s[0]];
+          return { cells: [{ text: p.label, home: p.home }].concat(show.map(function (id) {
+            var v = q[id]; return id === 'all' || id === 'aus' ? { text: val(v, m), few: few(v), small: v ? String(v.n) : '' } : { text: R.fmt(v), small: id === 'semi' && v != null ? 'top ' + q.nSemi : id === 'fin' && v != null ? 'top ' + q.nFin : '' };
+          })) };
+        }) };
+      });
+      var kind = R.SERIES.filter(function (s) { return s.id === S.series; })[0], note = R.notes({ disc: S.disc, round: S.round, who: 'all', events: evs, rows: here, levels: show });
+      note.inc.push('Small numbers: how many complete ' + unit() + ' the figure comes from, or how many athletes got through');
+      $('columnChips').innerHTML = '';
+      tables((S.year ? S.year + ' ' : '') + (kind ? kind.label : '') + (S.age && S.age !== 'SEN' ? ', ' + R.groupLabel(S.age) : '') + ': ' + (m.mean ? 'landing penalty' : m.label), sections, note, evs, [m.id]);
+      var small = show.indexOf('all') > -1 && points.some(function (p) { return sexes().some(function (s) { var q = p.sexes[s[0]]; return q && few(q.all); }); }) || show.indexOf('aus') > -1;
+      chartHead(m.mean ? 'Landing penalty' : m.name, 'Tap a button to show or hide a line, and tap the chart for the numbers. ' + LEVEL_NOTE + ' Australians are points, not a line, because they are usually only a few routines. A hollow dot is fewer than ' + R.SMALL + ' ' + unit() + '. A dashed orange line marks a rule change. Events are in date order, evenly spaced.',
+        small ? [['few', 'Fewer than ' + R.SMALL + ' ' + unit()]] : []);
+      $('chartChips').innerHTML = chips(LINES.filter(function (l) { return !(l[0] === 'semi' && !canSemi) && !(l[0] === 'fin' && !canFin) && !(l[0] === 'aus' && homeSeries); }).map(function (l) { return [l[0], lineName(l[0]), l[2]]; })
+        .concat(intl && R.homeEvents(events).length ? [['home', 'AGC and National Clubs', 'home']] : []), S.lines, 'line');
+      var drawn = false; sexes().forEach(function (s) {
+        var pts = points.filter(function (p) { return p.sexes[s[0]]; }).map(function (p) { return { label: p.label, tick: p.tick, strong: p.strong, year: p.year, begin: p.begin, home: p.home, v: p.sexes[s[0]] }; });
+        if (pts.length) { drawn = true; lineChart(s[1], pts, show, m); }
+      });
+      $('chartCard').classList.toggle('hidden', !drawn && !show.length && !points.length);
     }
   };
 
-  // 3. Age groups: the steps from 11-12 to senior at one year's world championships, or one Australian event.
-  function ageSets(sets) {
-    return sets.concat(events.filter(function (e) { return !R.isOverseas(e); }).map(function (e) { return { id: e.id, label: R.shortName(e), ids: [e.id] }; }));
-  }
-  VIEW.ages = {
-    ids: function (sets) {
-      var all = ageSets(sets), hit = all.filter(function (s) { return s.id === S.set; })[0] || all[0];
-      S.set = hit ? hit.id : ''; return hit ? hit.ids : [];
-    },
-    draw: function (rows, sets) {
-      var all = ageSets(sets), set = all.filter(function (s) { return s.id === S.set; })[0], m = chartMeasure();
-      var evs = (set ? set.ids : []).map(function (id) { return byId[id]; });
-      $('pickTitle').textContent = 'Steps between age groups';
-      $('pickNote').textContent = 'How the numbers climb from 11-12 to senior at one set of events. These are different athletes in each group, not the same athletes growing up.';
-      $('pickBody').innerHTML = select('setSel', 'Events', all.map(function (s) { return option(s.id, s.label, s.id === S.set); }).join(''));
-      var mine = R.pick(rows, { disc: S.disc, round: S.round }).filter(function (r) { return R.AGES.some(function (a) { return a[0] === r.group; }); });
-      var points = R.groupsIn(mine).map(function (g) { return { label: R.groupLabel(g), tick: R.groupLabel(g), sexes: bySex(R.pick(mine, { group: g }), m) }; });
-      threeWay((set ? set.label : '') + ': ' + numberName(m), 'Age group', points, evs, mine, R.notes({ disc: S.disc, round: S.round, who: 'all', events: evs, rows: mine }));
-    }
-  };
-
-  // 4. Australia against the rest of the world, at the same events or from an Australian event.
+  // 3. Australia against the rest of the world, at the same events or from an Australian event.
   function worldChoices(sets) {
     return sets.concat(events.filter(function (e) { return R.kindOf(e) === 'wcup'; }).map(function (e) { return { id: e.id, label: R.shortName(e), ids: [e.id] }; }));
   }
@@ -316,26 +335,27 @@
       var f = { disc: S.disc, round: S.round }, used = [];
       var per = sexes().map(function (s) {
         var w = R.pick(rows, Object.assign({ evs: world.ids, sex: s[0] }, f)), a = home ? R.pick(rows, Object.assign({ evs: [home.id], sex: s[0] }, f)) : w;
-        var list = R.against(a, w, m, S.stat); list.forEach(function (x) { used = used.concat(x.ausRows, x.worldRows); });
+        var list = R.against(a, w, m, S.stat, R.pick(rows, { evs: world.ids, sex: s[0], disc: S.disc }), S.round); list.forEach(function (x) { used = used.concat(x.ausRows, x.worldRows); });
         return { title: s[1], list: list };
       });
-      var fin = S.round !== 'F', sections = per.map(function (p) {
-        return { title: p.title, head: ['Age group', 'Australia', 'World', 'Gap', 'Ahead of'].concat(fin ? ['Finalists'] : []), rows: p.list.map(function (x) {
+      var lvs = LEVELS.filter(function (l) { return l[0] !== 'p75' && per.some(function (p) { return p.list.some(function (x) { return x.levels[l[0]] != null; }); }); }), sections = per.map(function (p) {
+        return { title: p.title, head: ['Age group', 'Aus', 'World', 'Gap', 'Ahead of'].concat(lvs.map(function (l) { return l[0] === 'semi' ? 'Semi' : l[1]; })), rows: p.list.map(function (x) {
           return { cells: [{ text: R.groupLabel(x.group) }, { text: val(x.aus, m), few: few(x.aus), small: String(x.aus.n) }, { text: val(x.world, m), few: few(x.world), small: String(x.world.n) },
-            { text: R.fmtGap(x.gap) }, { text: Math.round(x.ahead) + '%' }].concat(fin ? [{ text: val(x.fin, m) }] : []) };
+            { text: R.fmtGap(x.gap) }, { text: Math.round(x.ahead) + '%' }].concat(lvs.map(function (l) { return { text: R.fmt(x.levels[l[0]]) }; })) };
         }) };
       });
-      var note = R.notes({ disc: S.disc, round: S.round, who: 'all', events: evs, rows: used });
+      var note = R.notes({ disc: S.disc, round: S.round, who: 'all', events: evs, rows: used, levels: lvs.map(function (l) { return l[0]; }) });
       note.inc.push('World: everyone except Australians. Small numbers under each figure are how many complete ' + unit() + ' it comes from');
       note.extra = home ? ['Two different judging panels, so small gaps in E' + (S.disc === 'TRP' ? ' and HD' : '') + ' may be the judging, not the ' + unit() + '.'] : [];
       note.empty = 'No Australians in the same age groups for this choice.';
       $('columnChips').innerHTML = '';
       tables((home ? R.shortName(home) : 'Australia') + ' v ' + world.label.replace(/^World c/, 'world c') + ': ' + numberName(m), sections, note, evs, [m.id]);
-      if (m.lower) chartHead(m.name, 'Each circle is one size of landing penalty across the rest of the world: the bigger it is, the more passes got it. Lower is better.', [['dot', 'World, share of passes'], ['mid', 'World average'], ['midAus', 'Australian average']]);
-      else chartHead(statName() + ' ' + m.label, 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of the world. Tap a row for its numbers.',
-        [['dot', 'World'], ['half', 'Middle half'], ['mid', 'World ' + statName().toLowerCase()], ['aus', 'Australian'], ['midAus', 'Australian ' + statName().toLowerCase()]]);
+      if (m.lower) chartHead(m.name, 'Each circle is one size of landing penalty across the rest of the world: the bigger it is, the more passes got it. Lower is better. ' + LEVEL_NOTE, [['dot', 'World, share of passes'], ['mid', 'World average'], ['midAus', 'Australian average']]);
+      else chartHead(statName() + ' ' + m.label, 'Each dot is one complete ' + (S.disc === 'TRP' ? 'routine' : 'pass') + '. The band holds the middle half of the world. ' + LEVEL_NOTE + ' Tap a row for its numbers.',
+        dotKeys(true, [['midAus', 'Australian ' + statName().toLowerCase()], ['half', 'Middle half of the world'], ['mid', 'World ' + statName().toLowerCase()]]));
+      markChips();
       strips(per.map(function (p) {
-        return { title: p.title, rows: p.list.map(function (x) { return { label: R.groupLabel(x.group), d: x.world, rows: x.worldRows.concat(x.ausRows), aus: true, mid: R.shown(x.aus, m, S.stat), dAus: x.aus }; }) };
+        return { title: p.title, rows: p.list.map(function (x) { return { label: R.groupLabel(x.group), d: x.world, rows: x.worldRows.concat(x.ausRows), aus: true, mid: R.shown(x.aus, m, S.stat), dAus: x.aus, lv: x.levels }; }) };
       }), m);
     }
   };
@@ -367,12 +387,12 @@
 
   // A strip per group: every routine a dot, the middle half a band. One scale for the whole card, so men and women compare.
   function strips(sections, m) {
-    var all = []; sections.forEach(function (s) { s.rows.forEach(function (r) { all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max); }); });
+    var all = []; sections.forEach(function (s) { s.rows.forEach(function (r) { all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max); LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); }); }); });
     $('chartCard').classList.toggle('hidden', !all.length); if (!all.length) return;
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo || 1) * 0.03; lo -= pad; hi += pad;
     sections.forEach(function (s) {
       if (!s.rows.length) return;
-      var b = box(s.title), W = Math.max(280, $('charts').clientWidth), L = 4, RT = 8, TOP = 22, ROW = m.lower ? 60 : 46, H = TOP + s.rows.length * ROW + 18;
+      var b = box(s.title), W = Math.max(280, $('charts').clientWidth), L = 4, RT = 8, TOP = 22, ROW = m.lower ? 62 : 52, H = TOP + s.rows.length * ROW + 18;
       var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - RT); };
       var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each group' }, b);
       svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
@@ -382,9 +402,10 @@
       });
       s.rows.forEach(function (r, i) {
         var top = TOP + i * ROW, mid = top + 30, d = r.d, v = R.shown(d, m, S.stat);
-        svgEl('text', { x: 0, y: top + 13, class: 'an-row-label' }, svg, r.label);
+        if (r.home) svgEl('circle', { cx: 4.5, cy: top + 9, r: 4.5, class: 'an-dot-aus' }, svg);
+        svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' }, svg, r.label);
         svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value', 'text-anchor': 'end' }, svg, r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
-        if (!m.lower) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' }, svg);
+        if (!m.lower) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' + (r.home ? ' home' : '') }, svg);
         // Landing penalties only take a few values: a bubble for each, sized by its share of the passes.
         if (m.lower) {
           var share = {}; d.vals.forEach(function (q) { share[q] = (share[q] || 0) + 1 / d.n; });
@@ -394,17 +415,26 @@
           });
         }
         // Dots that would sit on each other are stacked up and down from the middle.
-        var cols = {}, dots = m.lower ? [] : r.rows.filter(function (q) { return q.complete && q.v[m.id] != null; }).sort(function (a, c) { return (r.aus && a.aus ? 1 : 0) - (r.aus && c.aus ? 1 : 0); });
+        function kind(q) { return r.aus && q.aus ? 3 : r.lv && marked('fin') && r.lv.fin != null && q.fin ? 2 : r.lv && marked('semi') && r.lv.semi != null && q.semi ? 1 : 0; }
+        var many = r.aus && r.rows.filter(function (q) { return q.aus && q.complete; }).length > 20;      // a whole Australian event: smaller dots
+        var cols = {}, dots = m.lower ? [] : r.rows.filter(function (q) { return q.complete && q.v[m.id] != null; }).sort(function (a, c) { return kind(a) - kind(c); });
         dots.forEach(function (q) {
-          var k = Math.round(x(q.v[m.id]) / 4), n = cols[k] = (cols[k] || 0) + 1, off = Math.ceil((n - 1) / 2) * (n % 2 ? 1 : -1) * 3.4, aus = r.aus && q.aus;
-          svgEl('circle', { cx: x(q.v[m.id]).toFixed(1), cy: (mid + Math.max(-11, Math.min(11, off))).toFixed(1), r: aus ? 4.5 : 2.4, class: aus ? 'an-dot-aus' : 'an-dot' }, svg);
+          var k = Math.round(x(q.v[m.id]) / 4), n = cols[k] = (cols[k] || 0) + 1, off = Math.ceil((n - 1) / 2) * (n % 2 ? 1 : -1) * 3.4, kd = kind(q);
+          svgEl('circle', { cx: x(q.v[m.id]).toFixed(1), cy: (mid + Math.max(-11, Math.min(11, off))).toFixed(1), r: kd === 3 && !many ? 4.5 : 2.4, class: ['an-dot' + (r.home ? ' home' : ''), 'an-dot semi', 'an-dot fin', many ? 'an-dot home aus' : 'an-dot-aus'][kd] }, svg);
+        });
+        // What it took to get through: a line with a pointer under the dots.
+        if (r.lv) LEVELS.forEach(function (l) {
+          var q = r.lv[l[0]]; if (q == null || !marked(l[0])) return;
+          svgEl('line', { x1: x(q), x2: x(q), y1: mid - 13, y2: mid + 15, class: 'an-lv ' + l[0] }, svg);
+          if (l[0] !== 'p75') svgEl('path', { d: 'M' + x(q).toFixed(1) + ' ' + (mid + 12) + 'l4.5 8h-9Z', class: 'an-lv-tip ' + l[0] }, svg);
         });
         svgEl('line', { x1: x(v), x2: x(v), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
         if (r.mid != null) svgEl('path', { d: 'M' + x(r.mid) + ' ' + (mid - 8) + 'l7 8l-7 8l-7 -8Z', class: 'an-mid-aus' }, svg);
         var hit = svgEl('rect', { x: 0, y: top + 1, width: W, height: ROW - 2, rx: 4, class: 'an-hit' }, svg);
         function open() {
           if (hit.classList.contains('on')) return; hideTip(); hit.classList.add('on');
-          tip(b, '<strong>' + esc(s.title + ', ' + r.label) + '</strong>' + (r.dAus ? 'World: ' : '') + numbers(d, m) + '<br>' + d.n + ' complete ' + unit() + (r.dAus ? '<br>Australia: ' + val(r.dAus, m) + ' from ' + r.dAus.n : ''), W / 2, top);
+          var lv = r.lv ? LEVELS.filter(function (l) { return r.lv[l[0]] != null; }).map(function (l) { return '<br>' + KEY[l[0]] + ' ' + l[1] + ' ' + R.fmt(r.lv[l[0]]) + (l[0] === 'semi' ? ' (' + r.lv.nSemi + ' through)' : l[0] === 'fin' ? ' (' + r.lv.nFin + ' through)' : ''); }).join('') : '';
+          tip(b, '<strong>' + esc(s.title + ', ' + r.label) + '</strong>' + (r.dAus ? 'World: ' : '') + numbers(d, m) + lv + '<br>' + d.n + ' complete ' + unit() + (r.dAus ? '<br>Australia: ' + val(r.dAus, m) + ' from ' + r.dAus.n : ''), W / 2, top);
         }
         hit.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(); });
         hit.addEventListener('click', open);
@@ -414,51 +444,66 @@
   }
 
   var RULES = { dd: [R.DD_RULE_FROM, 'New DD values'], hd: [window.AthleteRules.HD_WORLD_RULE_FROM, 'Harsher HD'] };
-  // Lines for everyone, finalists and Australians. Points with a date sit on a time scale, the rest are evenly spaced.
-  function lineChart(title, pts, m) {
-    $('chartCard').classList.toggle('hidden', false);
-    if (!pts.length) return;
-    var b = box(title), W = Math.max(280, $('charts').clientWidth), L = 38, RT = 44, TOP = 24, PH = 170, H = TOP + PH + 20;
-    var LINES = [['all', 's2', 'Everyone'], ['fin', 's1', 'Finalists'], ['aus', 's3', 'Australians']], vals = [];
-    pts.forEach(function (p) { LINES.forEach(function (l) { if (p[l[0]]) vals.push(R.shown(p[l[0]], m, S.stat)); }); });
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = Math.max((hi - lo) * 0.12, 0.1); lo -= pad; hi += pad; if (m.lower) lo = Math.max(0, lo);
-    var timed = pts.length > 1 && pts.every(function (p) { return p.date; }), t0 = pts[0].date, t1 = pts[pts.length - 1].date;
-    var x = function (i) { return pts.length === 1 ? (L + W - RT) / 2 : L + 12 + (timed ? (pts[i].date - t0) / (t1 - t0) : i / (pts.length - 1)) * (W - L - RT - 24); };
+  // pts: [{ label, tick, year, begin, strong, home, v: R.trend }] in date order, evenly spaced: a season's events are weeks apart
+  // and the years between them would squash them together. show: the lines on, by id. An Australian event laid over the
+  // international line is a green diamond on its own, not joined to it.
+  function lineChart(title, pts, show, m) {
+    var b = box(title), W = Math.max(280, $('charts').clientWidth), L = 38, RT = 46, TOP = 24, PH = 190, H = TOP + PH + 34, vals = [];
+    function at1(p, id) { var q = p.v[id]; return q == null ? null : id === 'all' || id === 'aus' ? R.shown(q, m, S.stat) : q; }
+    pts.forEach(function (p) { show.forEach(function (id) { if (p.home && id !== 'all') return; var v = at1(p, id); if (v != null) vals.push(v); }); if (p.home) { var h = at1(p, 'all'); if (h != null) vals.push(h); } });
+    if (!vals.length) { b.remove(); return; }
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = Math.max((hi - lo) * 0.1, 0.05); lo -= pad; hi += pad; if (m.lower) lo = Math.max(0, lo);
+    var slot = (W - L - RT) / pts.length, x = function (i) { return L + slot * (i + 0.5); };
     var y = function (v) { return TOP + PH - (v - lo) / (hi - lo) * PH; };
     var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': title + ', ' + m.name }, b);
     svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, title);
     var ticks = niceTicks(lo, hi, 4);
     ticks.forEach(function (v) { svgEl('line', { x1: L, x2: W - RT, y1: y(v), y2: y(v), class: 'an-grid' }, svg); svgEl('text', { x: L - 6, y: y(v) + 3, class: 'an-tick', 'text-anchor': 'end' }, svg, ticks.text(v)); });
-    var rule = timed && S.disc === 'TRP' && RULES[m.id];
-    if (rule) {
-      var rt = Date.parse(rule[0] + 'T00:00:00Z');
-      if (rt > t0 && rt < t1) {
-        var rx = L + 12 + (rt - t0) / (t1 - t0) * (W - L - RT - 24), flip = rx > W / 2;
-        svgEl('line', { x1: rx, x2: rx, y1: TOP, y2: TOP + PH, class: 'an-rule' }, svg);
-        svgEl('text', { x: rx + (flip ? -5 : 5), y: TOP + 9, class: 'an-rule-text', 'text-anchor': flip ? 'end' : 'start' }, svg, rule[1]);
-      }
+    // Years: a line between them and the year under each. Event names where they fit, Worlds first.
+    pts.forEach(function (p, i) {
+      if (i && pts[i - 1].year !== p.year) svgEl('line', { x1: L + slot * i, x2: L + slot * i, y1: TOP, y2: H - 2, class: 'an-year' }, svg);
+      if (i && pts[i - 1].year === p.year) return;
+      var n = pts.filter(function (q) { return q.year === p.year; }).length;
+      svgEl('text', { x: L + slot * (i + n / 2), y: H - 5, class: 'an-tick strong', 'text-anchor': 'middle' }, svg, slot * n < 24 ? '\u2019' + String(p.year).slice(2) : p.year);
+    });
+    var taken = [];
+    pts.map(function (p, i) { return i; }).sort(function (a, c) { return (pts[c].strong ? 1 : 0) - (pts[a].strong ? 1 : 0) || a - c; }).forEach(function (i) {
+      var w = pts[i].tick.length * 5.2; if (pts.length > 1 && pts.every(function (p) { return p.tick === pts[0].tick; })) return;
+      var px = Math.max(w / 2, Math.min(W - w / 2, x(i)));
+      if (taken.some(function (k) { return Math.abs(k[0] - px) < (k[1] + w) / 2 + 7; })) return;
+      taken.push([px, w]); svgEl('text', { x: px, y: TOP + PH + 13, class: 'an-tick', 'text-anchor': 'middle' }, svg, pts[i].tick);
+    });
+    // A rule change sits between the last event before it and the first one after.
+    var rule = S.disc === 'TRP' && RULES[m.id], first = rule ? pts.map(function (p) { return p.begin >= rule[0]; }).indexOf(true) : -1;
+    if (first > 0) {
+      var rx = L + slot * first, flip = rx > W / 2;
+      svgEl('line', { x1: rx, x2: rx, y1: TOP, y2: TOP + PH, class: 'an-rule' }, svg);
+      svgEl('text', { x: rx + (flip ? -5 : 5), y: TOP + 9, class: 'an-rule-text', 'text-anchor': flip ? 'end' : 'start' }, svg, rule[1]);
     }
-    var edge = -99; pts.forEach(function (p, i) { var px = x(i), w = p.tick.length * 5.6; if (px - w / 2 < edge + 4) return; edge = px + w / 2; svgEl('text', { x: px, y: H - 4, class: 'an-tick', 'text-anchor': 'middle' }, svg, p.tick); });
-    var ends = [];
-    LINES.forEach(function (l) {
-      var d = '', on = false;
-      pts.forEach(function (p, i) { if (!p[l[0]]) return; d += (on ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(R.shown(p[l[0]], m, S.stat)).toFixed(1) + ' '; on = true; });
-      if (d) svgEl('path', { d: d, class: 'an-line ' + l[1] }, svg);
+    var ends = [], main = pts.filter(function (p) { return !p.home; });
+    show.forEach(function (id) {
+      if (id === 'aus') return;
+      var d = ''; pts.forEach(function (p, i) { var v = p.home ? null : at1(p, id); if (v != null) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; });
+      if (d) svgEl('path', { d: d, class: 'an-line ' + id }, svg);
     });
-    LINES.forEach(function (l) {
-      var end = null;
-      pts.forEach(function (p, i) { var q = p[l[0]]; if (!q) return; var v = R.shown(q, m, S.stat); svgEl('circle', { cx: x(i).toFixed(1), cy: y(v).toFixed(1), r: 4.5, class: 'an-pt ' + l[1] + (q.n < R.SMALL ? ' few' : '') }, svg); if (i === pts.length - 1) end = { y: y(v), v: v }; });
-      if (end) ends.push(end);
+    show.forEach(function (id) {
+      pts.forEach(function (p, i) {
+        var v = p.home ? null : at1(p, id); if (v == null) return;
+        svgEl('circle', { cx: x(i).toFixed(1), cy: y(v).toFixed(1), r: 4, class: 'an-pt ' + id + ((id === 'all' || id === 'aus') && few(p.v[id]) ? ' few' : '') }, svg);
+        if (p === main[main.length - 1]) ends.push({ y: y(v), v: v, x: x(i) });
+      });
     });
+    pts.forEach(function (p, i) { var v = p.home ? at1(p, 'all') : null; if (v != null) svgEl('path', { d: 'M' + x(i).toFixed(1) + ' ' + (y(v) - 6.5).toFixed(1) + 'l6.5 6.5l-6.5 6.5l-6.5 -6.5Z', class: 'an-mid-aus' }, svg); });
     // The latest numbers, kept apart so they can be read.
-    ends.sort(function (a, c) { return a.y - c.y; }).forEach(function (e, i) { if (i && e.y < ends[i - 1].y + 13) e.y = ends[i - 1].y + 13; svgEl('text', { x: x(pts.length - 1) + 9, y: e.y + 4, class: 'an-value' }, svg, R.fmt(e.v)); });
-    var hit = svgEl('rect', { x: 0, y: TOP - 6, width: W, height: PH + 26, class: 'an-hit' }, svg), at = -1;
+    ends.sort(function (a, c) { return a.y - c.y; }).forEach(function (e, i) { if (i && e.y < ends[i - 1].y + 12) e.y = ends[i - 1].y + 12; svgEl('text', { x: W - RT + 4, y: e.y + 4, class: 'an-value' }, svg, R.fmt(e.v)); });
+    var hit = svgEl('rect', { x: 0, y: TOP - 6, width: W, height: PH + 40, class: 'an-hit' }, svg), at = -1;
     function open(e) {
       var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, best = 0;
       pts.forEach(function (p, i) { if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i; });
       if (best === at && b.querySelector('.an-tip')) return; at = best; hideTip();
+      var p = pts[best], rowsT = (p.home ? ['all'].concat(show.filter(function (id) { return id === 'fin' || id === 'semi'; })) : show).filter(function (id) { return at1(p, id) != null; });
       svgEl('line', { x1: x(best), x2: x(best), y1: TOP, y2: TOP + PH, class: 'an-cross' }, svg);
-      tip(b, '<strong>' + esc(title + ', ' + pts[best].label) + '</strong>' + LINES.filter(function (l) { return pts[best][l[0]]; }).map(function (l) { var q = pts[best][l[0]]; return esc(l[2]) + ' ' + val(q, m) + ' <span class="ig-muted">(' + q.n + ')</span>'; }).join('<br>'), x(best), TOP + 40);
+      tip(b, '<strong>' + esc(title + ', ' + p.label) + '</strong>' + rowsT.map(function (id) { var q = p.v[id]; return esc(lineName(id)) + ' ' + R.fmt(at1(p, id)) + (q && q.n ? ' <span class="ig-muted">(' + q.n + ')</span>' : ''); }).join('<br>'), x(best), TOP + 40);
     }
     hit.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') open(e); });
     hit.addEventListener('click', open);
@@ -489,6 +534,7 @@
   }
 
   /* ---------- taps ---------- */
+  function flip(key, id) { S[key] = S[key].indexOf(id) > -1 ? S[key].filter(function (x) { return x !== id; }) : S[key].concat([id]); }
   function on(id, attr, key) { $(id).addEventListener('click', function (e) { var b = e.target.closest('[data-' + attr + ']'); if (!b) return; S[key] = b.getAttribute('data-' + attr); show(); }); }
   document.addEventListener('DOMContentLoaded', function () {
     readAddress();
@@ -496,7 +542,7 @@
     $('roundSel').addEventListener('change', function () { S.round = this.value; show(); });
     $('pickBody').addEventListener('click', function (e) { var b = e.target.closest('[data-drop]'); if (b) { S.ev = S.ev.filter(function (id) { return id !== b.getAttribute('data-drop'); }); show(); } });
     $('pickBody').addEventListener('change', function (e) {
-      var t = e.target, v = t.value, key = { groupSel: 'group', whoSel: 'who', seriesSel: 'series', ageSel: 'age', setSel: 'set', ausSel: 'aus', worldSel: 'world' }[t.id];
+      var t = e.target, v = t.value, key = { groupSel: 'group', whoSel: 'who', seriesSel: 'series', ageSel: 'age', yearSel: 'year', ausSel: 'aus', worldSel: 'world' }[t.id];
       if (t.id === 'addEvent') {
         var set = R.worldSets(events).filter(function (s) { return s.id === v; })[0];
         (set ? set.ids : [v]).forEach(function (id) { if (byId[id] && S.ev.indexOf(id) < 0) S.ev.push(id); });
@@ -504,9 +550,15 @@
       show();
     });
     $('columnChips').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-col],[data-range]'); if (!b) return;
+      var b = e.target.closest('[data-col],[data-lev],[data-range]'); if (!b) return;
       if (b.hasAttribute('data-range')) S.range = !S.range;
-      else { var id = b.getAttribute('data-col'), i = S.hide.indexOf(id); if (i > -1) S.hide.splice(i, 1); else S.hide.push(id); }
+      else if (b.hasAttribute('data-lev')) flip('lev', b.getAttribute('data-lev'));
+      else flip('hide', b.getAttribute('data-col'));
+      show();
+    });
+    $('chartChips').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mark],[data-line]'); if (!b) return;
+      if (b.hasAttribute('data-mark')) flip('marks', b.getAttribute('data-mark')); else flip('lines', b.getAttribute('data-line'));
       show();
     });
     $('btnCopy').addEventListener('click', copyEmail); $('btnLink').addEventListener('click', copyLink);
