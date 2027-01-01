@@ -929,6 +929,19 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const line = await p.evaluate(() => { document.getElementById('btnReveal').click(); return [...document.querySelectorAll('.dd-skill')].map(r => { const i = r.querySelector('.dd-inputs').getBoundingClientRect(), a = r.querySelector('.dd-ans').getBoundingClientRect();
       return a.height > 0 && a.top >= i.top - 1 && a.bottom <= i.bottom + 1 && a.left >= i.right && a.right <= innerWidth; }).filter(x => !x).length; });
     check('dd phone: answers show on the same line as the boxes', line === 0, line + ' rows not');
+    const vid = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const ok = () => { const b = document.getElementById('viewerBox').getBoundingClientRect(), h = document.querySelector('.jg-header').getBoundingClientRect(); return b.top >= h.bottom - 1 && b.bottom <= innerHeight + 1 && !/INPUT|SELECT/.test(document.activeElement.tagName); };
+      document.getElementById('btnCheck').click(); await w(100);
+      for (const id of ['btnNext', 'btnGenerate2', 'btnGenerate']) { const b = document.getElementById(id); b.scrollIntoView({ block: 'center' }); await w(100); b.click(); await w(1000); out[id] = ok(); }
+      window.scrollTo(0, 99999); const l = document.getElementById('ddLevel'); l.focus(); l.value = 'P2'; l.dispatchEvent(new Event('change')); await w(1000); out.level = ok(); return out; });
+    check('dd phone: a new routine shows the whole video, with no answer box selected', Object.values(vid).every(Boolean), JSON.stringify(vid));
+    check('dd phone: the 3D view rests while paused and draws while playing', draws.idle === 0 && draws.playing > 3, JSON.stringify(draws));
+    await m.close();
+  }
+
+  // 3f2. Difficulty Trainer: double mini levels, the Pass 2 button, the menu, and links (a group of its own, so it runs beside 'dd')
+  if (want('dd-links')) { const m = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    await m.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ dd: 1 })); } catch (e) {} });
     // Double mini levels: the figure is the athlete the page names
     const mp = await m.newPage(); watch(mp); const wrong = [];
     for (const seed of [4, 5, 6]) for (const ath of ['female', 'male']) {
@@ -985,13 +998,6 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await lp.goto(lvl.url); await lp.waitForTimeout(900);
     const again = await lp.evaluate(() => [document.getElementById('ddLevel').value, document.querySelectorAll('#skills .dd-code').length].join());
     check('dd phone: the link to a tumbling level opens that pass', again === 'L3-2,5', again + ' ' + lvl.url); await lp.close();
-    const vid = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
-      const ok = () => { const b = document.getElementById('viewerBox').getBoundingClientRect(), h = document.querySelector('.jg-header').getBoundingClientRect(); return b.top >= h.bottom - 1 && b.bottom <= innerHeight + 1 && !/INPUT|SELECT/.test(document.activeElement.tagName); };
-      document.getElementById('btnCheck').click(); await w(100);
-      for (const id of ['btnNext', 'btnGenerate2', 'btnGenerate']) { const b = document.getElementById(id); b.scrollIntoView({ block: 'center' }); await w(100); b.click(); await w(1000); out[id] = ok(); }
-      window.scrollTo(0, 99999); const l = document.getElementById('ddLevel'); l.focus(); l.value = 'P2'; l.dispatchEvent(new Event('change')); await w(1000); out.level = ok(); return out; });
-    check('dd phone: a new routine shows the whole video, with no answer box selected', Object.values(vid).every(Boolean), JSON.stringify(vid));
-    check('dd phone: the 3D view rests while paused and draws while playing', draws.idle === 0 && draws.playing > 3, JSON.stringify(draws));
     await m.close();
   }
 

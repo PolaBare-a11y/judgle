@@ -29,8 +29,7 @@ data/  videos.js (quiz videos)  resources.js (Resources page)  <- add content he
        help.js (the wording of every tool's help window)  <- edit help text here
 tools/ judge-history/import.js  Claude's Judge History importer (see .claude/skills/import-judge-panels/SKILL.md)
        dd-clips/strips.js       strips of stills from the owner's videos (see .claude/skills/read-routine-videos/SKILL.md)
-tests/ rules-test.html (open in a browser after editing rules; all lines should be green)
-       run.js (same tests: node tests/run.js)
+tests/ run.js (scoring rules, after editing js/judgle-rules.js: node tests/run.js)
        css-check.js (every stylesheet's { } brackets match: node tests/css-check.js)
 
 Header on every page:  <header class="jg-header"> ... (see the comment above .jg-header in css/theme.css)
@@ -403,7 +402,8 @@ and marked so search engines skip it.
 - `node tests/browser-smoke.js` - opens every page in a headless browser: footer, help sheet, themes, phone width,
   Position Analyser rules, quiz and pose model, reloading offline, and Judge Allocation's "Changed on another device"
   (two devices, Keep mine / Use theirs, against the real worker with a pretend KV store). Needs `npm i --no-save playwright`.
-  Add a group name to run one tool's tests only, e.g. `node tests/browser-smoke.js dd`.
+  Add a group name to run one tool's tests only, e.g. `node tests/browser-smoke.js dd`. The Difficulty Trainer has five groups:
+  `dd` (the page and the 3D), `dd-links` (levels, Pass 2, the menu and links), `dd-camera`, `dd-travel` and `dd-write`.
 - `node tests/pick-tests.js` - chooses the browser test groups a change needs. A pull request runs only those, side by side;
   `main` runs everything. `node tests/pick-run.js` tests it.
 - `node tests/webkit-smoke.js` - Safari (WebKit) on an iPhone-sized screen: each home-page tool loads without errors,

@@ -75,6 +75,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
    `tests/windows-smoke.js` (the Difficulty Trainer's 3D in Chrome on Windows) only runs on GitHub. Changed `js/dd-outfit.js`? Wait for it.
    A pull request runs only the browser groups its changed files need; `main` runs them all. New page or new section of
    browser tests? Add it to `PAGE_GROUPS` / `GROUPS` in `tests/pick-tests.js` (`tests/pick-run.js` fails if you forget).
+   **All checks** on the pull request is the one result that counts. Only tell the owner it's ready to merge once it is green.
 4. Changed rules? Add or update a test case. Changed behaviour? Update README.md and the help text (see above).
 5. Checked the suite against a new Code of Points or newsletter? Update `data/meta.js`.
 

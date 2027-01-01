@@ -8,8 +8,8 @@ const go = (...files) => pick(files.map(f => (typeof f === 'string' ? { file: f,
 const is = (name, got, want) => check(name, got === want, got + ' (expected ' + want + ')');
 const all = ALL.join(), version = { file: 'sw.js', added: [7], lines: ["var VERSION = 'a';", "var VERSION = 'b';"] };
 
-is('Difficulty Trainer file: its own groups', go('js/dd-viewer.js', version, 'README.md', 'data/help.js'), 'pages,dd-write,dd,dd-camera,dd-travel');
-is('DD rules are used by the assessments and JED too', go('js/dd-rules.js'), 'pages,small,jed,dd-write,rtinput-dd,dd,dd-camera,dd-travel,assess');
+is('Difficulty Trainer file: its own groups', go('js/dd-viewer.js', version, 'README.md', 'data/help.js'), 'pages,dd-write,dd,dd-links,dd-camera,dd-travel');
+is('DD rules are used by the assessments and JED too', go('js/dd-rules.js'), 'pages,small,jed,dd-write,rtinput-dd,dd,dd-links,dd-camera,dd-travel,assess');
 is('JED file', go('js/jed.js'), 'pages,small,jed');
 is('AGC file', go('js/qualify.js'), 'pages,events');
 is('shared theme: everything the pages use', ALL.filter(g => !go('css/theme.css').split(',').includes(g)).join(), '');
@@ -31,9 +31,9 @@ const inFile = [...new Set(smoke.join('\n').match(/^  if \(want\('[a-z-]+'\)\)/g
 is('every group in browser-smoke.js is listed, and the other way round', inFile, ALL.slice().sort().join());
 const pages = fs.readdirSync(root).filter(f => /\.html$/.test(f)).map(f => f.replace('.html', '')).sort().join();
 is('every page has its groups set', Object.keys(PAGE_GROUPS).sort().join(), pages);
-const batches = share(ALL);
+const batches = share(ALL), longest = Math.max(...Object.values(GROUPS));   // one group can't be shared out any further
 is('sharing out keeps every group, once', batches.join(' ').split(' ').sort().join(), ALL.slice().sort().join());
-check('batches are even enough', batches.length >= 3 && batches.every(b => b.split(' ').reduce((a, g) => a + GROUPS[g], 0) <= 100), batches.join(' | '));
+check('batches are even enough', batches.length >= 3 && batches.every(b => b.split(' ').reduce((a, g) => a + GROUPS[g], 0) <= longest), batches.join(' | '));
 
 console.log(ok + ' test picker tests passed, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

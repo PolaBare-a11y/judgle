@@ -1,5 +1,7 @@
 # The checks run side by side. On a pull request, "pick" chooses which browser tests the change needs (tests/pick-tests.js);
 # on main everything runs. The rules tests and the Safari tests always run in full.
+# "All checks" at the end is the one result to look at: green only when every other job is green. Its name never changes (the
+# browser jobs' names do), so the rule on main that blocks a merge can wait for it. Renaming it? Change that rule too.
 name: Tests
 on:
   push:
@@ -124,3 +126,15 @@ jobs:
         run: npm install --no-save playwright
       - name: Difficulty Trainer 3D through Direct3D
         run: node tests/windows-smoke.js
+  all:
+    name: All checks
+    if: always()         # also when something above failed or was stopped: a skipped job would count as a pass
+    needs: [pick, rules, browser, safari, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
