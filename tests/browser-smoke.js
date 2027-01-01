@@ -108,7 +108,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
 const PAGES = ['index', 'jed', 'rtinput', 'judgle', 'landings', 'qira', 'position', 'about', 'integrity', 'qualify', 'athlete', 'analysis', 'resources', 'assess', 'assess-admin', 'judge-allocation', 'events', 'judge-history', 'dd', '404'];
-const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', analysis: 'Event Analysis', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
+const HELP_TITLES = { index: 'Judgle', jed: 'Judge Education Designer', rtinput: 'Electronic Judging Interface', judgle: 'Judgle Video Quiz', landings: 'Landing', qira: 'Qira HD Simulator', position: 'Position Analyser', integrity: 'Results Integrity', qualify: 'AGC Qualification', athlete: 'Athlete Dashboard', analysis: 'Event Analysis', selectors: 'Selectors', resources: 'Resources', assess: 'Judge Assessment', 'assess-admin': 'Assessment Admin', 'judge-allocation': 'Judge Allocation', events: 'Events', 'judge-history': 'Judge History', dd: 'Difficulty Trainer' };
 const results = []; const check = (name, ok, detail) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); };
 // Groups: every section below starts with want('<group>'). No names given: all of them run.
 // node tests/browser-smoke.js dd jed   runs just those two. tests/pick-tests.js chooses the groups a change needs.
@@ -156,7 +156,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('index: wrong admin password is refused', /not right|wait|many/i.test(await p.textContent('#adminError')), await p.textContent('#adminError'));
     await p.fill('#adminPassword', 'jump'); await p.click('#adminSubmit'); await p.waitForSelector('.admin-group');
     const adm = await p.$$eval('.admin-group .project-card', cs => cs.map(c => c.getAttribute('href')));
-    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'analysis.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 11, adm.join(','));
+    check('index: Admin tools lists the hidden pages', ['events.html', 'qualify.html', 'athlete.html', 'analysis.html', 'selectors.html', 'integrity.html', 'judge-history.html', 'judge-allocation.html', 'assess-admin.html', 'assess.html', 'dd.html', 'judgle.html'].every(h => adm.indexOf(h) > -1) && adm.length === 12, adm.join(','));
     check('index: own-password admin cards show a lock', await p.$$eval('.admin-group .admin-lock', ls => ls.length) === 2);
     const cards2 = await p.$$eval('.project-group:not(.admin-group)', gs => gs.map(g => g.querySelectorAll('.project-card').length).join(','));
     check('index: other groups unchanged when signed in', cards2 === '1,3,1,1', cards2);
@@ -1832,7 +1832,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const p = await nc.newPage(); watch(p);
     const settled = () => p.waitForFunction(() => /^(Ready|Results books only|.*load)$/.test(document.getElementById('statusText').textContent), null, { timeout: 10000 }).catch(() => {}).then(() => p.waitForTimeout(150));
     await p.goto(base + 'analysis.html'); await settled();
-    const text = sel => p.textContent(sel), table = async n => (await p.$$eval('#tables table', (t, i) => [...t[i].rows].map(r => [...r.cells].map(c => [...c.childNodes].filter(x => x.nodeName !== 'SMALL').map(x => x.textContent).join('').trim()).join(' ')), n));
+    const text = sel => p.textContent(sel), table = async n => (await p.$$eval('#tables table', (t, i) => [...t[i].rows].map(r => [...r.cells].map(c => [...c.childNodes].filter(x => !/^(small|svg)$/i.test(x.nodeName)).map(x => x.textContent).join('').trim()).join(' ')), n));
     const fits = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('analysis: opens on the latest world championships', /Worlds 2026.*Junior Worlds 2026.*WAGC 2026/.test(await text('#pickBody .an-chips')) && await text('#statusText') === 'Ready', await text('#statusText'));
     const men = await table(0);
@@ -1852,11 +1852,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     { const t = await table(0), marks = async k => (await p.$$('#charts line.an-lv.' + k)).length;
       check('analysis levels: 75%, semi-final and final rows under each event', t.slice(1, 5).map(r => r.trim()).join('|') === 'Worlds 16.67 18.10 14.20 8.95 57.37 \u224864%|75% 17.17 18.95 15.03 9.23 60.02|Semi-final 16.98 18.50 14.70 8.98 58.97 top 24|Final 17.46 19.93 16.25 9.00 62.70 top 8', JSON.stringify(t.slice(1, 5)));
       check('analysis levels: WAGC has no semi-final, and all ages together has no levels', t.slice(9, 13).map(r => r.replace(/ \d+\.\d.*/, '')).join('|') === 'WAGC (all)|WAGC 11-12|75%|Final', JSON.stringify(t.slice(9, 13)));
-      check('analysis levels: marked on the strips', await marks('p75') === 10 && await marks('semi') === 4 && await marks('fin') === 10, [await marks('p75'), await marks('semi'), await marks('fin')].join());
-      check('analysis levels: semi-finalists and finalists have their own dots, Australians on top', (await p.$$('#charts .an-dot.semi')).length > 20 && (await p.$$('#charts .an-dot.fin')).length > 20 && (await p.$$('#charts .an-dot-aus')).length > 0);
+      check('analysis levels: marked on the strips', await marks('p75') === 0 && await marks('semi') === 4 && await marks('fin') === 10, [await marks('p75'), await marks('semi'), await marks('fin')].join());
+      check('analysis levels: a flag with its number for each, and only two colours of dot', /S58\.97/.test(await text('#charts')) && /F62\.70/.test(await text('#charts')) && (await p.$$('#charts .an-flag')).length === 14 && (await p.$$('#charts .an-dot.semi, #charts .an-dot.fin')).length === 0 && (await p.$$('#charts .an-dot-aus')).length > 0, (await p.$$('#charts .an-flag')).length);
+      await p.click('[data-mark="p75"]'); await settled(); check('analysis levels: 75% can be added', await marks('p75') === 10);
       await p.click('#charts .an-hit'); check('analysis levels: in the pop-up', /75% 60\.02.*Semi-final 58\.97 \(24 through\).*Final 62\.70 \(8 through\)/.test(await text('.an-tip')), await text('.an-tip').catch(() => 'no tip'));
       await p.click('[data-mark="semi"]'); await settled(); await p.click('[data-mark="p75"]'); await settled(); await p.click('[data-mark="fin"]'); await settled();
-      check('analysis levels: markers and their dot colours turn off, and the address keeps it', await marks('semi') + await marks('p75') + await marks('fin') === 0 && (await p.$$('#charts .an-dot.semi, #charts .an-dot.fin')).length === 0 && /marks=none/.test(p.url()), p.url());
+      check('analysis levels: markers turn off, and the address keeps it', await marks('semi') + await marks('p75') + await marks('fin') === 0 && (await p.$$('#charts .an-flag')).length === 0 && /marks=none/.test(p.url()), p.url());
       await p.goto(p.url()); await settled(); check('analysis levels: still off from the link', await marks('semi') + await marks('p75') + await marks('fin') === 0 && (await table(0)).length === t.length);
       await p.click('[data-mark="semi"]'); await settled(); check('analysis levels: one back on', await marks('semi') === 4 && await marks('fin') === 0);
       check('analysis levels: fits a phone', await fits() <= 0 && await p.$eval('#tables .an-table', e => e.scrollWidth <= e.clientWidth + 1), await p.$eval('#tables .an-table', e => e.scrollWidth + ' in ' + e.clientWidth)); }
@@ -1897,6 +1898,38 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // No proxy: the results books still work
     await p.route('**/qualify/decisions', r => r.abort()); await p.goto(base + 'analysis.html'); await settled();
     check('analysis: without the proxy it says so and still shows the results books', await text('#statusText') === 'Results books only' && (await table(0)).length === 7, await text('#statusText'));
+    await nc.close(); }
+
+  // 3d-3. Selectors: how are scores tracking? Results books only are enough; the saved events join if they are World Cups
+  if (want('events')) { const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    await nc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ selectors: 1 })); } catch (e) {} });
+    const p = await nc.newPage(); watch(p); await p.clock.setFixedTime(new Date('2027-01-01T12:00:00+10:00'));
+    const settled = () => p.waitForFunction(() => /^(Ready|Results books only|.*load)$/.test(document.getElementById('statusText').textContent), null, { timeout: 15000 }).catch(() => {}).then(() => p.waitForTimeout(150));
+    const text = sel => p.textContent(sel), count = async sel => (await p.$$(sel)).length;
+    const table = (box, n) => p.$$eval(box + ' table', (t, i) => [...t[i].rows].map(r => [...r.cells].map(c => c.textContent.trim()).join(' ')), n);
+    const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.an-table')].every(e => e.scrollWidth <= e.clientWidth + 1));
+    // the saved "World Cup Overseas 2026" from the Events page is made up: leave it out
+    await p.route('**/qualify/decisions', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
+    await p.goto(base + 'selectors.html'); await settled();
+    check('selectors: opens on this Olympic cycle, men and women', await text('#statusText') === 'Ready' && /Men5 of 6 events we made the semi-final1 of 6 events we made the final/.test(await text('#now')) && /Women2 of 6.*0 of 6/.test(await text('#now')), await text('#now'));
+    check('selectors: a strip per event with GA\'s scores through them', await count('#spread .an-hit') === 12 && await count('#spread .an-flag') === 24 && await count('#spread .an-guide') === 6 && /A 59\.4\s+\u00b7\s+B 56\.8\s+\u00b7\s+C 55\.0/.test(await text('#spread')) && await count('#spread .an-dot-aus') > 10, [await count('#spread .an-hit'), await count('#spread .an-flag'), await count('#spread .an-guide')].join());
+    check('selectors: tracking lines for the semi-final, final and our best', await count('#track path.an-line') === 6 && await count('#track path.an-line.best') === 2);
+    const men = await table('#results', 0), ga = await table('#ga', 0);
+    check('selectors: our results', men.length === 7 && men[4] === 'Arosa World Cup 2026 60.28 11th20 pts +2.152 of 4 +1.120 of 4' && men[6] === 'Worlds 2026 58.81 28th \u22120.160 of 3 \u22123.890 of 3', JSON.stringify(men));
+    check('selectors: where GA\'s scores place', ga[0] === 'Event A59.4 B56.8 C55.0 Semi' && ga[6] === 'Worlds 2026 21st 44th 55th top 24' && await count('#ga .se-up') > 5, JSON.stringify(ga));
+    check('selectors: no athlete is named', !/[A-Z]{3,} |Surname/.test(await text('#spread')) && await p.evaluate(() => !/"(Surname|GivenName)"/.test(document.body.innerHTML)));
+    check('selectors: fits a phone', await fits());
+    await p.click('#spread .an-hit'); check('selectors: tapping a strip shows the event', /Men, Riccione World Cup 2025.*Australians: 3 entered, 1 in the semi-final, 0 in the final/.test(await text('.an-tip')), await text('.an-tip').catch(() => 'no tip'));
+    await p.click('[data-info="roadNote"]'); check('selectors: what counts for LA 2028, and the next events', /best three results count, with no more than two from 2027/.test(await text('#roadNote')) && await p.isVisible('#roadNote') && await count('#road li') === 5 && await count('#road .se-og') === 4, await text('#road'));
+    await p.click('#btnCopy'); await p.waitForTimeout(200);
+    const clip = await p.evaluate(async () => { const i = (await navigator.clipboard.read())[0], g = async t => (await i.getType(t)).text(); return { html: await g('text/html'), text: await g('text/plain') }; });
+    check('selectors: copy for email has both tables', (clip.html.match(/<table/g) || []).length === 4 && /Worlds 2026: 58\.81 \/ 28th/.test(clip.text) && /Worlds 2026: 21st \/ 44th \/ 55th \/ top 24/.test(clip.text), clip.text.slice(0, 400));
+    await p.selectOption('#gaSel', 'snrSquad'); await settled(); await p.click('[data-m="obj"]'); await settled(); await p.click('[data-sex="M"]'); await settled(); await p.selectOption('#spanSel', 'all'); await settled();
+    check('selectors: squad scores, objective score, men, all years', /P 44\.0.*PR 43\.3.*PP 43\.0.*Dev 41\.0/.test(await text('#spread')) && (await table('#results', 0)).length === 11 && await count('#results table') === 1 && /Paris 2024/.test((await table('#results', 0))[3]) && /ga=snrSquad/.test(p.url()), p.url());
+    await p.click('[data-mark="fin"]'); await settled(); await p.click('[data-line="best"]'); await settled(); await p.goto(p.url()); await settled();
+    check('selectors: the address opens the same view', await count('#spread line.an-lv.fin') === 0 && await count('#spread line.an-lv.semi') === 10 && await count('#track path.an-line.best') === 0 && await p.inputValue('#spanSel') === 'all' && await fits(), p.url());
+    await p.selectOption('#gaSel', 'none'); await settled(); check('selectors: GA scores can be hidden', await count('.an-guide') === 0 && await p.isHidden('#gaCard'));
+    await p.click('[data-m="e"]'); await settled(); check('selectors: a number GA sets no score for', /Our results: E/.test(await text('#tableTitle')) && await count('#spread .an-hit') === 10);
     await nc.close(); }
 
   // 3e. Judge assessment: GA admin builds an exam pack and a course, a judge sits it, the admin sees the results.

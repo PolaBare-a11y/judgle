@@ -1,6 +1,6 @@
 /* ==========================================================================
-   EVENT ANALYSIS RULES - pure functions, no page code. Used by analysis.html
-   and by the node tests (tests/analysis-run.js).
+   EVENT ANALYSIS RULES - pure functions, no page code. Used by analysis.html, selectors.html
+   and by the node tests (tests/analysis-run.js, tests/selectors-run.js).
 
    Turns event models (Sporttech events and WGYM results books) into one row per routine or pass, then works out the
    median, average, spread and completion for any group of them. Reading an event is shared with the Athlete Dashboard
@@ -124,7 +124,7 @@
     var rep = r.athlete.clubEntered || '';
     return overseas ? /^AUS\d?$/.test(String(r.athlete.nation || rep).trim()) : !A.isOtherNation(rep);
   }
-  // ev: { id, name, begin, host } -> [{ ev, disc, group, sex, round, who, aus, fin, semi, top, single, complete, v: { tof, dd, e, hd, total, pen } }]
+  // ev: { id, name, begin, host } -> [{ ev, disc, group, sex, round, who, aus, fin, semi, top, single, complete, v: { tof, dd, e, hd, obj, total, pen } }]
   //   fin / semi: the athlete went on to an individual final / to Qualification 2 (the semi-final)
   //   top: a routine that counted towards getting through qualification. single: one routine decides it there, not two added up
   function routines(model, ev) {
@@ -143,13 +143,13 @@
       var best = null; r.routines.forEach(function (x) { if (x.kind !== 6 && (!best || x.mark > best.mark)) best = x; });
       r.routines.forEach(function (x) {
         if (r.disc === 'TRP' && r.phase === 'Q' && !r.senior && !r.single && x.n === 1) return;      // the 1st routine: no full DD
-        var trp = r.disc === 'TRP';
+        var trp = r.disc === 'TRP', obj = trp && x.tof && x.hd ? Math.round(x.dd * 100 + x.tof + x.hd * 10) / 1000 : null;      // objective score: DD + ToF + HD
         out.push({ ev: ev.id, disc: r.disc, group: g, sex: sex, who: r.comp.id + '|' + r.aid,
           round: r.team ? 'T' : r.phase === 'F' ? 'F' : x.kind === 6 ? 'Q2' : 'Q1',
           aus: isAus(r, overseas), fin: !!fin[r.comp.id + '|' + r.aid], semi: !!semi[r.comp.id + '|' + r.aid], complete: x.complete,
           top: !(trp && r.senior) || x.kind === 6 || x === best, single: trp && (r.senior || !!r.single),
           // A results book doesn't give the penalty by itself: it is what is missing from the pass total.
-          v: { tof: trp && x.tof ? x.tof / 1000 : null, dd: x.dd / 10, e: x.e / 10, hd: trp && x.hd ? x.hd / 100 : null, total: x.mark / 1000,
+          v: { tof: trp && x.tof ? x.tof / 1000 : null, dd: x.dd / 10, e: x.e / 10, hd: trp && x.hd ? x.hd / 100 : null, obj: obj, total: x.mark / 1000,
             pen: trp ? null : x.pen != null ? x.pen / 10 : Math.max(0, Math.round((x.e + x.dd) - x.mark / 100) / 10) } });
       });
     });
