@@ -261,7 +261,7 @@ The start of a set of pages for selectors, hidden under Admin tools. First page:
 at World Cups and World Championships. Groups only, no athlete is named, so it has no password. Pages that name athletes must have one.
 Rules in `js/selectors-rules.js`, page in `js/selectors.js`.
 
-- **Where we are**: how many events had an Australian in the semi-final and final, and the range of our best and of the two cut-offs.
+- **Where we are**: of the events Australians entered, how many had one in the semi-final and final, and the range of our best and of the two cut-offs.
 - **Spread**: a strip per event with Australians in green, a flag at the semi-final and final cut-offs, and GA's scores drawn through all
   of them. The band and median are left to the pop-up (`quiet`).
 - **Tracking**: the semi-final, final and our best from event to event, with GA's scores straight across.

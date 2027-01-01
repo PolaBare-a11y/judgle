@@ -87,6 +87,7 @@
       var h = L.headline(p.list.map(function (x) { return x.t || x.r; })); if (!h) return '';
       function line(key, text, v) { return '<div><dt>' + KEY[key] + ' ' + text + '</dt><dd>' + range(v) + '</dd></div>'; }
       return '<div class="se-tile"><h3>' + esc(p.title) + '</h3><p class="se-big"><b>' + h.semi + ' of ' + h.n + '</b> events we made the semi-final</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.nFin + '</b> events we made the final</p><dl>' +
+        (h.entered < h.all ? '<div><dt>Events we entered</dt><dd>' + h.entered + ' of ' + h.all + '</dd></div>' : '') +
         line('home', 'Our best', h.best) + line('semi', 'Semi-final took', h.cutSemi) + line('fin', 'Final took', h.cutFin) + '</dl></div>';
     }).join('');
   }

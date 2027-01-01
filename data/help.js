@@ -609,7 +609,7 @@ window.JUDGLE_HELP = {
     purpose: 'How senior trampoline scores are tracking: our results at World Cups and World Championships, what it took to reach the semi-final and final, and where Gymnastics Australia\'s selection scores sit. Groups only: no athlete is named.',
     quick: [
       'It opens on this Olympic cycle (2025 on), men and women, with GA\'s senior team scores.',
-      'Where we are: how many of these events had an Australian in the semi-final and the final.',
+      'Where we are: of the events Australians entered, how many had one in the semi-final and the final.',
       'Spread: every routine at each event is a dot, and ours are green. The dashed lines are GA\'s scores.',
       'Tracking: what it took to reach the semi-final and final from event to event, with our best in green.',
       'Our results: our best at each event, where it placed, and how far it was from the semi-final and the final.',
