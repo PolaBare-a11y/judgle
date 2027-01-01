@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write        # to start the tests, below
 jobs:
   gather:
     runs-on: ubuntu-latest
@@ -31,3 +32,5 @@ jobs:
           git commit -m "Difficulty Trainer: real routines from Sporttech ($(date +%Y-%m-%d))"
           git push origin "$b"
           gh pr create --base main --head "$b" --title "Difficulty Trainer: real routines from Sporttech" --body "Made by the Difficulty Trainer real routines workflow (tools/dd-real/gather.js). Per-skill DD of complete routines at Australian events chosen by the editors; no names or clubs." || echo "Branch $b pushed (pull request not created here)."
+          # GitHub doesn't test a pull request made by a workflow unless asked, and it can't be merged without "All checks" (tests.yml).
+          gh workflow run tests.yml --ref "$b"

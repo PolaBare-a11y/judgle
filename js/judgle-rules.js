@@ -1,6 +1,6 @@
 /* ==========================================================================
    JUDGLE RULES - single source of truth for scoring rules used across the suite.
-   Edit values here; every tool picks them up. Run tests/rules-test.html after changes.
+   Edit values here; every tool picks them up. Run node tests/run.js after changes.
 
    STATUS: verified against the World Gymnastics (WGYM, formerly FIG) Trampoline Code of Points 2025-2028 and
    Newsletters 31, 32 and 33 (newsletters take precedence over the CoP text).

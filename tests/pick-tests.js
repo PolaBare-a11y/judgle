@@ -10,16 +10,17 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const root = path.join(__dirname, '..');
 
 // Each group in browser-smoke.js and roughly how many seconds it takes on GitHub (only used to share them out evenly).
-const GROUPS = { pages: 29, small: 18, jed: 4, position: 8, offline: 30, alloc: 7, 'dd-write': 75, 'rtinput-dd': 25, dd: 51, 'dd-camera': 31, 'dd-travel': 34,
-  integrity: 25, events: 26, assess: 17 };
-const ALL = Object.keys(GROUPS), DD = ['dd', 'dd-camera', 'dd-travel', 'dd-write'];
+// Measured on main, 29 Dec 2026 to 1 Jan 2027. GitHub draws the 3D without a graphics card, so the dd groups take far longer there.
+const GROUPS = { pages: 33, small: 38, jed: 5, position: 8, offline: 25, alloc: 21, 'dd-write': 245, 'rtinput-dd': 59, dd: 250, 'dd-links': 175, 'dd-camera': 80, 'dd-travel': 69,
+  integrity: 25, events: 19, assess: 24 };
+const ALL = Object.keys(GROUPS), DD = ['dd', 'dd-links', 'dd-camera', 'dd-travel', 'dd-write'];
 // Which groups open each page. "small" covers the pages with only a few checks each. "events" is every tool that shares the
 // saved event list (AGC Qualification, Athlete Dashboard, Event Analysis, Events, Judge History): each one's tests carry on from the last.
 const PAGE_GROUPS = { index: ['small'], resources: ['small'], judgle: ['small'], qira: ['small'], rtinput: ['small', 'rtinput-dd'], landings: ['small'],
   jed: ['small', 'jed'], position: ['small', 'position', 'offline'], dd: DD, integrity: ['integrity'], qualify: ['events'],
   athlete: ['events'], analysis: ['events'], events: ['events'], assess: ['assess'], 'assess-admin': ['assess'], 'judge-allocation': ['alloc'],
   'judge-history': ['events'], ddpad: ['dd-write'], about: [], '404': [] };
-const BATCH_SECONDS = 80;
+const BATCH_SECONDS = 200;
 
 // Files with no page that lists them. First match wins; [] means "pages" is enough.
 const OTHER = [

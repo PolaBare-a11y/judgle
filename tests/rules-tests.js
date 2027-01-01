@@ -1,4 +1,4 @@
-/* Rules test cases. Used by tests/rules-test.html (browser) and `node tests/run.js`. */
+/* Rules test cases. Run: node tests/run.js */
 function runRulesTests(R) {
   var results = [];
   function eq(name, actual, expected) {
