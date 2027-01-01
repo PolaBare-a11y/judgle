@@ -36,15 +36,15 @@
   var ROUNDS = [['Q1', 'Qualification'], ['Q2', 'Qualification 2'], ['F', 'Finals'], ['T', 'Team finals']];
   var DISCS = { TRP: 'Trampoline', DMT: 'Double mini', TUM: 'Tumbling' };
   var SEXES = [['M', 'Men'], ['F', 'Women']];
-  // div: raw Sporttech units -> points or seconds. mean: always shown as an average (the median landing penalty is mostly 0).
+  // mean: always shown as an average (the median landing penalty is mostly 0). lower: a lower number is better.
   var MEASURES = {
     TRP: [
-      { id: 'tof', label: 'ToF', name: 'Time of flight', div: 1000 }, { id: 'dd', label: 'DD', name: 'DD', div: 10 },
-      { id: 'e', label: 'E', name: 'Execution', div: 10 }, { id: 'hd', label: 'HD', name: 'HD', div: 100 }, { id: 'total', label: 'Total', name: 'Routine total', div: 1000 }
+      { id: 'tof', label: 'ToF', name: 'Time of flight' }, { id: 'dd', label: 'DD', name: 'DD' },
+      { id: 'e', label: 'E', name: 'Execution' }, { id: 'hd', label: 'HD', name: 'HD' }, { id: 'total', label: 'Total', name: 'Routine total' }
     ],
     DMT: [
-      { id: 'dd', label: 'DD', name: 'DD (one pass)', div: 10 }, { id: 'e', label: 'E', name: 'Execution (one pass)', div: 10 },
-      { id: 'pen', label: 'Landing', name: 'Landing penalty (CJP), average', div: 10, mean: true, lower: true }, { id: 'total', label: 'Total', name: 'Pass total', div: 1000 }
+      { id: 'dd', label: 'DD', name: 'DD (one pass)' }, { id: 'e', label: 'E', name: 'Execution (one pass)' },
+      { id: 'pen', label: 'Landing', name: 'Landing penalty (CJP), average', mean: true, lower: true }, { id: 'total', label: 'Total', name: 'Pass total' }
     ]
   };
   MEASURES.TUM = MEASURES.DMT;
@@ -87,7 +87,7 @@
       return { id: 'w' + y, year: +y, label: 'World championships ' + y, ids: list.map(function (e) { return e.id; }) };
     });
   }
-  // Events that run every year, for Over time. ages: which age groups they have (null: read from the events).
+  // Events that run every year, for Over time.
   var SERIES = [
     { id: 'worlds', label: 'World Championships', kinds: ['worlds'] },
     { id: 'ages', label: 'WAGC and Junior Worlds', kinds: ['wagc', 'jworlds'] },

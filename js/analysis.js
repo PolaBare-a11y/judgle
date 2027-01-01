@@ -202,7 +202,7 @@
       });
       var note = R.notes({ disc: S.disc, round: S.round, who: S.who, events: evs, rows: here });
       if (!evs.length) note.empty = 'Add an event above.';
-      tables((noYear && evs.length ? R.yearOf(evs[0]) + ': ' : '') + statName().toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }) + 's', sections, note, evs, cols.map(function (m) { return m.id; }));
+      tables((noYear && evs.length ? R.yearOf(evs[0]) + ': ' : '') + statName() + 's', sections, note, evs, cols.map(function (m) { return m.id; }));
 
       var m = chartMeasure(), mixed = here.some(function (r) { return r.aus; }) && here.some(function (r) { return !r.aus; });
       if (m.lower) chartHead('Spread', 'Each circle is one size of landing penalty: the bigger it is, the more passes got it. The line is the average. Lower is better.', [['dot', 'Share of passes'], ['mid', 'Average']]);
