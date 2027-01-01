@@ -174,7 +174,7 @@
   function gaGuides(g, m) { return S.marks.indexOf('ga') > -1 && g.sex ? L.bands('snrTeam', g.sex).filter(function (b) { return b.v[m.id] != null; }).map(function (b) { return { k: b.k, v: b.v[m.id] }; }) : []; }
   function spread(groups, m, vsName) {
     var ga = groups.some(function (g) { return gaGuides(g, m).length; }), missing = [];
-    $('spreadNote').textContent = 'Each row is one athlete, and each dot is one of their complete routines. The line in each row is their usual score: the middle one, with half their routines above it and half below. S and F mark what it took to reach the semi-final and the final at ' + vsName +
+    $('spreadNote').textContent = 'Each row is one athlete, and each dot is one of their complete routines. The line in each row, with its number on top, is their usual score: the middle one, with half their routines above it and half below. S and F mark what it took to reach the semi-final and the final at ' + vsName +
       '. On Total that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached. ' + R.scaleText(m).trim() + ' Tap a row for its numbers.';
     $('markChips').innerHTML = X.chips([['semi', 'Semi-final', 'semi'], ['fin', 'Final', 'fin'], ['ga', 'GA ' + L.scoresYear() + ' team scores', 'guide']], S.marks, 'mark');
     $('spreadLegend').innerHTML = [['aus', 'One routine'], ['mid', 'Usual score']].map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
@@ -186,7 +186,7 @@
         return { label: x.n, d: d, rows: x.r.rows, aus: true, tiny: tiny, bar: u.v[m.id], value: R.fmt(u.v[m.id]) + (u.n < Q.ENOUGH ? '*' : ''),
           lines: ['Usual ' + R.fmt(u.v[m.id]), 'Lowest ' + R.fmt(d.min) + ', highest ' + R.fmt(d.max), x.r.done + ' of ' + x.r.started + ' routines complete'] };
       }).filter(Boolean) };
-    }), m, { stat: 'median', unit: 'routines', marks: S.marks, quiet: true });
+    }), m, { stat: 'median', unit: 'routines', marks: S.marks, quiet: true, bar: 'Usual' });
     var few = drew && groups.some(function (g) { return g.list.some(function (x) { return x.r.usual && x.r.usual.n < Q.ENOUGH; }); });
     $('spreadKey').textContent = (few ? '* fewer than three complete routines. ' : '') + (drew ? '' : 'No complete routines in this period. ') + (missing.length ? 'No complete routine in this period: ' + missing.join(', ') + '.' : '') + (ga ? ' A, B, C: GA\u2019s ' + L.scoresYear() + ' senior team scores.' : '');
   }

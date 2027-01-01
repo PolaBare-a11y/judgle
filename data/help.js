@@ -654,7 +654,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
       'Where the squad is: how many athletes are at the semi-final score and the final score, going by their usual score (the middle one of their complete routines).',
-      'Spread: a row for each athlete. Men and women each have their own scale, except on E and HD. Each green dot is a routine, and the upright line is their usual score.',
+      'Spread: a row for each athlete. Men and women each have their own scale, except on E and HD. Each green dot is a routine, and the upright line, with its number on top, is their usual score.',
       'S and F run through every row: what it took to reach the semi-final and the final.',
       'Athletes: the same in numbers. Tap a name to see where the gap is (DD, ToF, E or HD) and every event.',
       'Compare with: change the World Cup or World Championships they are measured against.'

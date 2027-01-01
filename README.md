@@ -287,7 +287,7 @@ reach the semi-final and final at a World Cup or World Championships. Rules in `
   best three 17%. To check it again, run **Selectors check** from the Actions tab (`tools/selectors-check/check.js`): it reads every event through the
   proxy and prints group numbers, never names.
 - E is usually about 0.7 higher at Australian events than overseas for the same athletes (`HOME_E`), so the page says so when Australian events are counted.
-- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: a strip per athlete, with one S and one F line
+- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: a strip per athlete, their usual score on top of its line, with one S and one F line
   through all of them. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
 - Tap a name: the gap on DD, ToF, E and HD, where their usual score would have placed, GA's team and squad scores, and every event.
 - **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Usual.
