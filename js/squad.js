@@ -110,7 +110,7 @@
     var got = ids.filter(function (id) { return STORE.models[id]; }), key = got.join(); if (key === P.peopleFor) return;
     P.peopleFor = key;
     P.people = A.analyse(got.map(function (id) { return STORE.models[id]; }), {
-      meta: got.map(function (id) { var e = STORE.byId[id]; return { id: id, host: R.isOverseas(e) ? 'Other' : e.host || 'Australia' }; }), merges: STORE.decisions.merges || [] }).people;
+      meta: got.map(function (id) { var e = STORE.byId[id]; return { id: id, name: e.name, host: R.isOverseas(e) ? 'Other' : e.host || 'Australia' }; }), merges: STORE.decisions.merges || [] }).people;
   }
   function find(a) { return Q.find(P.people, a, (STORE.decisions.notSame || []).map(function (n) { return [n.a, n.b]; })); }
   function show() {
@@ -166,7 +166,7 @@
     $('now').innerHTML = groups.filter(function (g) { return g.lv; }).map(function (g) {
       var h = Q.headline(g.list.map(function (x) { return x.r; })), none = g.list.filter(function (x) { return !x.r.best; }).length;
       function line(k, text) { return '<div><dt>' + KEY[k] + ' ' + text + '</dt><dd>' + R.fmt(g.lv.v.total[k]) + '</dd></div>'; }
-      return '<div class="se-tile"><h3>' + esc(g.title) + '</h3><p class="se-big"><b>' + h.semi + ' of ' + h.n + '</b> at the semi-final score</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.n + '</b> at the final score</p><dl>' +
+      return '<div class="se-tile"><h3>' + esc(g.title) + '</h3><p class="se-big">' + (g.lv.v.total.semi == null ? '<b>-</b> no semi-final was held' : '<b>' + h.semi + ' of ' + h.n + '</b> at the semi-final score') + '</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.n + '</b> at the final score</p><dl>' +
         line('semi', 'Semi-final took') + line('fin', 'Final took') + (none ? '<div><dt>No complete routine yet</dt><dd>' + none + '</dd></div>' : '') + '</dl></div>';
     }).join('');
   }
@@ -213,9 +213,9 @@
     var r = x.r, b = r.best, html = '';
     if (!x.p) return '<div class="sq-card"><p>No results found under this name.' + (P.squad.canEdit ? ' Check the spelling under Squad list.' : '') + '</p></div>';
     if (b && g.lv) {
-      var short = r.short && L.measure(r.short);
-      html += '<h4>Where the gap is</h4><p>' + (r.semi != null && r.semi >= 0 ? 'Their best-three average would have reached the semi-final at ' : 'Their best-three average would have been ' + L.ordinal(r.place.place) + ' of ' + r.place.of + ' in qualification at ') + esc(vsName) + '. ' +
-        (short ? 'Furthest from the semi-finalists on ' + esc(short.id === 'dd' || short.id === 'hd' ? short.label : short.name.toLowerCase()) + '.' : 'Level with the semi-finalists on every part.') + '</p>' +
+      var short = r.short && L.measure(r.short), there = r.to === 'fin' ? 'final' : 'semi-final', who = r.to === 'fin' ? 'finalists' : 'semi-finalists';
+      html += '<h4>Where the gap is</h4><p>' + (r[r.to] != null && r[r.to] >= 0 ? 'Their best-three average would have reached the ' + there + ' at ' : 'Their best-three average would have been ' + L.ordinal(r.place.place) + ' of ' + r.place.of + ' in qualification at ') + esc(vsName) + '. ' +
+        (short ? 'Furthest from the ' + who + ' on ' + esc(short.id === 'dd' || short.id === 'hd' ? short.label : short.name.toLowerCase()) + '.' : 'Level with the ' + who + ' on every part.') + '</p>' +
         '<div class="an-table"><table><thead><tr><th scope="col"></th><th scope="col">Best 3</th><th scope="col">To semi</th><th scope="col">To final</th></tr></thead><tbody>' +
         r.parts.map(function (p) { return '<tr' + (p.id === r.short ? ' class="sq-short"' : '') + '><td>' + esc(L.measure(p.id).label) + '</td><td>' + R.fmt(p.best) + '</td>' + gapCell(p.semi) + gapCell(p.fin) + '</tr>'; }).join('') +
         '<tr class="an-all"><td>Total</td><td>' + R.fmt(b.v.total) + '</td>' + gapCell(r.semi) + gapCell(r.fin) + '</tr></tbody></table></div>';

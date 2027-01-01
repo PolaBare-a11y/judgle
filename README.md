@@ -242,6 +242,12 @@ athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; eve
 - Qualification, Qualification 2, finals and team finals are never mixed (`kind` on each routine from `readEvent`).
 - Events: every results book, plus every event on the Events page whatever it is ticked for. Each is downloaded only when a view
   needs it. Without the proxy the page still works with the results books.
+- World Cups on Sporttech often call their competitions just "Men" or "Individual Women". `readEvent` (`js/athlete-rules.js`) reads those as
+  Senior, from Sporttech's own `AgeGroup` or because only Seniors compete there. Overseas events only: Australian ones are never guessed.
+- An event that is both a results book and on Sporttech counts once, on every page that joins events (`copies` in `js/athlete-rules.js`, through
+  `once` in `js/athlete-data.js`): same WGYM number ("ID 18300"), or the same kind of world event within 3 days. Event Analysis, Selectors and
+  Squad keep the results book. The Athlete Dashboard and Squads and teams keep Sporttech's copy when it has every routine, as it has the
+  skill-by-skill deductions; the dashboard's Events loaded list says "Listed twice, counted once".
 - Copy for email puts a table and the what's included notes on the clipboard (`emailCopy`). The choices are in the address, so a
   link opens the same view.
 - Fewer than 10 complete routines is marked `*` (`SMALL`). `≈` marks completion worked out from the scores (`skills` in
@@ -260,6 +266,7 @@ Rules in `js/selectors-rules.js`, page in `js/selectors.js`.
   of them. The band and median are left to the pop-up (`quiet`).
 - **Tracking**: the semi-final, final and our best from event to event, with GA's scores straight across.
 - **Our results**: our best, the place at the end of the competition with its World Cup points, and the gap to the semi-final and final.
+  A World Cup that went straight to a final says "none held" and is left out of the semi-final count.
 - **Where GA's scores place**: where each total would have placed in the first round of qualification. Green is inside the semi-final.
 - **Road to LA 2028**: the next events, which ones count, and how qualifying works (behind the ? icon). Sources are in the rules file.
 - GA's scores come from `SETS` in `js/selection-rules.js`, so new policies are typed in once. Bands for one age only are left out.

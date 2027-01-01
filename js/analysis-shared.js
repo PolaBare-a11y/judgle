@@ -10,7 +10,7 @@
   var esc = JudgleUtils.escapeHtml;
   var LEVELS = [['p75', '75%'], ['semi', 'Semi-final'], ['fin', 'Final']];
 
-  /* ---------- events: every WGYM results book, and the events on the suite's list (events.html) through the proxy ---------- */
+  /* ---------- events: every WGYM results book, and the events on the suite's list (events.html) through the proxy. An event in both: the book ---------- */
   // -> { events (newest first), byId, rows: { id: rows }, failed: { id: message }, models: { id: event model }, decisions (shared merges, squad and
   //      team events), load(), need(ids, onLoading) }
   function store() {
@@ -27,7 +27,7 @@
         }).catch(function () { return 'Results books only'; });
       }).then(function (problem) {
         var today = new Date().toISOString().slice(0, 10);
-        st.events = st.events.filter(function (e) { return !e.begin || e.begin <= today; }).sort(R.newestFirst);
+        st.events = DATA.once(st.events).filter(function (e) { return !e.begin || e.begin <= today; }).sort(R.newestFirst);
         st.byId = {}; st.events.forEach(function (e) { st.byId[e.id] = e; });
         st.problem = problem || '';
       });

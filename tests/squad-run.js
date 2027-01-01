@@ -73,6 +73,8 @@ eq('row: where that average would have placed', r.place, { place: 2, of: 5 });
 const thin = S.row(rows.slice(0, 3), S.routines(al, { from: '2025-01-01', to: '2026-01-01' }), lv), none = S.row([], null, lv);
 eq('row: no change shown from fewer than three routines', [thin.change, thin.semi], [null, 0.5]);
 eq('row: no results', [none.best, none.semi, none.short, none.place, none.started], [null, null, null, null, 0]);
+const toFinal = S.level(field.filter(x => x.round === 'Q1').map(x => ({ ...x, semi: false }))), straight = S.row(rows, null, toFinal);
+eq('an event that went straight to a final: compared with the finalists', [toFinal.v.total, straight.semi, straight.fin, straight.to, straight.short === straight.parts.filter(p => p.fin < 0).sort((a, b) => a.fin - b.fin)[0].id, r.to], [{ semi: null, fin: 60 }, null, 0, 'fin', true, 'semi']);
 eq('in a few numbers: everyone in the squad is counted', S.headline([r, thin, none]), { n: 3, semi: 2, fin: 1 });
 eq('events: newest first, the best of each, how far and the place', S.events(rows, { 'World Cup Sometown 2026': { '1|a': 17 } }).map(e => [e.ev, e.best, e.done + '/' + e.started, e.got, e.place]),
   [['National Clubs 2026', 61, '3/3', 'Final', null], ['Somestate Champs 2026', 54, '1/1', 'Qualification', null], ['World Cup Sometown 2026', 59, '2/3', 'Semi-final', 17]]);

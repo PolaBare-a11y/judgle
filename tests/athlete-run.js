@@ -289,5 +289,31 @@ eq('TUM short track: passes entered as 8 and as 5 together', A.skillProfile(tia.
 eq('TUM 8 skill', A.skillProfile(tia.records, ['r1', 'r2'], 8).e.map(x => x.avg), [2.5, 3, 3.5, 4, 4, 4.5, 5, 6.5]);
 eq('TUM short track: completion still counts the 8 entered elements', tia.records[0].routines.map(x => x.complete), [true, true]);
 
+/* ---------- World Cups with no age group in the competition's name, and events listed twice ---------- */
+{
+  const cup = (title, comp, age) => { const m = JSON.parse(JSON.stringify(teamEv)); m.Event = { Title: title, StartDate: '2026-10-17T00:00:00Z' }; Object.assign(m.Competitions[1], { Title: comp, AgeGroup: age }); return m; };
+  const src = (title, comp, age, host) => { const r = A.readEvent(cup(title, comp, age), { id: 'x', host: host === undefined ? 'Other' : host }).records[0]; return r.source && r.source.div; };
+  eq('World Cup: Sporttech\'s own age group is read', ['Men', 'MALE', 'Individual Women'].map(c => src('FIG Trampoline World Cup Cottbus 2026', c, 'SEN')), ['SEN', 'SEN', 'SEN']);
+  eq('World Cup with no age group anywhere is Senior', ['IND Women', 'Man', 'Individual Men'].map(c => src('FIG World Cup DTO Alkmaar 2024', c, '')), ['SEN', 'SEN', 'SEN']);
+  eq('the name on the Events page counts too', A.readEvent(cup('53rd Nissen Cup', 'Individual Men', ''), { host: 'Other', name: 'FIG World Cup - 53rd Nissen Cup' }).records[0].source.div, 'SEN');
+  eq('not Senior: juniors, age groups, other overseas events', [src('FIG World Cup X', 'Men', 'JUN'), src('3rd Junior World Championships', 'Men', ''), src('32nd World Age Group Competitions', 'Men', ''),
+    src('19th Loule Cup', 'Extra Competition', ''), src('FIG World Cup X', 'Junior Friendly Men', '')].map(x => x || null), [null, null, null, null, null]);
+  eq('an Australian event is never guessed', [src('World Cup Trial QLD', 'Men', 'SEN', 'QLD'), src('AUS Australian Championships 2026', 'Men', 'SEN', 'Australia')].map(x => x || null), [null, null]);
+  eq('a level or age group in the name still wins', src('FIG World Cup X', 'Junior U17 Men', 'SEN'), 'JU17');
+
+  const bk = { id: 'b', book: true, fig: '18300', name: 'FIG Trampoline World Cup Arosa 2026 (53rd Nissen Cup)', begin: '2026-06-25' }, st = { id: 's', name: 'FIG TRA World Cup - 53rd Nissen Cup - ID 18300', begin: '2026-06-26' };
+  const other = [{ id: 'c', name: 'WGYM Trampoline World Cup - COIMBRA 2026', begin: '2026-07-04' }, { id: 'n', name: 'AUS National Clubs 2026', begin: '2026-06-26' }];
+  eq('listed twice: the results book is kept, other events stay', A.copies([bk, st].concat(other)), ['s']);
+  eq('no results book in the list: nothing left out', A.copies([st].concat(other)), []);
+  eq('matched by the WGYM number when the name has no World Cup in it', A.copies([{ id: 'b', book: true, fig: '18495', name: '53rd Nissen Cup 2026 Junior Competition, Arosa', begin: '2026-06-25' }, { id: 's', name: '53rd Nissen Cup Junior Competition - ID 18495', begin: '2026-06-25' }]), ['s']);
+  eq('different numbers on the same days are different events', A.copies([bk, { id: 's', name: 'FIG World Cup X - ID 18301', begin: '2026-06-25' }]), []);
+  eq('without a number: the same kind of event within 3 days', [['2026-02-25', 'World Cup Baku'], ['2026-03-05', 'World Cup Baku'], ['2026-02-25', 'Baku Open']].map(x => A.copies([{ id: 'b', book: true, name: 'FIG World Cup Baku 2026', begin: '2026-02-23' }, { id: 's', begin: x[0], name: x[1] }]).length), [1, 0, 0]);
+  const wa = [{ id: 'w', book: true, name: '32nd World Age Group Competitions Nanjing 2026', begin: '2026-11-12' }, { id: 'j', book: true, name: '3rd Junior World Championships Nanjing 2026', begin: '2026-11-12' },
+    { id: 's', name: '3rd Junior World Championships and 32nd World Age Group Competitions', begin: '2026-11-12' }];
+  eq('one Sporttech event, two results books: left out once', A.copies(wa), ['s']);
+  const full = cup('X', 'Men', 'SEN'), empty = { Event: {}, Competitions: {}, Stages: {}, Groups: {}, Performances: {}, Frames: {}, Athletes: {} };
+  eq('with the results: Sporttech\'s copy is kept when it has every routine, never an empty one', [A.copies([bk, st], { b: full, s: full }), A.copies([bk, st], { b: full, s: empty }), A.copies([bk, st], { b: full })], [['b'], ['s'], ['s']]);
+}
+
 console.log(pass + ' athlete tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

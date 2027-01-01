@@ -630,7 +630,8 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
-      'A new World Cup or World Championships joins by itself once it is on the Events page or its results book is added.',
+      'A new World Cup or World Championships joins by itself once it is on the Events page or its results book is added. If it is in both, it counts once.',
+      'Some World Cups go straight from qualification to a final. Those say none held under To semi, and only count for the final.',
       'GA\'s scores are the 2026 ones until the 2027 policies are out.',
       'For other comparisons, such as Australian events, age groups, double mini and tumbling, use Event Analysis.',
       'Squad, beside Tracking at the top, has a row for each squad athlete. It is private, with its own password.'

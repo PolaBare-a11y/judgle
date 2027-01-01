@@ -78,8 +78,8 @@
     });
   }
   function analyse() {
-    var ok = S.events.filter(function (e) { return S.models[e.id]; });
-    S.result = A.analyse(ok.map(function (e) { return S.models[e.id]; }), { meta: ok.map(function (e) { return { id: e.id, host: e.host || null }; }), merges: S.merges,
+    var ok = DATA.once(S.events).filter(function (e) { return S.models[e.id]; });
+    S.result = A.analyse(ok.map(function (e) { return S.models[e.id]; }), { meta: ok.map(function (e) { return { id: e.id, name: e.name, host: e.host || null }; }), merges: S.merges,
       notSame: (S.notSame || []).map(function (n) { return [n.a, n.b]; }) });
     var people = S.result.people.filter(function (p) { return p.australian; }).length;
     $('headSub').textContent = people + ' athletes · ' + ok.length + ' events' + (S.result.events.length ? ' · ' + monthText(S.result.events[0].date) + ' to ' + monthText(S.result.events[S.result.events.length - 1].date) : '');
@@ -1237,11 +1237,11 @@
     $('eventsNote').innerHTML = esc(S.shared ? (S.defaults ? 'Chosen' + (S.defaults.by ? ' by ' + S.defaults.by : '') + (S.defaults.at ? ', ' + dateText(S.defaults.at.slice(0, 10)) : '') + '.' : 'No events chosen yet.')
       : 'Shared storage is not set up on the proxy: open the page with ?events=<id>,<id> to choose events.') +
       (nFail ? ' <button type="button" class="qa-link" id="btnRetryFailed">Try the ' + nFail + ' failed event' + (nFail === 1 ? '' : 's') + ' again</button>' : '');
-    var counts = {};
+    var counts = {}, once = DATA.once(S.events);
     if (S.result) S.result.records.forEach(function (r) { counts[r.event.id] = (counts[r.event.id] || 0) + 1; });
     $('eventsTable').innerHTML = S.events.length ? '<tr><th>Date</th><th>Event</th><th>Host</th><th>Results</th></tr>' + S.events.slice().sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); }).map(function (e) {
       return '<tr><td>' + esc(dateText(e.begin)) + '</td><td>' + link(e.name || e.id, eventUrl(e.id)) + '</td><td>' + esc((e.host === 'Other' ? 'Overseas' : e.host || '') + (isBook(e.id) ? ' · results book' : '')) + '</td><td>' +
-        (S.failed[e.id] ? '<span class="qa-warn">Failed</span><br><span class="ig-muted at-fail-why">' + esc(S.failed[e.id]) + '</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
+        (S.failed[e.id] ? '<span class="qa-warn">Failed</span><br><span class="ig-muted at-fail-why">' + esc(S.failed[e.id]) + '</span>' : once.indexOf(e) < 0 ? '<span class="ig-muted">Listed twice, counted once</span>' : S.models[e.id] ? counts[e.id] || 0 : '<span class="ig-muted">...</span>') + '</td></tr>';
     }).join('') : '';
     $('sharedStatus').innerHTML = !S.shared ? '' : S.editor ? 'Editing' + (S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') + ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>'
       : '<button type="button" class="qa-link" id="btnSignIn">Editor sign-in</button> (for merging athletes).';

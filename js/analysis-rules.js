@@ -58,17 +58,19 @@
   var KINDS = [
     ['jworlds', /\bjunior world/i], ['wagc', /\bworld age[\s-]*group|\bwagc\b/i], ['games', /\bworld games\b|olympic/i], ['wcup', /\bworld\s*cup\b/i],
     ['worlds', /\bworld (championships|champs)\b|\bworlds\b/i], ['clubs', /\bnational clubs?\b|\baus\b.*\bclubs?\b/i],
-    ['agc', /australian (gymnastics |gymsports )?championships|\bAGC\b/i]
+    ['agc', /australian (gymnastics |gymsports )?championships|\bAGC\b(?!\s*(?:team\s+)?(?:qualif|trial|select))/i]      // not "AGC Qualifier"
   ];
   function kindOf(ev) { var hit = KINDS.filter(function (k) { return k[1].test(ev.name || ''); })[0]; return hit ? hit[0] : 'other'; }
   function yearOf(ev) { return +(ev.begin || '').slice(0, 4) || null; }
   function isOverseas(ev) { return ev.host ? ev.host === 'Other' : !IR.isAustralianEvent(ev.name || ''); }
   var SHORT = { jworlds: 'Junior Worlds', wagc: 'WAGC', worlds: 'Worlds', clubs: 'National Clubs', agc: 'AGC' };
-  // "FIG Trampoline World Cup Baku 2024 (AGF Trophy)" -> "Baku World Cup 2024". noYear: when every event on show is the same year.
+  // "FIG Trampoline World Cup Baku 2024 (AGF Trophy)" -> "Baku World Cup 2024"; the Nissen Cup is Arosa's World Cup. noYear: when every event on show is the same year.
   function shortName(ev, noYear) {
     var k = kindOf(ev), y = yearOf(ev), name = SHORT[k];
     if (k === 'wcup') {
-      var place = (ev.name || '').replace(/\([^)]*\)/g, ' ').replace(/\b(FIG|WGYM|trampoline|tumbling|gymnastics|world\s*cup|and|20\d\d)\b|&/gi, ' ').replace(/\s+/g, ' ').trim();
+      var place = (ev.name || '').replace(/\([^)]*\)/g, ' ').replace(/\bID\s*\d+/gi, ' ').replace(/\b\d*(st|nd|rd|th)?\s*nissen\s+cup\b/gi, 'Arosa')
+        .replace(/\b(FIG|WGYM|TRA|DTO|trampoline|tumbling|gymnastics|world\s*cup|and|20\d\d)\b|&/gi, ' ').replace(/(^|\s)[-\u2013](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()
+        .split(' ').map(function (w) { return w.length > 3 && w === w.toUpperCase() ? w.charAt(0) + w.slice(1).toLowerCase() : w; }).join(' ');      // COTTBUS -> Cottbus
       name = (place ? place + ' ' : '') + 'World Cup';
     }
     if (!name) return (ev.name || ev.id || '').replace(/^(FIG|WGYM)\s+/i, '').replace(/\s*\((trampoline gymnastics)\)/i, '').trim();
@@ -129,7 +131,7 @@
   //   top: a routine that counted towards getting through qualification. single: one routine decides it there, not two added up
   function routines(model, ev) {
     var overseas = isOverseas(ev), out = [], fin = {}, semi = {};
-    var recs = A.readEvent(model, { id: ev.id, host: overseas ? 'Other' : ev.host || 'Australia' }).records.filter(function (r) {
+    var recs = A.readEvent(model, { id: ev.id, name: ev.name, host: overseas ? 'Other' : ev.host || 'Australia' }).records.filter(function (r) {
       return !A.DISC_FROM[r.disc] || !r.event.date || r.event.date >= A.DISC_FROM[r.disc];
     });
     recs.forEach(function (r) {

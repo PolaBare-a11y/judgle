@@ -25,6 +25,12 @@
     };
     D.book = function (id) { return D.books.filter(function (b) { return b.id === id; })[0] || null; };
     D.isBook = function (id) { return !!D.book(id); };
+    // The same events without second copies: one that is both a results book and on Sporttech counts once (AthleteRules.copies says which to
+    // keep). Ask again as events load: it depends on what each copy holds.
+    D.once = function (events) {
+      var drop = root.AthleteRules.copies(events.map(function (e) { var b = D.book(e.id); return b || { id: e.id, name: e.name, begin: e.begin }; }), D.models);
+      return events.filter(function (e) { return drop.indexOf(e.id) < 0; });
+    };
     D.figUrl = function (b) { return b && b.fig ? 'https://www.gymnastics.sport/site/events/detail.php?id=' + encodeURIComponent(b.fig) + '&type=sport#loaded' : null; };
     D.eventUrl = function (id, disc) { return D.isBook(id) ? D.figUrl(D.book(id)) : Q.sporttechUrl(id, null, disc); };
     D.roundUrl = function (r) { return D.isBook(r.event.id) ? D.eventUrl(r.event.id) : r.stageId != null ? Q.sporttechUrl(r.event.id, r.stageId) : D.eventUrl(r.event.id, r.disc); };

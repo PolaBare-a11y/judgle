@@ -106,12 +106,14 @@
   function scoresYear() { var y = /20\d\d/.exec(SR.SCORES_FROM); return y ? y[0] : ''; }
 
   // The events on show in a few numbers, for one gender. list: [event(rows, total)]
-  // -> { n: events, semi, fin: how many had an Australian in the semi-final / final, and the lowest and highest of: best, cutSemi, cutFin } or null
+  // Some World Cups go straight to a final, so each count is out of the events that had that round.
+  // -> { n: events with a semi-final, nFin: with a final, semi, fin: how many had an Australian in it, and the lowest and highest of: best, cutSemi, cutFin } or null
   function headline(list) {
-    var got = list.filter(function (r) { return r.semi != null; }); if (!got.length) return null;
+    var got = list.filter(function (r) { return r.semi != null || r.fin != null; }); if (!got.length) return null;
     function range(k) { var v = got.map(function (r) { return r[k]; }).filter(function (x) { return x != null; }); return v.length ? [Math.min.apply(null, v), Math.max.apply(null, v)] : null; }
     function count(k) { return got.filter(function (r) { return r[k] > 0; }).length; }
-    return { n: got.length, semi: count('toSemi'), fin: count('toFin'), best: range('best'), cutSemi: range('semi'), cutFin: range('fin') };
+    function held(k) { return got.filter(function (r) { return r[k] != null; }).length; }
+    return { n: held('semi'), nFin: held('fin'), semi: count('toSemi'), fin: count('toFin'), best: range('best'), cutSemi: range('semi'), cutFin: range('fin') };
   }
   function ordinal(n) { var t = n % 100; return n + (t > 10 && t < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
 
