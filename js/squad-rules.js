@@ -4,8 +4,10 @@
    One row per athlete in the national squad, senior individual trampoline: how they compare with what it took to reach the
    semi-final and final of a World Cup or World Championships.
 
-   The main number is the average of their best three routines (by total). Checked on World Cups and World Championships 2022 to 2026:
-   athletes matched it at their next event about 47% of the time, and their personal best about 28% of the time.
+   The main number is their usual score: the middle one of their complete routines. Checked on every World Cup and World Championships
+   from 2022 to 2026 (tools/selectors-check). With Australian events counted too, as here, our athletes matched it at their next one 48%
+   of the time and were usually level with it. They matched the average of their best three 17% of the time, and their best routine 10%.
+   A best (or best three) also grows with the number of routines it is picked from, so it isn't fair between athletes.
 
    What counts: complete routines (10 skills) in international stream divisions, every round, finals and team finals too. Not the
    1st routine of the younger age groups, which doesn't carry a full DD.
@@ -15,7 +17,8 @@
    qualify-rules.js loaded first (and what they need).
 
    EDIT HERE:
-     BEST    how many routines the main number averages
+     ENOUGH  fewer complete routines than this and the usual score is marked *
+     HOME_E  how much higher E usually is at Australian events than overseas, for the same athletes in the same year
      SPANS   how far back the results go
      PARTS   the parts compared with the semi-finalists and finalists, one by one
    ========================================================================== */
@@ -27,7 +30,8 @@
   var L = root.SelectorsRules || (node ? require('./selectors-rules.js') : null);
   var Q = root.QualifyRules || (node ? require('./qualify-rules.js') : null);
 
-  var BEST = 3;
+  var ENOUGH = 3;
+  var HOME_E = 0.7;         // 14 athletes, 27 athlete years, 2022 to 2026 (tools/selectors-check)
   var SPANS = [['12m', 'Last 12 months'], ['cycle', 'This Olympic cycle']];
   var PARTS = ['dd', 'tof', 'e', 'hd'];
   var IDS = ['total', 'obj', 'dd', 'tof', 'e', 'hd'];
@@ -103,12 +107,12 @@
     });
     return out.sort(function (a, b) { return a.begin.localeCompare(b.begin); });
   }
-  // Their best routines by total, and the average of each number across them. -> { n, v: { total, obj, dd, tof, e, hd } } or null
-  function best(rows) {
-    var top = rows.filter(function (r) { return r.complete; }).sort(function (a, b) { return b.v.total - a.v.total; }).slice(0, BEST); if (!top.length) return null;
-    var v = {};
-    IDS.forEach(function (id) { var l = top.map(function (r) { return r.v[id]; }).filter(function (x) { return x != null; }); v[id] = l.length === top.length ? round2(l.reduce(function (s, x) { return s + x; }, 0) / l.length) : null; });
-    return { n: top.length, v: v };
+  // Their usual score: the middle of their complete routines, for the total and for each part by itself (so the parts don't quite add up to
+  // the total). -> { n: complete routines, v: { total, obj, dd, tof, e, hd } } or null
+  function usual(rows) {
+    var done = rows.filter(function (r) { return r.complete; }), v = {}; if (!done.length) return null;
+    IDS.forEach(function (id) { var d = R.describe(done, id); v[id] = d ? round2(d.median) : null; });
+    return { n: done.length, v: v };
   }
 
   // What it took at one event, for one gender. rows: its senior routines (AnalysisRules.routines), every round.
@@ -119,17 +123,18 @@
     IDS.forEach(function (id) { var t = R.levels(rows, L.measure(id), 'Q1'); v[id] = { semi: t.semi, fin: t.fin }; if (id === 'total') n = { semi: t.nSemi, fin: t.nFin }; });
     return { rows: rows, n: n, v: v };
   }
-  function gap(b, lv, id, k) { var x = lv && lv.v[id][k]; return b && b.v[id] != null && x != null ? round2(b.v[id] - x) : null; }
+  function gap(u, lv, id, k) { var x = lv && lv.v[id][k]; return u && u.v[id] != null && x != null ? round2(u.v[id] - x) : null; }
 
   // Everything in one athlete's row. rows, before: their routines in the period, and in the year before it (or null).
-  // change: the best-three average against the year before, only when both have three routines to average.
+  // usual: see above. best: their highest complete total, and bestSemi: whether that would have made the semi-final (or the final, with no semi-final).
+  // change: the usual score against the year before, only when both have enough routines.
   function row(rows, before, lv) {
-    var b = best(rows), p = before ? best(before) : null, short = null;
+    var u = usual(rows), p = before ? usual(before) : null, short = null, top = u ? Math.max.apply(null, rows.filter(function (r) { return r.complete; }).map(function (r) { return r.v.total; })) : null;
     var to = lv && lv.v.total.semi == null && lv.v.total.fin != null ? 'fin' : 'semi';      // an event with no semi-final: compared with the finalists
-    var parts = PARTS.map(function (id) { return { id: id, best: b ? b.v[id] : null, semi: gap(b, lv, id, 'semi'), fin: gap(b, lv, id, 'fin') }; });
+    var parts = PARTS.map(function (id) { return { id: id, usual: u ? u.v[id] : null, semi: gap(u, lv, id, 'semi'), fin: gap(u, lv, id, 'fin') }; });
     parts.forEach(function (x) { if (x[to] != null && x[to] < -0.004 && (!short || x[to] < short[to])) short = x; });
-    return { rows: rows, best: b, done: rows.filter(function (r) { return r.complete; }).length, started: rows.length, semi: gap(b, lv, 'total', 'semi'), fin: gap(b, lv, 'total', 'fin'),
-      change: b && p && b.n === BEST && p.n === BEST ? round2(b.v.total - p.v.total) : null, parts: parts, to: to, short: short ? short.id : null, place: b && lv ? L.wouldPlace(lv.rows, b.v.total) : null };
+    return { rows: rows, usual: u, best: top, bestSemi: top != null && !!lv && lv.v.total[to] != null && top >= lv.v.total[to] - 0.0004, done: rows.filter(function (r) { return r.complete; }).length, started: rows.length, semi: gap(u, lv, 'total', 'semi'), fin: gap(u, lv, 'total', 'fin'),
+      change: u && p && u.n >= ENOUGH && p.n >= ENOUGH ? round2(u.v.total - p.v.total) : null, parts: parts, to: to, short: short ? short.id : null, place: u && lv ? L.wouldPlace(lv.rows, u.v.total) : null };
   }
   // Their events, newest first. places: { event id: { who: place } } for the World Cups and World Championships among them.
   // -> [{ ev, title, begin, best, done, started, got: the furthest individual round, place }]
@@ -145,7 +150,7 @@
     return out.reverse();
   }
 
-  // In a few numbers, for one gender. list: [row] -> { n: athletes, semi, fin: how many are at or above that level on their best-three average }
+  // In a few numbers, for one gender. list: [row] -> { n: athletes, semi, fin: how many are at or above that level on their usual score }
   function headline(list) {
     function at(k) { return list.filter(function (r) { return r[k] != null && r[k] >= -0.0004; }).length; }
     return { n: list.length, semi: at('semi'), fin: at('fin') };
@@ -156,7 +161,7 @@
   // -> { from, before: [from, to] of the year before, or null }
   function period(span, today) { var y = yearBefore(today); return span === 'cycle' ? { from: L.CYCLE_FROM, before: null } : { from: y, before: [yearBefore(y), y] }; }
 
-  var API = { BEST: BEST, SPANS: SPANS, PARTS: PARTS, parseList: parseList, listText: listText, find: find, routines: routines, best: best, level: level, row: row, events: events, headline: headline, period: period };
+  var API = { ENOUGH: ENOUGH, HOME_E: HOME_E, SPANS: SPANS, PARTS: PARTS, parseList: parseList, listText: listText, find: find, routines: routines, usual: usual, level: level, row: row, events: events, headline: headline, period: period };
   if (node) module.exports = API;
   else root.SquadRules = API;
 })(this);

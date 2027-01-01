@@ -281,12 +281,16 @@ reach the semi-final and final at a World Cup or World Championships. Rules in `
 
 - **Private.** The squad is kept by the Cloudflare Worker (`/squad/...`, KV `squad:data`), never in this repo, on the device or in the address.
   Editors open it with the editor sign-in. Selectors have their own password, which an editor makes on the page, and can only look.
-- **Best 3** (`BEST`): the average of their best three complete routines by total. Every other number comes from those same three routines, so the parts
-  add up. Chosen over a personal best because athletes matched it far more often at their next event (2022 to 2026).
+- **Usual** (`usual`): the middle one of their complete routines, for the total and for each part by itself. **Best** is beside it, in green when it would have
+  made the semi-final. It replaced the average of the best three in January 2027: a best grows with the number of routines it is picked from, and our
+  athletes do many at home. With Australian events counted, they matched their usual score at the next World Cup or Worlds 48% of the time, and their
+  best three 17%. To check it again, run **Selectors check** from the Actions tab (`tools/selectors-check/check.js`): it reads every event through the
+  proxy and prints group numbers, never names.
+- E is usually about 0.7 higher at Australian events than overseas for the same athletes (`HOME_E`), so the page says so when Australian events are counted.
 - **Where the squad is**: how many are at the semi-final and final scores. **Spread**: a strip per athlete, with one S and one F line
   through all of them. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
-- Tap a name: the gap on DD, ToF, E and HD, where their average would have placed, GA's team and squad scores, and every event.
-- **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Best 3.
+- Tap a name: the gap on DD, ToF, E and HD, where their usual score would have placed, GA's team and squad scores, and every event.
+- **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Usual.
 - **Squad list** (`parseList`): one name a line, or the tables copied from GA's squad page. Names are matched to results as on the Athlete Dashboard.
   Records with the same name are read together unless the years of birth differ or an editor marked them not the same (`find`).
 
@@ -427,7 +431,7 @@ and marked so search engines skip it.
 - `node tests/athlete-run.js` - Athlete Dashboard (rounds, best / average / latest, HD rule change, levels).
 - `node tests/analysis-run.js` - Event Analysis (which routines count, medians, Australia v the world, notes, the Nanjing 2026 numbers).
 - `node tests/selectors-run.js` - Selectors (places, World Cup points, Olympic qualifiers, our best, where GA's scores place, dates match Judge Allocation).
-- `node tests/squad-run.js` - Squad (reading the list, matching names, which routines count, best three, gaps, places; made-up athletes only).
+- `node tests/squad-run.js` - Squad (reading the list, matching names, which routines count, usual score, gaps, places; made-up athletes only).
 - `node tests/selection-run.js` - Squad and team selection bands (same-routine check, ages, two-routine totals).
 - `node tests/qira-run.js` - Qira HD Simulator, Timing practice: every warm-up count, routine length and press time, and that
   following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.

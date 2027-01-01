@@ -653,8 +653,8 @@ window.JUDGLE_HELP = {
     purpose: 'One row per athlete in the senior national trampoline squad, against what it took to reach the semi-final and final at a World Cup or World Championships. Private: for selectors and editors.',
     quick: [
       'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
-      'Where the squad is: how many athletes are at the semi-final score and the final score, on the average of their best three routines.',
-      'Spread: a row for each athlete. Men and women each have their own scale, except on E and HD. Each green dot is a routine, and the upright line is their best-three average.',
+      'Where the squad is: how many athletes are at the semi-final score and the final score, going by their usual score (the middle one of their complete routines).',
+      'Spread: a row for each athlete. Men and women each have their own scale, except on E and HD. Each green dot is a routine, and the upright line is their usual score.',
       'S and F run through every row: what it took to reach the semi-final and the final.',
       'Athletes: the same in numbers. Tap a name to see where the gap is (DD, ToF, E or HD) and every event.',
       'Compare with: change the World Cup or World Championships they are measured against.'
@@ -671,8 +671,9 @@ window.JUDGLE_HELP = {
         ['Selectors\' password', 'Judgle makes it and shows it once: copy it and send it to the selectors. Making a new one, or Turn off, signs every selector out']
       ] },
       { heading: 'Signs', items: [
-        ['Green numbers', 'At or above that level'], ['*', 'Fewer than three complete routines, so it is the average of what there is'], ['Small number under Best 3', 'The change on the year before'],
-        ['Orange note', 'The rules changed between these events']
+        ['Green numbers', 'At or above that level'], ['*', 'Fewer than three complete routines, so it is only a rough guide'], ['Small number under Usual', 'The change on the year before'],
+        ['Best in green', 'That routine would have made the semi-final'],
+        ['Orange note', 'Something to allow for when you compare: a rule change, or Australian events being counted']
       ] }
     ],
     tips: [
@@ -682,14 +683,15 @@ window.JUDGLE_HELP = {
     ],
     rulesTab: 'Numbers',
     rules: [
-      ['Best 3', 'The average of their three highest complete routines by total. It is a fairer guide than a personal best: at World Cups and World Championships from 2022 to 2026, athletes matched it at their next event about 47% of the time, and their personal best about 28% of the time.'],
+      ['Usual', 'Their usual score: the middle one of their complete routines. Half are above it and half below. It is a fair guide to the next event: from 2022 to 2026, our athletes matched it at their next World Cup or World Championships about half the time. They matched their best routine about 1 time in 10.'],
+      ['Why not their best, or best three', 'Those grow with the number of routines someone does, so a busy athlete would look better than one who competes less. The usual score doesn\'t.'],
       ['Which routines', 'Complete routines (10 skills) in international stream divisions, in every round, finals and team finals too. In the younger age groups the 1st routine is left out, because it doesn\'t carry a full DD.'],
       ['To semi and To final: Total', 'The lowest score that got through at the event you compare with. Each country has a limit, so it isn\'t always the 24th or 8th best score.'],
-      ['To semi and To final: DD, ToF, E, HD', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached. The athlete\'s number is from the same best three routines, so the parts add up to their total (less any penalty).'],
-      ['Would have been 44th', 'Where their best-three average would have placed in the first round of qualification at that event, against each athlete\'s better routine.'],
-      ['Small number under Best 3', 'This year\'s best-three average less the year before\'s. It only shows when both years have three complete routines.'],
+      ['To semi and To final: DD, ToF, E, HD', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached. The athlete\'s number is the middle one for that part by itself, so the parts don\'t quite add up to their total.'],
+      ['Would have been 44th', 'Where their usual score would have placed in the first round of qualification at that event, against each athlete\'s better routine.'],
+      ['Small number under Usual', 'This year\'s usual score less the year before\'s. It only shows when both years have three or more complete routines.'],
       ['Done', 'Complete routines out of routines started.'],
-      ['Different judging', 'E and HD come from each event\'s own panel, so scores at home and overseas don\'t compare exactly. Choose World Cups and Worlds to leave Australian events out.'],
+      ['Different judging', 'E and HD come from each event\'s own panel. For the same Australian athletes in the same year (2022 to 2026), E was usually about 0.7 higher at Australian events than at World Cups and World Championships, and HD about the same. Choose World Cups and Worlds to leave Australian events out.'],
       ['Rule changes', 'Harsher HD deductions began on 17 September 2026 in Australia and 1 November 2026 at WGYM events, so HD before then can look higher.'],
       ['Same name', 'Results under the same name are read together, unless the years of birth differ or an editor marked them as not the same person. Merges made on the Athlete Dashboard apply here too.']
     ]

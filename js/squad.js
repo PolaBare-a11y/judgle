@@ -162,9 +162,9 @@
   }
 
   function now(groups, vsName) {
-    $('nowNote').textContent = 'How many of the squad have a best-three average at or above the score that reached the semi-final and the final at ' + vsName + '. Athletes with no complete routine in this period are counted in the total.';
+    $('nowNote').textContent = 'How many of the squad have a usual score at or above the score that reached the semi-final and the final at ' + vsName + '. A usual score is the middle one of their complete routines. Athletes with no complete routine in this period are counted in the total.';
     $('now').innerHTML = groups.filter(function (g) { return g.lv; }).map(function (g) {
-      var h = Q.headline(g.list.map(function (x) { return x.r; })), none = g.list.filter(function (x) { return !x.r.best; }).length;
+      var h = Q.headline(g.list.map(function (x) { return x.r; })), none = g.list.filter(function (x) { return !x.r.usual; }).length;
       function line(k, text) { return '<div><dt>' + KEY[k] + ' ' + text + '</dt><dd>' + R.fmt(g.lv.v.total[k]) + '</dd></div>'; }
       return '<div class="se-tile"><h3>' + esc(g.title) + '</h3><p class="se-big">' + (g.lv.v.total.semi == null ? '<b>-</b> no semi-final was held' : '<b>' + h.semi + ' of ' + h.n + '</b> at the semi-final score') + '</p><p class="se-big se-mid"><b>' + h.fin + ' of ' + h.n + '</b> at the final score</p><dl>' +
         line('semi', 'Semi-final cut-off') + line('fin', 'Final cut-off') + (none ? '<div><dt>No complete routine yet</dt><dd>' + none + '</dd></div>' : '') + '</dl></div>';
@@ -174,20 +174,20 @@
   function gaGuides(g, m) { return S.marks.indexOf('ga') > -1 && g.sex ? L.bands('snrTeam', g.sex).filter(function (b) { return b.v[m.id] != null; }).map(function (b) { return { k: b.k, v: b.v[m.id] }; }) : []; }
   function spread(groups, m, vsName) {
     var ga = groups.some(function (g) { return gaGuides(g, m).length; }), missing = [];
-    $('spreadNote').textContent = 'Each row is one athlete, and each dot is one of their complete routines. The line in each row is the average of their best three routines (by total). S and F mark what it took to reach the semi-final and the final at ' + vsName +
+    $('spreadNote').textContent = 'Each row is one athlete, and each dot is one of their complete routines. The line in each row is their usual score: the middle one, with half their routines above it and half below. S and F mark what it took to reach the semi-final and the final at ' + vsName +
       '. On Total that is the lowest score that got through. On the other numbers it is what three in four of those who got through reached. ' + R.scaleText(m).trim() + ' Tap a row for its numbers.';
     $('markChips').innerHTML = X.chips([['semi', 'Semi-final', 'semi'], ['fin', 'Final', 'fin'], ['ga', 'GA ' + L.scoresYear() + ' team scores', 'guide']], S.marks, 'mark');
-    $('spreadLegend').innerHTML = [['aus', 'One routine'], ['mid', 'Best three, average']].map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
+    $('spreadLegend').innerHTML = [['aus', 'One routine'], ['mid', 'Usual score']].map(function (k) { return '<span>' + KEY[k[0]] + esc(k[1]) + '</span>'; }).join('');
     $('spread').innerHTML = '';
     var tiny = groups.some(function (g) { return g.list.some(function (x) { return x.r.done > 20; }); });
     var drew = X.strips($('spread'), groups.map(function (g) {
       return { title: g.title, guides: gaGuides(g, m), lv: g.lv && g.lv.v[m.id], rows: g.list.map(function (x) {
-        var d = R.describe(x.r.rows, m.id), b = x.r.best; if (!d) { missing.push(x.n); return null; }
-        return { label: x.n, d: d, rows: x.r.rows, aus: true, tiny: tiny, bar: b.v[m.id], value: R.fmt(b.v[m.id]) + (b.n < Q.BEST ? '*' : ''),
-          lines: [(b.n < Q.BEST ? 'Average of ' + plural(b.n, 'routine') + ' ' : 'Best three, average ') + R.fmt(b.v[m.id]), 'Lowest ' + R.fmt(d.min) + ', highest ' + R.fmt(d.max), x.r.done + ' of ' + x.r.started + ' routines complete'] };
+        var d = R.describe(x.r.rows, m.id), u = x.r.usual; if (!d) { missing.push(x.n); return null; }
+        return { label: x.n, d: d, rows: x.r.rows, aus: true, tiny: tiny, bar: u.v[m.id], value: R.fmt(u.v[m.id]) + (u.n < Q.ENOUGH ? '*' : ''),
+          lines: ['Usual ' + R.fmt(u.v[m.id]), 'Lowest ' + R.fmt(d.min) + ', highest ' + R.fmt(d.max), x.r.done + ' of ' + x.r.started + ' routines complete'] };
       }).filter(Boolean) };
     }), m, { stat: 'median', unit: 'routines', marks: S.marks, quiet: true });
-    var few = drew && groups.some(function (g) { return g.list.some(function (x) { return x.r.best && x.r.best.n < Q.BEST; }); });
+    var few = drew && groups.some(function (g) { return g.list.some(function (x) { return x.r.usual && x.r.usual.n < Q.ENOUGH; }); });
     $('spreadKey').textContent = (few ? '* fewer than three complete routines. ' : '') + (drew ? '' : 'No complete routines in this period. ') + (missing.length ? 'No complete routine in this period: ' + missing.join(', ') + '.' : '') + (ga ? ' A, B, C: GA\u2019s ' + L.scoresYear() + ' senior team scores.' : '');
   }
 
@@ -195,30 +195,31 @@
   function table(groups, vs, vsName) {
     var few = false, used = [vs];
     $('athletes').innerHTML = groups.map(function (g) {
-      return '<h3 class="an-sex">' + esc(g.title) + '</h3><div class="ig-table-wrap an-table"><table><thead><tr><th scope="col">Athlete</th><th scope="col">Best 3</th><th scope="col">To semi</th><th scope="col">To final</th><th scope="col">Done</th></tr></thead><tbody>' +
+      return '<h3 class="an-sex">' + esc(g.title) + '</h3><div class="ig-table-wrap an-table"><table><thead><tr><th scope="col">Athlete</th><th scope="col">Usual</th><th scope="col">Best</th><th scope="col">To semi</th><th scope="col">To final</th><th scope="col">Done</th></tr></thead><tbody>' +
         g.list.map(function (x) {
-          var r = x.r, b = r.best, on = P.open === x.n, star = b && b.n < Q.BEST; if (star) few = true;
+          var r = x.r, u = r.usual, on = P.open === x.n, star = u && u.n < Q.ENOUGH; if (star) few = true;
           r.rows.forEach(function (q) { var e = STORE.byId[q.ev]; if (e && used.indexOf(e) < 0) used.push(e); });
           return '<tr' + (on ? ' class="sq-on"' : '') + '><td><button type="button" class="sq-name" data-open="' + esc(x.n) + '" aria-expanded="' + on + '">' + esc(x.n.replace(/\S+$/, '')) + '<span>' + esc(/\S+$/.exec(x.n)[0]) + '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></button></td>' +
-            (b ? '<td' + (star ? ' class="an-few"' : '') + '>' + R.fmt(b.v.total) + (star ? '*' : '') + (r.change != null ? '<small>' + R.fmtGap(r.change) + '</small>' : '') + '</td>' : '<td class="sq-none">-</td>') + gapCell(r.semi) + gapCell(r.fin) +
-            '<td>' + (r.started ? Math.round(r.done / r.started * 100) + '%<small>' + r.done + '/' + r.started + '</small>' : '<span class="sq-none">-</span>') + '</td></tr>' + (on ? '<tr class="sq-more"><td colspan="5">' + card(x, g, vs, vsName) + '</td></tr>' : '');
+            (u ? '<td' + (star ? ' class="an-few"' : '') + '>' + R.fmt(u.v.total) + (star ? '*' : '') + (r.change != null ? '<small>' + R.fmtGap(r.change) + '</small>' : '') + '</td><td' + (r.bestSemi ? ' class="se-up"' : '') + '>' + R.fmt(r.best) + '</td>' : '<td class="sq-none">-</td><td class="sq-none">-</td>') + gapCell(r.semi) + gapCell(r.fin) +
+            '<td>' + (r.started ? Math.round(r.done / r.started * 100) + '%<small>' + r.done + '/' + r.started + '</small>' : '<span class="sq-none">-</span>') + '</td></tr>' + (on ? '<tr class="sq-more"><td colspan="6">' + card(x, g, vs, vsName) + '</td></tr>' : '');
         }).join('') + '</tbody></table></div>';
     }).join('');
     $('tableKey').classList.toggle('hidden', !few);
-    $('warnings').innerHTML = R.warnings('TRP', used, ['total']).map(function (w) { return '<p class="an-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>' + esc(w) + '</span></p>'; }).join('');
+    var home = used.some(function (e) { return !R.isOverseas(e); });
+    $('warnings').innerHTML = R.warnings('TRP', used, ['total']).concat(home ? ['Australian events are counted. The same athletes\u2019 E is usually about ' + Q.HOME_E + ' higher there than overseas, so an E gap is likely bigger than it looks.'] : []).map(function (w) { return '<p class="an-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>' + esc(w) + '</span></p>'; }).join('');
   }
 
   // One athlete: where the gap is, GA's scores, and every event.
   function card(x, g, vs, vsName) {
-    var r = x.r, b = r.best, html = '';
+    var r = x.r, u = r.usual, html = '';
     if (!x.p) return '<div class="sq-card"><p>No results found under this name.' + (P.squad.canEdit ? ' Check the spelling under Squad list.' : '') + '</p></div>';
-    if (b && g.lv) {
+    if (u && g.lv) {
       var short = r.short && L.measure(r.short), there = r.to === 'fin' ? 'final' : 'semi-final', who = r.to === 'fin' ? 'finalists' : 'semi-finalists';
-      html += '<h4>Where the gap is</h4><p>' + (r[r.to] != null && r[r.to] >= 0 ? 'Their best-three average would have reached the ' + there + ' at ' : 'Their best-three average would have been ' + L.ordinal(r.place.place) + ' of ' + r.place.of + ' in qualification at ') + esc(vsName) + '. ' +
+      html += '<h4>Where the gap is</h4><p>' + (r[r.to] != null && r[r.to] >= 0 ? 'Their usual score would have reached the ' + there + ' at ' : 'Their usual score would have been ' + L.ordinal(r.place.place) + ' of ' + r.place.of + ' in qualification at ') + esc(vsName) + '. ' +
         (short ? 'Furthest from the ' + who + ' on ' + esc(short.id === 'dd' || short.id === 'hd' ? short.label : short.name.toLowerCase()) + '.' : 'Level with the ' + who + ' on every part.') + '</p>' +
-        '<div class="an-table"><table><thead><tr><th scope="col"></th><th scope="col">Best 3</th><th scope="col">To semi</th><th scope="col">To final</th></tr></thead><tbody>' +
-        r.parts.map(function (p) { return '<tr' + (p.id === r.short ? ' class="sq-short"' : '') + '><td>' + esc(L.measure(p.id).label) + '</td><td>' + R.fmt(p.best) + '</td>' + gapCell(p.semi) + gapCell(p.fin) + '</tr>'; }).join('') +
-        '<tr class="an-all"><td>Total</td><td>' + R.fmt(b.v.total) + '</td>' + gapCell(r.semi) + gapCell(r.fin) + '</tr></tbody></table></div>';
+        '<div class="an-table"><table><thead><tr><th scope="col"></th><th scope="col">Usual</th><th scope="col">To semi</th><th scope="col">To final</th></tr></thead><tbody>' +
+        r.parts.map(function (p) { return '<tr' + (p.id === r.short ? ' class="sq-short"' : '') + '><td>' + esc(L.measure(p.id).label) + '</td><td>' + R.fmt(p.usual) + '</td>' + gapCell(p.semi) + gapCell(p.fin) + '</tr>'; }).join('') +
+        '<tr class="an-all"><td>Total</td><td>' + R.fmt(u.v.total) + '</td>' + gapCell(r.semi) + gapCell(r.fin) + '</tr></tbody></table></div>';
     }
     var ga = gaText(x.p);
     if (ga) html += '<h4>GA\u2019s ' + L.scoresYear() + ' scores, last 12 months</h4>' + ga;

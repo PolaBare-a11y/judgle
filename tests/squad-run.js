@@ -1,6 +1,6 @@
 /* Squad rule tests. Run: node tests/squad-run.js
    Made-up athletes only: who is in the real squad is private, so no real squad names here.
-   1. Reading the squad list, typed or pasted.   2. Finding each athlete's results.   3. Which routines count, best three, gaps, places.
+   1. Reading the squad list, typed or pasted.   2. Finding each athlete's results.   3. Which routines count, the usual score, gaps, places.
    4. The results books: the Australian trampoline routines counted here are the ones Event Analysis counts. (An athlete who changed country
       keeps the routines from before too, so only the ones entered as AUS are compared.) */
 const fs = require('fs'), path = require('path');
@@ -57,25 +57,27 @@ eq('routines: World Cups and Worlds only', S.routines(al, { from: '2026-01-01', 
 eq('routines: the year before stops where this one starts', S.routines(al, { from: '2025-01-01', to: '2026-01-01' }).length, 3);
 eq('routines: the objective score is DD + ToF + HD', rows[0].v.obj, 42.5);
 
-/* ---------- best three ---------- */
-const b = S.best(rows);
-eq('best three: by total, and the parts come from the same three', [b.n, b.v.total, b.v.dd, b.v.tof, b.v.e, b.v.hd], [3, 60, 17.4, 16.8, 16.6, 9.2]);
-eq('best three: what there is when there are fewer, nothing when none was complete', [S.best(rows.slice(0, 3)).n, S.best(rows.slice(1, 2)), S.best([])], [2, null, null]);
+/* ---------- the usual score ---------- */
+const u = S.usual(rows);
+eq('usual: the middle of the complete routines, part by part', [u.n, u.v.total, u.v.dd, u.v.tof, u.v.e, u.v.hd], [6, 58.5, 17.1, 16.55, 16, 9.1]);
+eq('usual: what there is when there are fewer, nothing when none was complete', [S.usual(rows.slice(0, 3)).v.total, S.usual(rows.slice(0, 3)).n, S.usual(rows.slice(1, 2)), S.usual([])], [58.5, 2, null, null]);
+eq('usual: more routines at the same level don\u2019t raise it', S.usual(rows.concat(rows)).v.total, 58.5);
 
 /* ---------- against an event ---------- */
 const field = [[62, 61], [60, 60], [58, 57], [55, null], [50, null]].map(([q, s], i) => [].concat({ ev: 'w', who: 'w' + i, aus: false, disc: 'TRP', group: 'SEN', sex: 'M', round: 'Q1', semi: s != null, fin: i < 2, single: true, top: true, complete: true, v: { total: q, obj: q - 16, dd: q / 4, tof: 17, e: 16, hd: 9 } },
   s != null ? { ev: 'w', who: 'w' + i, aus: false, disc: 'TRP', group: 'SEN', sex: 'M', round: 'Q2', semi: true, fin: i < 2, single: true, top: true, complete: true, v: { total: s, obj: s - 16, dd: s / 4, tof: 17, e: 16, hd: 9 } } : [])).flat();
 const lv = S.level(field), r = S.row(rows, S.routines(al, { from: '2025-01-01', to: '2026-01-01' }), lv);
 eq('level: what it took, and how many got through', [lv.v.total, lv.n], [{ semi: 58, fin: 60 }, { semi: 3, fin: 2 }]);
-eq('row: gaps, completion and the change on the year before', [r.semi, r.fin, r.done, r.started, r.change], [2, 0, 6, 7, 4]);
-eq('row: the part furthest from the semi-finalists', [r.parts.map(p => p.id + ' ' + p.semi), r.short], [['dd 2.65', 'tof -0.2', 'e 0.6', 'hd 0.2'], 'tof']);
-eq('row: where that average would have placed', r.place, { place: 2, of: 5 });
+eq('row: gaps, completion and the change on the year before', [r.semi, r.fin, r.done, r.started, r.change], [0.5, -1.5, 6, 7, 2.5]);
+eq('row: the best routine beside it, and whether it would have got through', [r.best, r.bestSemi, S.row(rows.slice(3, 4), null, lv).bestSemi], [61, true, false]);
+eq('row: the part furthest from the semi-finalists', [r.parts.map(p => p.id + ' ' + p.semi), r.short], [['dd 2.35', 'tof -0.45', 'e 0', 'hd 0.1'], 'tof']);
+eq('row: where the usual score would have placed', r.place, { place: 3, of: 5 });
 const thin = S.row(rows.slice(0, 3), S.routines(al, { from: '2025-01-01', to: '2026-01-01' }), lv), none = S.row([], null, lv);
 eq('row: no change shown from fewer than three routines', [thin.change, thin.semi], [null, 0.5]);
-eq('row: no results', [none.best, none.semi, none.short, none.place, none.started], [null, null, null, null, 0]);
+eq('row: no results', [none.usual, none.best, none.bestSemi, none.semi, none.short, none.place, none.started], [null, null, false, null, null, null, 0]);
 const toFinal = S.level(field.filter(x => x.round === 'Q1').map(x => ({ ...x, semi: false }))), straight = S.row(rows, null, toFinal);
-eq('an event that went straight to a final: compared with the finalists', [toFinal.v.total, straight.semi, straight.fin, straight.to, straight.short === straight.parts.filter(p => p.fin < 0).sort((a, b) => a.fin - b.fin)[0].id, r.to], [{ semi: null, fin: 60 }, null, 0, 'fin', true, 'semi']);
-eq('in a few numbers: everyone in the squad is counted', S.headline([r, thin, none]), { n: 3, semi: 2, fin: 1 });
+eq('an event that went straight to a final: compared with the finalists', [toFinal.v.total, straight.semi, straight.fin, straight.to, straight.short === straight.parts.filter(p => p.fin < 0).sort((a, b) => a.fin - b.fin)[0].id, r.to], [{ semi: null, fin: 60 }, null, -1.5, 'fin', true, 'semi']);
+eq('in a few numbers: everyone in the squad is counted', S.headline([r, thin, none]), { n: 3, semi: 2, fin: 0 });
 eq('events: newest first, the best of each, how far and the place', S.events(rows, { 'World Cup Sometown 2026': { '1|a': 17 } }).map(e => [e.ev, e.best, e.done + '/' + e.started, e.got, e.place]),
   [['National Clubs 2026', 61, '3/3', 'Final', null], ['Somestate Champs 2026', 54, '1/1', 'Qualification', null], ['World Cup Sometown 2026', 59, '2/3', 'Semi-final', 17]]);
 eq('periods', [S.period('12m', '2027-01-01'), S.period('cycle', '2027-01-01')], [{ from: '2026-01-01', before: ['2025-01-01', '2026-01-01'] }, { from: L.CYCLE_FROM, before: null }]);
@@ -86,6 +88,16 @@ const all = A.analyse(models, { meta: books.map(e => ({ id: e.id, host: 'Other' 
 const key = x => x.map(v => v.join('|')).sort().join('\n'), mine = all.flatMap(p => S.routines(Object.assign({}, p, { records: p.records.filter(r => r.athlete.nation === 'AUS') }), {}).map(q => [q.ev, q.who, q.v.total, q.v.obj, q.complete]));
 const theirs = books.flatMap((e, i) => R.pick(R.routines(models[i], Object.assign({ host: 'Other' }, e)), { disc: 'TRP', who: 'aus' }).map(q => [q.ev, q.who, q.v.total, q.v.obj, q.complete]));
 eq('results books: the same Australian routines as Event Analysis', [mine.length === theirs.length, mine.length > 90, key(mine) === key(theirs)], [true, true, true]);
+
+/* ---------- the check behind the usual score (tools/selectors-check) ---------- */
+{
+  const C = require('../tools/selectors-check/check.js'), at = (who, date, totals, ok) => totals.map(total => ({ ev: date, date, who, sex: 'M', aus: false, round: 'Q1', ok: ok !== false, v: { total } }));
+  const got = C.pairs([].concat(at('a', '2025-03-01', [50, 54]), at('a', '2025-09-01', [55]), at('a', '2026-02-01', [53.5, 40]), at('a', '2026-09-15', [60]), at('b', '2025-09-01', [50, 51]), at('b', '2026-02-01', [52])));
+  eq('guides check: needs three routines from the year before', got.map(p => [p.who, p.date, p.now]), [['a', '2026-02-01', 53.5]]);
+  eq('guides check: each guide', [got[0].g.median, got[0].g.best, got[0].g.second, got[0].g.best3, got[0].g.last, got[0].g.best5], [54, 55, 54, 53, 55, null]);
+  eq('guides check: reached it, or not', ['best', 'best3'].map(id => C.score(got, id).reached), [0, 1]);
+  eq('guides check: names match in any order, with or without accents', [C.nameOf({ given: 'Zoé', surname: "O'NEIL" }), C.nameOf({ given: "O'Neil", surname: 'Zoe' })].map((x, i, l) => x === l[0]), [true, true]);
+}
 
 console.log(pass + ' squad tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
