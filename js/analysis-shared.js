@@ -115,7 +115,7 @@
   // The spread graph. A strip per group: every routine a dot, the middle half a band. Every strip in a section is on the same scale.
   // host: the element to draw in. sections: [{ title, note: text beside it, guides: [{ k: 'A', v }], rows: [{ label, d: R.describe, rows, aus: show Australians, home: an
   // Australian event, mid / dAus: the Australian number and its R.describe, lv: R.levels, value: text at the right, more: [lines for the pop-up] }] }]
-  //   For one person's row (Squad): bar: a number marked with a white line, lines: what the pop-up says, tiny: true / false sets the size of the dots.
+  //   For one person's row (Squad): bar: a number marked with an upright line, with value on top of it (o.bar: the word before it on the first row), lines: what the pop-up says, tiny: true / false sets the size of the dots.
   // guides: set scores drawn down through every strip. lv (R.levels-like { semi, fin }) on a section: one pair of cut-offs for every strip, flagged at the top. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
   function strips(host, sections, m, o) {
     function marked(id) { return o.marks.indexOf(id) > -1; }
@@ -134,8 +134,9 @@
     sections.forEach(function (s) {
       if (!s.rows.length) return;
       var ends = R.ownScale(m) ? scale([s]) : shared, lo = ends[0], hi = ends[1];
-      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, FLAGS = s.lv && LEVELS.some(function (l) { return marked(l[0]) && s.lv[l[0]] != null; }) ? 16 : 0, TOP = (guides.length ? 36 : 22) + FLAGS, END = FLAGS ? 46 : RT, ROW = m.lower ? 70 : 58, H = TOP + s.rows.length * ROW + 18;
-      var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - END); };      // END: room for the last flag's number
+      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, FLAGS = s.lv && LEVELS.some(function (l) { return marked(l[0]) && s.lv[l[0]] != null; }) ? 16 : 0, TOP = (guides.length ? 36 : 22) + FLAGS, END = FLAGS ? 46 : RT,
+        UP = s.rows.some(function (r) { return r.bar != null; }) ? 14 : 0, ROW = (m.lower ? 70 : 58) + UP, H = TOP + s.rows.length * ROW + 18;
+      var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - END); };      // END: room for the last flag's number. UP: room for the number on top of each row's line
       var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each ' + (FLAGS ? 'athlete' : 'group') }, b);
       svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
       if (s.note) svgEl('text', { x: W - RT, y: 12, class: 'an-tick', 'text-anchor': 'end' }, svg, s.note);
@@ -161,10 +162,10 @@
       }
       if (FLAGS) cutoffs(s.lv, 18, 18, function () { return H - 16; });
       s.rows.forEach(function (r, i) {
-        var top = TOP + i * ROW, mid = top + 30, d = r.d, v = R.shown(d, m, o.stat);
+        var top = TOP + i * ROW, mid = top + 30 + UP, d = r.d, v = R.shown(d, m, o.stat);
         if (r.home) svgEl('circle', { cx: 4.5, cy: top + 9, r: 4.5, class: 'an-dot-aus' }, svg);
         svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' + (guides.length || FLAGS ? ' clear' : '') }, svg, r.label);
-        svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value' + (FLAGS ? ' clear' : ''), 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
+        if (r.bar == null) svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value' + (FLAGS ? ' clear' : ''), 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
         if (!m.lower && !o.quiet) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' + (r.home ? ' home' : '') }, svg);
         // Landing penalties only take a few values: a bubble for each, sized by its share of the passes.
         if (m.lower) {
@@ -185,7 +186,12 @@
         });
         if (r.lv) cutoffs(r.lv, mid - 13, mid + (m.lower ? 29 : 16), function (id) { return id === 'p75' ? mid + 13 : mid + (m.lower ? 41 : 28); });
         if (!o.quiet) svgEl('line', { x1: x(v), x2: x(v), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
-        if (r.bar != null) svgEl('line', { x1: x(r.bar), x2: x(r.bar), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
+        // A row with its own line (Squad): the number sits on top of the line, and the first row says what it is.
+        if (r.bar != null) {
+          var words = (i || !o.bar ? '' : o.bar + ' ') + r.value, half = words.length * 3.3;
+          svgEl('line', { x1: x(r.bar), x2: x(r.bar), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
+          svgEl('text', { x: Math.max(half, Math.min(W - half, x(r.bar))), y: mid - 17, class: 'an-row-value clear', 'text-anchor': 'middle' }, svg, words);
+        }
         if (r.mid != null) svgEl('path', { d: 'M' + x(r.mid) + ' ' + (mid - 8) + 'l7 8l-7 8l-7 -8Z', class: 'an-mid-aus' }, svg);
         var hit = svgEl('rect', { x: 0, y: top + 1, width: W, height: ROW - 2, rx: 4, class: 'an-hit' }, svg);
         function open() {
