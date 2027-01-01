@@ -1820,13 +1820,13 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       await lp.close(); }
     await hdCtx.close(); }
 
-  // 3d-2. Event Analysis: results books plus the saved Australian events; the four views, copy for email, links
+  // 3d-2. Event Analysis: results books plus the saved Australian events; the three views, what it took to get through, copy for email, links
   if (want('events')) { const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
     await nc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ analysis: 1 })); } catch (e) {} });
     const p = await nc.newPage(); watch(p);
     const settled = () => p.waitForFunction(() => /^(Ready|Results books only|.*load)$/.test(document.getElementById('statusText').textContent), null, { timeout: 10000 }).catch(() => {}).then(() => p.waitForTimeout(150));
     await p.goto(base + 'analysis.html'); await settled();
-    const text = sel => p.textContent(sel), table = async n => (await p.$$eval('#tables table', (t, i) => [...t[i].rows].map(r => [...r.cells].map(c => c.childNodes[0].textContent).join(' ')), n));
+    const text = sel => p.textContent(sel), table = async n => (await p.$$eval('#tables table', (t, i) => [...t[i].rows].map(r => [...r.cells].map(c => [...c.childNodes].filter(x => x.nodeName !== 'SMALL').map(x => x.textContent).join('').trim()).join(' ')), n));
     const fits = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('analysis: opens on the latest world championships', /Worlds 2026.*Junior Worlds 2026.*WAGC 2026/.test(await text('#pickBody .an-chips')) && await text('#statusText') === 'Ready', await text('#statusText'));
     const men = await table(0);
@@ -1841,17 +1841,42 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('analysis: copy for email puts a table and the notes on the clipboard', /<table/.test(clip.html) && /17\.46/.test(clip.html) && /What.s included/.test(clip.text) && /Worlds: 16\.61 \/ 17\.46/.test(clip.text), clip.text);
     await p.goto(p.url()); await settled();
     check('analysis: the address opens the same view', (await table(0))[1] === 'Worlds 16.61 17.46 57.13 \u224864%', (await table(0))[1]);
-    // Over time and age groups
-    await p.goto(base + 'analysis.html?view=time&m=dd'); await settled();
-    check('analysis over time: Worlds men by year, with the DD change marked', (await table(0)).slice(1).map(r => r.split(' ').slice(0, 3).join(' ')).join('|') === 'Worlds 2022 15.80|Worlds 2023 15.90|Worlds 2025 17.45|Worlds 2026 18.10' && (await p.$$('#charts .an-rule')).length === 2 && /1 January 2025/.test(await text('#warnings')), JSON.stringify(await table(0)));
-    check('analysis over time: fits a phone', await fits() <= 0 && await p.$eval('#tables .an-table', e => e.scrollWidth <= e.clientWidth + 1));
+    // What it took to get through: rows in the table, markers on the chart
+    await p.goto(base + 'analysis.html?lev=p75,semi,fin&m=total'); await settled();
+    { const t = await table(0), marks = async k => (await p.$$('#charts line.an-lv.' + k)).length;
+      check('analysis levels: 75%, semi-final and final rows under each event', t.slice(1, 5).map(r => r.trim()).join('|') === 'Worlds 16.67 18.10 14.20 8.95 57.37 \u224864%|75% 17.17 18.95 15.03 9.23 60.02|Semi-final 16.98 18.50 14.70 8.98 58.97 top 24|Final 17.46 19.93 16.25 9.00 62.70 top 8', JSON.stringify(t.slice(1, 5)));
+      check('analysis levels: WAGC has no semi-final, and all ages together has no levels', t.slice(9, 13).map(r => r.replace(/ \d+\.\d.*/, '')).join('|') === 'WAGC (all)|WAGC 11-12|75%|Final', JSON.stringify(t.slice(9, 13)));
+      check('analysis levels: marked on the strips', await marks('p75') === 10 && await marks('semi') === 4 && await marks('fin') === 10, [await marks('p75'), await marks('semi'), await marks('fin')].join());
+      check('analysis levels: semi-finalists and finalists have their own dots, Australians on top', (await p.$$('#charts .an-dot.semi')).length > 20 && (await p.$$('#charts .an-dot.fin')).length > 20 && (await p.$$('#charts .an-dot-aus')).length > 0);
+      await p.click('#charts .an-hit'); check('analysis levels: in the pop-up', /75% 60\.02.*Semi-final 58\.97 \(24 through\).*Final 62\.70 \(8 through\)/.test(await text('.an-tip')), await text('.an-tip').catch(() => 'no tip'));
+      await p.click('[data-mark="semi"]'); await settled(); await p.click('[data-mark="p75"]'); await settled(); await p.click('[data-mark="fin"]'); await settled();
+      check('analysis levels: markers and their dot colours turn off, and the address keeps it', await marks('semi') + await marks('p75') + await marks('fin') === 0 && (await p.$$('#charts .an-dot.semi, #charts .an-dot.fin')).length === 0 && /marks=none/.test(p.url()), p.url());
+      await p.goto(p.url()); await settled(); check('analysis levels: still off from the link', await marks('semi') + await marks('p75') + await marks('fin') === 0 && (await table(0)).length === t.length);
+      await p.click('[data-mark="semi"]'); await settled(); check('analysis levels: one back on', await marks('semi') === 4 && await marks('fin') === 0);
+      check('analysis levels: fits a phone', await fits() <= 0 && await p.$eval('#tables .an-table', e => e.scrollWidth <= e.clientWidth + 1), await p.$eval('#tables .an-table', e => e.scrollWidth + ' in ' + e.clientWidth)); }
+    // An Australian event is tagged and green
+    await p.goto(base + 'analysis.html'); await settled(); await p.selectOption('#addEvent', { label: 'National Clubs 2026' }); await settled();
+    check('analysis: an Australian event is tagged green in the chips, the table and the chart', (await p.$$('#pickBody .an-chip-home .an-home')).length === 1 && (await p.$$('#tables .an-home')).length > 0 && (await p.$$('#charts .an-half.home')).length > 0 &&
+      await p.$eval('#charts .an-half.home', e => getComputedStyle(e).fill) !== await p.$eval('#charts .an-half:not(.home)', e => getComputedStyle(e).fill), await text('#pickBody .an-chips'));
+    // Trends: the international season
+    await p.goto(base + 'analysis.html?view=time&m=total'); await settled();
+    check('analysis trends: World Cups and Worlds in date order, with the median, semi-final, final and Australians', (await table(0))[0] === 'Event Median Semi Final Aus' && (await table(0))[10] === 'Worlds 2026 57.37 58.97 62.70 57.63*' && /^Worlds 2022/.test((await table(0))[1]) && (await table(0)).length === 11, JSON.stringify(await table(0)));
+    check('analysis trends: three lines for men and for women, Australians as dots', (await p.$$('#charts path.an-line')).length === 6 && (await p.$$('#charts .an-pt.aus')).length === 20, [(await p.$$('#charts path.an-line')).length, (await p.$$('#charts .an-pt.aus')).length].join());
+    check('analysis trends: the chart comes before the table, and it fits a phone', await p.evaluate(() => document.getElementById('chartCard').getBoundingClientRect().top < document.getElementById('tableCard').getBoundingClientRect().top) && await fits() <= 0 && await p.$eval('#tables .an-table', e => e.scrollWidth <= e.clientWidth + 1));
+    await p.click('#charts .an-hit'); check('analysis trends: tapping the chart shows that event', /Men, .*Median .*Semi-final .*Final /.test(await text('.an-tip')), await text('.an-tip').catch(() => 'no tip'));
+    await p.selectOption('#yearSel', '2026'); await settled(); await p.click('[data-line="semi"]'); await settled(); await p.click('[data-line="p75"]'); await settled();
+    check('analysis trends: one season, lines on and off', (await table(0)).map(r => r.split(' ')[0]).join('|') === 'Event|Alkmaar|Arosa|Riccione|Worlds' && (await table(0))[0] === 'Event Median 75% Final Aus' && /year=2026/.test(p.url()) && /lines=all,fin,aus,p75/.test(p.url()), JSON.stringify(await table(0)) + p.url());
+    await p.click('[data-line="home"]'); await settled();
+    check('analysis trends: Australian events can be laid over it', await p.$eval('[data-line="home"]', e => e.getAttribute('aria-pressed')) === 'true' && await fits() <= 0);
+    await p.goto(base + 'analysis.html?view=time&m=dd&series=worlds'); await settled();
+    check('analysis trends: Worlds only, with the DD change marked', (await table(0)).slice(1).map(r => r.split(' ').slice(0, 3).join(' ')).join('|') === 'Worlds 2022 15.80|Worlds 2023 15.90|Worlds 2025 17.45|Worlds 2026 18.10' && (await p.$$('#charts .an-rule')).length === 2 && /1 January 2025/.test(await text('#warnings')), JSON.stringify(await table(0)));
     await p.selectOption('#seriesSel', 'ages'); await settled(); await p.selectOption('#ageSel', 'JU17'); await settled();
-    check('analysis over time: 15-16s join WAGC and Junior Worlds', (await table(0)).slice(1).map(r => r.replace(/ \d.*/, '')).join('|') === 'WAGC|WAGC|Junior Worlds|Junior Worlds', JSON.stringify(await table(0)));
-    await p.click('[data-view="ages"]'); await settled();
-    check('analysis age groups: 11-12 to Senior', (await table(1)).slice(1).map(r => r.split(' ')[0]).join('|') === '11-12|13-14|15-16|17-21|Senior' && await fits() <= 0, JSON.stringify(await table(1)));
+    check('analysis trends: 15-16s join WAGC and Junior Worlds', (await table(0)).slice(1).map(r => r.replace(/ \d.*/, '')).join('|') === 'WAGC|WAGC|Junior Worlds|Junior Worlds', JSON.stringify(await table(0)));
+    await p.goto(base + 'analysis.html?view=ages&set=w2026'); await settled();
+    check('analysis: an old Age groups link opens Trends', await p.$eval('[data-view="time"]', e => e.classList.contains('active') || e.getAttribute('aria-pressed') === 'true' || e.classList.contains('on')) && (await table(0)).length > 5, await text('#tableTitle'));
     // Australia v the world: at the same events, then an Australian event from the saved list
-    await p.click('[data-view="aus"]'); await settled();
-    check('analysis v world: the same events', (await table(0))[5] === 'Senior 17.90* 18.10 \u22120.20 48% 20.75' && await fits() <= 0 && await p.$eval('#tables .an-table', e => e.scrollWidth <= e.clientWidth + 1), (await table(0))[5]);
+    await p.goto(base + 'analysis.html?m=dd'); await settled(); await p.click('[data-view="aus"]'); await settled();
+    check('analysis v world: the same events', (await table(0))[5] === 'Senior 17.90* 18.10 \u22120.20 48% 18.50 19.93' && await fits() <= 0 && await p.$eval('#tables .an-table', e => e.scrollWidth <= e.clientWidth + 1), (await table(0))[5]);
     const homes = await p.$$eval('#ausSel option', o => o.map(x => x.textContent));
     check('analysis v world: Australian events from the Events page, overseas ones left out', homes.includes('National Clubs 2026') && homes.includes('QLD State Championships 2025') && !homes.some(h => /World Cup/.test(h)), homes.join('|'));
     await p.selectOption('#ausSel', { label: 'National Clubs 2026' }); await settled();
@@ -1860,7 +1885,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.goto(base + 'analysis.html?disc=DMT&m=pen'); await settled();
     check('analysis DMT: pass numbers with the average landing penalty', (await table(0))[0] === 'Event DD E Landing (avg) Total Complete' && (await table(0))[1] === 'Worlds 9.20 18.50 0.36 27.20 \u224878%', JSON.stringify((await table(0)).slice(0, 2)));
     await p.click('[data-disc="TUM"]'); await settled();
-    check('analysis TUM: numbers and strips', (await table(1)).length === 7 && (await p.$$('#charts .an-mid')).length === 10, JSON.stringify(await table(1)));
+    check('analysis TUM: numbers and strips', (await table(1)).length === 7 && (await p.$$('#charts .an-mid')).length === 10 && (await p.$$('#charts line.an-lv.fin')).length === 10, JSON.stringify(await table(1)));
     await p.selectOption('#roundSel', 'T'); await settled(); await p.click('[data-disc="TRP"]'); await settled();
     check('analysis: a round with nothing for an event just leaves it out', (await table(0)).length === 2, JSON.stringify(await table(0)));
     // No proxy: the results books still work

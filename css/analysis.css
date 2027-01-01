@@ -10,6 +10,10 @@
 .an-actions .ig-btn i { margin-right: 3px; }
 .an-actions .ig-ibtn i { margin-right: 0; }
 
+/* Trends: the chart comes before the table */
+.an-chart-first { display: flex; flex-direction: column; }
+.an-chart-first #chartCard { order: 1; } .an-chart-first #tableCard { order: 2; }
+
 /* Choosing events */
 .an-pick { display: grid; gap: 10px; }
 .an-pick .ig-select { width: 100%; padding: 8px 10px; font-size: .86rem; }
@@ -32,6 +36,11 @@
 .an-table td b { font-weight: 600; }
 .an-table td small { display: block; color: var(--text-sub); font-size: .68rem; }
 .an-table tr.an-all td { font-weight: 600; }
+.an-table tr.an-open td { border-bottom: 0; }
+.an-table tr.an-sub td { padding-top: 3px; padding-bottom: 5px; color: var(--text-sub); border-bottom: 0; }
+.an-table tr.an-sub td:first-child { padding-left: 8px; white-space: nowrap; }
+.an-table tr.an-sub td:first-child svg { vertical-align: -2px; margin-right: 5px; }
+.an-table tr.an-sub + tr:not(.an-sub) td { border-top: 1px solid var(--border-col); }
 .an-few { color: var(--text-sub); }
 .an-key { margin: 8px 0 0 !important; font-size: .76rem; }
 .an-warn { display: flex; gap: 8px; font-size: .8rem; line-height: 1.45; background: var(--wgym-orange-bg); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px !important; }
@@ -42,11 +51,21 @@
 .an-notes h3 { font-size: .78rem; margin: 10px 0 2px; color: var(--text-sub); font-weight: 600; }
 .an-notes ul { margin: 0; padding-left: 1.1rem; font-size: .8rem; line-height: 1.5; }
 
-/* Charts. Series colours: the validated slots the Athlete Dashboard uses (css/athlete.css). s2 everyone / the world,
-   s1 finalists, s3 Australians. */
-.an-chart-card { position: relative; --an-s1: #e76624; --an-s2: #338ced; --an-s3: #00a888; }
-[data-theme="light"] .an-chart-card { --an-s1: #d4581a; --an-s2: #257de0; --an-s3: #00937a; }
-[data-theme="mono"] .an-chart-card { --an-s1: #9e9eae; --an-s2: #f2f2f7; --an-s3: #c4c4cf; }
+/* Charts. Blue, orange and green are the validated slots the Athlete Dashboard uses (css/athlete.css): all everyone / the world,
+   fin the final, aus Australians. The semi-final is a lighter step of the final's colour (they are stages of one path), checked
+   against the other three for colour blindness; it always has a label or pointer too. */
+main { --an-all: #338ced; --an-semi: #f2c14e; --an-fin: #e76624; --an-aus: #00a888; }
+[data-theme="light"] main { --an-all: #257de0; --an-semi: #d99000; --an-fin: #c2410c; --an-aus: #00937a; }
+[data-theme="mono"] main { --an-all: #9e9eae; --an-semi: #c4c4cf; --an-fin: #ffffff; --an-aus: #e4e4ec; }
+.an-chart-card { position: relative; }
+#chartChips { margin-bottom: 8px; }
+#chartChips:empty { display: none; }
+.an-chip-key { display: inline-flex; align-items: center; gap: 6px; }
+.an-chip-key:not(.on) svg { opacity: .35; }
+.an-chip-sep { flex-basis: 100%; height: 0; }
+/* Australian events */
+.an-home { display: inline-block; font-size: .6rem; font-weight: 700; letter-spacing: .03em; color: var(--surface-2); background: var(--an-aus); border-radius: 4px; padding: 1px 4px; vertical-align: 1px; }
+.an-chip-home { border-color: var(--an-aus); }
 .an-measures { margin-bottom: 8px; font-size: .8rem; }
 .an-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .76rem !important; color: var(--text-sub); margin: 0 0 4px !important; }
 .an-legend span { display: inline-flex; align-items: center; gap: 5px; }
@@ -58,33 +77,44 @@
 .an-row-label { font-size: 11px; fill: var(--text-main); }
 .an-row-value { font-size: 11px; font-weight: 600; fill: var(--text-main); font-variant-numeric: tabular-nums; }
 .an-tick { font-size: 10px; fill: var(--text-sub); font-variant-numeric: tabular-nums; }
+.an-tick.strong { fill: var(--text-main); font-weight: 600; }
 .an-value { font-size: 11px; font-weight: 600; fill: var(--text-main); font-variant-numeric: tabular-nums; }
 .an-grid { stroke: var(--border-col); stroke-width: 1; }
+.an-year { stroke: var(--border-hover); stroke-width: 1; }
 .an-rule { stroke: var(--wgym-orange); stroke-width: 1.5; stroke-dasharray: 2 3; }
 .an-rule-text { font-size: 10px; fill: var(--wgym-orange); }
-.an-half { fill: var(--an-s2); opacity: .16; }
-.an-dot { fill: var(--an-s2); opacity: .5; }
-.an-dot-aus { fill: var(--an-s3); stroke: var(--surface-2); stroke-width: 1.5; }
+.an-half { fill: var(--an-all); opacity: .16; }
+.an-dot { fill: var(--an-all); opacity: .5; }
+.an-dot.semi { fill: var(--an-semi); opacity: .9; } .an-dot.fin { fill: var(--an-fin); opacity: 1; }
+.an-half.home, .an-dot.home { fill: var(--an-aus); }
+.an-dot.home.aus { opacity: .85; }
+.an-lv { stroke-width: 2; } .an-lv.p75 { stroke: var(--an-all); stroke-dasharray: 3 2; } .an-lv.semi { stroke: var(--an-semi); } .an-lv.fin { stroke: var(--an-fin); }
+.an-lv-tip.semi { fill: var(--an-semi); } .an-lv-tip.fin { fill: var(--an-fin); }
+[data-theme="mono"] .an-lv-tip.semi { fill: var(--surface-2); stroke: var(--an-semi); stroke-width: 1.5; }
+.an-dot-aus { fill: var(--an-aus); stroke: var(--surface-2); stroke-width: 1.5; }
 .an-mid { stroke: var(--text-main); stroke-width: 2; }
-.an-mid-aus { fill: var(--an-s3); stroke: var(--surface-2); stroke-width: 1.5; }
+.an-mid-aus { fill: var(--an-aus); stroke: var(--surface-2); stroke-width: 1.5; }
 .an-hit { fill: transparent; }
 .an-hit.on { fill: var(--text-main); opacity: .06; }
 .an-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.an-line.s1 { stroke: var(--an-s1); } .an-line.s2 { stroke: var(--an-s2); } .an-line.s3 { stroke: var(--an-s3); stroke-dasharray: 6 4; }
+.an-line.all { stroke: var(--an-all); } .an-line.p75 { stroke: var(--an-all); stroke-width: 1.5; stroke-dasharray: 2 4; } .an-line.semi { stroke: var(--an-semi); } .an-line.fin { stroke: var(--an-fin); }
+[data-theme="mono"] .an-line.semi { stroke-dasharray: 7 3; }
 .an-pt { stroke: var(--surface-2); stroke-width: 2; }
-.an-pt.s1 { fill: var(--an-s1); } .an-pt.s2 { fill: var(--an-s2); } .an-pt.s3 { fill: var(--an-s3); }
-.an-pt.few { fill: var(--surface-2); }
-.an-pt.few.s1 { stroke: var(--an-s1); } .an-pt.few.s2 { stroke: var(--an-s2); } .an-pt.few.s3 { stroke: var(--an-s3); }
+.an-pt.all, .an-pt.p75 { fill: var(--an-all); } .an-pt.semi { fill: var(--an-semi); } .an-pt.fin { fill: var(--an-fin); } .an-pt.aus { fill: var(--an-aus); }
+.an-pt.few { fill: var(--surface-2); } .an-pt.few.all { stroke: var(--an-all); } .an-pt.few.aus { stroke: var(--an-aus); }
 .an-key-few { fill: var(--surface-2); stroke: var(--text-sub); stroke-width: 2; }
 .an-cross { stroke: var(--text-sub); stroke-width: 1; }
 .an-tip { position: absolute; z-index: 5; max-width: min(260px, 80%); background: var(--surface-deep); border: 1px solid var(--border-hover); border-radius: 8px; padding: 7px 10px; font-size: .76rem; line-height: 1.45; box-shadow: var(--shadow-card); pointer-events: none; font-variant-numeric: tabular-nums; }
 .an-tip strong { display: block; }
+.an-tip svg { display: inline-block; vertical-align: -2px; margin-right: 2px; }
 
 @media (max-width: 600px) {
   .an-filters .ig-seg button { padding: 7px 10px; }
   #tableCard, #chartCard { padding-left: 12px; padding-right: 12px; }
   .an-wide { grid-column: 1 / -1; }
   .an-table th, .an-table td { padding: 7px 0 7px 7px; font-size: .74rem; }
-  .an-table th:first-child, .an-table td:first-child { min-width: 74px; }
+  .an-table th:first-child, .an-table td:first-child { min-width: 58px; }
+  .an-table tr.an-sub td:first-child { padding-left: 0; }
+  .an-table tr.an-sub td:first-child svg { margin-right: 3px; }
   .an-table td small { font-size: .66rem; }
 }

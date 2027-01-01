@@ -222,11 +222,18 @@ athlete is named. Rules in `js/analysis-rules.js`, page in `js/analysis.js`; eve
 
 - **Events**: a table of the events chosen (one at a time, or a whole year of Worlds, Junior Worlds and WAGC), by age group or
   level, for everyone, finalists or Australians, with a strip chart of every routine.
-- **Over time**: Worlds, WAGC and Junior Worlds, World Cups, AGC or National Clubs year after year: everyone, finalists,
-  Australians. Dashed lines mark the 2025 DD values and the harsher HD deductions.
-- **Age groups**: 11-12 to senior at one year's world championships, or one Australian event.
+- **75%, Semi-final and Final**: rows in the table and markers on the strip chart, each with its own button (`levels`).
+  Semi-finalists and finalists get their own dot colours. Total is the real cut-off where one routine decides it: the lowest score
+  that got through (the semi-final is Qualification 2). Every other number is what three in four of those who got through reached
+  (`THROUGH_SHARE`). "All ages" has no levels, and WAGC has no semi-final.
+- **Trends**: one kind of event after another in date order, for all years or one: World Cups and Worlds together (the default),
+  Worlds, World Cups, WAGC and Junior Worlds, AGC or National Clubs. Lines for the median or average, 75%, semi-final and final, with
+  the Australians as dots. AGC and National Clubs can be laid over the international line (`homeEvents`). Dashed lines mark the 2025 DD
+  values and the harsher HD deductions.
+- Australian events are green everywhere: an AUS tag in the chips and tables, and green dots on the chart.
 - **Aus v world**: the Australians at a world event against everyone else there, or an Australian event against the same age groups
-  at a world event: both numbers, the gap, and the share of the rest of the world's routines the Australian number beats.
+  at a world event: both numbers, the gap, the share of the rest of the world's routines the Australian number beats, and the world's semi-final and
+  final levels.
 - Trampoline, double mini and tumbling. Complete routines only; Senior and Levels 8-10 both qualification routines, other
   groups not the 1st routine (no full DD). Double mini and tumbling count each pass, with the landing penalty (CJP) always as an
   average; results books don't print it, so it is E + DD less the pass total.

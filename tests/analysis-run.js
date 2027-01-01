@@ -1,6 +1,7 @@
 /* Event Analysis rule tests. Run: node tests/analysis-run.js
    1. Made-up events: which routines count, groups, Australians, finalists, penalties.
-   2. The Nanjing 2026 results books: numbers checked by hand on 1 January 2027 (a second program read the files directly). */
+   2. The results books: the Nanjing 2026 numbers, and the real semi-final and final cut-offs at the Worlds, checked by hand on
+      1 January 2027 (a second program read the files directly). */
 const fs = require('fs'), path = require('path');
 const R = require('../js/analysis-rules.js'), A = require('../js/athlete-rules.js');
 let pass = 0, fail = 0;
@@ -75,6 +76,35 @@ eq('v world at the same event: average, and ahead of half the field', same.map(x
 const penV = R.against(R.pick(wc, { disc: 'DMT' }), R.pick(wc, { disc: 'DMT' }), R.measure('DMT', 'pen'), 'median');
 eq('landing penalty: always an average, and lower is better', penV.map(x => [R.fmt(R.shown(x.aus, R.measure('DMT', 'pen'), 'median')), R.fmt(R.shown(x.world, R.measure('DMT', 'pen'), 'median')), x.ahead]), [['0.60', '0.10', 0]]);
 
+/* ---------- what it took to get through: 75%, semi-final, final ---------- */
+// Eight seniors: two routines each in Q1 (the better one counts), six to Qualification 2, three to the final on that score alone.
+const lvEv = { id: 'lv', name: 'FIG Trampoline World Cup Cutville 2026', begin: '2026-03-01', host: 'Other' };
+const nat = ['CHN', 'CHN', 'GBR', 'USA', 'AUS', 'JPN', 'FRA', 'NZL'];
+const lvRows = R.routines(event(lvEv.name, lvEv.begin, [
+  ['Senior Men TRP', 0, [
+    [0, nat.map((c, i) => ['A' + i, c, [full(18 - i, 17), full(10 - i / 10, 16)]])],
+    [6, [0, 1, 2, 3, 4, 6].map(i => ['A' + i, nat[i], [full(17 - i, 16.5 - i / 10)]])],        // A5 kept out by a country limit: A6 went instead
+    [3, [0, 2, 4].map(i => ['A' + i, nat[i], [full(19, 17)]])]]],
+  ['Junior U17 Men TRP', 0, [
+    [0, nat.slice(0, 5).map((c, i) => ['B' + i, c, [full(0, 15), full(12 - i, 15)]])],
+    [3, nat.slice(0, 2).map((c, i) => ['B' + i, c, [full(12, 15)]])]]],
+  ['Senior Men DMT', 2, [
+    [0, [['C0', 'AUS', [[2, 9, 18, 0, 0], [2, 8, 18, 0, 0]]], ['C1', 'USA', [[2, 7, 18, 0, 0, 0.9], [2, 7, 17, 0, 0]]], ['C2', 'GBR', [[2, 6, 17, 0, 0, 1.2], [2, 6, 17, 0, 0]]]]],
+    [3, [['C0', 'AUS', [[2, 9, 18, 0, 0]]], ['C1', 'USA', [[2, 9, 18, 0, 0]]]]]]]
+]), lvEv);
+const lvOf = (f, id, round) => (({ semi, fin, nSemi, nFin, semiCut, finCut }) => [R.fmt(semi), R.fmt(fin), nSemi, nFin, semiCut, finCut])(R.levels(R.pick(lvRows, f), R.measure(f.disc, id), round));
+const snr = { disc: 'TRP', sex: 'M', group: 'SEN' }, jnr = { disc: 'TRP', sex: 'M', group: 'JU17' }, dmt = { disc: 'DMT', sex: 'M', group: 'SEN' };
+eq('levels: Total is the lowest score that got through, the better Q1 routine and the Q2 routine', lvOf(snr, 'total', 'Q1'), ['53.20', '53.30', 6, 3, true, true]);
+eq('levels: DD is what three in four of them reached', lvOf(snr, 'dd', 'Q1'), ['14.25', '14.00', 6, 3, false, false]);
+eq('levels: in Qualification 2 only the final is left, in the final neither', [lvOf(snr, 'total', 'Q2').slice(0, 2), lvOf(snr, 'total', 'F').slice(0, 2)], [['-', '53.30'], ['-', '-']]);
+eq('levels: two routines added up have no single cut-off, so Total is three in four too', lvOf(jnr, 'total', 'Q1'), ['-', '50.45', 0, 2, false, false]);
+eq('levels: a landing penalty counts the other way (three in four had no more than this)', lvOf(dmt, 'pen', 'Q1'), ['-', '0.23', 0, 2, false, false]);
+eq('levels: 75% is the upper quarter mark, the lower one for a penalty', [R.levels(R.pick(lvRows, jnr), R.measure('TRP', 'dd'), 'Q1').p75, R.levels(R.pick(lvRows, dmt), R.measure('DMT', 'pen'), 'Q1').p75], [11, 0]);
+const sumLv = R.summary(lvRows, [lvEv], { disc: 'TRP', round: 'Q1', who: 'aus', group: 'SEN' })[0].sexes.M;
+eq('levels in the table come from the whole field, even when only Australians are shown', [sumLv.completion.started, R.fmt(sumLv.levels.total.semi)], [2, '53.20']);
+const tr = R.trend(R.pick(lvRows, snr), R.measure('TRP', 'total'), 'Q1');
+eq('trends: everyone, Australians and the levels', [tr.all.n, tr.aus.n, R.fmt(tr.semi), R.fmt(tr.fin), tr.nSemi, tr.nFin], [16, 2, '53.20', '53.30', 6, 3]);
+
 /* ---------- a team final that scores the same as a qualification routine ---------- */
 const twinEv = { id: 'tw', name: 'World Championships 2026', begin: '2026-11-04', host: 'Other' };
 const twin = f => R.routines(event(twinEv.name, twinEv.begin, [['Senior Women TRP', 0, [[0, [['Sy', 'AUS', [[10, 14.2, 14.3, 9.3, 15.22], full(14, 15)]]]], [5, [['Sy', 'AUS', [f]]]]]]]), twinEv);
@@ -92,6 +122,10 @@ const sets = R.worldSets(all), ev = id => all.find(e => e.id === id);
 eq('world championship years: 2023 without its 16-athlete Junior Worlds', sets.slice(0, 4).map(s => s.year + ' ' + s.ids.map(i => R.kindOf(ev(i))).join('+')), ['2026 worlds+jworlds+wagc', '2025 worlds+jworlds+wagc', '2023 worlds+wagc', '2022 worlds+wagc']);
 eq('over time: oldest first, WAGC and Junior Worlds together', R.seriesEvents(all, 'ages').map(e => R.shortName(e)).slice(0, 4), ['WAGC 2022', 'WAGC 2023', 'WAGC 2025', 'Junior Worlds 2025']);
 
+eq('trends: World Cups and Worlds in date order, no Junior Worlds or World Games', R.seriesEvents(all, 'intl').filter(e => e.begin < '2026-11-30').map(e => R.shortName(e)),
+  ['Worlds 2022', 'Palm Beach World Cup 2023', 'Worlds 2023', 'Baku World Cup 2024', 'Riccione World Cup 2025', 'Worlds 2025', 'Alkmaar World Cup 2026', 'Arosa World Cup 2026', 'Riccione World Cup 2026', 'Worlds 2026']);
+eq('trends: AGC and National Clubs can be laid over it', R.homeEvents([...all, ausEv, { ...ausEv, name: 'AUS Australian Championships 2026' }, { ...ausEv, name: 'QLD State Championships 2026' }]).map(e => R.shortName(e)), ['National Clubs 2026', 'AGC 2026']);
+
 /* ---------- numbers ---------- */
 eq('two decimals, halves up', [15.485, 13.375, 8.95, 0, null].map(R.fmt), ['15.49', '13.38', '8.95', '0.00', '-']);
 eq('gaps', [1.3, -0.2, 0.001].map(R.fmtGap), ['+1.30', '\u22120.20', '0.00']);
@@ -108,6 +142,8 @@ const note = R.notes({ disc: 'TRP', round: 'Q1', who: 'all', events: [wcEv], row
 eq('notes: what is included', note.inc, ['Individual trampoline, the first round of qualification, complete routines only', 'Senior: both qualification routines', 'Younger age groups: the 2nd routine only',
   'Testville World Cup 2026: the results book doesn\u2019t list the skills done, so which routines were complete is a close estimate']);
 eq('notes: what is not', note.not, ['Interrupted routines', 'Qualification 2, finals and team finals', '1st routines of the younger age groups, as they don\u2019t carry a full DD']);
+const lvNote = R.notes({ disc: 'TRP', round: 'Q1', who: 'all', events: [wcEv], rows: R.pick(wc, { disc: 'TRP', round: 'Q1' }), levels: ['p75', 'semi', 'fin'] });
+eq('notes: the levels are explained only when shown', [lvNote.inc.filter(t => /^75%|^Semi-final .*Final:/.test(t)).length, note.inc.filter(t => /75%|got through/.test(t)).length], [2, 0]);
 const mail = R.emailCopy('A & B', [{ title: 'Men', head: ['Event', 'ToF'], rows: [['Worlds <1>', '16.67']] }], note);
 eq('email: a table, safely written, and a plain copy', [/<table/.test(mail.html), /Worlds &lt;1&gt;/.test(mail.html), /A &amp; B/.test(mail.html), /MEN \(ToF\)\nWorlds <1>: 16\.67/.test(mail.text)], [true, true, true, true]);
 
@@ -119,6 +155,14 @@ eq('Nanjing men', [['worlds', 'SEN'], ['jworlds', 'JU17'], ['wagc', ''], ['wagc'
   ['16.67 16.61 18.10 17.46 112/175', '15.49 15.42 13.60 13.34 52/79', '14.78 14.98 12.10 12.42 133/187', '14.24 14.00 10.60 10.43 32/41', '14.64 14.76 10.85 11.34 56/67', '15.94 15.95 15.60 15.18 45/79']);
 eq('Nanjing women', [['worlds', 'SEN'], ['jworlds', 'JU17'], ['wagc', ''], ['wagc', 'Y13'], ['wagc', 'Y15'], ['wagc', 'J17']].map(x => line('F', x[0], x[1])),
   ['15.08 15.03 14.10 13.61 100/136', '14.41 14.35 10.60 10.67 42/67', '14.22 14.10 10.25 10.16 144/186', '13.38 13.47 8.75 8.80 38/45', '14.29 14.26 10.15 10.31 48/67', '14.43 14.37 11.00 10.93 58/74']);
+
+
+/* ---------- the real cut-offs at the Worlds ---------- */
+const cutAt = (year, sex) => { const e = all.find(x => R.kindOf(x) === 'worlds' && R.yearOf(x) === year);
+  const x = R.levels(R.pick(R.routines(JSON.parse(fs.readFileSync(path.join(__dirname, '../data/events/' + e.id + '.json'), 'utf8')), e), { disc: 'TRP', sex, group: 'SEN' }), R.measure('TRP', 'total'), 'Q1');
+  return [R.fmt(x.semi), R.fmt(x.fin), x.nSemi, x.nFin, x.semiCut && x.finCut].join(' '); };
+eq('Worlds men: semi-final and final cut-offs', [2022, 2023, 2025, 2026].map(y => cutAt(y, 'M')), ['56.06 57.20 24 8 true', '57.66 59.67 24 8 true', '59.62 60.58 24 8 true', '58.97 62.70 24 8 true']);
+eq('Worlds women: semi-final and final cut-offs', [2022, 2023, 2025, 2026].map(y => cutAt(y, 'F')), ['52.68 54.15 24 8 true', '53.17 54.29 24 8 true', '54.11 55.49 24 8 true', '53.61 55.61 24 8 true']);
 
 console.log(pass + ' event analysis tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

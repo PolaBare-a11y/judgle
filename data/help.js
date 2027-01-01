@@ -552,12 +552,12 @@ window.JUDGLE_HELP = {
 
   analysis: {
     title: 'Event Analysis',
-    purpose: 'Medians, averages, spread and completion for whole groups of routines: by event, over the years, by age group, and Australia against the rest of the world. Groups only: no athlete is named.',
+    purpose: 'Medians, averages, spread and completion for whole groups of routines, what it took to reach the semi-final and final, international trends, and Australia against the rest of the world. Groups only: no athlete is named.',
     quick: [
       'It opens on the latest World Championships, Junior Worlds and WAGC: the first round of qualification, complete routines only.',
       'Events: a table of the events you choose. Add events adds one event, or a whole year of world championships in one tap. Tap an event to take it off.',
-      'Over time: the same kind of event year after year, for everyone, the finalists and the Australians.',
-      'Age groups: how the numbers climb from 11-12 to senior at one set of events.',
+      '75%, Semi-final and Final, above the table and the chart, show what it took to get through. Tap one to turn it on or off.',
+      'Trends: World Cups and Worlds in date order, over all years or one season. Tap Semi-final, Final or Australians to show or hide it. AGC and National Clubs can be laid over it, in green.',
       'Aus v world: the Australians at a world event against everyone else there, or an Australian event (AGC, National Clubs) against the same age groups at a world event.',
       'The buttons at the top (TRP, DMT, TUM, men or women, median or average, and the round) apply to every view.',
       'Copy for email copies the tables, with what is and isn\'t included. Paste it into an email. The link button copies a link that opens the same view.'
@@ -568,9 +568,13 @@ window.JUDGLE_HELP = {
         ['Round', 'Qualification is the first round, where everyone competes. Qualification 2, Finals and Team finals are kept apart, so finalists don\'t count twice'],
         ['Athletes (Events)', 'Everyone, only those who went on to a final, or only Australians'],
         ['ToF, DD, E, HD, Total (Events)', 'Show or hide that column'], ['Range (Events)', 'Adds the lowest and highest under each number'],
+        ['75%, Semi-final, Final (Events table)', 'Adds a row under each event with that level'], ['75%, Semi-final, Final (chart)', 'Marks that level with a line. Semi-final and Final also colour the dots of those who got that far'],
+        ['Events, Year (Trends)', 'Which events to follow, and one season or all years'],
         ['Chart buttons', 'Which number the chart (and, outside Events, the table) shows'], ['Tap a chart', 'The numbers for that event or group']
       ] },
       { heading: 'Signs', items: [
+        ['Green', 'Australians. An Australian event has a green AUS tag, and its dots are green'],
+        ['Yellow and orange dots', 'Semi-finalists and finalists'],
         ['* and hollow dots', 'Fewer than 10 complete routines, so one athlete can move the number a lot'],
         ['\u2248', 'A close estimate: that results book doesn\'t list the skills done'],
         ['Complete', 'Complete routines out of routines started (did not start isn\'t counted)'],
@@ -586,10 +590,14 @@ window.JUDGLE_HELP = {
     rulesTab: 'Numbers',
     rules: [
       ['Trampoline', 'Complete routines (10 skills). Senior, and Levels 8-10: both qualification routines. Ages 11-21 and Levels 1-7: the 2nd routine only, because the 1st doesn\'t carry a full DD. If a competition only had one routine, that one.'],
+      ['75%', 'Three quarters of the complete routines are below this number, and one quarter above. For the landing penalty it is the other way round.'],
+      ['Semi-final and Final: Total', 'The real cut-off: the lowest score that got through, where one routine decides it. The semi-final is Qualification 2, entered on the better of the two qualification routines. The final comes from the Qualification 2 routine. Each country has a limit, so it isn\'t always the 24th or 8th best score.'],
+      ['Semi-final and Final: ToF, DD, E, HD', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached, in the routine that got them there.'],
+      ['Ages 11-21', 'WAGC has no semi-final: two routines are added up and the best go to the final. So Total there is also what three in four of the finalists reached, in their 2nd routine.'],
       ['Double mini and tumbling', 'Complete passes, each on its own. There is no ToF or HD, so DD, E, the landing penalty and the pass total are shown.'],
       ['Landing penalty', 'The CJP penalty on a pass, always as an average (most passes have none, so the median is usually 0). Results books don\'t print it by itself: it is worked out from E, DD and the pass total.'],
       ['Skills done', 'Sporttech, Arosa, Riccione, Junior Worlds 2026 and WAGC 2026 give the skills done. For the other results books, complete routines are worked out from HD, E, time of flight and DD. Against the books that do give them, that is right about 98 times in 100.'],
-      ['15-16s', 'At WAGC until 2023 and at the Junior World Championships from 2025, so Over time joins them. The 2023 Junior Worlds had only 16 athletes an event: it is left out of Over time, but you can still choose it under Events.'],
+      ['15-16s', 'At WAGC until 2023 and at the Junior World Championships from 2025, so Trends joins them. The 2023 Junior Worlds had only 16 athletes an event: it is left out of Trends, but you can still choose it under Events.'],
       ['Rule changes', 'Trampoline DD values went up for harder skills on 1 January 2025. Harsher HD deductions began on 17 September 2026 in Australia and 1 November 2026 at WGYM events.'],
       ['Australians', 'Overseas: athletes entered as AUS. At an Australian event: everyone except athletes entered by another country.'],
       ['Different judging', 'E and HD come from each event\'s own panel, so small gaps between two events may be the judging.']
