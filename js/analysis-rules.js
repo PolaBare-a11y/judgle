@@ -186,6 +186,13 @@
     return { n: vals.length, median: quantile(vals, 0.5), mean: vals.reduce(function (s, v) { return s + v; }, 0) / vals.length,
       min: vals[0], max: vals[vals.length - 1], q1: quantile(vals, 0.25), q3: quantile(vals, 0.75), vals: vals };
   }
+  // Graphs of different numbers, lined up so one value of each (at) sits at the same place across the page. Each keeps its own scale.
+  // spans: [{ lo, hi, at }], w: how wide they are -> { x: where the values line up, k: [how wide 1 point is, for each] }
+  function lineUp(spans, w) {
+    var s = spans.map(function (q) { var l = Math.max(0, q.at - q.lo), r = Math.max(0, q.hi - q.at); return { l: l, r: r, f: l + r ? l / (l + r) : 0.5 }; });
+    var f = s.reduce(function (t, q) { return t + q.f; }, 0) / (s.length || 1), x = Math.max(0.2, Math.min(0.85, f)) * w;
+    return { x: x, k: s.map(function (q) { var k = Math.min(q.l ? x / q.l : Infinity, q.r ? (w - x) / q.r : Infinity); return k === Infinity ? 1 : k; }) };
+  }
   function completion(rows) {
     var done = rows.filter(function (r) { return r.complete; }).length;
     return { done: done, started: rows.length, pct: rows.length ? done / rows.length * 100 : null };
@@ -325,7 +332,7 @@
 
   var API = { SMALL: SMALL, THROUGH_SHARE: THROUGH_SHARE, DD_RULE_FROM: DD_RULE_FROM, AGES: AGES, ROUNDS: ROUNDS, DISCS: DISCS, SEXES: SEXES, MEASURES: MEASURES, SERIES: SERIES,
     measure: measure, ownScale: ownScale, scaleText: scaleText, kindOf: kindOf, yearOf: yearOf, isOverseas: isOverseas, shortName: shortName, worldSets: worldSets, seriesEvents: seriesEvents, homeEvents: homeEvents, newestFirst: newestFirst,
-    routines: routines, pick: pick, groupsIn: groupsIn, groupLabel: groupLabel, describe: describe, completion: completion, shown: shown, fmt: fmt, fmtGap: fmtGap,
+    routines: routines, pick: pick, groupsIn: groupsIn, groupLabel: groupLabel, describe: describe, lineUp: lineUp, completion: completion, shown: shown, fmt: fmt, fmtGap: fmtGap,
     summary: summary, levels: levels, trend: trend, against: against, hdNew: hdNew, warnings: warnings, notes: notes, emailCopy: emailCopy };
   if (node) module.exports = API;
   else root.AnalysisRules = API;

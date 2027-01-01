@@ -47,3 +47,7 @@
 .sq-who { text-align: center; }
 .sq-who button { background: none; border: 0; padding: 0; color: var(--wgym-blue); font: inherit; text-decoration: underline; cursor: pointer; }
 #btnSave:disabled { opacity: .5; cursor: default; }
+/* Spread: Total, DD and ToF together is a button of its own, above the single numbers */
+#measureSeg { flex-wrap: wrap; } #measureSeg [data-m="all"] { flex: 1 0 100%; border-bottom: 1px solid var(--border-col); } #measureSeg [data-m="total"] { border-left: 0; } #measureSeg button { flex: 1 0 auto; }
+#spread .an-name { font-weight: 600; } #spread .an-gap { font-size: 11px; fill: var(--text-main); font-variant-numeric: tabular-nums; } #spread .an-gap.up { fill: var(--an-aus-text); font-weight: 600; }
+[data-theme="mono"] #spread .an-lv.fin { stroke-dasharray: 3 3; }

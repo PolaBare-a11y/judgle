@@ -48,6 +48,9 @@ const wc = R.routines(event(wcEv.name, wcEv.begin, [
 const men = { disc: 'TRP', sex: 'M', group: 'SEN' };
 eq('senior qualification: both routines count, DNS doesn\'t', R.completion(R.pick(wc, { ...men, round: 'Q1' })), { done: 4, started: 5, pct: 80 });
 eq('only complete routines give numbers', R.describe(R.pick(wc, { ...men, round: 'Q1' }), 'dd').vals, [14, 16, 17, 18]);
+const lined = R.lineUp([{ lo: 50, hi: 62, at: 59 }, { lo: 14, hi: 20, at: 18 }, { lo: 15, hi: 16, at: 17 }], 200), edge = (q, k) => [lined.x + (q.lo - q.at) * k, lined.x + (q.hi - q.at) * k];
+eq('graphs lined up on one value: everything fits, and each uses the width it can', [[{ lo: 50, hi: 62, at: 59 }, lined.k[0]], [{ lo: 14, hi: 20, at: 18 }, lined.k[1]], [{ lo: 15, hi: 17, at: 17 }, lined.k[2]]].map(q => edge(...q)).map(q => q[0] >= -0.001 && q[1] <= 200.001 && (Math.abs(q[0]) < 0.001 || Math.abs(q[1] - 200) < 0.001)), [true, true, true]);
+eq('graphs lined up: nothing to spread out', R.lineUp([{ lo: 5, hi: 5, at: 5 }], 100), { x: 50, k: [1] });
 eq('Qualification 2, finals and team finals are kept apart', ['Q2', 'F', 'T'].map(r => R.describe(R.pick(wc, { ...men, round: r }), 'dd').vals), [[18.5], [17, 19], [14]]);
 eq('ages 11-21: the 1st routine is left out', R.describe(R.pick(wc, { disc: 'TRP', group: 'JU17', round: 'Q1' }), 'tof').vals, [14, 14.6]);
 eq('finalists: their qualification routines', R.describe(R.pick(wc, { ...men, round: 'Q1', who: 'fin' }), 'dd').vals, [16, 17, 18]);
