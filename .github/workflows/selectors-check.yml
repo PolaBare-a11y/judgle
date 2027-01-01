@@ -1,0 +1,21 @@
+# Checks the idea behind the Squad page: is the average of an athlete's best three routines a fair guide to their next event?
+# Reads public results only and prints group numbers, never names (tools/selectors-check/check.js). Changes nothing.
+# The answer is on the run's summary page. Run it by hand from the Actions tab, or it runs when a pull request changes it.
+name: Selectors check
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['tools/selectors-check/**', '.github/workflows/selectors-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Best three against the next event
+        run: node tools/selectors-check/check.js

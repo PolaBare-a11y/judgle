@@ -87,5 +87,15 @@ const key = x => x.map(v => v.join('|')).sort().join('\n'), mine = all.flatMap(p
 const theirs = books.flatMap((e, i) => R.pick(R.routines(models[i], Object.assign({ host: 'Other' }, e)), { disc: 'TRP', who: 'aus' }).map(q => [q.ev, q.who, q.v.total, q.v.obj, q.complete]));
 eq('results books: the same Australian routines as Event Analysis', [mine.length === theirs.length, mine.length > 90, key(mine) === key(theirs)], [true, true, true]);
 
+/* ---------- the check behind "best three" (tools/selectors-check) ---------- */
+{
+  const C = require('../tools/selectors-check/check.js'), at = (who, date, totals, ok) => totals.map(total => ({ ev: date, date, who, sex: 'M', aus: false, round: 'Q1', ok: ok !== false, v: { total } }));
+  const got = C.pairs([].concat(at('a', '2025-03-01', [50, 54]), at('a', '2025-09-01', [55]), at('a', '2026-02-01', [53.5, 40]), at('a', '2026-09-15', [60]), at('b', '2025-09-01', [50, 51]), at('b', '2026-02-01', [52])));
+  eq('best three check: needs three routines from the year before', got.map(p => [p.who, p.date, p.now]), [['a', '2026-02-01', 53.5]]);
+  eq('best three check: the guides', [got[0].g.best, got[0].g.second, got[0].g.best3, got[0].g.last, got[0].g.best5], [55, 54, 53, 55, null]);
+  eq('best three check: reached it, or not', ['best', 'best3'].map(id => C.score(got, id).reached), [0, 1]);
+  eq('best three check: names match in any order, with or without accents', [C.nameOf({ given: 'Zoé', surname: "O'NEIL" }), C.nameOf({ given: "O'Neil", surname: 'Zoe' })].map((x, i, l) => x === l[0]), [true, true]);
+}
+
 console.log(pass + ' squad tests passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
