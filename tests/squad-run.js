@@ -1,7 +1,8 @@
 /* Squad rule tests. Run: node tests/squad-run.js
    Made-up athletes only: who is in the real squad is private, so no real squad names here.
    1. Reading the squad list, typed or pasted.   2. Finding each athlete's results.   3. Which routines count, the usual score, gaps, places.
-   4. The results books: the Australian trampoline routines counted here are the ones Event Analysis counts. (An athlete who changed country
+   4. Double mini and tumbling: both passes of a round added together.
+   5. The results books: the Australian trampoline routines counted here are the ones Event Analysis counts. (An athlete who changed country
       keeps the routines from before too, so only the ones entered as AUS are compared.) */
 const fs = require('fs'), path = require('path');
 const S = require('../js/squad-rules.js'), L = require('../js/selectors-rules.js'), R = require('../js/analysis-rules.js'), A = require('../js/athlete-rules.js');
@@ -16,11 +17,16 @@ function eq(name, got, want) {
 const names = t => S.parseList(t).athletes.map(a => a.n + (a.g ? ' ' + a.g : ''));
 eq('list: typed, with headings', names('Men\nAl Example\nBo Mid-Sample\n\nWomen:\n Cy  De Test '), ['Al Example M', 'Bo Mid-Sample M', 'Cy De Test F']);
 eq('list: no headings', names('Al Example\nCy Test'), ['Al Example', 'Cy Test']);
-eq('list: a table copied with tabs', S.parseList('Senior Men\nNAME\tCLUB\tSTATE\nAl Example\tSometown Gymnastics & Aquatic Centre\tNSW\nSenior Women\nName Club State\nCy Test\tGSA T-Jets\tSA'), { athletes: [{ n: 'Al Example', g: 'M' }, { n: 'Cy Test', g: 'F' }], left: [] });
-eq('list: a table copied a cell at a time', S.parseList('Senior Men\nNAME\nCLUB\nSTATE\nAl Example\nSometown Youth Club\nVIC'), { athletes: [{ n: 'Al Example', g: 'M' }], left: ['Sometown Youth Club'] });
+eq('list: a table copied with tabs', S.parseList('Senior Men\nNAME\tCLUB\tSTATE\nAl Example\tSometown Gymnastics & Aquatic Centre\tNSW\nSenior Women\nName Club State\nCy Test\tGSA T-Jets\tSA'), { athletes: [{ n: 'Al Example', g: 'M', d: 'TRP' }, { n: 'Cy Test', g: 'F', d: 'TRP' }], left: [] });
+eq('list: a table copied a cell at a time', S.parseList('Senior Men\nNAME\nCLUB\nSTATE\nAl Example\nSometown Youth Club\nVIC'), { athletes: [{ n: 'Al Example', g: 'M', d: 'TRP' }], left: ['Sometown Youth Club'] });
 eq('list: bullets, numbers, clubs after the name, repeats', names('\u2022 Al Example \u2013 Sometown Gym\n2. Bo Sample (Sometown)\n- Cy Test, QLD\nExample Al'), ['Al Example', 'Bo Sample', 'Cy Test']);
 eq('list: one word, or anything with a number, is left out and shown', S.parseList('Madonna\nAthlete 7\nAl Example').left, ['Madonna', 'Athlete 7']);
-eq('list: back to text and read again', S.parseList(S.listText([{ n: 'Cy Test', g: 'F' }, { n: 'Al Example', g: 'M' }, { n: 'Di Nobody', g: '' }])).athletes.map(a => a.n + a.g), ['Al ExampleM', 'Cy TestF', 'Di NobodyF']);
+eq('list: back to text and read again', S.parseList(S.listText([{ n: 'Cy Test', g: 'F' }, { n: 'Al Example', g: 'M' }, { n: 'Di Nobody', g: '' }])).athletes.map(a => a.n + a.g), ['Di Nobody', 'Al ExampleM', 'Cy TestF']);
+const discs = t => S.parseList(t).athletes.map(a => a.d + ' ' + a.n + (a.g ? ' ' + a.g : ''));
+eq('list: a heading for each discipline, and one athlete in two of them', discs('Trampoline\nMen\nAl Example\nDouble mini\nMen\nAl Example\nBo Sample\nBo Sample\nWomen\nCy Test\nTumbling\nCy Test'), ['TRP Al Example M', 'DMT Al Example M', 'DMT Bo Sample M', 'DMT Cy Test F', 'TUM Cy Test']);
+eq('list: other ways of writing the headings', discs('2027 Senior National Squad\nTrampoline Gymnastics National Squads\nSenior Women\nCy Test\nDouble-Mini Trampoline\nSenior Men:\nAl Example\nMen\u2019s Tumbling\nBo Sample\nSenior Women DMT\nDi Nobody'), ['TRP Cy Test F', 'DMT Al Example M', 'TUM Bo Sample M', 'DMT Di Nobody F']);
+const three = S.parseList('Men\nAl Example\nDMT\nWomen\nCy Test\nTUM\nDi Nobody').athletes;
+eq('list: every discipline back to text and read again, older lists are trampoline', [S.parseList(S.listText(three)).athletes, S.parseList(S.listText([{ n: 'Al Example', g: 'M' }])).athletes, S.parseList(S.listText([])).athletes], [three, [{ n: 'Al Example', g: 'M', d: 'TRP' }], []]);
 
 /* ---------- made-up athletes ---------- */
 // one routine: [total, DD, ToF, E, HD, skills]
@@ -82,12 +88,48 @@ eq('events: newest first, the best of each, how far and the place', S.events(row
   [['National Clubs 2026', 61, '3/3', 'Final', null], ['Somestate Champs 2026', 54, '1/1', 'Qualification', null], ['World Cup Sometown 2026', 59, '2/3', 'Semi-final', 17]]);
 eq('periods', [S.period('12m', '2027-01-01'), S.period('cycle', '2027-01-01')], [{ from: '2026-01-01', before: ['2025-01-01', '2026-01-01'] }, { from: L.CYCLE_FROM, before: null }]);
 
+/* ---------- double mini and tumbling: both passes added ---------- */
+const DM = (date, title, o, list) => Object.assign(rec(date, title, {}, []), { disc: 'DMT' }, o, { routines: list.map(([n, kind, mark, dd, done]) => ({ n, kind, mark: mark * 1000, dd: dd * 10, tof: 0, hd: 0, e: (mark - dd) * 10, elements: done === false ? 1 : 2, need: 2, complete: done !== false })) });
+const dq = DM('2026-03-01', 'World Cup Sometown 2026', {}, [[1, 0, 26.5, 8.4], [2, 0, 25.9, 7.2], [3, 6, 27, 8.4]]), half = DM('2026-05-01', 'Somestate Champs 2026', {}, [[1, 0, 26, 8], [2, 0, 9, 3.6, false]]);
+const f1 = DM('2026-03-01', 'World Cup Sometown 2026', { phase: 'F', stageKind: 8, stage: 'Final 1' }, [[1, 8, 27.5, 8.8]]), two = DM('2026-09-17', 'National Clubs 2026', { phase: 'F', stageKind: 3, stage: 'Final' }, [[1, 3, 26, 8], [2, 3, 27, 8.4]]);
+const only1 = DM('2026-06-01', 'Another Champs 2026', {}, [[1, 0, 26, 8]]), dave = P('Dave Example', 2003, [dq, f1, half, two, only1, wc]), dr = S.routines(dave, { disc: 'DMT' });
+eq('round: both passes and their DD, E is the rest, the semi-final pass is not part of it', S.round(dq), { complete: true, v: { total: 52.4, dd: 15.6, e: 36.8 } });
+eq('round: one pass not finished, or not done', [S.round(half), S.round(only1).complete], [{ complete: false, v: { total: 35, dd: 11.6, e: 23.4 } }, false]);
+eq('round: a final of one pass is not a round', S.round(f1), null);
+eq('rounds: theirs, oldest first, without trampoline', dr.map(r => [r.title, r.round, r.v.total, r.complete]), [['World Cup Sometown 2026', 'Qualification', 52.4, true], ['Somestate Champs 2026', 'Qualification', 35, false], ['Another Champs 2026', 'Qualification', 26, false], ['National Clubs 2026', 'Final', 53, true]]);
+eq('rounds: the usual score', [S.usual(dr).n, S.usual(dr).v.total, S.usual(dr).v.dd, S.usual(dr).v.e, S.usual(dr).v.tof], [2, 52.7, 16, 36.7, null]);
+eq('rounds: how far they got at each event, one-pass finals too', [S.reached(dave, 'DMT'), S.events(dr, {}, S.reached(dave, 'DMT')).map(e => e.got)], [{ 'World Cup Sometown 2026': 'Final 1', 'Somestate Champs 2026': 'Qualification', 'National Clubs 2026': 'Final', 'Another Champs 2026': 'Qualification' }, ['Final', 'Qualification', 'Qualification', 'Final 1']]);
+eq('find: results in the other discipline don\u2019t count as a match for a similar name', [S.find([dave], { n: 'Dav Example', d: 'DMT' }).near.length, S.find([dave], { n: 'Dav Example', d: 'TUM' }).near.length], [1, 0]);
+// A field of passes: [pass 1, pass 2 (null: not finished), semi-final pass, final]
+const passes = (w, [a, b, s, fin]) => [[a, 'Q1', true], [b == null ? 5 : b, 'Q1', b != null], [s, 'Q2', true], fin ? [fin, 'F', true] : [null]].filter(x => x[0] != null).map(([total, round, complete]) => ({ ev: 'w', who: 'w' + w, aus: false, disc: 'DMT', group: 'SEN', sex: 'M', round, semi: s != null, fin: !!fin, single: false, top: true, complete, v: { total, dd: total / 4, e: total * 0.75 } }));
+const dfield = [[28, 27, 28, 28], [27, 27, 27, 27.5], [26, 26, 26, 26], [27, 25, 25, null], [26, 25, null, null], [28, null, null, null]].flatMap((x, i) => passes(i, x)), dl = S.level(dfield, 'DMT');
+eq('level: the semi-final is the lowest two-pass total through, the final what three in four finalists had in qualification', [dl.v.total, dl.n], [{ semi: 52, fin: 53 }, { semi: 4, fin: 3 }]);
+eq('level: with no semi-final, the final is the lowest two-pass total through', S.level(dfield.filter(r => r.round !== 'Q2').map(r => ({ ...r, semi: false })), 'DMT').v.total, { semi: null, fin: 52 });
+eq('places: finalists have none, then the semi-final pass, then both passes', S.places(dfield, 'DMT'), { w3: 4, w4: 5, w5: 6 });
+const drow = S.row(dr, null, dl, 'DMT');
+eq('row: gaps on DD and E only, and where it would have placed', [drow.semi, drow.fin, drow.best, drow.bestSemi, drow.done, drow.started, drow.parts.map(p => p.id), drow.place], [0.7, -0.3, 53, true, 2, 4, ['dd', 'e'], { place: 3, of: 6 }]);
+eq('GA scores: two parts for double mini and tumbling', [L.bands('snrTeam', 'M', 'DMT').map(b => b.v), L.bands('snrTeam', 'F').length], [[{ total: 55, dd: 18 }, { total: 53, dd: 17 }, { total: 51.5, dd: 15.5 }], 3]);
+
 /* ---------- the results books ---------- */
 const books = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/events/index.json'), 'utf8')), models = books.map(e => JSON.parse(fs.readFileSync(path.join(__dirname, '../data/events/' + e.id + '.json'), 'utf8')));
 const all = A.analyse(models, { meta: books.map(e => ({ id: e.id, host: 'Other' })) }).people.filter(p => p.nations.indexOf('AUS') > -1);
 const key = x => x.map(v => v.join('|')).sort().join('\n'), mine = all.flatMap(p => S.routines(Object.assign({}, p, { records: p.records.filter(r => r.athlete.nation === 'AUS') }), {}).map(q => [q.ev, q.who, q.v.total, q.v.obj, q.complete]));
 const theirs = books.flatMap((e, i) => R.pick(R.routines(models[i], Object.assign({ host: 'Other' }, e)), { disc: 'TRP', who: 'aus' }).map(q => [q.ev, q.who, q.v.total, q.v.obj, q.complete]));
 eq('results books: the same Australian routines as Event Analysis', [mine.length === theirs.length, mine.length > 90, key(mine) === key(theirs)], [true, true, true]);
+
+{ // Double mini and tumbling: the same rounds as Event Analysis' passes added up, and both passes do decide who gets through.
+  let same = 0, n = 0, right = 0, pairs = 0;
+  books.forEach((e, i) => ['DMT', 'TUM'].forEach(d => R.SEXES.forEach(([sex]) => {
+    const r = R.pick(R.routines(models[i], Object.assign({ host: 'Other' }, e)), { disc: d, sex, group: 'SEN' }), q = R.pick(S.rounds(r), { round: 'Q1' }); if (!q.length || !['wcup', 'worlds'].includes(R.kindOf(e))) return;
+    const lv = S.level(r, d), pl = S.places(r, d), held = q.some(x => x.semi); n++;
+    if (lv.v.total.fin > 40 && lv.v.dd.fin > 5 && (held ? lv.v.total.semi > 40 && lv.v.total.semi <= lv.v.total.fin : lv.v.total.semi === null) && Math.min(...Object.values(pl)) === lv.n.fin + 1) same++;
+    q.filter(x => (held ? x.semi : x.fin)).forEach(x => q.filter(y => !(held ? y.semi : y.fin)).forEach(y => { pairs++; if (x.v.total >= y.v.total) right++; }));
+  })));
+  eq('results books: double mini and tumbling have levels and places at every World Cup and Worlds', [same, n > 20], [n, true]);
+  eq('results books: both passes added put the right athletes through (the rest is the limit per country)', right / pairs > 0.95, true);
+  const w26 = books.findIndex(e => e.id === 'b0000000-2026-4000-8000-000000000039'), at = (d, sex) => S.level(R.pick(R.routines(models[w26], Object.assign({ host: 'Other' }, books[w26])), { disc: d, sex, group: 'SEN' }), d).v;
+  eq('results books: what it took at Worlds 2026', [at('DMT', 'M').total, at('DMT', 'F').total, at('TUM', 'M').total, at('TUM', 'F').total].map(v => [R.fmt(v.semi), R.fmt(v.fin)]), [['52.00', '54.95'], ['49.00', '51.13'], ['48.70', '56.65'], ['43.70', '46.10']]);
+}
 
 /* ---------- the check behind the usual score (tools/selectors-check) ---------- */
 {

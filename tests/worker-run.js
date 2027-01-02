@@ -500,10 +500,10 @@ function eq(name, got, want) {
     eq('squad: an allocation sign-in does not open it', (await go('/squad/get', {}, { 'X-Editor-Session': (await (await go('/alloc/signin', {}, { 'X-Alloc-Password': 'barani' })).json()).token })).status, 401);
     const E = { 'X-Editor-Session': (await (await go('/qualify/editor', { name: 'Ed' }, { 'X-Editor-Password': 'jump' })).json()).token };
     eq('squad: an editor opens it, empty to start', await (await go('/squad/get', {}, E)).json(), { rev: 0, at: '', by: '', title: '', athletes: [], canEdit: true, password: { on: false } });
-    const s1 = await (await go('/squad/save', { base: 0, title: ' 2027 Squad ', athletes: [{ n: ' Ann  Example ', g: 'F', k: 'ann example|2004', x: 'y' }, { n: 'ann example' }, { n: '' }, { n: 'Bo Sample', g: 'Q' }] }, E)).json();
-    eq('squad: save tidies names and drops repeats', [s1.rev, s1.by, s1.title, s1.athletes], [1, 'Ed', '2027 Squad', [{ n: 'Ann Example', g: 'F', k: 'ann example|2004' }, { n: 'Bo Sample', g: '', k: '' }]]);
+    const s1 = await (await go('/squad/save', { base: 0, title: ' 2027 Squad ', athletes: [{ n: ' Ann  Example ', g: 'F', k: 'ann example|2004', x: 'y' }, { n: 'ann example' }, { n: '' }, { n: 'Bo Sample', g: 'Q', d: 'DMT' }, { n: 'Ann Example', g: 'F', d: 'DMT' }, { n: 'bo sample', d: 'DMT' }] }, E)).json();
+    eq('squad: save tidies names and drops repeats within a discipline', [s1.rev, s1.by, s1.title, s1.athletes], [1, 'Ed', '2027 Squad', [{ n: 'Ann Example', g: 'F', d: 'TRP', k: 'ann example|2004' }, { n: 'Bo Sample', g: '', d: 'DMT', k: '' }, { n: 'Ann Example', g: 'F', d: 'DMT', k: '' }]]);
     const st = await go('/squad/save', { base: 0, title: 'Old', athletes: [{ n: 'Cy Other' }] }, E), stj = await st.json();
-    eq('squad: a save from an out-of-date page is refused with the squad as it is', [st.status, stj.title, stj.athletes.length], [409, '2027 Squad', 2]);
+    eq('squad: a save from an out-of-date page is refused with the squad as it is', [st.status, stj.title, stj.athletes.length], [409, '2027 Squad', 3]);
     eq('squad: an empty list is refused', (await go('/squad/save', { base: 1, athletes: [] }, E)).status, 400);
     eq('squad: too big refused', (await go('/squad/save', { base: 1, athletes: [{ n: 'x'.repeat(70000) }] }, E)).status, 413);
     const p1 = await (await go('/squad/password', { op: 'new' }, E)).json(), code = p1.newPassword;

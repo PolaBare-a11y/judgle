@@ -5,12 +5,13 @@
      node tools/selectors-check/check.js          -> every World Cup and World Championships since 2022
      node tools/selectors-check/check.js --books  -> the results books only (no network)
 
-   Senior individual trampoline, athletes from every country. For each athlete at each event: their complete routines at these events in
-   the year before (three or more), against their best complete qualification routine at that event.
+   Senior individuals, athletes from every country. For each athlete at each event: their complete routines at these events in the year
+   before (three or more), against their best complete qualification routine at that event.
+   Double mini and tumbling: a round of both passes added together stands in for a routine, as qualification and GA's scores use both.
    Prints group numbers only: no athlete is named. */
 'use strict';
 const fs = require('fs'), path = require('path');
-const A = require('../../js/athlete-rules.js'), SR = require('../../js/selection-rules.js'), R = require('../../js/analysis-rules.js'), Q = require('../../js/qualify-rules.js');
+const A = require('../../js/athlete-rules.js'), SR = require('../../js/selection-rules.js'), R = require('../../js/analysis-rules.js'), S = require('../../js/squad-rules.js');
 
 const DATA = path.join(__dirname, '..', '..', 'data', 'events');
 const PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
@@ -49,11 +50,15 @@ async function load(booksOnly) {
 
 // Names differ between results books and Sporttech (order, capitals, accents): compare the words in them, in any order.
 const nameOf = a => String((a.given || '') + ' ' + (a.surname || '') || a.name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
-function rowsOf(events) {
-  const rows = [];
+const DISCS = [['TRP', 'Trampoline'], ['DMT', 'Double mini'], ['TUM', 'Tumbling']];
+// A double mini or tumbling round as one row: both passes added, as on the Squad page. passes: its complete passes, for another way to guess a round.
+function roundOf(r) { const b = S.round(r); return b && { ok: b.complete, v: b.v, passes: r.routines.filter(x => x.n <= 2 && x.kind !== 6 && x.complete).map(x => x.mark / 1000) }; }
+function rowsOf(events, disc) {
+  const rows = []; disc = disc || 'TRP';
   events.forEach(e => A.readEvent(e.model, { id: e.id, name: e.name, host: 'Other' }).records.forEach(r => {
     const sex = r.compGender || r.athlete.gender;
-    if (r.disc !== 'TRP' || r.team || !r.source || r.source.div !== 'SEN' || !sex) return;
+    if (r.disc !== disc || r.team || !r.source || r.source.div !== 'SEN' || !sex) return;
+    if (disc !== 'TRP') { const one = r.phase === 'Q' ? roundOf(r) : null; if (one) rows.push(Object.assign(one, { ev: e.id, date: e.begin, who: sex + ' ' + nameOf(r.athlete), sex, aus: /^AUS/.test(r.athlete.nation || ''), round: 'Q1' })); return; }
     r.routines.forEach(x => rows.push({ ev: e.id, date: e.begin, who: sex + ' ' + nameOf(r.athlete), sex, aus: /^AUS/.test(r.athlete.nation || ''), round: r.phase === 'F' ? 'F' : x.kind === 6 ? 'Q2' : 'Q1', ok: x.complete,
       v: { total: x.mark / 1000, tof: x.tof / 1000, dd: x.dd / 10, e: x.e / 10, hd: x.hd / 100 } }));
   }));
@@ -62,10 +67,11 @@ function rowsOf(events) {
 
 // What our athletes did at Australian events, as Squad counts it: complete international stream routines, every round, without the 1st routine of
 // the younger age groups.
-function homeRows(aus, sexOf) {
-  const rows = [];
+function homeRows(aus, sexOf, disc) {
+  const rows = []; disc = disc || 'TRP';
   aus.forEach(e => A.readEvent(e.model, { id: e.id, name: e.name, host: e.host }).records.forEach(r => {
-    const name = nameOf(r.athlete), sex = r.compGender || r.athlete.gender || sexOf(name); if (r.disc !== 'TRP' || !r.source || !SR.counts(r) || !sex) return;
+    const name = nameOf(r.athlete), sex = r.compGender || r.athlete.gender || sexOf(name); if (r.disc !== disc || !r.source || !SR.counts(r) || !sex) return;
+    if (disc !== 'TRP') { const one = roundOf(r); if (one) rows.push(Object.assign(one, { ev: e.id, date: e.begin, who: sex + ' ' + name, sex, aus: true, round: 'home', sen: r.source.div === 'SEN' })); return; }
     r.routines.forEach(x => { if (r.phase === 'Q' && !r.senior && !r.single && x.n === 1) return; rows.push({ ev: e.id, date: e.begin, who: sex + ' ' + name, sex, aus: true, round: 'home', sen: r.source.div === 'SEN', ok: x.complete,
       v: { total: x.mark / 1000, tof: x.tof / 1000, dd: x.dd / 10, e: x.e / 10, hd: x.hd / 100 } }); });
   }));
@@ -80,23 +86,26 @@ const GUIDES = [['best', 'Best routine', t => t[0]], ['second', 'Second best', t
   ['median', 'Middle routine (usual score)', t => median(t)], ['last', 'Best at their last event', (t, l) => l]];
 // One per athlete and event with enough behind it: { who, sex, aus, date, n: routines behind it, now: best complete qualification total, or null, g: { guide id: number } }
 // use: which earlier routines count (everything, if left out)
-function pairs(rows, use) {
+// at: which rounds are the ones to guess (the first round of qualification at a World Cup or Worlds, if left out)
+function pairs(rows, use, at) {
   const out = [], mine = group(rows, r => r.who);
-  mine.forEach((all, who) => group(all.filter(r => r.round === 'Q1'), r => r.ev).forEach(q => {
+  mine.forEach((all, who) => group(all.filter(at || (r => r.round === 'Q1')), r => r.ev).forEach(q => {
     const date = q[0].date, from = new Date(Date.parse(date) - YEAR).toISOString().slice(0, 10), before = all.filter(r => r.ok && r.date < date && r.date >= from && (!use || use(r)));
     if (before.length < BEST) return;
     const t = before.map(r => r.v.total).sort((a, b) => b - a), last = before.reduce((m, r) => (r.date > m ? r.date : m), ''), now = q.filter(r => r.ok).map(r => r.v.total), g = {};
     GUIDES.forEach(x => { g[x[0]] = x[2](t, Math.max(...before.filter(r => r.date === last).map(r => r.v.total))); });
+    const passes = before.flatMap(r => r.passes || []); g.pass = passes.length ? 2 * median(passes) : null;
     out.push({ who, sex: q[0].sex, aus: q[0].aus, date, n: before.length, now: now.length ? Math.max(...now) : null, g });
   }));
   return out;
 }
 
 // Do our scores run higher at home? One athlete in one calendar year, so the same rules and about the same routines.
-function homeAndAway(ours, home) {
+function homeAndAway(ours, home, parts, least) {
+  parts = parts || ['total', 'e', 'dd', 'tof', 'hd']; least = least || 2;
   const key = r => r.who + r.date.slice(0, 4), away = group(ours.filter(r => r.ok), key), at = group(home.filter(r => r.ok && r.sen), key), list = [];
-  away.forEach((w, k) => { const h = at.get(k); if (!h || h.length < 2 || w.length < 2) return; const d = { who: w[0].who, sex: w[0].sex }; ['total', 'e', 'dd', 'tof', 'hd'].forEach(p => { d[p] = median(h.map(r => r.v[p])) - median(w.map(r => r.v[p])); }); list.push(d); });
-  return [['All', list], ['Men', list.filter(d => d.sex === 'M')], ['Women', list.filter(d => d.sex === 'F')]].filter(x => x[1].length).map(x => [x[0], ...['total', 'e', 'dd', 'tof', 'hd'].map(p => signed(median(x[1].map(d => d[p])))), x[1].filter(d => d.total > 0).length + ' of ' + x[1].length, x[1].length, new Set(x[1].map(d => d.who)).size]);
+  away.forEach((w, k) => { const h = at.get(k); if (!h || h.length < least || w.length < least) return; const d = { who: w[0].who, sex: w[0].sex }; parts.forEach(p => { d[p] = median(h.map(r => r.v[p])) - median(w.map(r => r.v[p])); }); list.push(d); });
+  return [['All', list], ['Men', list.filter(d => d.sex === 'M')], ['Women', list.filter(d => d.sex === 'F')]].filter(x => x[1].length).map(x => [x[0], ...parts.map(p => signed(median(x[1].map(d => d[p])))), x[1].filter(d => d.total > 0).length + ' of ' + x[1].length, x[1].length, new Set(x[1].map(d => d.who)).size]);
 }
 
 let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -150,9 +159,26 @@ function report(events, aus, failed, rows) {
   return out.join('\n\n') + '\n';
 }
 
+// Double mini and tumbling, more briefly: fewer events and fewer athletes.
+function reportRounds(disc, name, events, aus) {
+  const rows = rowsOf(events, disc), out = [], say = t => out.push(t), had = events.filter(e => rows.some(r => r.ev === e.id)), ours = rows.filter(r => r.aus), names = new Set(ours.map(r => r.who));
+  say('## ' + name + ': both passes added\n\n' + had.length + ' events: ' + had.map(e => R.shortName(e)).join(', ') + '. Complete rounds (both passes): ' + pct(rows.filter(r => r.ok).length / rows.length) + ' of ' + rows.length + '.');
+  const sets = [['Everyone, World Cups and Worlds', pairs(rows)]], guides = GUIDES.concat([['pass', 'Middle single pass, doubled']]);
+  if (aus.length) {
+    const home = homeRows(aus, n => (names.has('M ' + n) ? 'M' : names.has('F ' + n) ? 'F' : null), disc).filter(r => names.has(r.who)), all = ours.concat(home);
+    sets.push(['Australians at their next World Cup or Worlds, counting Australian events as Squad does', pairs(all)], ['Australians at their next event of any kind', pairs(all, null, () => true)]);
+    const year = new Date(Date.now() - YEAR).toISOString().slice(0, 10), last = group(all.filter(r => r.date >= year), r => r.who);
+    say('Australians who have been to a World Cup or Worlds: ' + names.size + '. Rounds each in the last 12 months, usually: ' + median([...last.values()].map(l => l.length)) + ', complete ' + median([...last.values()].map(l => l.filter(r => r.ok).length)) + ' (' + last.size + ' athletes, ' + [...last.values()].filter(l => l.filter(r => r.ok).length >= BEST).length + ' with three or more complete).');
+    const same = homeAndAway(ours, home, ['total', 'e', 'dd'], 1); if (same.length) say('### The same Australians at home and at World Cups and Worlds\n\nSenior, each calendar year on its own, one or more complete rounds in each place. E is after any landing penalty.\n\n' + table(['', 'Total', 'E', 'DD', 'Higher at home', 'Athlete years', 'Athletes'], same));
+  }
+  sets.forEach(s => say('### ' + s[0] + '\n\n' + s[1].length + ' times with three complete rounds from the year before, ' + s[1].filter(p => p.now != null).length + ' with a complete round to compare.\n\n' +
+    table(['Guide', 'Reached it', '95% margin', 'Typically out by', 'Next result, usually', 'Results', 'Athletes'], guides.map(g => { const x = score(s[1], g[0]); return x ? [g[1], pct(x.reached), pct(x.lo) + ' to ' + pct(x.hi), x.miss.toFixed(2), signed(x.change), x.n, x.people] : [g[1], '-', '-', '-', '-', 0, 0]; }))));
+  return out.join('\n\n') + '\n';
+}
+
 if (require.main === module) load(process.argv.includes('--books')).then(({ events, aus, failed }) => {
-  const text = report(events, aus, failed, rowsOf(events)); console.log(text);
+  const text = [report(events, aus, failed, rowsOf(events))].concat(DISCS.slice(1).map(d => reportRounds(d[0], d[1], events, aus))).join('\n'); console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   if (failed.length) process.exitCode = 1;
 }).catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { pairs, score, rowsOf, nameOf, GUIDES };
+module.exports = { pairs, score, rowsOf, nameOf, roundOf, GUIDES };

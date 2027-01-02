@@ -1960,13 +1960,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
   // Championships results books are given made-up names here ("Testa Alpha", "Testa Bravo" ... in the order they appear).
   if (want('events')) { const QR = require('../js/qualify-rules.js'), AR = require('../js/analysis-rules.js');
     const SURNAMES = 'Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey Xray Yankee Zulu'.split(' ');
-    const given = {}, renamed = {}, dir = path.join(root, 'data', 'events');
+    const given = {}, others = {}, renamed = {}, dir = path.join(root, 'data', 'events');
     JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).filter(e => e.begin >= '2025-01-01' && ['wcup', 'worlds'].includes(AR.kindOf(e))).sort((a, b) => a.begin.localeCompare(b.begin)).forEach(e => {
       const m = JSON.parse(fs.readFileSync(path.join(dir, e.id + '.json'), 'utf8')), trp = new Set();
       Object.values(m.Competitions).filter(c => QR.competitionSource(c).disc === 'TRP').forEach(c => c.Stages.forEach(s => m.Stages[s].Groups.forEach(g => m.Groups[g].Performances.forEach(x => m.Performances[x].Athletes.forEach(a => trp.add(String(a)))))));
       Object.keys(m.Athletes).filter(a => trp.has(a) && m.Athletes[a].Representing === 'AUS').forEach(a => {
         const k = QR.nameKey(m.Athletes[a].GivenName + ' ' + m.Athletes[a].Surname); given[k] = given[k] || SURNAMES[Object.keys(given).length] || 'Other';
         Object.assign(m.Athletes[a], { GivenName: 'Testa', Surname: given[k] }); });
+      // Double mini and tumbling: the Australians who aren't in trampoline are "Minny Alpha" ...
+      Object.keys(m.Athletes).filter(a => !trp.has(a) && m.Athletes[a].Representing === 'AUS').forEach(a => {
+        const k = QR.nameKey(m.Athletes[a].GivenName + ' ' + m.Athletes[a].Surname); if (given[k]) return Object.assign(m.Athletes[a], { GivenName: 'Testa', Surname: given[k] });
+        others[k] = others[k] || SURNAMES[Object.keys(others).length] || 'Other'; Object.assign(m.Athletes[a], { GivenName: 'Minny', Surname: others[k] }); });
       renamed[e.id] = JSON.stringify(m); });
     const open = async () => { const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'], serviceWorkers: 'block' });      // blocked: it would fetch the real names
       await nc.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ squad: 1 })); } catch (e) {} });
@@ -2011,21 +2015,37 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('squad: the address keeps the view but never a name', /vs=/.test(p.url()) && /m=dd/.test(p.url()) && !/testa|bravo|charlie|nobody/i.test(p.url()), p.url());
     await p.selectOption('#spanSel', 'cycle'); await settled(); await p.selectOption('#fromSel', 'intl'); await settled();
     check('squad: this Olympic cycle has more routines and no change on the year before', /^Testa Bravo \d\d\.\d\d \d\d\.\d\d [+\u2212]\S+ [+\u2212]\S+ 72%13\/18$/.test((await rows(0))[1]), (await rows(0))[1]);
+    // double mini: both passes added. Testa Bravo is in both squads.
+    await p.selectOption('#spanSel', '12m'); await p.selectOption('#fromSel', 'all'); await p.click('[data-sex=""]'); await settled();
+    await p.evaluate(() => { document.getElementById('listCard').open = true; });
+    check('squad: the saved list comes back with a heading for each discipline', /^Trampoline\n\nMen\nTesta Bravo\n[^]*\n\nDouble mini\n\nMen\n\nWomen\n\nTumbling\n\nMen\n\nWomen$/.test(await p.inputValue('#sqText')), await p.inputValue('#sqText'));
+    await p.click('[data-disc="DMT"]'); await settled(); check('squad: a discipline with no squad yet says so', await text('#emptyTitle') === 'No double mini squad yet' && await p.isVisible('#discSeg') && await p.isHidden('#tableCard') && await p.isHidden('#filters'), await text('#emptyCard'));
+    await p.fill('#sqText', (await p.inputValue('#sqText')).replace('Double mini\n\nMen\n\nWomen', 'Double mini\nMen\nTesta Charlie\nMinny Golf\nTesta Hotel\nWomen\nMinny Charlie\nMinny Echo\nMinny Foxtrot')); await p.waitForTimeout(450);
+    check('squad: names under Double mini are checked against double mini rounds', /; Double mini; Testa Charlie3 rounds found; Minny Golf2 rounds found; Testa Hotel3 rounds found; Minny Charlie3 rounds found; Minny Echo2 rounds found; Minny Foxtrot2 rounds found$/.test(await checks()) && /^Trampoline; Testa Bravo18 routines found/.test(await checks()), await checks());
+    await p.click('#btnSave'); await p.waitForSelector('#tableCard:not(.hidden)'); await settled(); await p.click('[data-m="all"]'); await settled(); const now2 = JSON.parse(qualifyKV['squad:data']);
+    check('squad: saved with their discipline, one athlete in both', now2.athletes.filter(x => x.n === 'Testa Charlie').map(x => x.d + x.g).join() === 'TRPM,DMTM' && now2.athletes.length === 12, qualifyKV['squad:data']);
+    const dm = await rows(0), dw = await rows(1);
+    check('squad: double mini: both passes added, against Worlds 2026', dm.join('; ') === 'Athlete Usual Best To semi To final Done; Testa Charlie 50.30* 50.30 \u22121.70 \u22124.65 100%1/1; Minny Golf 52.90* 52.90 +0.90 \u22122.05 100%1/1; Testa Hotel 50.40* 50.40 \u22121.60 \u22124.55 50%1/2' &&
+      dw.slice(1).join('; ') === 'Minny Charlie 48.05* 48.20 \u22120.95 \u22123.08 100%2/2; Minny Echo 50.90* 50.90 +1.90 \u22120.23 100%1/1; Minny Foxtrot 49.00* 49.00 0.00 \u22122.13 100%1/1' && await fits(), JSON.stringify([dm, dw]));
+    check('squad: double mini: two graphs each, total and DD', await count('#spread .an-hit') === 12 && /Total 52\.00 \u00b7 DD 17\.60/.test(await text('#spread')) && /One round \(both passes\)/.test(await text('#spreadLegend')) && (await text('#measureSeg')) === 'Total \u00b7 DDTotalDDE' && /Semi-final cut-off52\.00.*Final level54\.95/.test(await text('#now')), await text('#spread'));
+    await p.click('[data-open="Testa Hotel"]'); await settled(); check('squad: double mini card: DD and E, GA\'s scores, one-pass finals, the dashboard on double mini', /Furthest from the semi-finalists on DD\./.test(await text('.sq-card')) && /Worlds 2026.*a pass not complete.*Alkmaar World Cup 2026.*both passes complete/.test(await text('.sq-card')) && /Team: /.test(await text('.sq-card')) && /disc=DMT/.test(await p.getAttribute('.sq-card a', 'href')) && !/ToF|HD/.test(await text('.sq-card')) && await fits(), await text('.sq-card')); await p.click('[data-open="Testa Hotel"]');
+    await p.selectOption('#vsSel', { label: 'Alkmaar World Cup 2026' }); await settled(); check('squad: a World Cup that went straight to a double mini final', /no semi-final was held/.test(await text('#now')) && /Final cut-off49\.10/.test(await text('#now')) && /To final/.test(await text('#spread')) && await count('#spread line.an-lv.semi') === 0 && /disc=DMT/.test(p.url()) && !/testa|minny/i.test(p.url()) && (await p.$$eval('#vsSel option', l => l.map(x => x.textContent))).join() === 'Worlds 2026,Alkmaar World Cup 2026,Worlds 2025,Riccione World Cup 2025', await text('#now'));
+
     // the selectors' password: made on the page, shown once, opens the page on another phone but changes nothing
     await p.click('#passCard summary'); await p.click('#btnNewPass'); await p.waitForSelector('#newPass:not(.hidden)'); const code = await text('#newPassText'); await p.click('#btnCopyPass'); await p.waitForTimeout(150);
-    check('squad: a selectors\' password is made and can be copied', /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) && await p.evaluate(() => navigator.clipboard.readText()) === code && /On since 1 Jan 2027, made by Ed/.test(await text('#passText')) && !JSON.stringify(qualifyKV).includes(code.replace(/-/g, '')), code + ' ' + await text('#passText'));
+    check('squad: a selectors\' password is made and can be copied', /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) && await p.evaluate(() => navigator.clipboard.readText()) === code && /On since \d+ \w+ 20\d\d, made by Ed/.test(await text('#passText')) && !JSON.stringify(qualifyKV).includes(code.replace(/-/g, '')), code + ' ' + await text('#passText'));
     const two = await open(), q = two.p;
     await q.fill('#pw', code.toLowerCase()); await q.fill('#who', 'Sel'); await q.click('#signinForm [type=submit]'); await q.waitForSelector('#tableCard:not(.hidden)'); await settled(q);
-    check('squad: a selector sees the athletes and can\'t edit', /Testa Bravo/.test(await text('#athletes', q)) && await q.isHidden('#listCard') && await q.isHidden('#passCard') && /Signed in as Sel \u00b7/.test(await text('#signedIn', q)), await text('#signedIn', q));
+    check('squad: a selector sees the athletes and can\'t edit', /Testa Bravo/.test(await text('#athletes', q)) && await text('#discSeg', q) === 'TrampolineDouble mini' && await q.isHidden('#listCard') && await q.isHidden('#passCard') && /Signed in as Sel \u00b7/.test(await text('#signedIn', q)), await text('#signedIn', q));
     const held = await q.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)));
-    check('squad: no names and no password kept on the phone', !/testa|bravo/i.test(held) && !held.includes(code) && !held.toUpperCase().includes(code), held);
+    check('squad: no names and no password kept on the phone', !/testa|minny|bravo/i.test(held) && !held.includes(code) && !held.toUpperCase().includes(code), held);
     await q.click('#btnSignOut'); check('squad: signing out takes the names off the page', await q.isVisible('#signinCard') && !/Testa/.test(await q.evaluate(() => document.body.innerHTML)));
     await q.fill('#pw', code); await q.click('#signinForm [type=submit]'); await q.waitForSelector('#app:not(.hidden)');
     await p.click('#btnPassOff'); await p.waitForTimeout(300); await q.reload(); await q.waitForSelector('#signinCard:not(.hidden)');
     check('squad: turning the password off signs selectors out', /no selectors' password yet|ended/.test(await text('#signinError', q)) && await q.isHidden('#app'), await text('#signinError', q));
     await two.nc.close();
     // another device saved first
-    qualifyKV['squad:data'] = JSON.stringify(Object.assign({}, kept, { rev: kept.rev + 1, title: 'Changed elsewhere', athletes: kept.athletes.slice(0, 2) }));
+    qualifyKV['squad:data'] = JSON.stringify(Object.assign({}, kept, { rev: JSON.parse(qualifyKV['squad:data']).rev + 1, title: 'Changed elsewhere', athletes: kept.athletes.slice(0, 2) }));
     await p.evaluate(() => { document.getElementById('listCard').open = true; }); await p.fill('#sqTitle', 'Mine'); await p.click('#btnSave'); await p.waitForTimeout(500); await settled();
     check('squad: a save over someone else\'s change loads theirs instead', await p.inputValue('#sqTitle') === 'Changed elsewhere' && JSON.parse(qualifyKV['squad:data']).title === 'Changed elsewhere' && /Changed elsewhere/.test(await text('#headSub')), await text('#headSub'));
     delete qualifyKV['squad:data']; delete qualifyKV['squad:password'];

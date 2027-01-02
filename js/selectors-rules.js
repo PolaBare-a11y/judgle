@@ -99,9 +99,10 @@
   var SETS = [['snrTeam', 'Senior team'], ['snrSquad', 'Senior squad'], ['none', 'Hide']];
   var SHORT = { 'Podium': 'P', 'Podium Ready': 'PR', 'Podium Potential': 'PP', 'Developing Senior': 'Dev' };
   // The bands of a team or squad, highest first, without the ones for one age only. -> [{ name, k: short name, v: { total, obj, dd } }]
-  function bands(set, sex) {
-    var s = SR.setFor(set, 'TRP'); if (!s) return [];
-    return s.bands.filter(function (b) { return !b.ages; }).map(function (b) { var x = b[sex === 'M' ? 'M' : 'W']; return { name: b.name, k: SHORT[b.name] || b.name, v: { total: x[0], obj: x[1], dd: x[2] } }; });
+  // Double mini and tumbling (disc) have a total and a DD for both passes, and no objective score.
+  function bands(set, sex, disc) {
+    var s = SR.setFor(set, disc || 'TRP'); if (!s) return [];
+    return s.bands.filter(function (b) { return !b.ages; }).map(function (b) { var x = b[sex === 'M' ? 'M' : 'W']; return { name: b.name, k: SHORT[b.name] || b.name, v: x.length > 2 ? { total: x[0], obj: x[1], dd: x[2] } : { total: x[0], dd: x[1] } }; });
   }
   function scoresYear() { var y = /20\d\d/.exec(SR.SCORES_FROM); return y ? y[0] : ''; }
 

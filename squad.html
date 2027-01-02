@@ -50,7 +50,8 @@
 
     <div id="app" class="hidden">
       <section class="ig-card an-controls" aria-label="What to show" id="controls">
-        <div class="an-filters sq-filters">
+        <div class="ig-seg sq-discs" role="group" aria-label="Discipline" id="discSeg"></div>
+        <div class="an-filters sq-filters" id="filters">
           <div class="ig-seg" role="group" aria-label="Gender" id="sexSeg">
             <button type="button" data-sex="">Both</button>
             <button type="button" data-sex="M">Men</button>
@@ -64,7 +65,7 @@
 
       <!-- Everything below is filled in by js/squad.js -->
       <section class="ig-card" id="emptyCard">
-        <h2>No squad yet</h2>
+        <h2 id="emptyTitle">No squad yet</h2>
         <p class="ig-muted" id="emptyText"></p>
       </section>
 
@@ -95,10 +96,10 @@
           <h2>Athletes</h2>
           <button type="button" class="jg-info" data-info="tableNote" aria-label="About this table"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="tableNote">Usual is their usual score: the middle one of their complete routines, with half above it and half below. The small number under it is the change on the year before, when both years have three or more. Best is their highest total, in green when it would have made the semi-final. To semi and To final are how far their usual score is above (+) or below (&minus;) the score that got through at the event you compare with. Done is how many of their routines were complete. Athletes are in the squad list&rsquo;s order, not ranked. Tap a name for where the gap is and every event.</p>
+        <p class="ig-muted jg-info-text hidden" id="tableNote"></p>
         <div id="warnings"></div>
         <div id="athletes" aria-live="polite"></div>
-        <p class="ig-muted an-key hidden" id="tableKey">* fewer than three complete routines, so it is only a rough guide</p>
+        <p class="ig-muted an-key hidden" id="tableKey"></p>
       </section>
 
       <!-- Editors only -->
@@ -108,11 +109,11 @@
           <span class="ig-muted">One athlete on each line</span>
           <button type="button" class="jg-info" data-info="listNote" aria-label="About the squad list"></button>
         </div>
-        <p class="ig-muted jg-info-text hidden" id="listNote">Type or paste the names, with Men on a line above the men and Women above the women. You can copy the tables straight from Gymnastics Australia&rsquo;s squad page: the clubs and states are left out. Each name is checked against the results below the box. A new squad replaces the old one, so paste the whole list. The list is private: only editors and selectors can see it.</p>
+        <p class="ig-muted jg-info-text hidden" id="listNote">Type or paste the names under each heading: Trampoline, Double mini or Tumbling, then Men or Women. Someone in two disciplines goes under both. You can copy the tables straight from Gymnastics Australia&rsquo;s squad page: the clubs and states are left out. Each name is checked against the results below the box. A new squad replaces the old one, so paste the whole list. The list is private: only editors and selectors can see it.</p>
         <label class="ig-label" for="sqTitle">Squad name</label>
         <input id="sqTitle" class="ig-input" type="text" maxlength="80" placeholder="2027 Senior National Squad">
         <label class="ig-label" for="sqText">Athletes</label>
-        <textarea id="sqText" class="ig-input sq-text" rows="10" spellcheck="false" autocapitalize="words" placeholder="Men&#10;First name Surname&#10;&#10;Women&#10;First name Surname"></textarea>
+        <textarea id="sqText" class="ig-input sq-text" rows="14" spellcheck="false" autocapitalize="words" placeholder="Trampoline&#10;Men&#10;First name Surname&#10;&#10;Women&#10;First name Surname"></textarea>
         <ul id="sqCheck" class="sq-check" aria-live="polite"></ul>
         <p class="ig-muted" id="sqLeft"></p>
         <div class="sq-row"><button type="button" class="ig-btn ig-primary" id="btnSave">Save squad</button><span class="ig-muted" id="savedText"></span></div>
