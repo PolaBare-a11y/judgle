@@ -650,30 +650,31 @@ window.JUDGLE_HELP = {
 
   squad: {
     title: 'Squad',
-    purpose: 'One row per athlete in the senior national trampoline squad, against what it took to reach the semi-final and final at a World Cup or World Championships. Private: for selectors and editors.',
+    purpose: 'One row per athlete in the senior national squad for trampoline, double mini or tumbling, against what it took to reach the semi-final and final at a World Cup or World Championships. Private: for selectors and editors.',
     quick: [
       'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
+      'Tap Trampoline, Double mini or Tumbling at the top.',
       'Where the squad is: how many athletes are at the semi-final score and the final score, going by their usual score (the middle one of their complete routines).',
-      'Spread: Total, DD and ToF for each athlete. Each green dot is a routine, and the upright line, with its number on top, is their usual score.',
+      'Spread: Total, DD and ToF for each athlete (Total and DD for double mini and tumbling). Each green dot is a routine, or a round of both passes, and the upright line, with its number on top, is their usual score.',
       'The S line runs down the whole graph: anything left of it is short of the semi-final. F marks the final. The number on the right is the gap from their usual score.',
-      'To compare everyone on one number, tap Total, Objective, DD, ToF, E or HD.',
-      'Athletes: the same in numbers. Tap a name to see where the gap is (DD, ToF, E or HD) and every event.',
+      'To compare everyone on one number, tap that number above the graph.',
+      'Athletes: the same in numbers. Tap a name to see where the gap is and every event.',
       'Compare with: change the World Cup or World Championships they are measured against.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Last 12 months / This Olympic cycle', 'How far back the routines go'], ['All events / World Cups and Worlds', 'Count Australian events too, or only World Cups and World Championships'],
-        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'All three for each athlete, one under another'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
+        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'These for each athlete, one under another. Double mini and tumbling have Total · DD'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
         ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph (one number at a time only)'], ['Tap a name', 'Open or close that athlete\'s details']
       ] },
       { heading: 'Editors only', items: [
-        ['Squad list', 'Type or paste one athlete on each line, with Men and Women on their own lines. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
+        ['Squad list', 'Type or paste one athlete on each line, under the Trampoline, Double mini or Tumbling heading, then Men or Women. Someone in two disciplines goes under both. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
         ['Is it:', 'The name wasn\'t found but a similar one was. Tap it to use those results'],
         ['Selectors\' password', 'Judgle makes it and shows it once: copy it and send it to the selectors. Making a new one, or Turn off, signs every selector out']
       ] },
       { heading: 'Signs', items: [
-        ['Green numbers', 'At or above that level'], ['*', 'Fewer than three complete routines, so it is only a rough guide'], ['Small number under Usual', 'The change on the year before'],
-        ['Best in green', 'That routine would have made the semi-final'],
+        ['Green numbers', 'At or above that level'], ['*', 'Fewer than three complete routines or rounds, so it is only a rough guide'], ['Small number under Usual', 'The change on the year before'],
+        ['Best in green', 'That score would have made the semi-final'],
         ['Orange note', 'Something to allow for when you compare: a rule change, or Australian events being counted']
       ] }
     ],
@@ -685,15 +686,19 @@ window.JUDGLE_HELP = {
     rulesTab: 'Numbers',
     rules: [
       ['Usual', 'Their usual score: the middle one of their complete routines. Half are above it and half below. It is a fair guide to the next event: from 2022 to 2026, our athletes matched it at their next World Cup or World Championships about half the time. They matched their best routine about 1 time in 10.'],
+      ['Double mini and tumbling: both passes', 'One score is a round: both passes added together, and the DD of both. That is what puts athletes through qualification, and how GA\'s scores are set. A round only counts when both passes are complete. Finals of one pass each don\'t count towards the usual score, but each event shows how far they got.'],
+      ['Usual score: double mini and tumbling', 'Our athletes matched it at their next World Cup or World Championships 44% of the time in double mini and 38% in tumbling. Tumbling is only 16 results, so treat it as a rough guide.'],
       ['Why not their best, or best three', 'Those grow with the number of routines someone does, so a busy athlete would look better than one who competes less. The usual score doesn\'t.'],
       ['Which routines', 'Complete routines (10 skills) in international stream divisions, in every round, finals and team finals too. In the younger age groups the 1st routine is left out, because it doesn\'t carry a full DD.'],
       ['To semi and To final: Total', 'The lowest score that got through at the event you compare with. Each country has a limit, so it isn\'t always the 24th or 8th best score.'],
+      ['To final: double mini and tumbling', 'The semi-final is one pass, so a two-pass total can\'t be set against it. Instead the final\'s level is what three in four finalists scored over both passes in qualification. At a World Cup with no semi-final, it is the lowest two-pass total that got through to the final.'],
+      ['E: double mini and tumbling', 'E for both passes after any landing penalty (CJP), so DD and E make up the whole total.'],
       ['To semi and To final: DD, ToF, E, HD', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached. The athlete\'s number is the middle one for that part by itself, so the parts don\'t quite add up to their total.'],
       ['Three graphs, one line', 'Total, DD and ToF each have their own scale, lined up on the semi-final so you can see which part is short. A centimetre is not the same number of points on each, so use the numbers on the right for the size of a gap. The final can be the lower one on ToF or DD, because it goes by what three in four finalists reached. If the event had no semi-final, they line up on the final.'],
       ['Would have been 44th', 'Where their usual score would have placed in the first round of qualification at that event, against each athlete\'s better routine.'],
       ['Small number under Usual', 'This year\'s usual score less the year before\'s. It only shows when both years have three or more complete routines.'],
       ['Done', 'Complete routines out of routines started.'],
-      ['Different judging', 'E and HD come from each event\'s own panel. For the same Australian athletes in the same year (2022 to 2026), E was usually about 0.7 higher at Australian events than at World Cups and World Championships, and HD about the same. Choose World Cups and Worlds to leave Australian events out.'],
+      ['Different judging', 'E and HD come from each event\'s own panel. For the same Australian athletes in the same year (2022 to 2026), E was usually about 0.7 higher at Australian events than at World Cups and World Championships (0.8 in double mini, over both passes), and HD about the same. Choose World Cups and Worlds to leave Australian events out.'],
       ['Rule changes', 'Harsher HD deductions began on 17 September 2026 in Australia and 1 November 2026 at WGYM events, so HD before then can look higher.'],
       ['Same name', 'Results under the same name are read together, unless the years of birth differ or an editor marked them as not the same person. Merges made on the Athlete Dashboard apply here too.']
     ]

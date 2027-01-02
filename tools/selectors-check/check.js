@@ -11,7 +11,7 @@
    Prints group numbers only: no athlete is named. */
 'use strict';
 const fs = require('fs'), path = require('path');
-const A = require('../../js/athlete-rules.js'), SR = require('../../js/selection-rules.js'), R = require('../../js/analysis-rules.js'), Q = require('../../js/qualify-rules.js');
+const A = require('../../js/athlete-rules.js'), SR = require('../../js/selection-rules.js'), R = require('../../js/analysis-rules.js'), S = require('../../js/squad-rules.js');
 
 const DATA = path.join(__dirname, '..', '..', 'data', 'events');
 const PROXY = 'https://sporttech-proxy.jed-spear.workers.dev';
@@ -51,11 +51,8 @@ async function load(booksOnly) {
 // Names differ between results books and Sporttech (order, capitals, accents): compare the words in them, in any order.
 const nameOf = a => String((a.given || '') + ' ' + (a.surname || '') || a.name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 const DISCS = [['TRP', 'Trampoline'], ['DMT', 'Double mini'], ['TUM', 'Tumbling']];
-// A double mini or tumbling round as one row: both passes added. half: twice the middle of single passes is another way to guess a round.
-function roundOf(r) {
-  const two = r.routines.filter(x => x.n <= 2 && x.kind !== 6), sum = k => two.reduce((s, x) => s + x[k], 0); if (!two.length || (r.phase === 'F' && two.length < 2)) return null;      // Final 1 and Final 2 are one pass each
-  const total = sum('mark') / 1000, dd = sum('dd') / 10; return { ok: two.length === 2 && two.every(x => x.complete), passes: two.filter(x => x.complete).map(x => x.mark / 1000), v: { total, dd, e: total - dd } };
-}
+// A double mini or tumbling round as one row: both passes added, as on the Squad page. passes: its complete passes, for another way to guess a round.
+function roundOf(r) { const b = S.round(r); return b && { ok: b.complete, v: b.v, passes: r.routines.filter(x => x.n <= 2 && x.kind !== 6 && x.complete).map(x => x.mark / 1000) }; }
 function rowsOf(events, disc) {
   const rows = []; disc = disc || 'TRP';
   events.forEach(e => A.readEvent(e.model, { id: e.id, name: e.name, host: 'Other' }).records.forEach(r => {

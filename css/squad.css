@@ -51,3 +51,6 @@
 #measureSeg { flex-wrap: wrap; } #measureSeg [data-m="all"] { flex: 1 0 100%; border-bottom: 1px solid var(--border-col); } #measureSeg [data-m="total"] { border-left: 0; } #measureSeg button { flex: 1 0 auto; }
 #spread .an-name { font-weight: 600; } #spread .an-gap { font-size: 11px; fill: var(--text-main); font-variant-numeric: tabular-nums; } #spread .an-gap.up { fill: var(--an-aus-text); font-weight: 600; }
 [data-theme="mono"] #spread .an-lv.fin { stroke-dasharray: 3 3; }
+/* Discipline: first choice on the page, so it goes across the top */
+.sq-discs { display: flex; margin-bottom: 10px; } .sq-discs button { flex: 1 0 auto; font-size: .82rem; padding: 7px 8px; white-space: nowrap; } @media (min-width: 601px) { .sq-discs { max-width: 420px; } }
+.sq-check li.sq-h { font-weight: 600; padding-top: 10px; }

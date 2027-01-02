@@ -276,8 +276,8 @@ Rules in `js/selectors-rules.js`, page in `js/selectors.js`.
 
 ## Squad (squad.html)
 
-The second page for selectors, linked from the top of Selectors. One row per athlete in the senior national squad, against what it took to
-reach the semi-final and final at a World Cup or World Championships. Rules in `js/squad-rules.js`, page in `js/squad.js`.
+The second page for selectors, linked from the top of Selectors. One row per athlete in the senior national squad for trampoline, double mini or
+tumbling (`DISCS`), against what it took to reach the semi-final and final at a World Cup or World Championships. Rules in `js/squad-rules.js`, page in `js/squad.js`.
 
 - **Private.** The squad is kept by the Cloudflare Worker (`/squad/...`, KV `squad:data`), never in this repo, on the device or in the address.
   Editors open it with the editor sign-in. Selectors have their own password, which an editor makes on the page, and can only look.
@@ -286,13 +286,16 @@ reach the semi-final and final at a World Cup or World Championships. Rules in `
   athletes do many at home. With Australian events counted, they matched their usual score at the next World Cup or Worlds 48% of the time, and their
   best three 17%. To check it again, run **Selectors check** from the Actions tab (`tools/selectors-check/check.js`): it reads every event through the
   proxy and prints group numbers, never names.
-- E is usually about 0.7 higher at Australian events than overseas for the same athletes (`HOME_E`), so the page says so when Australian events are counted.
-- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: opens on Total, DD and ToF for each athlete (`TOGETHER`), lined up on the semi-final so one S
+- **Double mini and tumbling**: one score is a round, both passes added (`round`), because that decides qualification and is how GA's scores are set. The semi-final
+  is one pass, so where there is one, the final's level is what three in four finalists scored over both passes in qualification (`level`). E is the total less
+  DD, so any landing penalty is already off it. Our athletes matched their usual score at the next World Cup or Worlds 44% (DMT) and 38% (TUM, 16 results) of the time.
+- E is usually about 0.7 higher at Australian events than overseas for the same athletes (`homeE`: 0.8 in double mini), so the page says so when Australian events are counted.
+- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: opens on Total, DD and ToF for each athlete (`together`: Total and DD for double mini and tumbling), lined up on the semi-final so one S
   line runs down the page (`lineUp` in `js/analysis-rules.js`, `together` in `js/analysis-shared.js`). Or one number for everyone, a strip per athlete. Their usual
   score is on top of its line. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
 - Tap a name: the gap on DD, ToF, E and HD, where their usual score would have placed, GA's team and squad scores, and every event.
 - **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Usual.
-- **Squad list** (`parseList`): one name a line, or the tables copied from GA's squad page. Names are matched to results as on the Athlete Dashboard.
+- **Squad list** (`parseList`): one name a line under a heading for the discipline and Men or Women, or the tables copied from GA's squad page. Names are matched to results as on the Athlete Dashboard.
   Records with the same name are read together unless the years of birth differ or an editor marked them not the same (`find`).
 
 ### Results books (data/events)

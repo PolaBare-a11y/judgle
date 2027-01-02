@@ -788,7 +788,8 @@ async function judges(request, env, url, cors, okOrigin) {
 
 /* ---------------- Squad ----------------
    Two KV entries in QUALIFY:
-     'squad:data'      { rev, at, by, title, athletes: [{ n: name, g: 'M' | 'F' | '', k: the athlete record picked by hand, or '' }] }
+     'squad:data'      { rev, at, by, title, athletes: [{ n: name, g: 'M' | 'F' | '', d: 'TRP' | 'DMT' | 'TUM' (none in older lists: TRP),
+                         k: the athlete record picked by hand, or '' }] }
      'squad:password'  { hash, at, by }: the SHA-256 of the selectors' password. The password is made here, 12 random letters and
                        numbers (60 bits), and shown to the editor once.
    POST only, only from the allowed pages:
@@ -807,10 +808,10 @@ function squadCode(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/
 function cleanSquad(list) {
   const seen = {};
   return (Array.isArray(list) ? list.slice(0, SQ_MAX) : []).map(function (a) {
-    const n = str(a && a.n, 80).trim().replace(/\s+/g, ' '), g = a && (a.g === 'M' || a.g === 'F') ? a.g : '', low = n.toLowerCase();
+    const n = str(a && a.n, 80).trim().replace(/\s+/g, ' '), g = a && (a.g === 'M' || a.g === 'F') ? a.g : '', d = a && (a.d === 'DMT' || a.d === 'TUM') ? a.d : 'TRP', low = d + n.toLowerCase();
     if (!n || seen[low]) return null;
     seen[low] = true;
-    return { n: n, g: g, k: str(a.k, 120) };
+    return { n: n, g: g, d: d, k: str(a.k, 120) };
   }).filter(Boolean);
 }
 async function squad(request, env, url, cors, okOrigin) {
