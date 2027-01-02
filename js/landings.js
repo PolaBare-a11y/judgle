@@ -48,7 +48,7 @@
      * ============================================================================
      */
     const state = {
-      discipline: 'DMT',          // 'DMT' | 'TUM' | 'TRP'
+      discipline: 'TRP',          // 'TRP' | 'DMT' | 'TUM'
       mode: 'COMBINED',           // 'COMBINED' | 'PRIMARY' | 'STABILITY'
       sessionMode: 'RANDOM',      // 'RANDOM' | 'MISSES' | 'SHARED' | 'PACKAGE'
       modeBefore: null,           // the mode to go back to after Practise my misses
@@ -806,7 +806,7 @@
     function updateDisciplineUI() {
       const disc = state.discipline;
 
-      ['DMT', 'TUM', 'TRP'].forEach(d => {
+      ['TRP', 'DMT', 'TUM'].forEach(d => {
         document.getElementById(`disc-${d}`).className = d === disc
           ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-wgym-blue text-white shadow-sm'
           : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white';
@@ -3132,7 +3132,7 @@
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
         ctx.fillRect(tx - 0.5, splitY - 5, 1, 5);
         ctx.fillStyle = m === 2.14 ? '#fca5a5' : '#cbd5e1';
-        ctx.fillText(m === 2.14 ? 'CENTER' : `${m.toFixed(1)}m`, tx, splitY - 7);
+        ctx.fillText(m === 2.14 ? 'CENTRE' : `${m.toFixed(1)}m`, tx, splitY - 7);
       });
       ctx.textAlign = 'left';
 

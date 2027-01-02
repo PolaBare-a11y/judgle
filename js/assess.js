@@ -35,7 +35,7 @@
   }
   function status(kind, text) {
     $('saveDot').className = 'ig-dot' + (kind ? ' ' + kind : '');
-    $('saveText').textContent = text || '';
+    $('saveText').textContent = text || ''; $('saveDot').classList.toggle('hidden', !text);   // never a dot with no words
   }
   function show(view) {
     ['signIn', 'overview', 'routineView', 'resultView'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
@@ -203,7 +203,7 @@
   function execRows(s, r) {
     var a = S.answers[r.id] || {}, h = '';
     if (r.skills < R.SKILLS[s.disc]) h += '<p class="as-hint">Interrupted routine: ' + r.skills + ' skill' + (r.skills === 1 ? '' : 's') + ', no landing.</p>';
-    h += '<p class="as-hint">Type each deduction in tenths: 2 is 0.2. Landing: 0, 1, 2, 3, 5 or 10.</p><div class="as-rows" id="rows">' +
+    h += '<p class="as-hint">Type 2 or 0.2 for a 0.2 deduction. Landing: 0, 1, 2, 3, 5 or 10.</p><div class="as-rows" id="rows">' +
       '<div class="as-row as-row-head"><span>Skill</span><span>Deduction</span><span class="as-col-panel">Panel</span><span class="as-col-mark"></span></div>';
     for (var i = 0; i < r.skills; i++) h += execRow('e', i, 'Skill ' + (i + 1), nz(a.e, i));
     if (R.hasLanding(s.disc, r.skills)) h += execRow('land', 0, 'Landing', a.land === undefined ? null : a.land, true);
@@ -237,6 +237,12 @@
   function onInput(e) {
     var el = e.target;
     if (!el.matches || !el.matches('#rvBoxes input')) return;
+    // Typing 0.2: the 0 was a finished deduction, so it has already moved on. The point says it wasn't: go back and carry on there.
+    var j = S.jump; S.jump = null;
+    if (j && j.to === el && j.from.value === '0' && /^[.,]$/.test(el.value)) {
+      el.value = j.was; j.from.focus(); j.from.value = '0.';
+      el = j.from;
+    }
     var it = S.flat[S.cur], s = it.s, r = it.r, k = el.getAttribute('data-k'), i = +el.getAttribute('data-i');
     var a = S.answers[r.id] = S.answers[r.id] || {};
     var raw = el.value, v, ok = true;
@@ -256,17 +262,18 @@
       v = R.parseDD(raw); ok = raw.trim() === '' || v !== null;
       a.total = ok ? v : null;
     }
+    if (k === 'e' && raw === '0.') ok = true;      // half typed, not wrong
     el.classList.toggle('as-bad', !ok);
     el.title = ok ? '' : k === 'e' ? 'Skill deductions are 0 to 5 tenths' : k === 'land' ? 'Landing is 0, 1, 2, 3, 5 or 10 tenths' : 'Type the DD like 1.6';
     updateScoreLine();
     if (S.checked) check();
     saveSoon();
-    if (k === 'e' && ok && /^\d$/.test(raw.trim())) nextBox(el);
+    if (k === 'e' && ok && /^(\d|\d?[.,]\d)$/.test(raw.trim())) nextBox(el, true);
   }
   function fill(arr, n, blank) { var out = Array.isArray(arr) ? arr.slice(0, n) : []; while (out.length < n) out.push(blank === undefined ? null : blank); return out; }
-  function nextBox(el) {
+  function nextBox(el, typed) {
     var all = [].slice.call(document.querySelectorAll('#rvBoxes input')), j = all.indexOf(el);
-    if (j > -1 && all[j + 1]) { all[j + 1].focus(); all[j + 1].select(); }
+    if (j > -1 && all[j + 1]) { if (typed) S.jump = { from: el, to: all[j + 1], was: all[j + 1].value }; all[j + 1].focus(); all[j + 1].select(); }
   }
   function onKey(e) {
     if (e.key === 'Enter' && e.target.matches && e.target.matches('#rvBoxes input')) { e.preventDefault(); nextBox(e.target); }
@@ -376,7 +383,7 @@
 
   function showResult() {
     var r = S.result || { level: 'none' }, h = '<h2>Submitted</h2><p>Thanks, ' + esc(S.who.name) + '. Your answers for <strong>' + esc(S.course.name) + '</strong> were submitted' +
-      (S.submittedAt ? ' on ' + esc(new Date(S.submittedAt).toLocaleString()) : '') + '.</p>';
+      (S.submittedAt ? ' on ' + esc(new Date(S.submittedAt).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })) : '') + '.</p>';
     if (r.level === 'none') h += '<p class="ig-muted">Your course leader will give you your results.</p>';
     else if (r.level === 'pending') {
       h += '<p class="ig-muted">Your results will be here once they are released' + (r.releaseOnClose && r.closes ? ', after the course closes on ' + esc(r.closes) : ' by your course leader') +

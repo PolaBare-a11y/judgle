@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Landing Deductions Trainer - Judgle</title>
   <meta name="description" content="Practise landing zones, outbounces and stability for trampoline, double mini and tumbling, then compare with the panel ruling.">
-  <meta name="jg-footer" content="Landing and outbounce practice for DMT, TUM and TRP.">
+  <meta name="jg-footer" content="Landing and outbounce practice for TRP, DMT and TUM.">
   <meta name="jg-help" content="landings">
   <script src="data/meta.js"></script>
   <script src="js/theme.js"></script>
@@ -28,49 +28,52 @@
   <header class="jg-header" style="--jg-accent: var(--wgym-orange)">
     <div class="jg-header-title">
       <h1>Landing Deductions Trainer</h1>
-      <p class="jg-header-sub">DMT &amp; TUM zones · TRP outbounce &amp; end decks · Hawk-Eye calibration</p>
+      <p class="jg-header-sub">TRP outbounces and end decks, DMT and TUM zones, and stability</p>
     </div>
 
-      <!-- Controls Cluster: Discipline + Mode + Package Builder + Clean Accuracy Pill -->
       <div class="jg-header-actions">
-        <div id="disc-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Discipline">
-          <button id="disc-DMT" type="button" data-on-click='["setDiscipline", "DMT"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-wgym-blue text-white shadow-sm">
-            DMT
-          </button>
-          <button id="disc-TUM" type="button" data-on-click='["setDiscipline", "TUM"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
-            TUM
-          </button>
-          <button id="disc-TRP" type="button" data-on-click='["setDiscipline", "TRP"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
-            TRP
-          </button>
-        </div>
-
-        <div id="mode-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Training Mode">
-          <button id="mode-COMBINED" type="button" data-on-click='["setMode", "COMBINED"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition bg-slate-800 text-white border border-slate-700/80">
-            Combined
-          </button>
-          <button id="mode-PRIMARY" type="button" data-on-click='["setMode", "PRIMARY"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
-            Zone
-          </button>
-          <button id="mode-STABILITY" type="button" data-on-click='["setMode", "STABILITY"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
-            Stability
-          </button>
-        </div>
-
-        <!-- Package Builder Drawer Button: shown only with the admin sign-in (syncPackageAccess) -->
-        <button id="open-pkg-btn" type="button" data-on-click='["togglePackageModal", true]' class="jg-header-btn hidden">
-          <span>📦 Package</span>
-          <span id="pkg-count-pill" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">0</span>
-        </button>
-
-        <!-- Clean Accuracy Pill (No Streak Icon) -->
-        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-xs">
-          <span class="text-slate-400 font-medium">Acc:</span>
-          <span id="stat-acc" class="font-mono font-bold text-emerald-400">--% (0/0)</span>
-        </div>
         <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
       </div>
   </header>
+
+  <!-- Discipline, mode, package builder and accuracy. In the page, not the header, so the picture keeps the screen on a phone -->
+  <div class="lt-controls max-w-7xl w-full mx-auto px-3 sm:px-6">
+    <div id="disc-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Discipline">
+      <button id="disc-TRP" type="button" data-on-click='["setDiscipline", "TRP"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-wgym-blue text-white shadow-sm">
+        TRP
+      </button>
+      <button id="disc-DMT" type="button" data-on-click='["setDiscipline", "DMT"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
+        DMT
+      </button>
+      <button id="disc-TUM" type="button" data-on-click='["setDiscipline", "TUM"]' class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-400 hover:text-white">
+        TUM
+      </button>
+    </div>
+
+    <div id="mode-switcher" class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Training Mode">
+      <button id="mode-COMBINED" type="button" data-on-click='["setMode", "COMBINED"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition bg-slate-800 text-white border border-slate-700/80">
+        Combined
+      </button>
+      <button id="mode-PRIMARY" type="button" data-on-click='["setMode", "PRIMARY"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
+        Zone
+      </button>
+      <button id="mode-STABILITY" type="button" data-on-click='["setMode", "STABILITY"]' class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white">
+        Stability
+      </button>
+    </div>
+
+    <!-- Package Builder Drawer Button: shown only with the admin sign-in (syncPackageAccess) -->
+    <button id="open-pkg-btn" type="button" data-on-click='["togglePackageModal", true]' class="jg-header-btn hidden">
+      <span>📦 Package</span>
+      <span id="pkg-count-pill" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">0</span>
+    </button>
+
+    <!-- Clean Accuracy Pill (No Streak Icon) -->
+    <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-xs">
+      <span class="text-slate-400 font-medium">Acc:</span>
+      <span id="stat-acc" class="font-mono font-bold text-emerald-400">--% (0/0)</span>
+    </div>
+  </div>
 
   <!-- SESSION MODE SUB-BANNER (Active when viewing ?s= Shared Scenario OR ?pkg= Training Package) -->
   <div id="session-banner" class="hidden bg-sky-950/80 border-b border-sky-800/80 text-sky-100">
@@ -355,7 +358,7 @@
           <span class="text-base">📦</span>
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-white leading-tight">Deliberate Training Package Builder</h2>
-            <p class="text-[11px] text-slate-400">Curate specific DMT, TUM &amp; TRP passes, annotate coaching notes, and share a playlist link</p>
+            <p class="text-[11px] text-slate-400">Curate specific TRP, DMT &amp; TUM passes, annotate coaching notes, and share a playlist link</p>
           </div>
         </div>
         <button type="button" data-on-click='["togglePackageModal", false]' class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center">

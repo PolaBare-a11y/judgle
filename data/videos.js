@@ -29,7 +29,7 @@ const videoData = {
                     { min: 5, max: 5 },
                     { min: 10, max: 10 }
                 ],
-		title: "2025-03-01 (TRA)",
+		title: "1 Mar 2025 (TRP)",
 		releaseDate: "2025-03-01"
             },
             vid2: {
@@ -61,7 +61,7 @@ const videoData = {
                     { min: 5, max: 5 },
                     { min: 5, max: 10 }
                 ],
-		title: "2025-03-08 (TRA)",
+		title: "8 Mar 2025 (TRP)",
 		releaseDate: "2025-03-08"
             },
 	vid3: {
@@ -77,7 +77,7 @@ const videoData = {
                     { min: 3, max: 4 },
                     { min: 0, max: 0 }
                 ],
-		title: "2025-03-12 (DMT)",
+		title: "12 Mar 2025 (DMT)",
 		releaseDate: "2025-03-17"
             },
 	vid4: {
@@ -105,7 +105,7 @@ const videoData = {
 			{ min: 5, max: 5 },
                     { min: 0, max: 2 }
                 ],
-		title: "2025-03-17 (TUM)",
+		title: "17 Mar 2025 (TUM)",
 		releaseDate: "2025-03-17"
             }
         };

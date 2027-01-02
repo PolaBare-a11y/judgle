@@ -179,10 +179,10 @@
     if (viewer) unpinVideo();
     $('quiz').classList.remove('hidden');
     $('summary').classList.add('hidden');
-    var title = r.disc === 'TUM' ? 'Tumbling pass' : r.disc === 'TRA' ? 'Trampoline routine' : r.pair ? 'Double mini: two passes' : 'Double mini pass';
+    var title = r.disc === 'TUM' ? 'TUM pass' : r.disc === 'TRA' ? 'TRP routine' : r.pair ? 'DMT: two passes' : 'DMT pass';
     if (r.real) title = r.disc === 'DMT' ? 'Real competition passes' : r.disc === 'TUM' ? 'Real competition pass' : 'Real competition routine';
-    else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' double mini: two passes';
-    else if (r.level && r.disc === 'TUM') title = 'Level ' + r.level + ' tumbling: pass ' + r.routine;
+    else if (r.level && r.disc === 'DMT') title = 'Level ' + r.level + ' DMT: two passes';
+    else if (r.level && r.disc === 'TUM') title = 'Level ' + r.level + ' TUM: pass ' + r.routine;
     else if (r.level) title = 'Level ' + r.level + (r.level < 3 ? ' compulsory routine' : r.fixed ? ' set routine' : r.routine === 1 ? ' 1st routine' : ' 2nd routine');
     if (r.progression) title = 'Skill progression';
     $('quizTitle').textContent = title + (r.fixed || r.progression ? '' : ' #' + r.seed);

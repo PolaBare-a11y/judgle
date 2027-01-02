@@ -6,7 +6,7 @@
   'use strict';
 
   var SKILLS = { TRP: 10, DMT: 2, TUM: 8 };
-  var DISC_NAMES = { TRP: 'Trampoline', DMT: 'Double Mini-Trampoline', TUM: 'Tumbling' };
+  var DISC_NAMES = { TRP: 'TRP', DMT: 'DMT', TUM: 'TUM' };
   var SKILL_MAX = 5;                         // 0.0 - 0.5 per skill
   var LANDING = [0, 1, 2, 3, 5, 10];         // 0.0 0.1 0.2 0.3 0.5 1.0
   var DD_MAX = 250;

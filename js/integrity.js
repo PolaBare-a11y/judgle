@@ -92,10 +92,10 @@
     if (S.events || pasted) $('eventListNote').textContent = note;
     list.innerHTML = items.map(function (e) {
       var tag = !e.begin ? '' : e.begin > today ? 'Upcoming' : e.end < today ? 'Finished' : 'On now';
-      var dates = e.begin ? (e.begin === e.end ? e.begin : e.begin + ' to ' + e.end) : '';
+      var dates = e.begin ? JudgleUtils.dateText(e.begin) + (e.begin === e.end ? '' : ' to ' + JudgleUtils.dateText(e.end)) : '';
       return '<li><button type="button" class="ig-event" data-id="' + esc(e.id) + '">' +
         '<span class="ig-event-name">' + esc(e.name) + '</span>' +
-        '<span class="ig-event-meta">' + esc([R.australianHost(e) === 'Australia' ? 'GA' : R.australianHost(e), dates].filter(Boolean).join(' · ')) + (tag ? ' <span class="ig-tag ig-tag-' + tag.replace(' ', '').toLowerCase() + '">' + tag + '</span>' : '') + '</span>' +
+        '<span class="ig-event-meta">' + esc([JudgleUtils.hostName(R.australianHost(e)), dates].filter(Boolean).join(' · ')) + (tag ? ' <span class="ig-tag ig-tag-' + tag.replace(' ', '').toLowerCase() + '">' + tag + '</span>' : '') + '</span>' +
         '</button></li>';
     }).join('');
   }
@@ -219,7 +219,7 @@
     S.prevKeys = keys; S.result = res;
     var ev = S.model.Event || {};
     if (ev.Title) $('eventTitle').innerHTML = '<a class="ig-st-link" href="' + esc(R.sporttechUrl(S.eventId)) + '" target="_blank" rel="noopener" title="Open the event in Sporttech">' + esc(ev.Title) + ' &#8599;</a>';
-    $('eventSub').textContent = [ev.Subtitle, (ev.StartDate || '').slice(0, 10)].filter(Boolean).join(' · ');
+    $('eventSub').textContent = [ev.Subtitle, JudgleUtils.dateText(ev.StartDate)].filter(Boolean).join(' · ');
     document.title = (ev.Title ? ev.Title + ' - ' : '') + 'Results Integrity';
     render();
   }
@@ -327,7 +327,7 @@
     ['U13', 'U15', 'U17', 'U22'].forEach(function (a) {
       rows.push('<tr><td>' + a + ' (per skill)</td>' + discs.map(function (d) { return '<td>' + R.tenths(R.SKILL_MAX[d][a]) + '</td>'; }).join('') + '</tr>');
     });
-    return '<tr><th></th><th>Trampoline</th><th>Double mini</th><th>Tumbling</th></tr>' + rows.join('');
+    return '<tr><th></th><th>TRP</th><th>DMT</th><th>TUM</th></tr>' + rows.join('');
   }
 
   document.addEventListener('DOMContentLoaded', function () {

@@ -24,7 +24,7 @@
       <p class="jg-header-sub" id="headSub">2027 Australian WGYM judges · 2025–28 cycle</p>
     </div>
     <div class="jg-header-actions">
-      <span class="jg-header-status"><span id="syncDot" class="ig-dot" title="Saving"></span><span id="syncText" class="ig-status">Not signed in</span></span>
+      <span class="jg-header-status"><span id="syncDot" class="ig-dot" title="Saving"></span><span id="syncText" class="ig-status">Signed out</span></span>
       <span class="al-acts hidden" id="acts">
         <button class="jg-header-btn is-primary" type="button" id="btnSuggest" title="Fill empty slots from the pick lists">Suggest</button>
         <button class="jg-header-btn jg-icon-only" type="button" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
@@ -47,9 +47,9 @@
         <label class="ig-label" for="who">Your name (shown as who last saved)</label>
         <input id="who" class="ig-input" type="text" maxlength="40" autocomplete="name">
         <label class="ig-check jg-remember" for="remember"><input type="checkbox" id="remember"> Keep me signed in on this device for 30 days</label>
-        <p class="ig-muted">Leave it unticked on a shared device. You're then signed out, and the plan is cleared from the device, when you close the tab.</p>
+        <p class="ig-muted jg-remember-note">Leave it unticked on a shared or public device: you're signed out when you close the tab, and the plan is cleared from the device.</p>
         <p id="signinError" class="al-error" role="alert"></p>
-        <button class="ig-btn ig-primary" type="submit">Sign in</button>
+        <button class="ig-btn ig-primary ig-wide" type="submit">Sign in</button>
       </form>
     </section>
 

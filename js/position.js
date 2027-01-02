@@ -217,11 +217,11 @@ function initPoseModel() {
     isModelReady = true;
 
     modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Pose Ready`;
-    modelStatus.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20';
+    modelStatus.className = 'hidden';   // nothing to say once it works
   } catch (err) {
     console.warn('MediaPipe Pose fallback mode active:', err);
     isModelReady = false;
-    modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span> Manual Marker Mode`;
+    modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span> Place the markers yourself`;
     modelStatus.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20';
   }
 }
@@ -475,7 +475,7 @@ function loadVideoFile(file) {
   confidenceBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
   shapeTitle.textContent = 'Scrub & Pause Video';
   shapeTitle.className = 'text-2xl font-extrabold tracking-tight text-slate-200';
-  shapeSubtitle.textContent = 'Pause at the peak of the skill and click "Analyze This Frame".';
+  shapeSubtitle.textContent = 'Pause at the peak of the skill and tap "Analyse This Frame".';
 }
 
 // Shared pipeline to run MediaPipe Pose on either an uploaded image or a captured video frame
@@ -1381,6 +1381,7 @@ function startNextQuizQuestion() {
   triggerQuizFlash();
 }
 
+const QUIZ_NAMES = { '13.2.1': 'Straight', '13.2.2': 'Pike', '13.2.3': 'Tuck' };
 function submitQuizGuess(guessedCode) {
   if (!isQuizMode || isQuizRevealed || !joints.hip) return;
   isQuizRevealed = true;
@@ -1419,16 +1420,15 @@ function submitQuizGuess(guessedCode) {
     : '';
   quizScoreBadge.textContent = `Score: ${quizScore.correct}/${quizScore.total}${edgeText}`;
 
+  // The right answer always has the tick. What the judge chose is only repeated when it was wrong.
+  quizFeedbackPill.textContent = `✓ ${QUIZ_NAMES[actual.code]}: hip ${hipAngle}°, knee ${kneeAngle}°`;
+  quizFeedbackPill.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
   if (isCorrect) {
-    quizPromptText.textContent = `Correct! ${actual.name}`;
+    quizPromptText.textContent = 'Correct!';
     quizPromptText.className = 'text-xs sm:text-sm font-bold text-emerald-400';
-    quizFeedbackPill.textContent = `✓ ${actual.name.replace(' Position', '')} (${hipAngle}° / ${kneeAngle}°)`;
-    quizFeedbackPill.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
   } else {
-    quizPromptText.textContent = `Actual: ${actual.name}`;
+    quizPromptText.textContent = `✕ You chose ${QUIZ_NAMES[guessedCode]}`;
     quizPromptText.className = 'text-xs sm:text-sm font-bold text-rose-400';
-    quizFeedbackPill.textContent = `✕ ${actual.name.replace(' Position', '')} (${hipAngle}° / ${kneeAngle}°)`;
-    quizFeedbackPill.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40';
   }
 
   confidenceBadge.textContent = isCorrect ? `Quiz • ${actual.name.replace(' Position', '')}` : `Quiz • ${actual.name.replace(' Position', '')}`;
@@ -1598,7 +1598,7 @@ function renderScene() {
     kneeAngleBar.style.width = '0%';
     shapeTitle.textContent = 'Make Your Call';
     shapeTitle.className = 'text-2xl font-extrabold tracking-tight text-amber-300';
-    shapeSubtitle.textContent = 'Select Straight, Pike, or Tuck on the canvas to reveal the joint angles.';
+    shapeSubtitle.textContent = 'Choose Straight, Pike or Tuck to see the joint angles.';
 
     [ruleStraightCard, rulePikeCard, ruleTuckCard].forEach(c => {
       c.className = 'p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 transition-all';

@@ -25,8 +25,8 @@
     evFilter: Object.assign({ where: 'aus', host: 'all', year: 'all', finished: true, types: [] }, lsGet(LS.evFilter, {})) };
 
   function status(t, cls) { $('statusText').textContent = t; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
-  function dateText(d) { if (!d) return ''; var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
-  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  var dateText = JudgleUtils.dateText, hostName = JudgleUtils.hostName;
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
   function blankUses() { return { dash: true, agc: '', snrSquad: false, jnrSquad: false, snrTeam: false, jnrTeam: false }; }
   function snapshot() { return JSON.stringify({ y: S.agcYear, e: S.lib.map(function (e) { return [e.id, e.uses]; }) }); }
@@ -75,7 +75,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#libShow [data-show]'), function (b) { b.classList.toggle('on', b.getAttribute('data-show') === S.show); });
     var list = S.lib.filter(shown).sort(function (a, b) { return (b.begin || '').localeCompare(a.begin || ''); });
     $('libList').innerHTML = list.map(function (e) {
-      var u = e.uses, meta = [dateText(e.begin), e.book ? 'Results book' : '', e.host === 'Other' ? 'Overseas' : e.host === 'Australia' ? 'Gymnastics Australia' : e.host].filter(Boolean).join(' · ');
+      var u = e.uses, meta = [dateText(e.begin), e.book ? 'Results book' : '', hostName(e.host)].filter(Boolean).join(' · ');
       var agcLabel = u.agc === 'details' ? 'AGC: details' : u.agc ? 'AGC: scores' : 'AGC';
       return '<li class="ev-row' + (Object.keys(u).some(function (k) { return u[k]; }) ? '' : ' ev-unused') + '"><div class="ev-name"><span>' + link(e.name || e.id, DATA ? DATA.eventUrl(e.id) : null) + '</span>' +
         '<span class="ig-muted">' + esc(meta) + '</span>' +
@@ -212,7 +212,7 @@
     $('eventList').innerHTML = items.map(function (e) {
       var h = hostOf(e), on = inLib(e.id);
       return '<li><button type="button" class="ig-event' + (on ? ' qa-on' : '') + '" data-pick="' + esc(e.id) + '"><span class="ig-event-name"><span class="qa-tick">' + (on ? '&#10003;' : '') + '</span>' +
-        esc(e.name) + '</span><span class="ig-event-meta">' + esc([dateText(e.begin), e.book ? 'Results book' : '', h === 'Other' ? 'Overseas' : h === 'Australia' ? 'Gymnastics Australia' : h].filter(Boolean).join(' · ')) + '</span></button></li>';
+        esc(e.name) + '</span><span class="ig-event-meta">' + esc([dateText(e.begin), e.book ? 'Results book' : '', hostName(h)].filter(Boolean).join(' · ')) + '</span></button></li>';
     }).join('') || '<li class="ig-muted">No events match.</li>';
   }
   // Tap an event: on the list (Dashboard ticked), or tap again to take it off.

@@ -1,6 +1,5 @@
 /* Judge assessment (assess.html) and its GA admin page (assess-admin.html). Uses tokens from theme.css and the
    card / button / input styles in integrity.css. */
-.as-wide { width: 100%; padding: 10px; font-size: .9rem; margin-top: 6px; }
 .as-privacy { margin: 4px 0 10px; line-height: 1.45; }
 #signInForm .ig-input { margin-bottom: 12px; }
 .as-code-input { text-transform: uppercase; letter-spacing: .08em; font-family: var(--font-mono); }

@@ -43,7 +43,7 @@
       <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" data-on-click='["finishRoutineEarly"]'>Finish Early</button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
       <button class="jg-header-btn" type="button" title="Fullscreen" aria-label="Fullscreen" data-on-click='["toggleFullscreen"]'><svg class="jg-btn-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="jg-btn-label">Fullscreen</span></button>
-      <button class="jg-header-btn jed-new-video" type="button" data-on-click='["resetToSetup"]'>New Video</button>
+      <button class="jg-header-btn jed-new-video" type="button" data-on-click='["startNewVideo"]'>New Video</button>
     </div>
   </header>
 
@@ -124,10 +124,6 @@
             <h4>TRP</h4>
             <p>10 Skills + Landing</p>
           </div>
-          <div class="preset-card" id="discHdCard" data-on-click='["selectDiscipline", "HD", "$el"]'>
-            <h4>HD</h4>
-            <p>10 Skills, no Landing</p>
-          </div>
           <div class="preset-card" id="discDmtCard" data-on-click='["selectDiscipline", "DMT", "$el"]'>
             <h4>DMT</h4>
             <p>2 Skills + Landing</p>
@@ -135,6 +131,10 @@
           <div class="preset-card" id="discTumCard" data-on-click='["selectDiscipline", "TUM", "$el"]'>
             <h4>TUM</h4>
             <p>8 Skills + Landing</p>
+          </div>
+          <div class="preset-card" id="discHdCard" data-on-click='["selectDiscipline", "HD", "$el"]'>
+            <h4>HD</h4>
+            <p>10 Skills, no Landing</p>
           </div>
         </div>
         <div class="section-desc hidden jd-mt10" id="hdInputNote">Horizontal displacement scale: 0.0, 0.1, 0.3, 0.5. Swipe: tap 0.0, flick up 0.1, flick down 0.3, circle 0.5. Write or type 0, 1, 3 or 5. One deduction per skill, no landing.</div>
@@ -222,11 +222,11 @@
           4. Start judging with
           <button type="button" class="jg-info" data-info="jedInputInfo" aria-label="About the input methods"></button>
         </div>
-        <div class="section-desc jg-info-text hidden" id="jedInputInfo">Tap how you want to enter deductions and the video starts. Swipe: flick over the video. Number Recogniser: write the digit over the video. Keyboard: type on a computer keyboard or numpad.</div>
+        <div class="section-desc jg-info-text hidden" id="jedInputInfo">Tap how you want to enter deductions and the video starts. Swipe: flick over the video. Number Recognition: write the digit over the video. Keyboard: type on a computer keyboard or numpad.</div>
 
         <div class="input-mode-grid jd-input-grid">
-          <button class="btn-primary btn-swipe-start" data-on-click='["startVideoJudging", "swipe"]'>Directional Swipe</button>
-          <button class="btn-primary btn-recognizer-start" data-on-click='["startVideoJudging", "recognizer"]'>Number Recogniser</button>
+          <button class="btn-primary btn-swipe-start" data-on-click='["startVideoJudging", "swipe"]'>Swipe</button>
+          <button class="btn-primary btn-recognizer-start" data-on-click='["startVideoJudging", "recognizer"]'>Number Recognition</button>
           <button class="btn-primary btn-keyboard-start keyboard-only-ui" data-on-click='["startVideoJudging", "keyboard"]'>⌨️ Keyboard / Numpad</button>
         </div>
 
@@ -243,10 +243,10 @@
           <div class="cheat-item jd-span2"><span class="cheat-arrow">⌨️</span><span>Skills Keys: <span class="cheat-val">0, 1, 2, 3, 4, 5</span> (0.0 to 0.5)</span></div>
           <div class="cheat-item"><span class="cheat-arrow">🎯</span><span>Landing: <span class="cheat-val">0–3, 5, 9 (1.0)</span></span></div>
         </div>
-              <!-- Handwriting training for the Number Recogniser (folded) -->
+              <!-- Handwriting training for Number Recognition (folded) -->
         <details class="jed-train" id="jedTrainFold">
           <summary>Train my handwriting <button type="button" class="jg-info" data-info="jedTrainInfo" aria-label="About handwriting training"></button></summary>
-          <div class="section-desc jg-info-text hidden" id="jedTrainInfo">Teach the Number Recogniser how you write each digit. Your patterns are saved on this device and shared with the Electronic Judging Interface. Landings use 0, 1, 2, 3, 5 and 10 (0.0 to 1.0).</div>
+          <div class="section-desc jg-info-text hidden" id="jedTrainInfo">Teach Number Recognition how you write each digit. Your patterns are saved on this device and shared with the Electronic Judging Interface. Landings use 0, 1, 2, 3, 5 and 10 (0.0 to 1.0).</div>
           <div class="jed-train-row"><span class="jed-train-hint">Tap a digit, then write it a few times.</span> <button id="btnResetPatterns" class="btn-reset-patterns hidden" data-on-click='["resetSavedTemplates"]'>Reset Saved</button></div>
           <div class="num-guide-grid">
           <div class="num-guide-card" data-on-click='["openTemplateTrainer", "0"]'>
@@ -423,7 +423,7 @@
         </div>
 
         <div class="score-box">
-          <span class="score-lbl" id="netScoreLabel">Net E-Score</span>
+          <span class="score-lbl" id="netScoreLabel">Net E-Score / 10</span>
           <div class="score-val" id="netScoreDisplay">10.00</div>
         </div>
       </div>
@@ -452,7 +452,7 @@
         <button class="btn-primary btn-queue-add jd-f11" data-on-click='["addCurrentRoutineToBatchQueue"]'>➕ Add to Queue</button>
         <button class="btn-primary btn-download jd-f095" data-on-click='["openFilenameModal", "standard"]'>🎬 Export MP4</button>
         <button class="btn-primary btn-training jd-f11" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
-        <button class="btn-primary btn-secondary jd-f075" data-on-click='["resetToSetup"]'>New Video</button>
+        <button class="btn-primary btn-secondary jd-f075" data-on-click='["startNewVideo"]'>New Video</button>
       </div>
     </div>
 
@@ -526,7 +526,7 @@
           <button class="btn-summary-action jd-bg-purple-blue" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
           <button class="btn-summary-action" data-on-click='["exitOverlayToReview"]'>✏️ Adjust Deductions</button>
           <button class="btn-summary-action" data-on-click='["restartOverlayPlayback"]'>🔁 Replay Video</button>
-          <button class="btn-summary-action jd-btn-danger" data-on-click='["resetToSetup"]'>🏠 Start Screen</button>
+          <button class="btn-summary-action jd-btn-danger" data-on-click='["startNewVideo"]'>🏠 Start Screen</button>
         </div>
 
         <!-- BOTTOM PLAYBACK BAR -->

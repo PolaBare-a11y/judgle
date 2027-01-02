@@ -23,6 +23,8 @@ feature guide: read it before changing a tool.** This file gives the rules for w
 - **Use the shared code; don't copy it:**
   - `js/judgle-storage.js`: every localStorage key and the safe get/set helpers. Add new keys here.
   - `js/judgle-utils.js`: `escapeHtml` (always escape Sporttech / user text before putting it in the page), feedback, swipes.
+    `dateText` (14 Mar 2027) and `hostName` (Gymnastics Australia, Overseas): use them for every event date and host.
+    `scrollBelowHeader(el)`: use it instead of `scrollIntoView` to bring a section to the top, or the sticky header covers it.
   - `js/judgle-sporttech.js`: the proxy address (`DEFAULT_PROXY`).
   - `js/theme.js`, `js/judgle-help.js`, `css/theme.css`: header, footer, theme, help sheet, `jg-info` notes.
   - `css/integrity.css`: the shared card, button, toolbar and table styles (`ig-*`) used by the admin tools (integrity, qualify,
@@ -123,6 +125,10 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 
 - Say **"DD code"**, never "WGYM code".
 - In JED, HD routines show **H-Score**, not E-Score.
+- Disciplines are **TRP, DMT, TUM**, always in that order (owner, Jan 2027), on every tab, button, heading and title. HD comes last
+  where it's offered. A sentence in the help can spell them out. Call the choice "Discipline", never "Apparatus".
+- Input methods are **Swipe**, **Number Recognition** and **Multi-Touch** everywhere. Sign-in buttons say "Sign in".
+- Australian spelling in everything on screen (centre, recognise, analyse, colour).
 - Use the names already in the suite (see `data/meta.js` and README.md): Gymnastics Australia (GA), AGC, ALP, ToF, HD, DD, CJP.
 
 ## Git

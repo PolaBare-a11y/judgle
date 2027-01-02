@@ -655,7 +655,7 @@
     });
   }
   function signOut() { S.editor = null; SI.clear(LS.editor); renderMerges(); }
-  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function renderMerges() {
     $('mergeCountTotal').textContent = S.merges.length + S.notSame.length;
     $('sharedStatus').innerHTML = S.shared

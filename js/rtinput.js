@@ -1095,7 +1095,7 @@
     const scorePct = result ? Math.round(result.Score * 100) : 0;
     const val = JudgleRules.digitValue(matchedName, phase === 'landing');
     if (val === null) return;
-    handleDeductionValue(val, `Recognized "${matchedName}" (-${val.toFixed(1)})`, thumbData, scorePct);
+    handleDeductionValue(val, `Recognised "${matchedName}" (-${val.toFixed(1)})`, thumbData, scorePct);
   }
 
   /* Quick buttons are positional: slot N is the Nth value on the active scale (skill or landing) */

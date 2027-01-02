@@ -142,7 +142,7 @@ eq('warnings: DD and HD only when shown and only across the change', [R.warnings
   R.warnings('TRP', years.slice(1), ['dd']).length, R.warnings('DMT', years, ['dd']).length], [1, 1, 0, 2, 0, 0]);
 eq('harsher HD: September in Australia, November at WGYM events', [ausEv, { ...ausEv, begin: '2026-09-16' }, { name: 'FIG World Cup X', begin: '2026-10-02', host: 'Other' }, { name: 'World Championships', begin: '2026-11-04', host: 'Other' }].map(R.hdNew), [true, false, false, true]);
 const note = R.notes({ disc: 'TRP', round: 'Q1', who: 'all', events: [wcEv], rows: R.pick(wc, { disc: 'TRP', round: 'Q1' }) });
-eq('notes: what is included', note.inc, ['Individual trampoline, the first round of qualification, complete routines only', 'Senior: both qualification routines', 'Younger age groups: the 2nd routine only',
+eq('notes: what is included', note.inc, ['Individual TRP, the first round of qualification, complete routines only', 'Senior: both qualification routines', 'Younger age groups: the 2nd routine only',
   'Testville World Cup 2026: the results book doesn\u2019t list the skills done, so which routines were complete is a close estimate']);
 eq('notes: what is not', note.not, ['Interrupted routines', 'Qualification 2, finals and team finals', '1st routines of the younger age groups, as they don\u2019t carry a full DD']);
 const lvNote = R.notes({ disc: 'TRP', round: 'Q1', who: 'all', events: [wcEv], rows: R.pick(wc, { disc: 'TRP', round: 'Q1' }), levels: ['p75', 'semi', 'fin'] });

@@ -200,7 +200,7 @@
     if (best > -1) cols.app = best; else delete cols.app;
     var missing = [];
     if (cols.event == null && !text(opts.event)) missing.push('an Event column (or type the event name)');
-    if (cols.app == null) missing.push('an Apparatus column');
+    if (cols.app == null) missing.push('a Discipline (or Apparatus) column');
     if (cols.role == null && cols.pos == null) missing.push('a Role or Position column');
     if (missing.length && cols.event == null && !text(opts.event)) return { events: [], spots: 0, skipped: 0, missing: missing, cols: cols };
     var byKey = {}, list = [], skipped = 0, ignored = 0, optDate = normDate(opts.date);

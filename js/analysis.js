@@ -82,7 +82,7 @@
     STORE.need(ids, function (text) { status(text, 'wait'); }).then(function (rows) {
       if (mine !== run) return;                     // something else was chosen while this loaded
       var said = STORE.ready(ids); status(said[0], said[1]);
-      $('headSub').textContent = events.length + ' events \u00b7 ' + R.DISCS[S.disc].toLowerCase() + ' \u00b7 ' + R.ROUNDS.filter(function (r) { return r[0] === S.round; })[0][1].toLowerCase();
+      $('headSub').textContent = events.length + ' events \u00b7 ' + S.disc + ' \u00b7 ' + R.ROUNDS.filter(function (r) { return r[0] === S.round; })[0][1].toLowerCase();
       hideTip();
       document.querySelector('main').classList.toggle('an-chart-first', S.view === 'time');
       VIEW[S.view].draw(rows, sets);

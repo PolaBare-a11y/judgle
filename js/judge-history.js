@@ -29,13 +29,8 @@
   S.f.roles = (S.f.roles || []).filter(function (r) { return r !== 'Res'; });
 
   function status(t, cls) { $('statusText').textContent = t; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
-  function dateText(d) {
-    if (!d) return '';
-    if (/^\d{4}$/.test(d)) return d;
-    var x = new Date(d + 'T00:00:00Z');
-    return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  }
-  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  var dateText = JudgleUtils.dateText;
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function filtered() { var f = S.f; return f.levels.length || f.apps.length || f.roles.length || f.states.length || f.from || f.to; }
 
@@ -73,7 +68,7 @@
     S.data = null; S.idx = null; S.backups = null; $('backupCard').open = false; $('backupList').innerHTML = '';
     $('app').classList.add('hidden'); $('signinCard').classList.remove('hidden'); $('mergeBar').classList.add('hidden');
     $('headSub').textContent = 'Editors only';
-    status('Signed out', 'wait');
+    status('Signed out');
   }
   function load() {
     if (!base) { status('No connection', 'err'); return; }
@@ -231,7 +226,7 @@
   function openJudge(id) {
     S.open = id; var j = judgeById(id); S.openKeys = j ? j.keys.slice() : null;
     renderAll();
-    $('judgeCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    JudgleUtils.scrollBelowHeader($('judgeCard'));
   }
   function counts(obj, names) {
     return Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; }).map(function (k) { return esc((names && names[k]) || k) + ' ' + obj[k]; }).join(' · ');
@@ -266,7 +261,7 @@
       '<div class="ig-tiles"><div class="ig-tile"><span>' + s.events + '</span><small>Events</small></div><div class="ig-tile"><span>' + s.spots + '</span><small>Panel spots</small></div>' +
       '<div class="ig-tile"><span class="jh-tile-date">' + esc(dateText(s.first) || '-') + '</span><small>First</small></div><div class="ig-tile"><span class="jh-tile-date">' + esc(dateText(s.last) || '-') + '</span><small>Last</small></div></div>' +
       '<p class="jh-facts">' + (Object.keys(s.states).length ? '<strong>States</strong> ' + counts(s.states) + '<br>' : '') +
-      '<strong>Panels</strong> ' + counts(s.levels, LEVEL_NAME) + '<br><strong>Apparatus</strong> ' + counts(s.apps) + '</p>' +
+      '<strong>Panels</strong> ' + counts(s.levels, LEVEL_NAME) + '<br><strong>Disciplines</strong> ' + counts(s.apps) + '</p>' +
       grid +
       (maybe.length ? '<div class="jh-maybe"><span class="ig-muted">Could be the same as</span> ' + maybe.map(function (o) {
         return '<button type="button" class="jh-chip" data-same="' + esc(o.id) + '">' + esc(o.name) + '</button>';
@@ -337,7 +332,7 @@
       counts(lv, LEVEL_NAME) + '.</p>' +
       (sum.skipped ? '<p class="ig-muted">' + plural(sum.skipped, 'row') + ' without a name or event skipped.</p>' : '') +
       (p.ignored ? '<p class="ig-muted">' + plural(p.ignored, 'row') + ' left out: admin duties (VSA recording) or Video in a judge\u2019s slot.</p>' : '') +
-      (noApp ? '<p class="qa-flag-text">' + plural(noApp, 'spot') + ' with no apparatus.</p>' : '') +
+      (noApp ? '<p class="qa-flag-text">' + plural(noApp, 'spot') + ' with no discipline.</p>' : '') +
       (other ? '<p class="ig-muted">' + plural(other, 'spot') + ' with a role read as Other.</p>' : '') +
       (p.missing.length ? '<p class="qa-flag-text">Not found: ' + p.missing.map(esc).join(', ') + '.</p>' : '') +
       '<div class="qa-run"><button type="button" class="ig-btn" id="btnImpCancel">Cancel</button><button type="button" class="ig-btn ig-primary" id="btnImport">Import</button></div></div>';
@@ -395,14 +390,14 @@
       var ev = x.ev, p = x.panel;
       var head = '<span class="jh-agc-tick' + (p ? ' on' : '') + '" aria-label="' + (p ? 'Panels here' : 'No panels yet') + '">' +
         '<i class="' + (p ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle') + '" aria-hidden="true"></i></span>' +
-        '<div class="jh-agc-ev"><span class="jh-ev-name">' + esc(ev.name) + '</span><span class="ig-muted">' + esc([dateText(ev.begin), ev.host].filter(Boolean).join(' · ')) + '</span>';
+        '<div class="jh-agc-ev"><span class="jh-ev-name">' + esc(ev.name) + '</span><span class="ig-muted">' + esc([dateText(ev.begin), JudgleUtils.hostName(ev.host)].filter(Boolean).join(' · ')) + '</span>';
       if (p) {
         return '<li>' + head + '<span class="jh-agc-panel">Panels: ' + esc(p.n) + ' <span class="ig-muted">(' + plural(p.rows.length, 'spot') + ')</span>' +
           (x.linked ? ' <button type="button" class="jh-x" data-agcunlink="' + esc(ev.id) + '" aria-label="Undo the link for ' + esc(ev.name) + '">×</button>' : '') + '</span></div></li>';
       }
       var c = R.agcCandidates(ev, S.data.events).slice(0, 15);
       return '<li>' + head + (c.length ? '<select class="ig-select jh-agc-link" data-agclink="' + esc(ev.id) + '" aria-label="Link panels for ' + esc(ev.name) + '"><option value="">Link panels...</option>' +
-        c.map(function (pe) { return '<option value="' + esc(pe.k) + '">' + esc(dateText(pe.d) + ' · ' + pe.n) + '</option>'; }).join('') + '</select>' : '<span class="ig-muted">No panels from ' + esc(ev.host || 'there') + ' yet</span>') + emailLine(ev) + '</div></li>';
+        c.map(function (pe) { return '<option value="' + esc(pe.k) + '">' + esc(dateText(pe.d) + ' · ' + pe.n) + '</option>'; }).join('') + '</select>' : '<span class="ig-muted">No panels yet</span>') + emailLine(ev) + '</div></li>';
     }).join('') || '<li class="ig-muted">No events are ticked for AGC scores on the Events page.</li>';
   }
   // The envelope under each event still without panels: a ready-to-send email to that state's judging coordinator asking for the panels.
@@ -492,7 +487,7 @@
       if (e.target.id === 'btnTools') {
         var box = $('importTools'), show = box.classList.contains('hidden');
         box.classList.toggle('hidden', !show); e.target.setAttribute('aria-expanded', show);
-        if (show) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (show) JudgleUtils.scrollBelowHeader(box);
       }
     });
     $('q').addEventListener('input', function () { S.q = this.value; renderList(); });

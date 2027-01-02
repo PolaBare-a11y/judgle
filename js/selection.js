@@ -17,8 +17,8 @@
   var S = { on: false, loading: null, result: null, events: [], cutoff: null,
     set: 'snrSquad', gender: 'all', open: {}, csv: [], chosen: {} };
 
-  function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
-  function dateText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+  function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString('en-AU', { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+  var dateText = JudgleUtils.dateText;
   function link(text, url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text); }
   function status(t) { $('selStatus').textContent = t; }
   function today() { return new Date().toISOString().slice(0, 10); }
