@@ -581,7 +581,7 @@ function eq(name, got, want) {
     const d1 = await (await go('/judges/change', { op: 'dropEvent', k: 'b' }, S)).json();
     eq('judges: delete an event', [d1.events.map(e => e.k), d1.log[0].text], [['a'], 'Deleted Test Q2 (2022-11-13)']);
     eq('judges: unknown change refused', (await go('/judges/change', { op: 'nope' }, S)).status, 400);
-    eq('judges: kept in one KV entry', [Object.keys(kv).filter(k => /^judges/.test(k)), JSON.parse(kv['judges:data']).rev], [['judges:data'], 16]);
+    eq('judges: the history is one KV entry, plus its backup', [Object.keys(kv).filter(k => /^judges/.test(k)).map(k => k.replace(/backup:.*/, 'backup:')).sort(), JSON.parse(kv['judges:data']).rev], [['judges:backup:', 'judges:backups', 'judges:data'], 16]);
     // Claude's import key: made by an editor, only its hash kept, works without a page, turned off by an editor.
     const K = k => ({ Authorization: 'Bearer ' + k, Origin: '' });
     eq('key: none yet refused', (await go('/judges/get', {}, K('jhk_' + 'a'.repeat(64)))).status, 401);
@@ -601,6 +601,75 @@ function eq(name, got, want) {
     eq('judges: too big refused', (await go('/judges/change', { op: 'import', events: [ev('c', 'C', [['x'.repeat(4100000)]])] }, S)).status, 413);
     jenv.EDITOR_PASSWORD = 'changed';
     eq('judges: changing the password signs everyone out', (await go('/judges/get', {}, S)).status, 401);
+  }
+
+  /* ---------------- Judge history backups: monthly, before the first change of a day, restore (made-up judges only) ---------------- */
+  { const kv = {}, puts = [];
+    const QUALIFY = { get: async k => (k in kv ? kv[k] : null), put: async (k, v) => { puts.push(k); kv[k] = v; }, delete: async k => { delete kv[k]; } };
+    const benv = { EDITOR_PASSWORD: 'jump', ALLOC_PASSWORD: 'barani', QUALIFY };
+    const P = { 'X-Editor-Password': 'jump' }, realNow = Date.now;
+    const go = async (p, body, h) => { const r = await W.worker.fetch(new Request('https://proxy.test' + p, { method: 'POST', body: JSON.stringify(body || {}),
+      headers: Object.assign({ Origin: 'https://www.judgle.com', 'Content-Type': 'application/json' }, h || P) }), benv, {}); return Object.assign(await r.json(), { status: r.status }); };
+    const at = iso => { Date.now = () => Date.parse(iso); };
+    const cron = iso => W.worker.scheduled({ scheduledTime: Date.parse(iso) }, benv, {});
+    const add = k => go('/judges/change', { op: 'import', file: k, events: [{ k, lv: 'state', st: 'VIC', n: 'Cup ' + k, d: '2026-01-01', rows: [['Zed', 'VIC', 'TRP', 'E', 'E1', '', ''], ['Ann', 'VIC', 'TRP', 'DD', 'D1', '', '']] }] });
+    const list = async () => (await go('/judges/backups', { op: 'list' })).list;
+    const copies = () => Object.keys(kv).filter(k => /^judges:backup:/.test(k)).length;
+    const keys = d => d.events.map(e => e.k).join('');
+    try {
+      await cron('2027-01-01T01:07:00Z');
+      eq('backup: an empty history is not backed up', [copies(), (await go('/judges/backups', { op: 'list' })).checked], [0, '']);
+      at('2027-01-02T02:00:00Z'); await add('a');
+      eq('backup: nothing to keep before the very first import', copies(), 0);
+      await cron('2027-01-03T01:07:00Z');
+      eq('backup: the month\'s backup is made as soon as there is something to keep', (await list()).map(b => [b.kind, b.at, b.events, b.spots]), [['month', '2027-01-03T01:07:00.000Z', 1, 2]]);
+      const before = puts.length; await cron('2027-01-04T01:07:00Z'); await cron('2027-01-31T01:07:00Z');
+      eq('backup: one a month, and the other days write nothing', [copies(), puts.length - before], [1, 0]);
+      await cron('2027-02-01T01:07:00Z');
+      const feb = await go('/judges/backups', { op: 'list' });
+      eq('backup: no changes, no new backup, but the check is noted', [feb.list.length, feb.checked], [1, '2027-02-01T01:07:00.000Z']);
+
+      at('2027-02-10T02:00:00Z'); await add('b'); await add('c');
+      eq('backup: one before the first change of the day, as it was', [(await list()).map(b => [b.kind, b.events]), keys(JSON.parse(kv['judges:backup:' + (await list())[0].id]))], [[['day', 1], ['month', 1]], 'a']);
+      const bad = await go('/judges/change', { op: 'dropEvent', k: 'zzz' });
+      at('2027-02-11T02:00:00Z'); await go('/judges/change', { op: 'dropEvent', k: 'zzz' });
+      eq('backup: a refused change makes none', [bad.status, copies()], [400, 2]);
+      await go('/judges/change', { op: 'contact', st: 'VIC', name: 'Kim Test', email: 'kim@example.org' });
+      await go('/judges/change', { op: 'merge', name: 'Zed Quill', keys: ['zed|VIC'] });
+      await go('/judges/change', { op: 'dropEvent', k: 'a' });
+      const now = await list();
+      eq('backup: the next day has its own', now.map(b => [b.kind, b.events]), [['day', 3], ['day', 1], ['month', 1]]);
+
+      const logBefore = (await go('/judges/get')).log.length, revBefore = JSON.parse(kv['judges:data']).rev;
+      const r = await go('/judges/backups', { op: 'restore', id: now[0].id });
+      eq('restore: events, merges and coordinators are back as they were', [keys(r), r.people, r.contacts], ['abc', [], {}]);
+      eq('restore: the change log and save number carry on', [r.log[0].text, r.log.length, r.rev], ['Restored the backup from 2027-02-11: 3 events, 6 panel spots', logBefore + 1, revBefore + 1]);
+      eq('restore: saved, and sent back with the import key state', [keys(JSON.parse(kv['judges:data'])), r.importKey], ['abc', { on: false }]);
+      eq('restore: what was there is backed up first', [r.backups.list[0].kind, r.backups.list[0].events, r.backups.list.length], ['restore', 2, 4]);
+      const undo = await go('/judges/backups', { op: 'restore', id: r.backups.list[0].id });
+      eq('restore: can be undone', [keys(undo), undo.people.length, Object.keys(undo.contacts)], ['bc', 1, ['VIC']]);
+      await go('/judges/backups', { op: 'restore', id: now[0].id });
+      eq('restore: only the last two from before a restore are kept', (await list()).filter(b => b.kind === 'restore').length, 2);
+      eq('restore: a backup that is gone says so', [(await go('/judges/backups', { op: 'restore', id: 'nope' })).status, (await go('/judges/backups', { op: 'restore' })).status, (await go('/judges/backups', { op: 'x' })).status], [404, 404, 400]);
+
+      for (let m = 3; m <= 12; m++) { at('2027-' + String(m).padStart(2, '0') + '-15T02:00:00Z'); await add('m' + m); await cron('2027-' + String(m).padStart(2, '0') + '-20T01:07:00Z'); }
+      const end = await list(), n = k => end.filter(b => b.kind === k).length;
+      eq('backup: keeps 6 monthly and 5 from before changes, newest first', [n('month'), n('day'), end.filter(b => b.kind === 'month').map(b => b.at.slice(5, 7)).join()], [6, 5, '12,11,10,09,08,07']);
+      eq('backup: old ones are deleted, none left behind', [copies(), end.every(b => kv['judges:backup:' + b.id])], [end.length, true]);
+
+      delete kv['judges:data']; await cron('2028-01-01T01:07:00Z'); at('2028-01-02T02:00:00Z'); await add('new');
+      eq('backup: a wiped history does not push any out', (await list()).length, end.length);
+      const back = await go('/judges/backups', { op: 'restore', id: end[0].id });
+      eq('restore: brings back a wiped history', [back.status, back.events.length], [200, end[0].events]);
+
+      // Editors only
+      const key = (await go('/judges/importkey', { op: 'new' })).newKey;
+      eq('backup: the import key cannot list or restore', [(await go('/judges/backups', { op: 'list' }, { Authorization: 'Bearer ' + key })).status, (await go('/judges/backups', { op: 'restore', id: end[0].id }, { Authorization: 'Bearer ' + key })).status], [403, 403]);
+      eq('backup: nothing without the editor sign-in', [(await go('/judges/backups', { op: 'list' }, {})).status, (await go('/judges/backups', { op: 'list' }, { 'X-Editor-Password': 'barani' })).status, (await go('/judges/backups', { op: 'list' }, { 'X-Editor-Password': 'jump', Origin: 'https://evil.example' })).status], [401, 401, 403]);
+      eq('backup: no storage set up, the daily run does nothing', await W.worker.scheduled({ scheduledTime: 0 }, {}, {}), undefined);
+      const toml = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sporttech-proxy', 'wrangler.toml'), 'utf8');
+      eq('deploy settings: a daily run, and both stores still listed', [/^\[triggers\]\ncrons = \["\d+ \d+ \* \* \*"\]/m.test(toml), /binding = "QUALIFY"/.test(toml), /binding = "ASSESS"/.test(toml)], [true, true, true]);
+    } finally { Date.now = realNow; }
   }
 
   console.log(pass + ' worker tests passed, ' + fail + ' failed');

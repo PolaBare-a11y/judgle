@@ -118,6 +118,17 @@
         <ul id="logList" class="jh-log"></ul>
       </details>
 
+      <!-- Backups: made by the proxy, put back from here -->
+      <details class="ig-card" id="backupCard">
+        <summary>Backups</summary>
+        <div class="jh-head">
+          <span class="ig-muted" id="backupState">Made automatically</span>
+          <button type="button" class="jg-info" data-info="backupNote" aria-label="About backups"></button>
+        </div>
+        <p class="ig-muted jg-info-text hidden" id="backupNote">Judge History is backed up once a month, and just before the first change on any day. The last 6 monthly ones and the last 5 from before changes are kept. To undo a bad import or a deleted event, tap Restore on the backup from before it happened. Every change made since then is undone. What is here now is backed up first, so you can go back.</p>
+        <ul id="backupList" class="jh-evlist"></ul>
+      </details>
+
       <p class="ig-muted jh-who" id="who"></p>
 
       <!-- Import tools: a sheet import and Claude's import key, shown from the Import tools link above -->

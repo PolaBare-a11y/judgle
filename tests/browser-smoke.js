@@ -2430,6 +2430,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.click('#btnSugMerge');
     await p.waitForFunction(() => /No suggestions/.test(document.getElementById('sugList').textContent), null, { timeout: 5000 }).catch(() => {});
     check('judge history: merge selected merges every ticked pair', /No suggestions/.test(await p.textContent('#sugList')) && /Merged 2 names into Bob Quill/.test(await p.textContent('#logList')) && /Merged 2 names into Ann Tests/.test(await p.textContent('#logList')), await p.textContent('#logList'));
+    // Backups: the one made before today's first change to a history with something in it (the merge above), then back again.
+    const backupRows = () => p.$$eval('#backupList li', l => l.map(x => x.textContent));
+    await p.click('#backupCard summary'); await p.waitForSelector('#backupList [data-restore]', { timeout: 5000 }).catch(() => {});
+    const b1 = await backupRows();
+    check('judge history: backups listed when opened', b1.length === 1 && /Before changes that day · 2 events, 3 spots/.test(b1[0]), JSON.stringify(b1));
+    check('judge history: backups fit a phone', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'scrolls sideways');
+    await p.click('#backupList [data-restore]');
+    await p.waitForFunction(() => document.querySelectorAll('#backupList li').length === 2, null, { timeout: 5000 }).catch(() => {});
+    const undone = await p.$$eval('#rows .jh-name', b => b.map(x => x.textContent).sort());
+    check('judge history: restore puts the judges back as they were', JSON.stringify(undone) === '["Ann Test","Zed (VIC)","Zed Quill"]' && /Restored the backup from/.test(await p.textContent('#logList')), JSON.stringify(undone));
+    check('judge history: what was there is backed up first', /Before a restore · 3 events, 6 spots/.test((await backupRows()).join()), JSON.stringify(await backupRows()));
     check('judge history: no judge names kept on the device', await p.evaluate(() => {
       const all = []; for (const st of [localStorage, sessionStorage]) for (let i = 0; i < st.length; i++) all.push(st.getItem(st.key(i)) || '');
       return !all.some(v => /Quill/.test(v)); }), 'judge names in storage');

@@ -23,6 +23,7 @@
    5. Judge history (needs the QUALIFY KV binding and the EDITOR_PASSWORD secret), for judge-history.html.
       Who sat on which state, national and national clubs panels. Confidential: kept here (one KV entry, 'judges:data'),
       never in the public repo, and only sent to a signed-in editor. See "Judge history" below.
+      Backed up by itself every month, and before the first change of a day (the scheduled run and 'judges:backup...' entries).
 
    6. Squad (needs the QUALIFY KV binding and the EDITOR_PASSWORD secret), for squad.html, one of the selectors' pages.
       Who is in the national squad. Only sent to a signed-in editor, or to a selector signed in with the selectors' password,
@@ -105,6 +106,10 @@ export default {
       if (v) out.set(h, v);
     }
     return new Response(request.method === 'HEAD' ? null : upstream.body, { status: upstream.status, headers: out });
+  },
+  // Runs once a day (crons in wrangler.toml). Daily, not monthly, so a missed run is caught up the next day.
+  async scheduled(controller, env) {
+    if (env.QUALIFY) await jhMonthly(env.QUALIFY, controller.scheduledTime || Date.now());
   }
 };
 
@@ -600,9 +605,16 @@ async function alloc(request, env, url, cors, okOrigin) {
      POST /judges/get                     the whole history
      POST /judges/change { op, ... }      import (events replace any with the same key), dropEvent, merge, mergeMany, split, rename, notSame, agcLink, contact
      POST /judges/importkey { op: new | off }   editor only: make Claude's import key (shown once) or turn it off
+     POST /judges/backups { op: list | restore, id }   editor only: the backups, or put one back
    The page signs in through POST /qualify/editor, so one editor sign-in works for both.
    Claude's import key ("Authorization: Bearer jhk_...", from tools/judge-history/import.js, no page) opens get and change.
-   'judges:importKey' keeps only its SHA-256. */
+   'judges:importKey' keeps only its SHA-256.
+   Backups, in the same private store:
+     'judges:backup:<id>'  the history as it was, the same text as 'judges:data'
+     'judges:backups'      { month, checked, day, list: [{ id, kind, at, rev, saved, events, spots }] }, newest first
+   kind: 'month' (once a month, unless nothing changed since the last one), 'day' (just before the first change of a day),
+   'restore' (just before a backup was put back). JH_KEEP says how many of each are kept. An empty history is never backed
+   up, so a wiped one can't push out the good backups. */
 const JH_LEVELS = ['state', 'national', 'clubs'];
 const JH_REGIONS = ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA', 'AUS'];
 const JH_MAX_BYTES = 4000000;
@@ -618,8 +630,44 @@ async function jhKeyOk(request, kv) {
   return !!r && sameText(await sha256hex(m[1].toLowerCase()), r.hash);
 }
 async function jhKeyStatus(kv) { const r = await jhKeyRecord(kv); return r ? { on: true, at: r.at, by: r.by } : { on: false }; }
-async function readJudges(kv) {
-  const raw = await kv.get('judges:data');
+const JH_BACKUPS = 'judges:backups', JH_BACKUP = 'judges:backup:';
+const JH_KEEP = { month: 6, day: 5, restore: 2 };
+async function readBackups(kv) {
+  const x = JSON.parse(await kv.get(JH_BACKUPS) || 'null');
+  return Object.assign({ month: '', checked: '', day: '' }, x, { list: x && Array.isArray(x.list) ? x.list : [] });
+}
+function jhSize(d) { return { rev: d.rev || 0, saved: d.at || '', events: d.events.length, spots: d.events.reduce(function (n, e) { return n + e.rows.length; }, 0) }; }
+// Keeps raw (the history's text) as a backup and drops the oldest of its kind. The new backup is written before the list
+// names it, and old ones are deleted last, so a failure part-way never loses a backup. size: jhSize of the same history.
+async function addBackup(kv, x, kind, raw, size, now) {
+  const b = Object.assign({ id: newId(now), kind: kind, at: new Date(now).toISOString() }, size);
+  let left = JH_KEEP[kind];
+  const all = [b].concat(x.list);
+  x.list = all.filter(function (o) { return o.kind !== kind || left-- > 0; });
+  await kv.put(JH_BACKUP + b.id, raw);
+  await kv.put(JH_BACKUPS, JSON.stringify(x));
+  for (const o of all) if (x.list.indexOf(o) < 0) await kv.delete(JH_BACKUP + o.id);
+}
+async function jhMonthly(kv, now) {
+  const x = await readBackups(kv), month = aestDate(now).slice(0, 7);
+  if (x.month === month) return;
+  const raw = await kv.get('judges:data'), size = jhSize(parseJudges(raw));
+  if (!size.events) return;
+  const last = x.list.find(function (b) { return b.kind === 'month'; });
+  x.month = month; x.checked = new Date(now).toISOString();
+  if (last && last.rev === size.rev && last.saved === size.saved) await kv.put(JH_BACKUPS, JSON.stringify(x));
+  else await addBackup(kv, x, 'month', raw, size, now);
+}
+// Before the first change of a day: a bad import or a deleted event then costs at most that day's changes.
+async function jhBeforeChange(kv, raw, size, now) {
+  if (!size.events) return;
+  const x = await readBackups(kv), day = aestDate(now);
+  if (x.day === day) return;
+  x.day = day;
+  await addBackup(kv, x, 'day', raw, size, now);
+}
+async function readJudges(kv) { return parseJudges(await kv.get('judges:data')); }
+function parseJudges(raw) {
   const d = raw ? JSON.parse(raw) : null;
   return d && Array.isArray(d.events) ? Object.assign({ people: [], notSame: [], agcLinks: {}, contacts: {}, log: [] }, d) : { rev: 0, at: '', by: '', events: [], people: [], notSame: [], agcLinks: {}, contacts: {}, log: [] };
 }
@@ -739,6 +787,7 @@ async function judges(request, env, url, cors, okOrigin) {
   if (byKey) {
     if (!(await jhKeyOk(request, env.QUALIFY))) return json({ error: 'That import key is not right, or it has been turned off.' }, 401, cors);
     if (url.pathname === '/judges/importkey') return json({ error: 'Only an editor can change the import key.' }, 403, cors);
+    if (url.pathname === '/judges/backups') return json({ error: 'Only an editor can use the backups.' }, 403, cors);
     who = { session: { name: JH_KEY_NAME } };
   } else {
     if (!okOrigin) return json({ error: 'Not allowed from this page.' }, 403, cors);
@@ -758,11 +807,27 @@ async function judges(request, env, url, cors, okOrigin) {
   };
   if (path === '/judges/get') return reply(await readJudges(env.QUALIFY));
   if (path === '/judges/change') {
-    const d = await readJudges(env.QUALIFY);
+    const raw = await env.QUALIFY.get('judges:data'), d = parseJudges(raw), size = jhSize(d);
     const err = jhOp(d, body, now, by);
     if (err) return json({ error: err }, 400, cors);
+    await jhBeforeChange(env.QUALIFY, raw, size, now);
     await save(d);
     return reply(d);
+  }
+  if (path === '/judges/backups') {
+    const x = await readBackups(env.QUALIFY), shown = function () { return { list: x.list, checked: x.checked }; };
+    if (body.op === 'list') return json(shown(), 200, cors);
+    if (body.op !== 'restore') return json({ error: 'Unknown change.' }, 400, cors);
+    const b = x.list.find(function (o) { return o.id === body.id; }), old = b && await env.QUALIFY.get(JH_BACKUP + b.id);
+    if (!old) return json({ error: 'That backup is no longer there.' }, 404, cors);
+    const raw = await env.QUALIFY.get('judges:data'), cur = parseJudges(raw), d = parseJudges(old), size = jhSize(cur);
+    if (size.events) await addBackup(env.QUALIFY, x, 'restore', raw, size, now);
+    // The change log and save number carry on from now: a restore is one more change, not a step back in time.
+    d.rev = cur.rev; d.log = cur.log;
+    d.log.unshift({ at: new Date(now).toISOString(), by: by, text: 'Restored the backup from ' + aestDate(Date.parse(b.at)) + ': ' + b.events + ' events, ' + b.spots + ' panel spots' });
+    d.log.length = Math.min(d.log.length, JH_LOG_MAX);
+    await save(d);
+    return json(Object.assign({}, d, { importKey: await jhKeyStatus(env.QUALIFY), backups: shown() }), 200, cors);
   }
   // An editor makes a new import key (shown once: only its SHA-256 is kept) or turns it off.
   if (path === '/judges/importkey') {

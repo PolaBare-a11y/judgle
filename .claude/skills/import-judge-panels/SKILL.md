@@ -81,4 +81,6 @@ panel rows and import them straight into the private Judge History storage. He d
 - Reserves: role Reserve, apparatus blank unless given.
 - Same name, same year, more than 14 days apart (a March and a November qualifier): the reader splits them; later ones
   get "(Month YYYY)" after the name. Check `list` shows them apart.
+- Something went badly wrong? The worker backs the history up before the first change of each day. Only the owner can put it back:
+  Backups near the bottom of the page, then Restore. That undoes everything since, so fix a small mistake with a corrected plan instead.
 - Re-running `go` with a corrected plan replaces those events. `{"op":"dropEvent","k":"<event key>"}` deletes one.

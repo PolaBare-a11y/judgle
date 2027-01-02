@@ -14,3 +14,7 @@ kv_namespaces = [
   { binding = "QUALIFY", id = "e1ea5e939e404dd591882691e2c488ed" },
   { binding = "ASSESS", id = "568b9dd76c3e47a3a23e1c89337e3a95" },
 ]
+
+# Once a day at 1:07am UTC (11:07am in Brisbane): the monthly Judge History backup. It does nothing once that month's is made.
+[triggers]
+crons = ["7 1 * * *"]

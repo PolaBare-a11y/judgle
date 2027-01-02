@@ -65,6 +65,11 @@ It uses the editor password (`EDITOR_PASSWORD`), so anyone who can edit AGC Qual
 every request needs the editor sign-in. Deleting the `judges:data` key deletes the history. About 5,500 panel spots take
 about 0.5 MB, well inside the KV limit (25 MB).
 
+**Backups** make themselves. A scheduled run (`crons` in `wrangler.toml`, set up by the deploy) looks once a day and makes that
+month's backup if it isn't there yet, so a missed run is caught up the next day. Another is made just before the first change of a day.
+Each is one key, `judges:backup:<id>`, and `judges:backups` lists them. 13 at most are kept (about 6.5 MB). To put one back,
+use Backups on the page. If `judges:data` was deleted by hand, the page opens empty and a backup can still be restored from there.
+
 ## Squad (squad.html) - nothing to set up
 
 Keeps the senior national squad (each athlete's name, men or women, and the athlete record an editor picked when the name wasn't enough)
