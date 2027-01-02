@@ -23,6 +23,7 @@ feature guide: read it before changing a tool.** This file gives the rules for w
 - **Use the shared code; don't copy it:**
   - `js/judgle-storage.js`: every localStorage key and the safe get/set helpers. Add new keys here.
   - `js/judgle-utils.js`: `escapeHtml` (always escape Sporttech / user text before putting it in the page), feedback, swipes.
+    `scrollBelowHeader(el)`: use it instead of `scrollIntoView` to bring a section to the top, or the sticky header covers it.
   - `js/judgle-sporttech.js`: the proxy address (`DEFAULT_PROXY`).
   - `js/theme.js`, `js/judgle-help.js`, `css/theme.css`: header, footer, theme, help sheet, `jg-info` notes.
   - `css/integrity.css`: the shared card, button, toolbar and table styles (`ig-*`) used by the admin tools (integrity, qualify,

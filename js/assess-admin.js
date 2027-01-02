@@ -156,8 +156,8 @@
     $('cRoster').value = c && !copy ? R.rosterText(c.roster) : '';
     showRoster();
     $('courseForm').classList.remove('hidden');
-    $('courseForm').scrollIntoView({ block: 'start' });
-    $('cName').focus();
+    window.JudgleUtils.scrollBelowHeader($('courseForm'));
+    $('cName').focus({ preventScroll: true });
     if (copy) $('cName').select();
   }
   function showRoster() {

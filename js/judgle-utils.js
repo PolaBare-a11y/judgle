@@ -17,6 +17,12 @@
     return f;
   }
 
+  /* Scrolls something to just below the header, which stays at the top of the screen and would cover it. */
+  function scrollBelowHeader(el) {
+    var head = document.querySelector('.jg-header');
+    window.scrollTo({ top: window.pageYOffset + el.getBoundingClientRect().top - (head ? head.offsetHeight : 0) - 8, behavior: 'smooth' });
+  }
+
   /* ---- Audio + haptic feedback ---- */
   var audioCtx = null;
   function beep(freq, start, dur) {
@@ -102,7 +108,7 @@
     });
   }
 
-  root.JudgleUtils = { escapeHtml: escapeHtml, youTubeFrame: youTubeFrame };
+  root.JudgleUtils = { escapeHtml: escapeHtml, youTubeFrame: youTubeFrame, scrollBelowHeader: scrollBelowHeader };
   root.JudgleFeedback = { trigger: trigger };
   root.JudgleGestures = { classifySwipe: classifySwipe };
 })(window);

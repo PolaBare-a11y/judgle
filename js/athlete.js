@@ -219,7 +219,7 @@
     renderList();
     $('dash').classList.remove('hidden');
     renderDash();
-    if (!quiet) $('dash').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!quiet) JudgleUtils.scrollBelowHeader($('dash'));
   }
   function personByKey(k) {
     if (!S.result || !k) return null;

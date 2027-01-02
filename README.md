@@ -20,7 +20,7 @@ css/   theme.css (colour tokens: dark / light / mono, header, footer, help) on e
        components.css (full-screen app layout: jed and rtinput only) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
        judgle-storage.js    every localStorage key + safe helpers
-       judgle-utils.js      escapeHtml, audio/haptic feedback, swipe classifier
+       judgle-utils.js      escapeHtml, scrollBelowHeader, audio/haptic feedback, swipe classifier
        judgle-sporttech.js  Sporttech proxy address, shared by integrity / qualify / athlete
        judgle-recognizer.js shared $P handwriting recogniser + saved patterns
        judgle-trainer.js    shared "train a digit" modal

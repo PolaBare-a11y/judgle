@@ -607,6 +607,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       return m.length === 4 && m[3] < 0.3 ? 255 : (m[0] + m[1] + m[2]) / 3; });
     check('jed light: batch drop boxes are light, not dark grey', dz > 150, dz);
     check('jed: no empty black video box before a batch routine is picked', await p.evaluate(() => getComputedStyle(document.querySelector('.bs-video-stage')).display === 'none'));
+    let asked = 0, yes = false; p.on('dialog', d => { asked++; yes ? d.accept() : d.dismiss(); });
+    await p.evaluate(() => startNewVideo()); const quiet = asked === 0;
+    await p.evaluate(() => { setupScreen.classList.add('hidden'); enterReviewPhase(); });
+    await p.click('.review-action-bar button:has-text("New Video")'); const kept = await p.isVisible('#reviewScreen');
+    yes = true; await p.click('.review-action-bar button:has-text("New Video")');
+    check('jed: New Video asks before losing a judged routine, and not on Setup', quiet && asked === 2 && kept && await p.isVisible('#setupScreen'), JSON.stringify([quiet, asked, kept]));
     await m.close(); }
 
   // 3d. JED page code: styles in css/jed.css (only the header accent and JS-toggled display:none stay inline);
@@ -1712,6 +1718,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await ph.waitForSelector('.at-kpi', { timeout: 6000 }).catch(() => {}); await ph.waitForTimeout(300);
     const over = await ph.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('athlete: dashboard fits a phone', over <= 1 && await ph.textContent('#athName') === 'Ava Arc', over + 'px over');
+    await ph.goto(base + 'athlete.html'); await ph.waitForSelector('#athleteSearch:enabled', { timeout: 6000 }); await ph.fill('#athleteSearch', 'Ava Arc'); await ph.waitForTimeout(300);
+    await ph.click('[role="option"]:has-text("Ava Arc")'); await ph.waitForTimeout(1500);
+    const gap = await ph.evaluate(() => Math.round(document.getElementById('athName').getBoundingClientRect().top - document.querySelector('.jg-header').getBoundingClientRect().bottom));
+    check('athlete phone: opening an athlete shows their name below the header', gap >= 0 && gap < 200, gap + 'px');
     await m.close(); await ac.close(); }
 
   // 3b. Judge Education Designer: HD discipline (10 skills, no landing, no fault tags)
@@ -2355,6 +2365,12 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await pos.click('#nextQuizBtn'); await pos.waitForTimeout(60);
   }
   check('position: quiz marks the rule-correct answer right (' + counted + ' rounds)', wrong === 0 && counted > 10, wrong + ' wrong');
+  const miss = await pos.evaluate(() => { const W = poseCanvas.width, H = poseCanvas.height, P = k => ({ x: joints[k].x * W, y: joints[k].y * H });
+    const right = JudgleRules.classifyPosition(calculateAngleDegrees(P('shoulder'), P('hip'), P('knee')), calculateAngleDegrees(P('hip'), P('knee'), P('ankle')));
+    const chose = right === 'pike' ? 'Tuck' : 'Pike';
+    [...document.querySelectorAll('.quiz-guess-btn')].find(b => b.textContent.trim() === chose).click();
+    return { right, chose, said: document.getElementById('quizPromptText').textContent, answer: document.getElementById('quizFeedbackPill').textContent }; });
+  check('position: a wrong answer names what was chosen, and ticks the right one', miss.said === '✕ You chose ' + miss.chose && miss.answer.toLowerCase().startsWith('✓ ' + miss.right), JSON.stringify(miss));
     await ctx2.close(); }
 
   // 3f. Judge History: editor sign-in, import pasted rows (made-up judges only), merge two names, open the judge.
