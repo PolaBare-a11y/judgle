@@ -293,7 +293,7 @@ tumbling (`DISCS`), against what it took to reach the semi-final and final at a 
 - **Where the squad is**: how many are at the semi-final and final scores. **Spread**: opens on Total, DD and ToF for each athlete (`together`: Total and DD for double mini and tumbling), lined up on the semi-final so one S
   line runs down the page (`lineUp` in `js/analysis-rules.js`, `together` in `js/analysis-shared.js`). Or one number for everyone, a strip per athlete. Their usual
   score is on top of its line. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
-- Tap a name: the gap on DD, ToF, E and HD, where their usual score would have placed, GA's team and squad scores, and every event.
+- Tap a name: a link to their Athlete Dashboard, the gap on DD, ToF, E and HD, where their usual score would have placed, GA's team and squad scores, and every event.
 - **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Usual.
 - **Squad list** (`parseList`): one name a line under a heading for the discipline and Men or Women, or the tables copied from GA's squad page. Names are matched to results as on the Athlete Dashboard.
   Records with the same name are read together unless the years of birth differ or an editor marked them not the same (`find`).
