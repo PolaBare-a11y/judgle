@@ -70,7 +70,7 @@
     });
   }
   function showSignedOut() {
-    S.data = null; S.idx = null;
+    S.data = null; S.idx = null; S.backups = null; $('backupCard').open = false; $('backupList').innerHTML = '';
     $('app').classList.add('hidden'); $('signinCard').classList.remove('hidden'); $('mergeBar').classList.add('hidden');
     $('headSub').textContent = 'Editors only';
     status('Signed out', 'wait');
@@ -103,6 +103,7 @@
     $('signinCard').classList.add('hidden'); $('app').classList.remove('hidden');
     status('Ready', 'ok');
     renderFilters(); renderAll(); renderSuggest(); renderAgc(); renderEvents(); renderLog(); renderKey();
+    if ($('backupCard').open) loadBackups();
     $('who').innerHTML = 'Signed in' + (S.editor && S.editor.name ? ' as <strong>' + esc(S.editor.name) + '</strong>' : '') +
       ' · <button type="button" class="qa-link" id="btnSignOut">Sign out</button>' +
       ' · <button type="button" class="qa-link" id="btnTools" aria-expanded="' + !$('importTools').classList.contains('hidden') + '">Import tools</button>' +
@@ -459,6 +460,28 @@
     }).join('') || '<li class="ig-muted">No changes yet.</li>';
   }
 
+  /* ---------- backups (made by the proxy: monthly, and before the first change of a day) ---------- */
+  var BACKUP_KIND = { month: 'Monthly', day: 'Before changes that day', restore: 'Before a restore' };
+  function loadBackups() {
+    post('/judges/backups', { op: 'list' }).then(renderBackups, function (e) {
+      if (e.status !== 401) $('backupList').innerHTML = '<li class="qa-flag-text">Could not load the backups: ' + esc(e.message) + '</li>';
+    });
+  }
+  function backupSize(b) { return plural(b.events, 'event') + ', ' + plural(b.spots, 'spot'); }
+  function renderBackups(x) {
+    S.backups = x;
+    $('backupState').textContent = x.checked ? 'Last monthly check ' + when(x.checked) : 'Made automatically';
+    $('backupList').innerHTML = x.list.map(function (b) {
+      return '<li><div><span class="jh-ev-name">' + esc(when(b.at)) + '</span><span class="ig-muted">' + esc((BACKUP_KIND[b.kind] || 'Backup') + ' · ' + backupSize(b)) + '</span></div>' +
+        '<button type="button" class="ig-btn" data-restore="' + esc(b.id) + '" aria-label="Restore the backup from ' + esc(when(b.at)) + '">Restore</button></li>';
+    }).join('') || '<li class="ig-muted">None yet. The first is made within a day.</li>';
+  }
+  function restoreBackup(id) {
+    var b = ((S.backups || {}).list || []).filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    if (!confirm('Put Judge History back to ' + when(b.at) + ' (' + backupSize(b) + ')?\n\nEvery change made since then is undone. What is here now is backed up first.')) return;
+    change({ op: 'restore', id: id }, 'Restored', '/judges/backups').catch(function () {});
+  }
+
   /* ---------- wiring ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     $('impLevel').innerHTML = R.LEVELS.map(function (l) { return '<option value="' + l[0] + '">' + esc(l[1]) + '</option>'; }).join('');
@@ -559,6 +582,8 @@
       if (m) mergeDialog([x.a, x.b]);
       else change({ op: 'notSame', a: x.a.keys[0], b: x.b.keys[0], text: x.a.name + ' and ' + x.b.name }, 'Saved');
     });
+    $('backupCard').addEventListener('toggle', function () { if (this.open && S.data) loadBackups(); });
+    $('backupList').addEventListener('click', function (e) { var b = e.target.closest('[data-restore]'); if (b) restoreBackup(b.getAttribute('data-restore')); });
     $('evFind').addEventListener('input', renderEvents);
     $('evList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-drop]'); if (!b) return;

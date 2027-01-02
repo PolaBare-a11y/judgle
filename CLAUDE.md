@@ -97,6 +97,7 @@ Only text the user needs to use the UI (a button label, a short field hint, an e
 - Judge History: panel sheets and judge names are confidential too. They live only in KV behind the editor password and are
   never kept on the device: no real names in the repo, fixtures or help text (`tests/judge-history-run.js` uses made-up judges).
   The owner sends panel lists to Claude to import: follow `.claude/skills/import-judge-panels/SKILL.md` (import key, scratchpad only).
+  Backups (`judges:backup:<id>`) are the same private data: never download one or put it in the repo. Keep `crons` in `wrangler.toml`.
 - Squad: who is in the squad, and how selectors compare them, is private. The list lives only in KV, behind the editor password or the
   selectors' password (made on the page by an editor; only its SHA-256 is kept, key `squad:password`). No real squad names in the repo,
   fixtures or help text, and never a name in the address (`tests/squad-run.js` uses made-up athletes). No ranking or combined score.

@@ -509,7 +509,8 @@ window.JUDGLE_HELP = {
       'For an event still without panels, tap the envelope under it to draft a friendly email to that state\u2019s judging coordinator, asking for the panels for your records and sanctioning. It opens in Gmail for you to check and send. The first time, type who to email: it\u2019s saved (privately) for next time. Tap change to update it.',
       'Suggested merges lists names that may be the same judge. Tap Merge to join them, or Not the same to stop suggesting that pair.',
       'To merge many at once, tick the pairs (or Tick all) and tap Merge selected. Each judge keeps the full name.',
-      'Import panels (tap Import tools at the bottom): choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.'
+      'Import panels (tap Import tools at the bottom): choose the kind of panels, then the file (.xlsx or .csv), check the summary and tap Import. Importing an event that is already here replaces it, so a corrected sheet can be imported again.',
+      'Imported something wrong, or deleted an event by mistake? Open Backups near the bottom and tap Restore on the one from before it happened. Every change made since then is undone, and what was there is backed up first.'
     ],
     controls: [
       { heading: 'Buttons', items: [
@@ -517,7 +518,8 @@ window.JUDGLE_HELP = {
         ['Tick box and Merge', 'Join the ticked names into one judge'], ['Could be the same as', 'Full names with the same first name in that state: tap to merge'],
         ['Give full name / Rename', 'Change the name shown for a judge'], ['Split back', 'Undo a merge'],
         ['Merge / Not the same', 'In Suggested merges: join the pair, or stop suggesting it'], ['Import key for Claude', 'Lets Claude import panel lists you send it. Make a key, Copy, paste it into Claude\'s form. Turn off stops it'],
-        ['Tab (import)', 'Which tab of a workbook to read'], ['Bin (events imported)', 'Delete an event\'s panels']
+        ['Tab (import)', 'Which tab of a workbook to read'], ['Bin (events imported)', 'Delete an event\'s panels'],
+        ['Restore (backups)', 'Put Judge History back to how it was then']
       ] }
     ],
     tips: [
@@ -525,7 +527,8 @@ window.JUDGLE_HELP = {
       'A first name on its own (e.g. Sam) only matches within its state. Full names match across states.',
       'Sheets read: one row per judge per panel, with Judge (or Given name and Surname), State, Event, Date or Year, Apparatus (or Panel, e.g. 13 TRP1), Role or Position, and Session.',
       'For a national clubs workbook, pick its Sporttech Upload tab and type the event name and date, as it has no column for them.',
-      'Nothing is kept on this device: the panels load from the proxy each time you open the page.'
+      'Nothing is kept on this device: the panels load from the proxy each time you open the page.',
+      'Backups are made for you: once a month, and before the first change on any day.'
     ]
   },
 

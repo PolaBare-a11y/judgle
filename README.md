@@ -428,6 +428,11 @@ and marked so search engines skip it.
   can read and change the panels but not make or turn off keys; a new key replaces the old one, and Turn off stops it.
   The AGC and National Clubs panel PDFs ("AGC 2026 - (Updated ...)" layout) are read by `readPanelPdf` in
   `js/judge-history-rules.js`, run by the script with PDF.js from npm (not on the website).
+- **Backups:** the Worker backs the history up once a month, and just before the first change of a day. It keeps 6 monthly, 5 from
+  before changes and 2 from before a restore (`JH_KEEP` in the worker). They are in the same private store (`judges:backup:<id>`, listed in
+  `judges:backups`), so they cover a bad import or a deleted event, not the loss of the Cloudflare account. Backups near the
+  bottom of the page lists them with Restore (worker op `/judges/backups`, editors only: not the import key). A restore is saved as one
+  more change: the change log carries on, and what was there is backed up first. The daily run is `crons` in `wrangler.toml`.
 - Rules (roles, apparatus words, headings, matching and counting) are at the top of `js/judge-history-rules.js`.
 
 ## Tests (run automatically on every push)
@@ -444,7 +449,7 @@ and marked so search engines skip it.
   following the coaching always ends with the right start and skill count. Also Guided's routine, steps and wording.
 - `node tests/landings-run.js` - Landings Trainer: what counts as a miss, the plain line, Practise my misses, and which videos match.
 - `node tests/worker-run.js` - Sporttech proxy worker: shared merges, editor password, saved event copies, judge assessment,
-  judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split), the squad and the selectors' password.
+  judge allocation storage and its password, judge history storage (editor sign-in, import, merge, split, backups and restore), the squad and the selectors' password.
 - `node tests/assess-run.js` - Judge assessment helpers: typed deductions, fast entry, DD codes, video links, CSV.
 - `node tests/alloc-run.js` - Judge allocation: category requirements, clashes, Suggest, nominations import, email summary
   (made-up judges only).
