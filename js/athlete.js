@@ -38,12 +38,8 @@
   var isBook = DATA.isBook, eventUrl = DATA.eventUrl, roundUrl = DATA.roundUrl;
 
   function status(text, cls) { $('statusText').textContent = text; $('liveDot').className = 'ig-dot' + (cls ? ' ' + cls : ''); }
-  function dateText(d) {
-    if (!d) return '';
-    var x = new Date(d + 'T00:00:00Z');
-    return isNaN(x) ? d : x.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  }
-  function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString([], { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+  var dateText = JudgleUtils.dateText;
+  function monthText(d) { var x = new Date(d + 'T00:00:00Z'); return isNaN(x) ? d : x.toLocaleDateString('en-AU', { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 
   /* ---------- loading ---------- */
   function loadBooks() { return DATA.loadBooks().then(function () { S.books = DATA.books; }); }
@@ -719,7 +715,7 @@
     while (d.getUTCMonth() % step) d.setUTCMonth(d.getUTCMonth() + 1);
     var out = [];
     while (d.getTime() < hi) {
-      out.push({ t: d.getTime(), label: step >= 12 ? String(d.getUTCFullYear()) : d.toLocaleDateString([], { month: 'short', timeZone: 'UTC' }) + (d.getUTCMonth() < step || out.length === 0 ? ' ' + String(d.getUTCFullYear()).slice(2) : '') });
+      out.push({ t: d.getTime(), label: step >= 12 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-AU', { month: 'short', timeZone: 'UTC' }) + (d.getUTCMonth() < step || out.length === 0 ? ' ' + String(d.getUTCFullYear()).slice(2) : '') });
       d.setUTCMonth(d.getUTCMonth() + step);
     }
     return out;

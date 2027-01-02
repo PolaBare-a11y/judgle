@@ -20,7 +20,7 @@ css/   theme.css (colour tokens: dark / light / mono, header, footer, help) on e
        components.css (full-screen app layout: jed and rtinput only) + one file per page
 js/    judgle-rules.js      scoring rules, input mappings, severity colours  <- edit CoP changes here
        judgle-storage.js    every localStorage key + safe helpers
-       judgle-utils.js      escapeHtml, scrollBelowHeader, audio/haptic feedback, swipe classifier
+       judgle-utils.js      escapeHtml, scrollBelowHeader, dateText, hostName, audio/haptic feedback, swipe classifier
        judgle-sporttech.js  Sporttech proxy address, shared by integrity / qualify / athlete
        judgle-recognizer.js shared $P handwriting recogniser + saved patterns
        judgle-trainer.js    shared "train a digit" modal
@@ -412,8 +412,8 @@ and marked so search engines skip it.
   the panels. None for National Clubs and the AGC (the owner runs those). Coordinators are typed in once and kept only in the
   private data (`contacts`, worker op `contact`), never in the repo.
 - **Importing:** .xlsx (any tab: the importer picks the tab that reads best, or choose one), .csv or pasted rows, one row per
-  judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Apparatus (or a Panel name like
-  `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
+  judge per panel. Columns: Judge (or Given name + Surname), State, Event, Date or Year, Discipline or
+  Apparatus (or a Panel name like `13 TRP1`), Role and / or Position, Session. The Panels setting (State sanction, National panel, National clubs) applies
   unless there's a Level column. For a sheet with no Event or Date column (the Sporttech Upload tab of a national panel
   workbook) the editor types them. An event is keyed by level, state, name and year: importing it again replaces it.
   Two competitions with the same name in one year (rows more than 14 days apart) are kept apart: the earliest keeps the

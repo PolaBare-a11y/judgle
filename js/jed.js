@@ -1160,7 +1160,7 @@
 
     document.getElementById('totalDeductDisplay').textContent = totalDeduct.toFixed(1);
     document.getElementById('netScoreDisplay').textContent = netScore.toFixed(1);
-    document.getElementById('netScoreLabel').textContent = 'Net ' + scoreName(currentDiscipline);
+    document.getElementById('netScoreLabel').textContent = 'Net ' + scoreName(currentDiscipline) + ' / 10';
 
     const listContainer = document.getElementById('reviewList');
     listContainer.innerHTML = '';

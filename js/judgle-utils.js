@@ -7,6 +7,15 @@
     return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /* Dates and hosts read the same on every page. "2027-03-14" -> "14 Mar 2027"; a year alone stays a year. */
+  function dateText(d) {
+    if (!d || /^\d{4}$/.test(d)) return d || '';
+    var x = new Date(String(d).slice(0, 10) + 'T00:00:00Z');
+    return isNaN(x) ? d : x.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  // Who ran an event, as the tools store it: 'Australia' (Gymnastics Australia), a state, or 'Other' (overseas)
+  function hostName(h) { return h === 'Australia' ? 'Gymnastics Australia' : h === 'Other' ? 'Overseas' : h || ''; }
+
   /* A YouTube player that starts by itself: add it to the page when the judge taps play, remove it to stop. */
   function youTubeFrame(videoId, title) {
     var f = document.createElement('iframe');
@@ -108,7 +117,7 @@
     });
   }
 
-  root.JudgleUtils = { escapeHtml: escapeHtml, youTubeFrame: youTubeFrame, scrollBelowHeader: scrollBelowHeader };
+  root.JudgleUtils = { escapeHtml: escapeHtml, youTubeFrame: youTubeFrame, dateText: dateText, hostName: hostName, scrollBelowHeader: scrollBelowHeader };
   root.JudgleFeedback = { trigger: trigger };
   root.JudgleGestures = { classifySwipe: classifySwipe };
 })(window);

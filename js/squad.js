@@ -61,7 +61,7 @@
     ['now', 'spread', 'athletes', 'sqCheck', 'warnings'].forEach(function (id) { $(id).innerHTML = ''; });
     $('spreadKey').textContent = ''; $('sqText').value = ''; $('sqTitle').value = ''; $('newPassText').textContent = ''; $('newPass').classList.add('hidden');
     $('app').classList.add('hidden'); $('signinCard').classList.remove('hidden'); $('headSub').textContent = 'For selectors';
-    $('signinError').textContent = msg || ''; mode(P.asEditor); status('Signed out', 'wait');
+    $('signinError').textContent = msg || ''; mode(P.asEditor); status('Signed out');
   }
   function mode(editor) {
     P.asEditor = editor;
@@ -74,12 +74,12 @@
     var pw = $('pw').value.trim(), name = $('who').value.trim().slice(0, 40), remember = $('remember').checked, editor = P.asEditor;
     $('signinError').textContent = ''; status('Signing in...', 'wait');
     // A password goes in a header, which only takes plain characters.
-    if (/[^\x20-\x7e]/.test(pw)) { $('signinError').textContent = 'That password is not right.'; status('Signed out', 'wait'); return; }
+    if (/[^\x20-\x7e]/.test(pw)) { $('signinError').textContent = 'That password is not right.'; status('Signed out'); return; }
     post(editor ? '/qualify/editor' : '/squad/signin', { name: name, remember: remember }, editor ? { 'X-Editor-Password': pw } : { 'X-Squad-Password': pw }).then(function (d) {
       var v = SI.save(editor ? KEYS.editorSignin : KEYS.squadSignin, { token: d.token, name: d.name, expires: d.expires }, remember);
       P.editor = editor ? v : null; P.selector = editor ? null : v; $('pw').value = '';
       load();
-    }, function (e) { status('Signed out', 'wait'); $('signinError').textContent = e.status ? e.message : 'Couldn\u2019t reach the Judgle proxy. Check your connection and try again.'; });
+    }, function (e) { status('Signed out'); $('signinError').textContent = e.status ? e.message : 'Couldn\u2019t reach the Judgle proxy. Check your connection and try again.'; });
   }
   function signOut() { SI.clear(P.editor ? KEYS.editorSignin : KEYS.squadSignin); P.editor = P.selector = null; signedOut(); }
 
@@ -168,7 +168,7 @@
     var groups = sexes().map(function (s) { return { sex: s[0], title: s[1], lv: level[s[0]], list: all.filter(function (x) { return x.g === s[0]; }) }; }).filter(function (g) { return g.list.length; });
     if (noSex.length && !S.sex) groups.push({ sex: '', title: 'Men or women not known', lv: null, list: all.filter(function (x) { return !x.g; }) });
     $('emptyCard').classList.toggle('hidden', list.length > 0);
-    $('emptyTitle').textContent = P.squad.athletes.length ? 'No ' + D.name.toLowerCase() + ' squad yet' : 'No squad yet';
+    $('emptyTitle').textContent = P.squad.athletes.length ? 'No ' + D.name + ' squad yet' : 'No squad yet';
     $('emptyText').textContent = P.squad.canEdit ? 'Add the athletes under Squad list' + (P.squad.athletes.length ? ', below the ' + D.name + ' heading' : '') + ', then Save.' : 'The editor hasn\u2019t added the squad yet.';
     $('controls').classList.toggle('hidden', !P.squad.athletes.length); $('filters').classList.toggle('hidden', !list.length);
     ['nowCard', 'spreadCard', 'tableCard'].forEach(function (id) { $(id).classList.toggle('hidden', !list.length); });
@@ -282,7 +282,7 @@
     $('sqCheck').innerHTML = got.athletes.map(function (a) {
       var D = Q.disc(a.d), head = heads && a.d !== last ? '<li class="sq-h">' + esc(D.name) + '</li>' : ''; last = a.d;
       var f = find({ n: a.n, k: P.picks[a.n], d: a.d }), p = f.person, n = p ? Q.routines(p, { disc: a.d }).length : 0, other = p && P.picks[a.n];
-      var say = p ? (other ? 'results of ' + p.name + ', ' : '') + (n ? plural(n, D.one) + ' found' : 'found, but no ' + D.name.toLowerCase() + ' results yet') + (f.twins ? '. Another athlete has this name too' : '') : f.near.length ? 'not found. Is it:' : 'no results yet';
+      var say = p ? (other ? 'results of ' + p.name + ', ' : '') + (n ? plural(n, D.one) + ' found' : 'found, but no ' + D.name + ' results yet') + (f.twins ? '. Another athlete has this name too' : '') : f.near.length ? 'not found. Is it:' : 'no results yet';
       return head + '<li' + (p && n ? '' : ' class="sq-warn"') + '><i class="fa-solid ' + (p && n ? 'fa-check' : 'fa-circle-question') + '" aria-hidden="true"></i><span>' + esc(a.n) + '</span><span class="ig-muted">' + esc(say) + '</span>' +
         f.near.map(function (q) { return '<button type="button" class="ig-btn" data-pick="' + esc(a.n) + '" data-key="' + esc(q.key) + '">' + esc(q.name) + '</button>'; }).join('') +
         (other ? '<button type="button" class="ig-btn" data-pick="' + esc(a.n) + '" data-key="">Undo</button>' : '') + '</li>';

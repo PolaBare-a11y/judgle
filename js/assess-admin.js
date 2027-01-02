@@ -73,7 +73,7 @@
   function signedOut() {
     S.admin = null; SI.clear(K.assessAdmin);
     $('signIn').classList.remove('hidden'); $('app').classList.add('hidden'); $('btnSignOut').classList.add('hidden');
-    status('', '');
+    status('', 'Signed out');
   }
 
   function renderAll() { renderCourses(); renderPacks(); renderResultsPicker(); renderLog(); }
@@ -313,7 +313,7 @@
         (si > 0 ? iconBtn('secUp', at, 'fa-arrow-up', 'Move section ' + (si + 1) + ' up') : '') +
         iconBtn('secDel', at, 'fa-xmark', 'Delete section ' + (si + 1), 'aa-x') + '</div>' +
         '<div class="aa-row"><label><span class="ig-label">Type</span>' + sel('type', s.type, [['E', 'Execution'], ['DD', 'DD']], at) + '</label>' +
-        '<label><span class="ig-label">Discipline</span>' + sel('disc', s.disc, [['TRP', 'Trampoline'], ['DMT', 'Double Mini'], ['TUM', 'Tumbling']], at) + '</label>' +
+        '<label><span class="ig-label">Discipline</span>' + sel('disc', s.disc, [['TRP', 'TRP'], ['DMT', 'DMT'], ['TUM', 'TUM']], at) + '</label>' +
         (s.type === 'E' ? '<label><span class="ig-label">Default tolerance</span>' + sel('tol', s.tol, tenthsOpts(5), at) + '</label>' : '') + '</div>' +
         '<div class="aa-row"><label><span class="ig-label">Section name (for you: judges see Section ' + String.fromCharCode(65 + S.ed.sections.slice(0, si).filter(function (x) { return !x.practice; }).length) +
         ')</span><input class="ig-input" type="text" maxlength="120" data-f="stitle"' + at + ' value="' + esc(s.title) + '" placeholder="e.g. TRP Execution"></label></div>' +
@@ -636,7 +636,7 @@
         (d.course.passMark !== null ? '<td>' + (j.submittedAt ? (j.pass ? 'Pass' : 'No') : '') + '</td>' : '') +
         j.sections.filter(function (s) { return !s.practice; }).map(function (s) { return '<td>' + (s.pct === null ? '–' : s.pct + '%') + '</td>'; }).join('') +
         '<td>' + t2(j.bias) + ' <span class="ig-muted">' + tendency(j.bias) + '</span></td><td>' + (j.mad === null ? '–' : j.mad.toFixed(2)) + '</td><td>' + (j.sd === null ? '–' : j.sd.toFixed(2)) + '</td>' +
-        '<td>' + (j.submittedAt ? 'Submitted ' + esc(new Date(j.submittedAt).toLocaleDateString()) : 'Not submitted' + (j.blank ? ' (' + j.blank + ' blank)' : '')) +
+        '<td>' + (j.submittedAt ? 'Submitted ' + esc(window.JudgleUtils.dateText(new Date(j.submittedAt).toLocaleDateString('en-CA'))) : 'Not submitted' + (j.blank ? ' (' + j.blank + ' blank)' : '')) +
         (j.offList ? ' <span class="aa-todo">· not on the list</span>' : '') + '</td></tr>';
     });
     ns.forEach(function (e) {
@@ -647,7 +647,7 @@
     js.forEach(function (j, n) {
       h += '<details class="as-detail aa-judge"><summary>' + esc(j.name) + ' — ' + (j.pct === null ? '–' : j.pct + '%') + (j.submittedAt ? '' : ' (not submitted)') + '</summary>' +
         '<button class="aa-x" type="button" data-judge="delete" data-n="' + n + '" title="Delete ' + esc(j.name) + '\'s answers" aria-label="Delete ' + esc(j.name) + '\'s answers"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>' +
-        '<p class="ig-muted">Started ' + esc(new Date(j.startedAt).toLocaleString()) + ' · last saved ' + esc(new Date(j.savedAt).toLocaleString()) + ' · about ' + mins(j) + ' min on the routines</p>';
+        '<p class="ig-muted">Started ' + esc(new Date(j.startedAt).toLocaleString()) + ' · last saved ' + esc(new Date(j.savedAt).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · about ' + mins(j) + ' min on the routines</p>';
       j.sections.forEach(function (s) {
         s.routines.forEach(function (r) {
           h += '<p class="as-check-sum">' + esc((s.title || s.disc) + ' · ' + (r.title || 'Routine')) + (s.practice ? ' (practice)' : '') + ': ' + r.hits + ' of ' + r.count +
@@ -724,7 +724,7 @@
   /* ---------- Log ---------- */
   function renderLog() {
     $('logList').innerHTML = S.cfg.log.length ? S.cfg.log.map(function (l) {
-      return '<li><span class="ig-muted">' + esc(new Date(l.at).toLocaleString()) + (l.by ? ' · ' + esc(l.by) : '') + '</span><br>' + esc(l.text) + '</li>';
+      return '<li><span class="ig-muted">' + esc(new Date(l.at).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })) + (l.by ? ' · ' + esc(l.by) : '') + '</span><br>' + esc(l.text) + '</li>';
     }).join('') : '<li class="ig-muted">Nothing yet.</li>';
   }
 

@@ -24,6 +24,12 @@ window.JUDGLE_HELP = {
         ['? icon (top-right)', 'Help for the tool you are on.'],
         ['Theme button (moon, sun or half circle)', 'Cycles Dark, Light and Mono.']
       ] },
+      { heading: 'Short names', items: [
+        ['TRP, DMT, TUM', 'Trampoline, double mini-trampoline and tumbling'],
+        ['DD', 'Degree of difficulty. The DD code is how a skill is written down, like 40o for a back tuck'],
+        ['E, HD, ToF', 'Execution, horizontal displacement (how far from the centre each skill lands) and time of flight'],
+        ['CJP', 'Chair of the judges\' panel']
+      ] },
       { heading: 'Editors', items: [
         ['Lock icon (in the footer)', 'Sign in with the editor password to show Admin tools: the hidden pages, such as Events, AGC Qualification and Judge History. Tap it again to sign out.'],
         ['Lock on an admin card', 'That page has its own password (Judge Allocation, Assessment Admin). It asks for it when you open it.']
@@ -102,15 +108,15 @@ window.JUDGLE_HELP = {
     purpose: 'Record deductions against a routine video, then burn them into an overlay video or a two-pass training video.',
     quick: [
       '1. Load your routine video, or load a saved routine .json or .csv file.',
-      '2. Choose the discipline: TRP, HD, DMT or TUM.',
-      '3. Under Start judging with, tap Directional Swipe, Number Recogniser or Keyboard / Numpad. The video starts: one deduction per skill, then the landing (HD has no landing).',
+      '2. Choose the discipline: TRP, DMT, TUM or HD.',
+      '3. Under Start judging with, tap Swipe, Number Recognition or Keyboard / Numpad. The video starts: one deduction per skill, then the landing (HD has no landing).',
       '4. On Review, add the DD, tick fault tags (not for HD) and adjust any value.',
       '5. Apply Overlay & Play to preview, or Export MP4 / Create Training Video. Add to Queue exports several routines in one go.'
     ],
     controls: [
       { heading: 'Live judging', items: [
         ['Swipe', 'Tap 0.0, up 0.1, right 0.2, down 0.3, left 0.4, circle 0.5 (landing: left 0.5, circle 1.0)'],
-        ['Number Recogniser', 'Write 0 to 5, or 10 for landing 1.0. Train my handwriting (under the start buttons) teaches it how you write.'],
+        ['Number Recognition', 'Write 0 to 5, or 10 for landing 1.0. Train my handwriting (under the start buttons) teaches it how you write.'],
         ['Keyboard / Numpad', 'Keys 0 to 5 for skills; landing 0, 1, 2, 3, 5, and 9 for 1.0'],
         ['HD', 'Ten skills, no landing. Tap 0.0, flick up 0.1, flick down 0.3, circle 0.5, or write or type 0, 1, 3 or 5'],
         ['HD zone map', 'On Review, tap where each skill landed. It sets the deduction too (centre 0.0, sides 0.1, ends and edges 0.3, corners 0.5). Tap again to clear. The overlay shows the zone on a small bed map'],
@@ -136,7 +142,7 @@ window.JUDGLE_HELP = {
     title: 'Difficulty Trainer',
     purpose: 'Practise DD codes and difficulty. Each routine is made up on your device in the DD range you choose, so there is always a new one.',
     quick: [
-      'Choose Trampoline (10 skills), Double mini (one pass, or two with Competition pair in Options) or Tumbling (an 8-element pass).',
+      'Choose TRP (10 skills), DMT (one pass, or two with Competition pair in Options) or TUM (an 8-element pass).',
       'Pick real competition routines, a DD range, or Custom DD range. A new routine starts straight away.',
       'Watch each skill in 3D (the big play button, Play all, or the play button on a row), then type its DD code and its DD value. Playing from a row further down shows a small video at the top, so you can watch and type.',
       'On a phone or tablet, tap Write it by hand to write the codes with your finger or a pen while the routine plays.',
@@ -205,10 +211,10 @@ window.JUDGLE_HELP = {
   },
 
   landings: {
-    title: 'Landing & Outbounce Trainer',
-    purpose: 'Practise ruling DMT, TUM and TRP landings, then compare your ruling with the panel ruling and a magnified footprint view.',
+    title: 'Landing Deductions Trainer',
+    purpose: 'Practise ruling TRP, DMT and TUM landings, then compare your ruling with the panel ruling and a magnified footprint view.',
     quick: [
-      'Choose DMT, TUM or TRP at the top.',
+      'Choose TRP, DMT or TUM at the top.',
       'Watch the pass. Use Replay (1x) or Slow-Mo (0.5x) as often as you like.',
       'Select the landing zone (or the outbounce deduction on TRP). Switch on Worse Zone +0.2 if the athlete moved into a worse zone.',
       'Select the stability deduction, then Submit.',
@@ -250,7 +256,7 @@ window.JUDGLE_HELP = {
     purpose: 'Check whether a shape is Straight, Pike or Tuck from the hip and knee angles (TRA 13.2): measure a photo or video frame, or take the quiz.',
     quick: [
       'Tap Select Photo / Video, or Try Sample Silhouette to start without a file.',
-      'For a video, step to the frame you want with the arrow keys or -1f / +1f, then tap Analyze This Frame.',
+      'For a video, step to the frame you want with the arrow keys or -1f / +1f, then tap Analyse This Frame.',
       'Four joint markers appear: shoulder, hip, knee and ankle. Drag any marker to correct its position.',
       'The panel on the right shows the hip angle, the knee angle and the shape, with the matching rule highlighted.',
       'Tap Quiz to test yourself on random figures. Choose Straight, Pike or Tuck, then tap Next Silhouette.'
@@ -260,7 +266,7 @@ window.JUDGLE_HELP = {
         ['Upload', 'Choose a side-on photo or a short video clip'],
         ['Play, -1f, +1f, 0.25x / 0.5x / 1x', 'Move through a video frame by frame, or slow it down'],
         ['Left and right arrow keys', 'Step one frame back or forward (video)'],
-        ['Analyze This Frame', 'Place the joint markers on the current frame'],
+        ['Analyse This Frame', 'Place the joint markers on the current frame'],
         ['Frames', 'Return to the video after analysing a frame'],
         ['Re-snap Pose', 'Put the markers back where the detector placed them'],
         ['Export PNG', 'Save the annotated frame to your device']
@@ -495,13 +501,13 @@ window.JUDGLE_HELP = {
 
   judgeHistory: {
     title: 'Judge History',
-    purpose: 'Who has judged which state sanction, national and national clubs panels: roles, apparatus, states, events and dates for each judge. Private: editors only.',
+    purpose: 'Who has judged which state sanction, national and national clubs panels: roles, disciplines, states, events and dates for each judge. Private: editors only.',
     quick: [
       'Sign in with the editor password (the same one as AGC Qualification and Events).',
-      'Search a judge, or use the filters (level, apparatus, role, state, years) to narrow the list.',
+      'Search a judge, or use the filters (level, discipline, role, state, years) to narrow the list.',
       'The list has a column for each discipline: panel spots, then the roles (C Chair, D DD, E Execution, H HD or ToF), then how long since they last judged it. Green is under a year, orange one to two years, red two years or more.',
       'Tap a discipline heading to sort by most spots. Tap again for most recent, and again for longest since.',
-      'Tap a name to see that judge: events, panel spots, first and last dates, states, and a table of roles by apparatus, with every event below. The filters apply here too.',
+      'Tap a name to see that judge: events, panel spots, first and last dates, states, and a table of roles by discipline, with every event below. The filters apply here too.',
       'To join names that are the same person (e.g. Sam in VIC is Sam Taylor), tick them in the list and tap Merge, then type the full name. A judge shown under one name can be given a full name from their card.',
       'Easiest import: send Claude the panel list in any format (email, sheet, PDF). It checks the names with you, then adds the panels. It needs the Import key for Claude: tap Import tools at the bottom of this page.',
       'Future imports use the merged names by themselves. Split back on a judge\'s card undoes a merge.',
@@ -525,7 +531,7 @@ window.JUDGLE_HELP = {
     tips: [
       'Counts are panel spots: one per session. Events counts each event once. H in the list includes ToF.',
       'A first name on its own (e.g. Sam) only matches within its state. Full names match across states.',
-      'Sheets read: one row per judge per panel, with Judge (or Given name and Surname), State, Event, Date or Year, Apparatus (or Panel, e.g. 13 TRP1), Role or Position, and Session.',
+      'Sheets read: one row per judge per panel, with Judge (or Given name and Surname), State, Event, Date or Year, Discipline or Apparatus (or Panel, e.g. 13 TRP1), Role or Position, and Session.',
       'For a national clubs workbook, pick its Sporttech Upload tab and type the event name and date, as it has no column for them.',
       'Nothing is kept on this device: the panels load from the proxy each time you open the page.',
       'Backups are made for you: once a month, and before the first change on any day.'
@@ -656,7 +662,7 @@ window.JUDGLE_HELP = {
     purpose: 'One row per athlete in the senior national squad for trampoline, double mini or tumbling, against what it took to reach the semi-final and final at a World Cup or World Championships. Private: for selectors and editors.',
     quick: [
       'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
-      'Tap Trampoline, Double mini or Tumbling at the top.',
+      'Tap TRP, DMT or TUM at the top.',
       'Where the squad is: how many athletes are at the semi-final score and the final score, going by their usual score (the middle one of their complete routines).',
       'Athletes: one row each. Each green dot is a routine, or a round of both passes. The upright line, with its number on top, is their usual score, and the number on the right is the gap to the semi-final.',
       'The S line runs down the whole page: anything left of it is short of the semi-final. F marks the final.',
@@ -668,12 +674,12 @@ window.JUDGLE_HELP = {
     controls: [
       { heading: 'Buttons', items: [
         ['Last 12 months / This Olympic cycle', 'How far back the routines go'], ['All events / World Cups and Worlds', 'Count Australian events too, or only World Cups and World Championships'],
-        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'All three for everyone, one under another. Double mini and tumbling have Total · DD'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
+        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'All three for everyone, one under another. DMT and TUM have Total · DD'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
         ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph (one number at a time only)'], ['Tap an athlete', 'Open or close their details. The link to their Athlete Dashboard is at the top'],
         ['All the numbers', 'The same athletes as a table, with their best, the gap to the final and how many routines were complete']
       ] },
       { heading: 'Editors only', items: [
-        ['Squad list', 'Type or paste one athlete on each line, under the Trampoline, Double mini or Tumbling heading, then Men or Women. Someone in two disciplines goes under both. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
+        ['Squad list', 'Type or paste one athlete on each line, under the TRP, DMT or TUM heading, then Men or Women. Someone in two disciplines goes under both. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
         ['Is it:', 'The name wasn\'t found but a similar one was. Tap it to use those results'],
         ['Selectors\' password', 'Judgle makes it and shows it once: copy it and send it to the selectors. Making a new one, or Turn off, signs every selector out']
       ] },
@@ -779,7 +785,7 @@ window.JUDGLE_HELP = {
     quick: [
       'Type the course code your course leader gave you, your name and your judge number or email (if you have one), then tap Start. For a course with a judge list, use the number or email your organiser has for you.',
       'Sections are lettered (Section A, B...) and say the discipline and whether it is execution or DD. Tap a routine, watch the video (as many times as you like), and type your answers in the rows under it.',
-      'Execution: one row per skill, deduction in tenths (2 is 0.2, up to 5), then the landing (0, 1, 2, 3, 5 or 10). The next box opens as you type. Your E-Score shows when every box is filled.',
+      'Execution: one row per skill, type 2 or 0.2 for a 0.2 deduction (up to 0.5), then the landing (0, 1, 2, 3, 5 or 10). The next box opens as you type. Your E-Score shows when every box is filled.',
       'DD: for each skill type the DD code (e.g. 42/ or 801<) and its DD (e.g. 0.6), then the routine\'s total DD.',
       'When you are done, tap Submit my answers. After that you can\'t change them.',
       'Results appear once your course leader releases them (often after the course closes). Sign in again with the same name and judge number (or email) to see them.'

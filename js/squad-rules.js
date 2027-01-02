@@ -42,16 +42,16 @@
   var BOTH = [{ id: 'total', label: 'Total', name: 'Total of both passes' }, { id: 'dd', label: 'DD', name: 'DD of both passes' }, { id: 'e', label: 'E', name: 'Execution of both passes, after any landing penalty' }];
   // homeE: trampoline from 14 athletes (27 athlete years), double mini 17 (36), tumbling 12 (18), 2022 to 2026
   var DISCS = [
-    { id: 'TRP', name: 'Trampoline', one: 'routine', many: 'routines', measures: L.MEASURES, parts: ['dd', 'tof', 'e', 'hd'], together: ['total', 'dd', 'tof'], homeE: 0.7 },
-    { id: 'DMT', name: 'Double mini', one: 'round', many: 'rounds', measures: BOTH, parts: ['dd', 'e'], together: ['total', 'dd'], homeE: 0.8 },
-    { id: 'TUM', name: 'Tumbling', one: 'round', many: 'rounds', measures: BOTH, parts: ['dd', 'e'], together: ['total', 'dd'], homeE: 0.7 }
+    { id: 'TRP', name: 'TRP', one: 'routine', many: 'routines', measures: L.MEASURES, parts: ['dd', 'tof', 'e', 'hd'], together: ['total', 'dd', 'tof'], homeE: 0.7 },
+    { id: 'DMT', name: 'DMT', one: 'round', many: 'rounds', measures: BOTH, parts: ['dd', 'e'], together: ['total', 'dd'], homeE: 0.8 },
+    { id: 'TUM', name: 'TUM', one: 'round', many: 'rounds', measures: BOTH, parts: ['dd', 'e'], together: ['total', 'dd'], homeE: 0.7 }
   ];
   function disc(id) { return DISCS.filter(function (d) { return d.id === id; })[0] || DISCS[0]; }
   function measure(d, id) { return disc(d).measures.filter(function (m) { return m.id === id; })[0] || disc(d).measures[0]; }
   var IDS = ['total', 'obj', 'dd', 'tof', 'e', 'hd'];
 
   /* ---------- the squad list, as typed or pasted ----------
-     One athlete a line. A line with Trampoline, Double mini or Tumbling starts that discipline, and one with Men or Women sets the gender
+     One athlete a line. A line with TRP, DMT or TUM (or Trampoline, Double mini, Tumbling) starts that discipline, and one with Men or Women sets the gender
      for the names under it ("Senior Women DMT" does both). Names before any discipline are trampoline. Rows copied from Gymnastics
      Australia's squad page work too: the club, the state and the heading row are left out.
      -> { athletes: [{ n, g, d: discipline }], left: [lines left out] } */

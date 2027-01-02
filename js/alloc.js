@@ -77,7 +77,7 @@
     auth = null; SI.clear(KEYS.allocSignin);
     show('signin');
     $('signinError').textContent = msg || '';
-    setSync('', 'Not signed in');
+    setSync('', 'Signed out');
   }
 
   /* ---------- reading and saving ---------- */
@@ -155,7 +155,7 @@
     var stale = (server.stale || []).slice();
     applyServer(server);                          // parts with no local changes are simply taken
     conflict = { server: server, stale: stale };
-    var when = server.at ? new Date(server.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    var when = server.at ? new Date(server.at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
     $('conflictText').textContent = (server.by || 'Someone') + ' saved the ' + stale.map(function (k) { return PART_NAMES[k]; }).join(' and ') +
       ' on another device' + (when ? ' (' + when + ')' : '') + ' after this device last read them. Keep the version on this device, or use theirs?';
     setSync('err', 'Changed elsewhere');
@@ -1096,7 +1096,7 @@
       if (c) { plan = c.plan; register = c.register; st = c.st; dirty = c.dirty || {}; known = c.known || clone(Object.assign({}, st, { register: register })); rebuild(); show('app'); render(); }
       return pull(true);
     }).catch(function (e) {
-      setSync('', 'Not signed in');
+      setSync('', 'Signed out');
       $('signinError').textContent = e.status === 401 ? 'That password is not right.' : e.status === 429 ? e.message :
         e.status === 501 ? 'The allocation password hasn\'t been set up yet (ALLOC_PASSWORD in Cloudflare).' : 'Could not sign in: ' + e.message;
     });

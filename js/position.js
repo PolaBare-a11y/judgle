@@ -217,11 +217,11 @@ function initPoseModel() {
     isModelReady = true;
 
     modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Pose Ready`;
-    modelStatus.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20';
+    modelStatus.className = 'hidden';   // nothing to say once it works
   } catch (err) {
     console.warn('MediaPipe Pose fallback mode active:', err);
     isModelReady = false;
-    modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span> Manual Marker Mode`;
+    modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span> Place the markers yourself`;
     modelStatus.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20';
   }
 }
@@ -475,7 +475,7 @@ function loadVideoFile(file) {
   confidenceBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
   shapeTitle.textContent = 'Scrub & Pause Video';
   shapeTitle.className = 'text-2xl font-extrabold tracking-tight text-slate-200';
-  shapeSubtitle.textContent = 'Pause at the peak of the skill and click "Analyze This Frame".';
+  shapeSubtitle.textContent = 'Pause at the peak of the skill and tap "Analyse This Frame".';
 }
 
 // Shared pipeline to run MediaPipe Pose on either an uploaded image or a captured video frame

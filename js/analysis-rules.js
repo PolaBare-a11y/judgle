@@ -37,7 +37,6 @@
   // Age groups in order, by the division id readEvent gives. Levels ('L7', 'L7A') come after them.
   var AGES = [['Y13', '11-12'], ['Y15', '13-14'], ['JU17', '15-16'], ['J17', '17-21'], ['SEN', 'Senior']];
   var ROUNDS = [['Q1', 'Qualification'], ['Q2', 'Qualification 2'], ['F', 'Finals'], ['T', 'Team finals']];
-  var DISCS = { TRP: 'Trampoline', DMT: 'Double mini', TUM: 'Tumbling' };
   var SEXES = [['M', 'Men'], ['F', 'Women']];
   // mean: always shown as an average (the median landing penalty is mostly 0). lower: a lower number is better.
   var MEASURES = {
@@ -289,7 +288,7 @@
     var trp = o.disc === 'TRP', unit = trp ? 'routines' : 'passes', inc = [], not = [];
     var groups = groupsIn(o.rows), young = groups.some(function (g) { return g !== 'SEN' && !(g.charAt(0) === 'L' && parseInt(g.slice(1), 10) >= 8); });
     var old = groups.some(function (g) { return g === 'SEN' || (g.charAt(0) === 'L' && parseInt(g.slice(1), 10) >= 8); });
-    inc.push('Individual ' + DISCS[o.disc].toLowerCase() + ', ' + ROUND_TEXT[o.round] + ', complete ' + unit + ' only');
+    inc.push('Individual ' + o.disc + ', ' + ROUND_TEXT[o.round] + ', complete ' + unit + ' only');
     if (o.who === 'fin' && o.round !== 'F') inc.push('Only athletes who went on to a final');
     if (o.who === 'aus') inc.push('Only Australian athletes');
     if (trp && o.round === 'Q1') {
@@ -330,7 +329,7 @@
     return { html: html, text: text };
   }
 
-  var API = { SMALL: SMALL, THROUGH_SHARE: THROUGH_SHARE, DD_RULE_FROM: DD_RULE_FROM, AGES: AGES, ROUNDS: ROUNDS, DISCS: DISCS, SEXES: SEXES, MEASURES: MEASURES, SERIES: SERIES,
+  var API = { SMALL: SMALL, THROUGH_SHARE: THROUGH_SHARE, DD_RULE_FROM: DD_RULE_FROM, AGES: AGES, ROUNDS: ROUNDS, SEXES: SEXES, MEASURES: MEASURES, SERIES: SERIES,
     measure: measure, ownScale: ownScale, scaleText: scaleText, kindOf: kindOf, yearOf: yearOf, isOverseas: isOverseas, shortName: shortName, worldSets: worldSets, seriesEvents: seriesEvents, homeEvents: homeEvents, newestFirst: newestFirst,
     routines: routines, pick: pick, groupsIn: groupsIn, groupLabel: groupLabel, describe: describe, lineUp: lineUp, completion: completion, shown: shown, fmt: fmt, fmtGap: fmtGap,
     summary: summary, levels: levels, trend: trend, against: against, hdNew: hdNew, warnings: warnings, notes: notes, emailCopy: emailCopy };

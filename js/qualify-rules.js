@@ -58,7 +58,7 @@
   var CHECKED_STATES = [2, 3, 5];
   var SKIP_SUBSTATES = [1, 5, 6, 7];        // DNS, DSQ, DQB, DNC
   var TOF_IN_LEVEL_MARK = false;
-  var DISC_NAMES = { TRP: 'Trampoline', DMT: 'Double mini', TUM: 'Tumbling' };
+  var DISC_NAMES = { TRP: 'TRP', DMT: 'DMT', TUM: 'TUM' };
 
   function n(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
   function score(v) { return (n(v) / 1000).toFixed(3); }

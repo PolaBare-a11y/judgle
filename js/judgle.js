@@ -208,7 +208,7 @@
                 const userAnswer = parseInt(document.getElementById(`input${index + 1}`).value);
                 const input = document.getElementById(`input${index + 1}`);
                 const answerText = document.getElementById(`answer${index + 1}`);
-				let tableText = 'Element'
+				let tableText = 'Skill'
                 let rowClass = 'incorrect-row';
 				let inputClass = 'default';
                 let explanation = video.explanations[index];
@@ -227,7 +227,7 @@
 				//input.style.animationDelay = `${(index+1) * 100}ms`;
 				
 				
-				if (index === 10) { tableText='Landing';} else { tableText = 'Element '+(index+1);}
+				if (index === 10) { tableText='Landing';} else { tableText = 'Skill '+(index+1);}
 				
 				// Update the input field's class
 				input.className = `input-box ${inputClass}`;

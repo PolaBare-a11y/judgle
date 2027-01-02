@@ -137,6 +137,8 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
       const t = await p.textContent('#jg-sheet-title').catch(() => '');
       const nowOpen = await p.evaluate(() => { const o = document.querySelector('.jg-sheet-overlay'); return !!o && !o.hidden; });
       check(pg + ': help stays closed on first visit and opens from the ? button', !auto && nowOpen && t.includes(HELP_TITLES[pg]), JSON.stringify([auto, nowOpen, t]));
+      const tabs = await p.evaluate(() => { const r = document.querySelector('.jg-tabs'), out = []; if (!r) return ''; r.querySelectorAll('.jg-tab').forEach(t => { t.click(); if (r.clientHeight < t.offsetHeight) out.push(t.textContent); }); return out.join(', '); });
+      check(pg + ': help tabs keep their full height, however long the tab', tabs === '', tabs);
     }
     await p.close();
   }
@@ -456,6 +458,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // Answers the pass on screen as the panel would, except: low = stability 0.1 off, miss = never adds the +0.2
     await p.evaluate(() => { window.answer = o => { const s = state.scenario; if (s.discipline === 'TRP') { if (s.hasOutbounce) selectOutbounce(s.outbounceInfo.ded); } else { selectZone(s.zoneEval.initZone.code); if (s.officialZoneChange && !(o && o.miss)) toggleWorseZoneMove(); } selectStability(o && o.low ? (s.officialStability === 0.1 ? 0.2 : 0.1) : s.officialStability); submitRuling(); };
       window.pass = b => { state.discipline = b.d; updateDisciplineUI(); nextScenario(); state.scenario = buildScenarioFromBlueprint(b); state.selectedOutbounce = b.d === 'TRP' && !b.ob ? 0 : null; }; });
+    check('landings: TRP, DMT, TUM in that order, opening on TRP, below the header', (await p.$$eval('#disc-switcher button', e => e.map(b => b.textContent.trim()))).join() === 'TRP,DMT,TUM' && await p.evaluate(() => state.discipline) === 'TRP' && (await p.$$('.jg-header #disc-switcher, .jg-header #open-pkg-btn')).length === 0);
     check('landings: nothing about results on a first visit, and no package creator', (await seen('history-card', 'open-pkg-btn')).join() === 'false,false');
     const offers = await p.evaluate(() => { const at = { d: 'DMT', f: -1, tx: 1.9, ty: 0, sx: 0.2, sy: 0 }, bed = { d: 'TRP', f: 1, ob: true, tx: 2.1, ty: 0, sx: 0.3, sy: 0 }, out = [];
       const ask = (b, o) => { pass(b); answer(o); const v = document.getElementById('video-offer'); out.push(v.getClientRects().length ? document.getElementById('video-title').textContent.slice(20) + ' ' + offeredVideo.title.split(' - ')[1] : '-'); };
@@ -468,7 +471,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await p.evaluate(() => { landingLog = LandingsRules.empty(); setDiscipline('DMT'); for (let i = 0; i < 12; i++) { pass({ d: 'DMT', f: -1, tx: 2, ty: 0.26, sx: i % 2 ? 0.04 : 0, sy: i % 2 ? 0.48 : 0, st: i % 2 ? 'ONE_STEP_RETURN' : 'CLEAN_STICK' }); answer({ miss: true }); } nextScenario(); });
     const lineNow = () => p.textContent('#history-line');
     check('landings: the plain line', await lineNow() === 'Zones and stability are good. You often miss the +0.2.', await lineNow());
-    await p.reload(); await p.waitForTimeout(200);
+    await p.reload(); await p.waitForTimeout(200); await p.evaluate(() => setDiscipline('DMT'));
     check('landings: results are still there after a reload, each discipline on its own', await lineNow() === 'Zones and stability are good. You often miss the +0.2.' && await p.evaluate(() => { setDiscipline('TUM'); const t = document.getElementById('history-line').textContent; setDiscipline('DMT'); return t === ''; }));
     await p.evaluate(() => setMode('PRIMARY')); await p.click('#practise-misses-btn');
     const drill = await p.evaluate(() => { let yes = 0; for (let i = 0; i < 900; i++) { generateScenario(); if (state.scenario.officialZoneChange) yes++; }
@@ -1171,7 +1174,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const evs = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
     check('integrity: picker lists current Australian trampoline events only', evs.indexOf('Test Clubs Invitational') > -1 && evs.indexOf('GBR Open') < 0 && evs.indexOf('Some Rhythmic Cup') < 0, evs.join('|'));
     const meta = await p.textContent('.ig-event[data-id="11111111-2222-4333-8444-555555555555"] .ig-event-meta');
-    check('integrity: picker shows the host (GA)', /^GA · /.test(meta), meta);
+    check('integrity: picker shows the host', /^Gymnastics Australia · /.test(meta), meta);
     await p.check('#showAll'); const allEvs = await p.$$eval('.ig-event-name', e => e.map(x => x.textContent));
     check('integrity: "other countries" shows overseas events', allEvs.indexOf('GBR Open') > -1, allEvs.join('|')); await p.uncheck('#showAll');
     await p.fill('#eventSearch', 'state champs');
@@ -1729,7 +1732,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await hdCtx.addInitScript(() => { try { localStorage.setItem('judgle_help_seen_v1', JSON.stringify({ jed: 1 })); } catch (e) {} });
     const p = await hdCtx.newPage(); watch(p); await p.goto(base + 'jed.html'); await p.waitForTimeout(500);
     const cards = await p.$$eval('#disciplineGroup .preset-card h4', e => e.map(x => x.textContent));
-    check('jed: disciplines are TRP, HD, DMT, TUM', cards.join(',') === 'TRP,HD,DMT,TUM', cards.join(','));
+    check('jed: disciplines are TRP, DMT, TUM, HD', cards.join(',') === 'TRP,DMT,TUM,HD', cards.join(','));
     await p.click('#discHdCard');
     check('jed: choosing HD shows its input note', await p.$eval('#hdInputNote', e => getComputedStyle(e).display !== 'none'));
     const r = await p.evaluate(async () => {
@@ -2035,10 +2038,10 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     // double mini: both passes added. Testa Bravo is in both squads.
     await p.selectOption('#spanSel', '12m'); await p.selectOption('#fromSel', 'all'); await p.click('[data-sex=""]'); await settled();
     await p.evaluate(() => { document.getElementById('listCard').open = true; });
-    check('squad: the saved list comes back with a heading for each discipline', /^Trampoline\n\nMen\nTesta Bravo\n[^]*\n\nDouble mini\n\nMen\n\nWomen\n\nTumbling\n\nMen\n\nWomen$/.test(await p.inputValue('#sqText')), await p.inputValue('#sqText'));
-    await p.click('[data-disc="DMT"]'); await settled(); check('squad: a discipline with no squad yet says so', await text('#emptyTitle') === 'No double mini squad yet' && await p.isVisible('#discSeg') && await p.isHidden('#tableCard') && await p.isHidden('#filters'), await text('#emptyCard'));
-    await p.fill('#sqText', (await p.inputValue('#sqText')).replace('Double mini\n\nMen\n\nWomen', 'Double mini\nMen\nTesta Charlie\nMinny Golf\nTesta Hotel\nWomen\nMinny Charlie\nMinny Echo\nMinny Foxtrot')); await p.waitForTimeout(450);
-    check('squad: names under Double mini are checked against double mini rounds', /; Double mini; Testa Charlie3 rounds found; Minny Golf2 rounds found; Testa Hotel3 rounds found; Minny Charlie3 rounds found; Minny Echo2 rounds found; Minny Foxtrot2 rounds found$/.test(await checks()) && /^Trampoline; Testa Bravo18 routines found/.test(await checks()), await checks());
+    check('squad: the saved list comes back with a heading for each discipline', /^TRP\n\nMen\nTesta Bravo\n[^]*\n\nDMT\n\nMen\n\nWomen\n\nTUM\n\nMen\n\nWomen$/.test(await p.inputValue('#sqText')), await p.inputValue('#sqText'));
+    await p.click('[data-disc="DMT"]'); await settled(); check('squad: a discipline with no squad yet says so', await text('#emptyTitle') === 'No DMT squad yet' && await p.isVisible('#discSeg') && await p.isHidden('#tableCard') && await p.isHidden('#filters'), await text('#emptyCard'));
+    await p.fill('#sqText', (await p.inputValue('#sqText')).replace('DMT\n\nMen\n\nWomen', 'DMT\nMen\nTesta Charlie\nMinny Golf\nTesta Hotel\nWomen\nMinny Charlie\nMinny Echo\nMinny Foxtrot')); await p.waitForTimeout(450);
+    check('squad: names under DMT are checked against double mini rounds', /; DMT; Testa Charlie3 rounds found; Minny Golf2 rounds found; Testa Hotel3 rounds found; Minny Charlie3 rounds found; Minny Echo2 rounds found; Minny Foxtrot2 rounds found$/.test(await checks()) && /^TRP; Testa Bravo18 routines found/.test(await checks()), await checks());
     await p.click('#btnSave'); await p.waitForSelector('#tableCard:not(.hidden)'); await settled(); await p.click('[data-m="all"]'); await settled(); const now2 = JSON.parse(qualifyKV['squad:data']);
     check('squad: saved with their discipline, one athlete in both', now2.athletes.filter(x => x.n === 'Testa Charlie').map(x => x.d + x.g).join() === 'TRPM,DMTM' && now2.athletes.length === 12, qualifyKV['squad:data']);
     const dm = await rows(0), dw = await rows(1);
@@ -2053,7 +2056,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('squad: a selectors\' password is made and can be copied', /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) && await p.evaluate(() => navigator.clipboard.readText()) === code && /On since \d+ \w+ 20\d\d, made by Ed/.test(await text('#passText')) && !JSON.stringify(qualifyKV).includes(code.replace(/-/g, '')), code + ' ' + await text('#passText'));
     const two = await open(), q = two.p;
     await q.fill('#pw', code.toLowerCase()); await q.fill('#who', 'Sel'); await q.click('#signinForm [type=submit]'); await q.waitForSelector('#tableCard:not(.hidden)'); await settled(q);
-    check('squad: a selector sees the athletes and can\'t edit', /Testa Bravo/.test(await text('#athletes', q)) && await text('#discSeg', q) === 'TrampolineDouble mini' && await q.isHidden('#listCard') && await q.isHidden('#passCard') && /Signed in as Sel \u00b7/.test(await text('#signedIn', q)), await text('#signedIn', q));
+    check('squad: a selector sees the athletes and can\'t edit', /Testa Bravo/.test(await text('#athletes', q)) && await text('#discSeg', q) === 'TRPDMT' && await q.isHidden('#listCard') && await q.isHidden('#passCard') && /Signed in as Sel \u00b7/.test(await text('#signedIn', q)), await text('#signedIn', q));
     const held = await q.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)));
     check('squad: no names and no password kept on the phone', !/testa|minny|bravo/i.test(held) && !held.includes(code) && !held.toUpperCase().includes(code), held);
     await q.click('#btnSignOut'); check('squad: signing out takes the names off the page', await q.isVisible('#signinCard') && !/Testa/.test(await q.evaluate(() => document.body.innerHTML)));
@@ -2139,7 +2142,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     await pv.click('#rvBoxes input[data-i="0"]'); await pv.keyboard.type('2132211232'); await pv.keyboard.type('1');
     await pv.click('#btnCheck');
     check('assess preview: Check marks against the unsaved answers', /11 of 11 right · panel E-Score 8\.0, yours 8\.0/.test(await pv.textContent('#rvCheck')), await pv.textContent('#rvCheck'));
-    check('assess preview: section letter, discipline, E or DD, routine number', await pv.textContent('#rvSection') === 'Section A · Trampoline · Execution' && await pv.textContent('#rvTitle') === 'Routine 1 of 2',
+    check('assess preview: section letter, discipline, E or DD, routine number', await pv.textContent('#rvSection') === 'Section A · TRP · Execution' && await pv.textContent('#rvTitle') === 'Routine 1 of 2',
       await pv.textContent('#rvSection') + ' / ' + await pv.textContent('#rvTitle'));
     check('assess preview: panel answer and green on each row', (await pv.$$('#rows .as-row.as-hit')).length === 11 && /0\.2±0\.1/.test(await pv.textContent('#rows .as-row[data-item="Skill 1"]')),
       await pv.textContent('#rows .as-row[data-item="Skill 1"]'));
@@ -2179,11 +2182,17 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess: not ticked: the judge is kept for this tab only', await j.evaluate(() => !!JSON.parse(sessionStorage.getItem('judgle_assess_judge') || 'null') && localStorage.getItem('judgle_assess_judge') === null));
     check('assess: lists the sections and routines', (await j.$$('.as-routine')).length === 3 && /NSW Advanced Silver May 2026/.test(await j.textContent('#courseName')));
     check('assess: the panel\'s answers and the titles are not sent to the judge', bodies.length && !bodies.some(b => /"ded"|801<|"total"|A TRP Execution|"title"/.test(b)), bodies[0] && bodies[0].slice(0, 200));
-    check('assess: list shows Section A / B by discipline and type, routines by number', /Section A[^]*Trampoline · Execution[^]*Routine 1[^]*Routine 2[^]*Section B[^]*Double Mini-Trampoline · DD[^]*Routine 1/.test(await j.textContent('#sectionList')), await j.textContent('#sectionList'));
+    check('assess: list shows Section A / B by discipline and type, routines by number', /Section A[^]*TRP · Execution[^]*Routine 1[^]*Routine 2[^]*Section B[^]*DMT · DD[^]*Routine 1/.test(await j.textContent('#sectionList')), await j.textContent('#sectionList'));
     await j.click('.as-routine[data-i="0"]');
     check('assess: routine shows the Drive player', /\/preview$/.test(await j.$eval('#rvVideo iframe', f => f.src)));
     await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('2132211232');
     check('assess: typing a digit moves to the next box', await j.evaluate(() => document.activeElement.getAttribute('data-k')) === 'land');
+    await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('0.20.1320.2110.20.30.2'); await j.keyboard.type('0.1');
+    const typed = await j.$$eval('#rvBoxes input', e => e.map(x => x.value).join(' '));
+    check('assess: 0.2 typed out is 0.2 in its own box, mixed with plain tenths', typed === '0.2 0.1 3 2 0.2 1 1 0.2 0.3 0.2 0.1' && /your E-Score 8\.0/.test(await j.textContent('#scoreLine')), typed + ' | ' + await j.textContent('#scoreLine'));
+    await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('01'); const zero = await j.$$eval('#rvBoxes input', e => e.slice(0, 2).map(x => x.value).join(' '));
+    check('assess: a plain 0 still moves on', zero === '0 1', zero);
+    await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('2132211232');
     await j.keyboard.type('4');
     check('assess: landing 0.4 is refused', await j.$eval('#rvBoxes input[data-k="land"]', e => e.classList.contains('as-bad')));
     await j.fill('#rvBoxes input[data-k="land"]', '1');
@@ -2193,7 +2202,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     check('assess: one row per skill, numbered within the section', (await j.$$('#rows .as-row[data-item]')).length === 7 && await j.textContent('#rvTitle') === 'Routine 2 of 2');
     await j.click('#rvBoxes input[data-i="0"]'); await j.keyboard.type('1111111');
     await j.click('#btnNext');
-    check('assess: DD section heading', await j.textContent('#rvSection') === 'Section B · Double Mini-Trampoline · DD' && await j.textContent('#rvTitle') === 'Routine 1 of 1');
+    check('assess: DD section heading', await j.textContent('#rvSection') === 'Section B · DMT · DD' && await j.textContent('#rvTitle') === 'Routine 1 of 1');
     await j.fill('#rvBoxes input[data-k="code"][data-i="0"]', '8-1<'); await j.fill('#rvBoxes input[data-k="dd"][data-i="0"]', '2.8');
     await j.fill('#rvBoxes input[data-k="code"][data-i="1"]', '42'); await j.fill('#rvBoxes input[data-k="dd"][data-i="1"]', '0.8');
     await j.fill('#rvBoxes input[data-k="total"]', '3.6');
@@ -2243,7 +2252,7 @@ const ignorable = m => /Failed to load resource|ERR_|net::|googletagmanager|gtag
     const rt = await j.textContent('#resultCard');
     check('assess: full feedback after submitting (91.3%, pass)', /91\.3%/.test(rt) && /21 of 23 right/.test(rt) && /Pass/.test(rt), rt.slice(0, 200));
     check('assess: feedback rows coloured, named as the judge saw them', (await j.$$('.as-result-rows .as-row.as-miss')).length === 2 && (await j.$$('.as-result-rows .as-row.as-hit')).length === 21 &&
-      /Section B · Double Mini-Trampoline · DD/.test(rt) && /Routine 2 — 7 of 7/.test(rt), rt.slice(0, 400));
+      /Section B · DMT · DD/.test(rt) && /Routine 2 — 7 of 7/.test(rt), rt.slice(0, 400));
     const over = await j.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check('assess: result fits a 390px phone', over <= 1, over + 'px over');
     await jc.close();
