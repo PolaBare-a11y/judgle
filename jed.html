@@ -43,7 +43,7 @@
       <button id="btnFinishRoutine" type="button" class="jg-header-btn btn-finish-routine hidden" data-on-click='["finishRoutineEarly"]'>Finish Early</button>
       <button class="jg-header-btn" type="button" data-theme-toggle>Theme</button>
       <button class="jg-header-btn" type="button" title="Fullscreen" aria-label="Fullscreen" data-on-click='["toggleFullscreen"]'><svg class="jg-btn-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="jg-btn-label">Fullscreen</span></button>
-      <button class="jg-header-btn jed-new-video" type="button" data-on-click='["resetToSetup"]'>New Video</button>
+      <button class="jg-header-btn jed-new-video" type="button" data-on-click='["startNewVideo"]'>New Video</button>
     </div>
   </header>
 
@@ -452,7 +452,7 @@
         <button class="btn-primary btn-queue-add jd-f11" data-on-click='["addCurrentRoutineToBatchQueue"]'>➕ Add to Queue</button>
         <button class="btn-primary btn-download jd-f095" data-on-click='["openFilenameModal", "standard"]'>🎬 Export MP4</button>
         <button class="btn-primary btn-training jd-f11" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
-        <button class="btn-primary btn-secondary jd-f075" data-on-click='["resetToSetup"]'>New Video</button>
+        <button class="btn-primary btn-secondary jd-f075" data-on-click='["startNewVideo"]'>New Video</button>
       </div>
     </div>
 
@@ -526,7 +526,7 @@
           <button class="btn-summary-action jd-bg-purple-blue" data-on-click='["openFilenameModal", "training"]'>🎓 Create Training Video</button>
           <button class="btn-summary-action" data-on-click='["exitOverlayToReview"]'>✏️ Adjust Deductions</button>
           <button class="btn-summary-action" data-on-click='["restartOverlayPlayback"]'>🔁 Replay Video</button>
-          <button class="btn-summary-action jd-btn-danger" data-on-click='["resetToSetup"]'>🏠 Start Screen</button>
+          <button class="btn-summary-action jd-btn-danger" data-on-click='["startNewVideo"]'>🏠 Start Screen</button>
         </div>
 
         <!-- BOTTOM PLAYBACK BAR -->

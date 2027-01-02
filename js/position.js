@@ -1381,6 +1381,7 @@ function startNextQuizQuestion() {
   triggerQuizFlash();
 }
 
+const QUIZ_NAMES = { '13.2.1': 'Straight', '13.2.2': 'Pike', '13.2.3': 'Tuck' };
 function submitQuizGuess(guessedCode) {
   if (!isQuizMode || isQuizRevealed || !joints.hip) return;
   isQuizRevealed = true;
@@ -1419,16 +1420,15 @@ function submitQuizGuess(guessedCode) {
     : '';
   quizScoreBadge.textContent = `Score: ${quizScore.correct}/${quizScore.total}${edgeText}`;
 
+  // The right answer always has the tick. What the judge chose is only repeated when it was wrong.
+  quizFeedbackPill.textContent = `✓ ${QUIZ_NAMES[actual.code]}: hip ${hipAngle}°, knee ${kneeAngle}°`;
+  quizFeedbackPill.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
   if (isCorrect) {
-    quizPromptText.textContent = `Correct! ${actual.name}`;
+    quizPromptText.textContent = 'Correct!';
     quizPromptText.className = 'text-xs sm:text-sm font-bold text-emerald-400';
-    quizFeedbackPill.textContent = `✓ ${actual.name.replace(' Position', '')} (${hipAngle}° / ${kneeAngle}°)`;
-    quizFeedbackPill.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
   } else {
-    quizPromptText.textContent = `Actual: ${actual.name}`;
+    quizPromptText.textContent = `✕ You chose ${QUIZ_NAMES[guessedCode]}`;
     quizPromptText.className = 'text-xs sm:text-sm font-bold text-rose-400';
-    quizFeedbackPill.textContent = `✕ ${actual.name.replace(' Position', '')} (${hipAngle}° / ${kneeAngle}°)`;
-    quizFeedbackPill.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40';
   }
 
   confidenceBadge.textContent = isCorrect ? `Quiz • ${actual.name.replace(' Position', '')}` : `Quiz • ${actual.name.replace(' Position', '')}`;
@@ -1598,7 +1598,7 @@ function renderScene() {
     kneeAngleBar.style.width = '0%';
     shapeTitle.textContent = 'Make Your Call';
     shapeTitle.className = 'text-2xl font-extrabold tracking-tight text-amber-300';
-    shapeSubtitle.textContent = 'Select Straight, Pike, or Tuck on the canvas to reveal the joint angles.';
+    shapeSubtitle.textContent = 'Choose Straight, Pike or Tuck to see the joint angles.';
 
     [ruleStraightCard, rulePikeCard, ruleTuckCard].forEach(c => {
       c.className = 'p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 transition-all';

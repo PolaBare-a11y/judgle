@@ -231,7 +231,7 @@
   function openJudge(id) {
     S.open = id; var j = judgeById(id); S.openKeys = j ? j.keys.slice() : null;
     renderAll();
-    $('judgeCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    JudgleUtils.scrollBelowHeader($('judgeCard'));
   }
   function counts(obj, names) {
     return Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; }).map(function (k) { return esc((names && names[k]) || k) + ' ' + obj[k]; }).join(' · ');
@@ -492,7 +492,7 @@
       if (e.target.id === 'btnTools') {
         var box = $('importTools'), show = box.classList.contains('hidden');
         box.classList.toggle('hidden', !show); e.target.setAttribute('aria-expanded', show);
-        if (show) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (show) JudgleUtils.scrollBelowHeader(box);
       }
     });
     $('q').addEventListener('input', function () { S.q = this.value; renderList(); });

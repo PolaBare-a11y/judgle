@@ -198,7 +198,7 @@ main {
 
 /* ---- Admin tools (shown only when signed in) ---- */
 .admin-group .group-head i { color: var(--text-muted); }
-.admin-group { margin-top: 0.8rem; padding-top: 0.2rem; border-top: 1px dashed var(--border-color); }
+.admin-group { scroll-margin-top: 60px; margin-top: 0.8rem; padding-top: 0.2rem; border-top: 1px dashed var(--border-color); }
 .project-card.admin-card { border-left-color: var(--text-muted); box-shadow: none; }
 .project-card.admin-card .card-icon { background: var(--surface-2); color: var(--text-secondary); }
 .project-card.admin-card:hover { border-color: var(--border-hover); }

@@ -3737,6 +3737,13 @@
   /* ==========================================================================
      GLOBAL RESET & FULLSCREEN
      ========================================================================== */
+  // New Video and Start Screen: ask first if that would lose a judged routine. (Add to Queue keeps it, so that goes straight back.)
+  function startNewVideo() {
+    if ((phase === 'review' || phase === 'overlay') &&
+        !confirm('Start a new video? The deductions for this routine will be lost unless you have exported it or added it to the queue.')) return;
+    resetToSetup();
+  }
+
   function resetToSetup() {
     clearPendingRecognizerState();
     clearIntroSlatePlayback();
