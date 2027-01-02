@@ -76,13 +76,13 @@ const lv = S.level(field), r = S.row(rows, S.routines(al, { from: '2025-01-01', 
 eq('level: what it took, and how many got through', [lv.v.total, lv.n], [{ semi: 58, fin: 60 }, { semi: 3, fin: 2 }]);
 eq('row: gaps, completion and the change on the year before', [r.semi, r.fin, r.done, r.started, r.change], [0.5, -1.5, 6, 7, 2.5]);
 eq('row: the best routine beside it, and whether it would have got through', [r.best, r.bestSemi, S.row(rows.slice(3, 4), null, lv).bestSemi], [61, true, false]);
-eq('row: the part furthest from the semi-finalists', [r.parts.map(p => p.id + ' ' + p.semi), r.short], [['dd 2.35', 'tof -0.45', 'e 0', 'hd 0.1'], 'tof']);
+eq('row: the gap on each part', r.parts.map(p => p.id + ' ' + p.semi), ['dd 2.35', 'tof -0.45', 'e 0', 'hd 0.1']);
 eq('row: where the usual score would have placed', r.place, { place: 3, of: 5 });
 const thin = S.row(rows.slice(0, 3), S.routines(al, { from: '2025-01-01', to: '2026-01-01' }), lv), none = S.row([], null, lv);
 eq('row: no change shown from fewer than three routines', [thin.change, thin.semi], [null, 0.5]);
-eq('row: no results', [none.usual, none.best, none.bestSemi, none.semi, none.short, none.place, none.started], [null, null, false, null, null, null, 0]);
+eq('row: no results', [none.usual, none.best, none.bestSemi, none.semi, none.place, none.started], [null, null, false, null, null, 0]);
 const toFinal = S.level(field.filter(x => x.round === 'Q1').map(x => ({ ...x, semi: false }))), straight = S.row(rows, null, toFinal);
-eq('an event that went straight to a final: compared with the finalists', [toFinal.v.total, straight.semi, straight.fin, straight.to, straight.short === straight.parts.filter(p => p.fin < 0).sort((a, b) => a.fin - b.fin)[0].id, r.to], [{ semi: null, fin: 60 }, null, -1.5, 'fin', true, 'semi']);
+eq('an event that went straight to a final: compared with the finalists', [toFinal.v.total, straight.semi, straight.fin, straight.to, r.to], [{ semi: null, fin: 60 }, null, -1.5, 'fin', 'semi']);
 eq('in a few numbers: everyone in the squad is counted', S.headline([r, thin, none]), { n: 3, semi: 2, fin: 0 });
 eq('events: newest first, the best of each, how far and the place', S.events(rows, { 'World Cup Sometown 2026': { '1|a': 17 } }).map(e => [e.ev, e.best, e.done + '/' + e.started, e.got, e.place]),
   [['National Clubs 2026', 61, '3/3', 'Final', null], ['Somestate Champs 2026', 54, '1/1', 'Qualification', null], ['World Cup Sometown 2026', 59, '2/3', 'Semi-final', 17]]);

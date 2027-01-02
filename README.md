@@ -290,10 +290,13 @@ tumbling (`DISCS`), against what it took to reach the semi-final and final at a 
   is one pass, so where there is one, the final's level is what three in four finalists scored over both passes in qualification (`level`). E is the total less
   DD, so any landing penalty is already off it. Our athletes matched their usual score at the next World Cup or Worlds 44% (DMT) and 38% (TUM, 16 results) of the time.
 - E is usually about 0.7 higher at Australian events than overseas for the same athletes (`homeE`: 0.8 in double mini), so the page says so when Australian events are counted.
-- **Where the squad is**: how many are at the semi-final and final scores. **Spread**: opens on Total, DD and ToF for each athlete (`together`: Total and DD for double mini and tumbling), lined up on the semi-final so one S
-  line runs down the page (`lineUp` in `js/analysis-rules.js`, `together` in `js/analysis-shared.js`). Or one number for everyone, a strip per athlete. Their usual
-  score is on top of its line. **Athletes**: the same in numbers, in the squad list's order. Nobody is ranked.
-- Tap a name: a link to their Athlete Dashboard, the gap on DD, ToF, E and HD, where their usual score would have placed, GA's team and squad scores, and every event.
+- **Where the squad is**: how many are at the semi-final and final scores.
+- **Athletes**: simple first, detail on a tap. One row each with their Total, usual score and gap to the semi-final, and the gap on each part in small numbers under it.
+  Every row is lined up on the semi-final, so one S line runs down the page (`lineUp` in `js/analysis-rules.js`, `people` in `js/analysis-shared.js`). The buttons above
+  show another number for everyone, or Total, DD and ToF together (`together`: Total and DD for double mini and tumbling).
+- Tap an athlete: their DD and ToF graphs, a link to their Athlete Dashboard, where their usual score would have placed, GA's team and squad scores, and every event.
+- **All the numbers**: the same athletes as a table, closed until it is wanted. In the squad list's order: nobody is ranked.
+- Facts, not advice (owner, Jan 2027): show the gaps as numbers and don't say what an athlete should work on.
 - **Compare with** picks the event. It opens on the latest World Championships. The year before is loaded last, for the change under Usual.
 - **Squad list** (`parseList`): one name a line under a heading for the discipline and Men or Women, or the tables copied from GA's squad page. Names are matched to results as on the Athlete Dashboard.
   Records with the same name are read together unless the years of birth differ or an editor marked them not the same (`find`).

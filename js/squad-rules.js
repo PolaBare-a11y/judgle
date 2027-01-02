@@ -25,8 +25,8 @@
    EDIT HERE:
      ENOUGH  fewer complete routines than this and the usual score is marked *
      SPANS   how far back the results go
-     DISCS   each discipline: parts (compared with the semi-finalists and finalists, one by one), together (the graphs every athlete has on
-             the opening view) and homeE (how much higher E usually is at Australian events than overseas, for the same athletes in the
+     DISCS   each discipline: parts (compared with the semi-finalists and finalists, one by one), together (the graphs in an athlete's
+             details, and for everyone at once) and homeE (how much higher E usually is at Australian events than overseas, for the same athletes in the
              same year, from tools/selectors-check)
    ========================================================================== */
 (function (root) {
@@ -193,12 +193,11 @@
   // usual: see above. best: their highest complete total, and bestSemi: whether that would have made the semi-final (or the final, with no semi-final).
   // change: the usual score against the year before, only when both have enough routines.
   function row(rows, before, lv, d) {
-    var u = usual(rows), p = before ? usual(before) : null, short = null, top = u ? Math.max.apply(null, rows.filter(function (r) { return r.complete; }).map(function (r) { return r.v.total; })) : null;
+    var u = usual(rows), p = before ? usual(before) : null, top = u ? Math.max.apply(null, rows.filter(function (r) { return r.complete; }).map(function (r) { return r.v.total; })) : null;
     var to = lv && lv.v.total.semi == null && lv.v.total.fin != null ? 'fin' : 'semi';      // an event with no semi-final: compared with the finalists
     var parts = disc(d).parts.map(function (id) { return { id: id, usual: u ? u.v[id] : null, semi: gap(u, lv, id, 'semi'), fin: gap(u, lv, id, 'fin') }; });
-    parts.forEach(function (x) { if (x[to] != null && x[to] < -0.004 && (!short || x[to] < short[to])) short = x; });
     return { rows: rows, usual: u, best: top, bestSemi: top != null && !!lv && lv.v.total[to] != null && top >= lv.v.total[to] - 0.0004, done: rows.filter(function (r) { return r.complete; }).length, started: rows.length, semi: gap(u, lv, 'total', 'semi'), fin: gap(u, lv, 'total', 'fin'),
-      change: u && p && u.n >= ENOUGH && p.n >= ENOUGH ? round2(u.v.total - p.v.total) : null, parts: parts, to: to, short: short ? short.id : null, place: u && lv ? L.wouldPlace(lv.rows, u.v.total) : null };
+      change: u && p && u.n >= ENOUGH && p.n >= ENOUGH ? round2(u.v.total - p.v.total) : null, parts: parts, to: to, place: u && lv ? L.wouldPlace(lv.rows, u.v.total) : null };
   }
   // The furthest individual round they reached at each event, finals of one pass included. -> { event id: round }
   function reached(person, d) {

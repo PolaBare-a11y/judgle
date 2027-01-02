@@ -12,14 +12,17 @@
   .sq-filters .ig-seg, .sq-filters .se-ga { grid-column: 1 / -1; }
   .sq-filters .ig-seg button { flex: 1; } .sq-filters .se-ga { white-space: nowrap; }
 }
-/* Athletes: each name opens their card under the row */
-@media (max-width: 600px) { #athletes > .an-table th, #athletes > .an-table td { padding-left: 4px; padding-right: 0; } #athletes > .an-table th:first-child, #athletes > .an-table td:first-child { padding-left: 0; } }
-.sq-name { background: none; border: 0; padding: 4px 0; margin: -4px 0; font: inherit; text-align: left; color: var(--text-main); cursor: pointer; }
-.sq-name span { white-space: nowrap; }
-.sq-name i { color: var(--text-sub); font-size: .62rem; margin-left: 5px; transition: transform .15s; }
-.sq-name[aria-expanded="true"] i { transform: rotate(90deg); }
-.an-table tr.sq-on > td { border-bottom: 0; }
-.an-table tr.sq-more > td, .an-table tr.sq-more > td:first-child { position: static; white-space: normal; text-align: left; padding: 0 0 12px; }
+/* Athletes: one row each, all of it a button. Their details open under it. */
+.an-person { position: relative; } .an-person svg { pointer-events: none; }
+.an-person-btn { position: absolute; inset: 0 -6px; width: auto; background: none; border: 0; border-radius: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.an-person-btn:active { background: color-mix(in srgb, var(--text-main) 6%, transparent); } .an-person-btn:focus-visible { outline: 2px solid var(--wgym-blue); }
+@media (hover: hover) { .an-person-btn:hover { background: color-mix(in srgb, var(--text-main) 5%, transparent); } }
+.an-person-more { margin: 2px 0 14px; }
+.an-chev { fill: none; stroke: var(--text-sub); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.an-part { font-size: 10.5px; fill: var(--text-main); font-variant-numeric: tabular-nums; } .an-part .an-part-k { fill: var(--text-sub); } .an-part .up { fill: var(--an-aus-text); font-weight: 600; }
+.an-part.clear { paint-order: stroke; stroke: var(--surface-2); stroke-width: 4px; stroke-linejoin: round; }
+/* All the numbers */
+@media (max-width: 600px) { #athletes > .an-table th, #athletes > .an-table td { padding-left: 4px; padding-right: 0; } #athletes > .an-table th:first-child, #athletes > .an-table td:first-child { padding-left: 0; white-space: normal; } }
 .sq-card { background: var(--surface-3); border-radius: 10px; padding: 10px 12px; font-size: .8rem; }
 .sq-card p { margin: 0 0 8px; line-height: 1.45; }
 .sq-card a { color: var(--wgym-blue); }
@@ -27,7 +30,6 @@
 .sq-card h4 { font-size: .78rem; margin: 12px 0 4px; }
 .sq-card h4:first-child, .sq-dash + h4 { margin-top: 0; }
 .sq-card .an-table th:first-child, .sq-card .an-table td:first-child { background: none; position: static; }
-.sq-card tr.sq-short td { font-weight: 600; }
 .sq-evs { list-style: none; margin: 0; padding: 0; }
 .sq-evs li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 6px 0; border-top: 1px solid var(--border-col); }
 .sq-evs li:first-child { border-top: 0; }
@@ -48,8 +50,8 @@
 .sq-who { text-align: center; }
 .sq-who button { background: none; border: 0; padding: 0; color: var(--wgym-blue); font: inherit; text-decoration: underline; cursor: pointer; }
 #btnSave:disabled { opacity: .5; cursor: default; }
-/* Spread: Total, DD and ToF together is a button of its own, above the single numbers */
-#measureSeg { flex-wrap: wrap; } #measureSeg [data-m="all"] { flex: 1 0 100%; border-bottom: 1px solid var(--border-col); } #measureSeg [data-m="total"] { border-left: 0; } #measureSeg button { flex: 1 0 auto; }
+/* Total, DD and ToF together is a button of its own, under the single numbers */
+#measureSeg { flex-wrap: wrap; } #measureSeg button { flex: 1 0 auto; } #measureSeg [data-m="all"] { flex: 1 0 100%; border-left: 0; border-top: 1px solid var(--border-col); }
 #spread .an-name { font-weight: 600; } #spread .an-gap { font-size: 11px; fill: var(--text-main); font-variant-numeric: tabular-nums; } #spread .an-gap.up { fill: var(--an-aus-text); font-weight: 600; }
 [data-theme="mono"] #spread .an-lv.fin { stroke-dasharray: 3 3; }
 /* Discipline: first choice on the page, so it goes across the top */

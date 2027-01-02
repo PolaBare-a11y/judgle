@@ -124,8 +124,7 @@
   // The spread graph. A strip per group: every routine a dot, the middle half a band. Every strip in a section is on the same scale.
   // host: the element to draw in. sections: [{ title, note: text beside it, guides: [{ k: 'A', v }], rows: [{ label, d: R.describe, rows, aus: show Australians, home: an
   // Australian event, mid / dAus: the Australian number and its R.describe, lv: R.levels, value: text at the right, more: [lines for the pop-up] }] }]
-  //   For one person's row (Squad): bar: a number marked with an upright line, with value on top of it (o.bar: the word before it on the first row), lines: what the pop-up says, tiny: true / false sets the size of the dots.
-  // guides: set scores drawn down through every strip. lv (R.levels-like { semi, fin }) on a section: one pair of cut-offs for every strip, flagged at the top. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
+  // guides: set scores drawn down through every strip. o: { stat, unit: 'routines' | 'passes', marks: [level ids shown], quiet: true leaves the band and the middle number to the pop-up } -> true if anything was drawn
   function strips(host, sections, m, o) {
     function marked(id) { return o.marks.indexOf(id) > -1; }
     function scale(list) {
@@ -134,7 +133,7 @@
           all.push(r.d.min, r.d.max); if (r.dAus) all.push(r.dAus.min, r.dAus.max);
           LEVELS.forEach(function (l) { if (r.lv && marked(l[0]) && r.lv[l[0]] != null) all.push(r.lv[l[0]]); });
         });
-        if (s.rows.length) { (s.guides || []).forEach(function (g) { all.push(g.v); }); LEVELS.forEach(function (l) { if (s.lv && marked(l[0]) && s.lv[l[0]] != null) all.push(s.lv[l[0]]); }); }
+        if (s.rows.length) (s.guides || []).forEach(function (g) { all.push(g.v); });
       });
       if (!all.length) return null;
       var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = (hi - lo || 1) * 0.03; return [lo - pad, hi + pad];
@@ -143,10 +142,9 @@
     sections.forEach(function (s) {
       if (!s.rows.length) return;
       var ends = R.ownScale(m) ? scale([s]) : shared, lo = ends[0], hi = ends[1];
-      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, FLAGS = s.lv && LEVELS.some(function (l) { return marked(l[0]) && s.lv[l[0]] != null; }) ? 16 : 0, TOP = (guides.length ? 36 : 22) + FLAGS, END = FLAGS ? 46 : RT,
-        UP = s.rows.some(function (r) { return r.bar != null; }) ? 14 : 0, ROW = (m.lower ? 70 : 58) + UP, H = TOP + s.rows.length * ROW + 18;
-      var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - END); };      // END: room for the last flag's number. UP: room for the number on top of each row's line
-      var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each ' + (FLAGS ? 'athlete' : 'group') }, b);
+      var guides = s.guides || [], b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 4, RT = 8, TOP = guides.length ? 36 : 22, ROW = m.lower ? 70 : 58, H = TOP + s.rows.length * ROW + 18;
+      var x = function (v) { return L + (v - lo) / (hi - lo) * (W - L - RT); };
+      var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + m.name + ' for each group' }, b);
       svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
       if (s.note) svgEl('text', { x: W - RT, y: 12, class: 'an-tick', 'text-anchor': 'end' }, svg, s.note);
       var ticks = niceTicks(lo, hi, W > 500 ? 8 : 6);
@@ -169,12 +167,11 @@
           if (px + dir * 44 > -8 && px + dir * 44 < W + 8) svgEl('text', { x: px + dir * 15, y: fy + 10, class: 'an-tick clear', 'text-anchor': dir < 0 ? 'end' : 'start' }, svg, R.fmt(q));
         });
       }
-      if (FLAGS) cutoffs(s.lv, 18, 18, function () { return H - 16; });
       s.rows.forEach(function (r, i) {
-        var top = TOP + i * ROW, mid = top + 30 + UP, d = r.d, v = R.shown(d, m, o.stat);
+        var top = TOP + i * ROW, mid = top + 30, d = r.d, v = R.shown(d, m, o.stat);
         if (r.home) svgEl('circle', { cx: 4.5, cy: top + 9, r: 4.5, class: 'an-dot-aus' }, svg);
-        svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' + (guides.length || FLAGS ? ' clear' : '') }, svg, r.label);
-        if (r.bar == null) svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value' + (FLAGS ? ' clear' : ''), 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
+        svgEl('text', { x: r.home ? 13 : 0, y: top + 13, class: 'an-row-label' + (guides.length ? ' clear' : '') }, svg, r.label);
+        svgEl('text', { x: W - RT, y: top + 13, class: 'an-row-value', 'text-anchor': 'end' }, svg, r.value != null ? r.value : r.dAus ? 'Aus ' + R.fmt(r.mid) + ' \u00b7 World ' + R.fmt(v) : R.fmt(v));
         if (!m.lower && !o.quiet) svgEl('rect', { x: x(d.q1), y: mid - 10, width: Math.max(2, x(d.q3) - x(d.q1)), height: 20, rx: 3, class: 'an-half' + (r.home ? ' home' : '') }, svg);
         // Landing penalties only take a few values: a bubble for each, sized by its share of the passes.
         if (m.lower) {
@@ -186,23 +183,17 @@
         }
         // Only two kinds of dot, so they stay easy to follow: Australians (on top), and everyone else.
         function ours(q) { return r.aus && q.aus ? 1 : 0; }
-        var many = r.tiny != null ? r.tiny : r.aus && r.rows.filter(function (q) { return q.aus && q.complete; }).length > 20;      // a whole Australian event: smaller dots
+        var many = r.aus && r.rows.filter(function (q) { return q.aus && q.complete; }).length > 20;      // a whole Australian event: smaller dots
         if (!m.lower) spots(svg, r, m.id, x, mid, many, ours);
         if (r.lv) cutoffs(r.lv, mid - 13, mid + (m.lower ? 29 : 16), function (id) { return id === 'p75' ? mid + 13 : mid + (m.lower ? 41 : 28); });
         if (!o.quiet) svgEl('line', { x1: x(v), x2: x(v), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
-        // A row with its own line (Squad): the number sits on top of the line, and the first row says what it is.
-        if (r.bar != null) {
-          var words = (i || !o.bar ? '' : o.bar + ' ') + r.value, half = words.length * 3.3;
-          svgEl('line', { x1: x(r.bar), x2: x(r.bar), y1: mid - 13, y2: mid + 13, class: 'an-mid' }, svg);
-          svgEl('text', { x: Math.max(half, Math.min(W - half, x(r.bar))), y: mid - 17, class: 'an-row-value clear', 'text-anchor': 'middle' }, svg, words);
-        }
         if (r.mid != null) svgEl('path', { d: 'M' + x(r.mid) + ' ' + (mid - 8) + 'l7 8l-7 8l-7 -8Z', class: 'an-mid-aus' }, svg);
         var hit = svgEl('rect', { x: 0, y: top + 1, width: W, height: ROW - 2, rx: 4, class: 'an-hit' }, svg);
         function open() {
           if (hit.classList.contains('on')) return; hideTip(); hit.classList.add('on');
           var lv = r.lv ? LEVELS.filter(function (l) { return r.lv[l[0]] != null; }).map(function (l) { return '<br>' + KEY[l[0]] + ' ' + l[1] + ' ' + R.fmt(r.lv[l[0]]) + (l[0] === 'semi' ? ' (' + r.lv.nSemi + ' through)' : l[0] === 'fin' ? ' (' + r.lv.nFin + ' through)' : ''); }).join('') : '';
-          tip(b, '<strong>' + esc(r.lines ? r.label : s.title + ', ' + r.label) + '</strong>' + (r.lines ? r.lines.map(esc).join('<br>') : (r.dAus ? 'World: ' : '') + numbers(d, m, o.stat) + lv + '<br>' + d.n + ' complete ' + o.unit + (r.dAus ? '<br>Australia: ' + R.fmt(R.shown(r.dAus, m, o.stat)) + ' from ' + r.dAus.n : '') +
-            (r.more || []).map(function (t) { return '<br>' + esc(t); }).join('')), W / 2, top);
+          tip(b, '<strong>' + esc(s.title + ', ' + r.label) + '</strong>' + (r.dAus ? 'World: ' : '') + numbers(d, m, o.stat) + lv + '<br>' + d.n + ' complete ' + o.unit + (r.dAus ? '<br>Australia: ' + R.fmt(R.shown(r.dAus, m, o.stat)) + ' from ' + r.dAus.n : '') +
+            (r.more || []).map(function (t) { return '<br>' + esc(t); }).join(''), W / 2, top);
         }
         hit.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(); });
         hit.addEventListener('click', open);
@@ -212,55 +203,73 @@
     return true;
   }
 
-  // Several numbers for each person, one slim strip under another (Squad: Total, DD and ToF). Every strip is lined up on the semi-final level
-  // (or the final's, at an event with no semi-final), so one line runs down the whole graph and anything left of it is short.
-  // sections: [{ title, lv: { measure id: { semi, fin } } or null, rows: [{ label, rows, tiny, by: { measure id: { d: R.describe, bar, value } or null }, done: text }] }]
-  // ms: the measures. o: { marks: [level ids shown], bar: the word before the first number }. -> true when something was drawn
-  function together(host, sections, ms, o) {
-    var drew = false;
+  // One row for each person (Squad): a slim strip of their routines, and more strips under it when they are open. Every strip is lined up on the
+  // semi-final level (or the final's, at an event with no semi-final), so one line runs down the page and anything left of it is short.
+  // sections: [{ title, lv: { measure id: { semi, fin } } or null, guides: [{ k: 'A', v }] set scores on the first measure,
+  //   rows: [{ id, label, rows, tiny, by: { measure id: { d: R.describe, bar, value } or null }, parts: [[label, { semi, fin }]] gaps written under
+  //   the strip, none: what to say with nothing to draw, more: the HTML under an open row, or null when closed }] }]
+  // ms: the measures on every row. extra: the ones added when a row is open. o: { marks: [level ids shown], bar: the word before the first number }
+  // Each row is a button with data-open = its id. The page does the opening.
+  function people(host, sections, ms, extra, o) {
+    var every = ms.concat(extra);
     sections.forEach(function (s) {
-      if (!s.rows.length) return; drew = true;
-      var b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 36, END = 46, STRIP = 39, NAME = 19, EACH = NAME + ms.length * STRIP + 11;
-      var way = !s.lv ? null : s.lv[ms[0].id].semi != null ? 'semi' : s.lv[ms[0].id].fin != null ? 'fin' : null, KEYS = ['semi', 'fin'].filter(function (k) { return s.lv && o.marks.indexOf(k) > -1 && s.lv[ms[0].id][k] != null; });
-      var gapTo = KEYS.indexOf(way) > -1 ? way : KEYS[0], TOP = 20 + KEYS.length * 15 + 16, H = TOP + s.rows.length * EACH - 8;
+      var b = box(host, s.title), W = Math.max(280, host.clientWidth), L = 36, END = 46, STRIP = 39, NAME = 19, guides = s.guides || [], first = ms[0], worded = false;
+      var way = !s.lv ? null : s.lv[first.id].semi != null ? 'semi' : s.lv[first.id].fin != null ? 'fin' : null, KEYS = ['semi', 'fin'].filter(function (k) { return s.lv && o.marks.indexOf(k) > -1 && s.lv[first.id][k] != null; });
+      var lined = KEYS.indexOf(way) > -1, gapTo = lined ? way : KEYS[0];
       function at(m, k) { return s.lv && k ? s.lv[m.id][k] : null; }
-      var spans = ms.map(function (m) {
+      var spans = every.map(function (m) {
         var v = []; s.rows.forEach(function (r) { var q = r.by[m.id]; if (q) v.push(q.d.min, q.d.max); }); KEYS.forEach(function (k) { if (at(m, k) != null) v.push(at(m, k)); });
+        if (m === first) guides.forEach(function (g) { v.push(g.v); });
         var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v); return v.length ? { lo: lo, hi: hi, at: at(m, way) != null ? at(m, way) : (lo + hi) / 2 } : { lo: 0, hi: 0, at: 0 };
       }), set = R.lineUp(spans, W - L - END - 12), X0 = L + 6 + set.x;
-      var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': s.title + ', ' + ms.map(function (m) { return m.label; }).join(', ') + ' for each athlete' }, b);
-      svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, svg, s.title);
-      function flag(k, x, y) { svgEl('rect', { x: x, y: y, width: 12, height: 12, rx: 2.5, class: 'an-flag ' + k }, svg); svgEl('text', { x: x + 6, y: y + 9.5, class: 'an-flag-text ' + k, 'text-anchor': 'middle' }, svg, k === 'semi' ? 'S' : 'F'); }
-      // The levels themselves, once at the top: they are the same for everyone below.
-      KEYS.forEach(function (k, i) { flag(k, 0, 20 + i * 15); svgEl('text', { x: 17, y: 30 + i * 15, class: 'an-tick' }, svg, ms.map(function (m) { return m.label + ' ' + R.fmt(at(m, k)); }).join(' \u00b7 ')); });
-      if (gapTo) svgEl('text', { x: W, y: TOP - 4, class: 'an-tick', 'text-anchor': 'end' }, svg, gapTo === 'semi' ? 'To semi' : 'To final');
-      s.rows.forEach(function (r, i) { ms.forEach(function (m, j) { var y = TOP + i * EACH + NAME + j * STRIP + 26; svgEl('line', { x1: L, x2: W - END, y1: y, y2: y, class: 'an-grid' }, svg); }); });
-      if (KEYS.indexOf(way) > -1) { svgEl('line', { x1: X0, x2: X0, y1: TOP - 14, y2: H - 4, class: 'an-lv ' + way }, svg); flag(way, X0 - 12, TOP - 14); }
-      s.rows.forEach(function (r, i) {
-        var top = TOP + i * EACH;
-        svgEl('text', { x: 0, y: top + 13, class: 'an-row-label an-name clear' }, svg, r.label);
-        ms.forEach(function (m, j) {
-          var q = r.by[m.id], y0 = top + NAME + j * STRIP, mid = y0 + 26, x = function (v) { return X0 + (v - spans[j].at) * set.k[j]; };
-          svgEl('text', { x: 0, y: mid + 4, class: 'an-tick' }, svg, m.label);
-          if (!q) { svgEl('text', { x: W, y: mid + 4, class: 'an-tick', 'text-anchor': 'end' }, svg, '-'); return; }
-          KEYS.forEach(function (k) { if (k !== way && at(m, k) != null) svgEl('line', { x1: x(at(m, k)), x2: x(at(m, k)), y1: mid - 11, y2: mid + 11, class: 'an-lv ' + k }, svg); });
-          spots(svg, r, m.id, x, mid, r.tiny, function () { return 1; });
-          var words = (i || j || !o.bar ? '' : o.bar + ' ') + q.value, half = words.length * 3.3, g = gapTo && at(m, gapTo) != null ? q.bar - at(m, gapTo) : null;
-          svgEl('line', { x1: x(q.bar), x2: x(q.bar), y1: mid - 11, y2: mid + 11, class: 'an-mid' }, svg);
-          svgEl('text', { x: Math.max(half, Math.min(W - half, x(q.bar))), y: mid - 14, class: 'an-row-value clear', 'text-anchor': 'middle' }, svg, words);
-          if (g != null) svgEl('text', { x: W, y: mid + 4, class: 'an-gap' + (Math.round(g * 100) >= 0 ? ' up' : ''), 'text-anchor': 'end' }, svg, R.fmtGap(g));
-          var hit = svgEl('rect', { x: 0, y: y0 + 1, width: W, height: STRIP - 1, rx: 4, class: 'an-hit' }, svg);
-          function open() {
-            if (hit.classList.contains('on')) return; hideTip(); hit.classList.add('on');
-            tip(b, '<strong>' + esc(r.label + ', ' + m.label) + '</strong>Usual ' + R.fmt(q.bar) + '<br>Lowest ' + R.fmt(q.d.min) + ', highest ' + R.fmt(q.d.max) + KEYS.map(function (k) { return '<br>' + KEY[k] + ' ' + (k === 'semi' ? 'Semi-final ' : 'Final ') + R.fmt(at(m, k)); }).join('') + '<br>' + esc(r.done), W / 2, y0);
-          }
-          hit.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') open(); });
-          hit.addEventListener('click', open);
-        });
+      function x(j) { return function (v) { return X0 + (v - spans[j].at) * set.k[j]; }; }
+      function draw(H, parent) { return svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' }, parent); }
+      function flag(svg, k, px, y) { svgEl('rect', { x: px, y: y, width: 12, height: 12, rx: 2.5, class: 'an-flag ' + k }, svg); svgEl('text', { x: px + 6, y: y + 9.5, class: 'an-flag-text ' + k, 'text-anchor': 'middle' }, svg, k === 'semi' ? 'S' : 'F'); }
+
+      // The top: the levels themselves, once, as they are the same for everyone below.
+      var one = ms.length === 1, HEAD = 20 + (one ? Math.min(1, KEYS.length) : KEYS.length) * 15 + 16 + (guides.length ? 14 : 0), head = draw(HEAD, b);
+      svgEl('text', { x: 0, y: 12, class: 'an-ptitle' }, head, s.title);
+      KEYS.forEach(function (k, i) {
+        var kx = one ? i * 62 : 0, ky = one ? 20 : 20 + i * 15; flag(head, k, kx, ky);
+        svgEl('text', { x: kx + 17, y: ky + 10, class: 'an-tick' }, head, one ? R.fmt(at(first, k)) : ms.map(function (m) { return m.label + ' ' + R.fmt(at(m, k)); }).join(' \u00b7 '));
       });
-      b.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hideTip(); });
+      if (gapTo) svgEl('text', { x: W, y: HEAD - 4, class: 'an-tick', 'text-anchor': 'end' }, head, gapTo === 'semi' ? 'To semi' : 'To final');
+      guideLabels(guides, x(0), 7).forEach(function (g) { svgEl('text', { x: g.at, y: HEAD - 3, class: 'an-guide-text', 'text-anchor': 'middle' }, head, g.k); });
+      if (lined) { var fy = HEAD - 14 - (guides.length ? 14 : 0); svgEl('line', { x1: X0, x2: X0, y1: fy, y2: HEAD, class: 'an-lv ' + way }, head); flag(head, way, X0 - 12, fy); }
+
+      s.rows.forEach(function (r) {
+        var open = r.more != null, list = r.none ? [] : open ? every : ms, parts = open || r.none ? [] : r.parts || [], row = document.createElement('div');
+        row.className = 'an-person' + (open ? ' open' : ''); b.appendChild(row);
+        var H = NAME + (r.none ? 20 : list.length * STRIP) + (parts.length ? 15 : 0) + 9, svg = draw(H, row), said = [];
+        if (!r.none) list.forEach(function (m, j) { var y = NAME + j * STRIP + 26; svgEl('line', { x1: L, x2: W - END, y1: y, y2: y, class: 'an-grid' }, svg); });
+        guides.forEach(function (g) { svgEl('line', { x1: x(0)(g.v), x2: x(0)(g.v), y1: 0, y2: list.length > 1 ? NAME + STRIP : H, class: 'an-guide' }, svg); });
+        if (lined) svgEl('line', { x1: X0, x2: X0, y1: 0, y2: H, class: 'an-lv ' + way }, svg);
+        svgEl('text', { x: 0, y: 13, class: 'an-row-label an-name clear' }, svg, r.label);
+        svgEl('path', { d: open ? 'M' + (W - 10) + ' 7l4 4l4 -4' : 'M' + (W - 7) + ' 5l4 4l-4 4', class: 'an-chev' }, svg);
+        if (r.none) svgEl('text', { x: 0, y: NAME + 11, class: 'an-tick clear' }, svg, r.none);
+        list.forEach(function (m, j) {
+          var q = r.by[m.id], mid = NAME + j * STRIP + 26, px = x(every.indexOf(m));
+          if (list.length > 1) svgEl('text', { x: 0, y: mid + 4, class: 'an-tick' }, svg, m.label);      // one number: the buttons already say which
+          if (!q) { svgEl('text', { x: W, y: mid + 4, class: 'an-tick', 'text-anchor': 'end' }, svg, '-'); return; }
+          KEYS.forEach(function (k) { if (k !== way && at(m, k) != null) svgEl('line', { x1: px(at(m, k)), x2: px(at(m, k)), y1: mid - 11, y2: mid + 11, class: 'an-lv ' + k }, svg); });
+          spots(svg, r, m.id, px, mid, r.tiny, function () { return 1; });
+          var words = (worded || !o.bar ? '' : o.bar + ' ') + q.value, half = words.length * 3.3, g = gapTo && at(m, gapTo) != null ? q.bar - at(m, gapTo) : null; worded = true;
+          svgEl('line', { x1: px(q.bar), x2: px(q.bar), y1: mid - 11, y2: mid + 11, class: 'an-mid' }, svg);
+          svgEl('text', { x: Math.max(half, Math.min(W - half, px(q.bar))), y: mid - 14, class: 'an-row-value clear', 'text-anchor': 'middle' }, svg, words);
+          if (g != null) svgEl('text', { x: W, y: mid + 4, class: 'an-gap' + (Math.round(g * 100) >= 0 ? ' up' : ''), 'text-anchor': 'end' }, svg, R.fmtGap(g));
+          said.push(m.label + ' usually ' + R.fmt(q.bar) + (g == null ? '' : ', ' + R.fmtGap(g) + (gapTo === 'semi' ? ' to the semi-final' : ' to the final')));
+        });
+        // The gaps on each part, in columns so they can be read down the page.
+        if (gapTo) parts.forEach(function (p, i) {
+          var g = p[1][gapTo], t = svgEl('text', { x: (W / Math.max(3, parts.length) * i).toFixed(1), y: NAME + list.length * STRIP + 11, class: 'an-part clear' }, svg); if (g == null) { t.remove(); return; }
+          svgEl('tspan', { class: 'an-part-k' }, t, p[0] + ' '); svgEl('tspan', { class: Math.round(g * 100) >= 0 ? 'up' : '' }, t, R.fmtGap(g)); said.push(p[0] + ' ' + R.fmtGap(g));
+        });
+        // The whole row is the button, so a thumb can't miss it. What the drawing shows is said in its label.
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'an-person-btn'; btn.setAttribute('data-open', r.id); btn.setAttribute('aria-expanded', open);
+        btn.setAttribute('aria-label', r.label + ': ' + (r.none || said.join(', '))); row.appendChild(btn);
+        if (open) { var more = document.createElement('div'); more.className = 'an-person-more'; more.innerHTML = r.more; b.appendChild(more); }
+      });
     });
-    return drew;
   }
 
   // pts: [{ label, tick, year, begin, strong, home, v: R.trend }] in date order, evenly spaced: a season's events are weeks apart
@@ -357,5 +366,5 @@
     setTimeout(function () { i.className = was; if (s) s.textContent = label; }, 1800);
   }
 
-  window.AnalysisShared = { LEVELS: LEVELS, KEY: KEY, store: store, option: option, select: select, chips: chips, strips: strips, together: together, lineChart: lineChart, hideTip: hideTip, copy: copy, copyText: copyText, copied: copied };
+  window.AnalysisShared = { LEVELS: LEVELS, KEY: KEY, store: store, option: option, select: select, chips: chips, strips: strips, people: people, lineChart: lineChart, hideTip: hideTip, copy: copy, copyText: copyText, copied: copied };
 })();
