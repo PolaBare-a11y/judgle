@@ -53,7 +53,7 @@ const nameOf = a => String((a.given || '') + ' ' + (a.surname || '') || a.name).
 const DISCS = [['TRP', 'Trampoline'], ['DMT', 'Double mini'], ['TUM', 'Tumbling']];
 // A double mini or tumbling round as one row: both passes added. half: twice the middle of single passes is another way to guess a round.
 function roundOf(r) {
-  const two = r.routines.filter(x => x.n <= 2 && x.kind !== 6), sum = k => two.reduce((s, x) => s + x[k], 0); if (!two.length || r.routines.some(x => x.n <= 2 && x.kind === 6)) return null;
+  const two = r.routines.filter(x => x.n <= 2 && x.kind !== 6), sum = k => two.reduce((s, x) => s + x[k], 0); if (!two.length || (r.phase === 'F' && two.length < 2)) return null;      // Final 1 and Final 2 are one pass each
   const total = sum('mark') / 1000, dd = sum('dd') / 10; return { ok: two.length === 2 && two.every(x => x.complete), passes: two.filter(x => x.complete).map(x => x.mark / 1000), v: { total, dd, e: total - dd } };
 }
 function rowsOf(events, disc) {
