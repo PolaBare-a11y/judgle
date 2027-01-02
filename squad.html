@@ -80,8 +80,8 @@
 
       <section class="ig-card an-chart-card" id="spreadCard">
         <div class="an-head">
-          <h2>Spread</h2>
-          <button type="button" class="jg-info" data-info="spreadNote" aria-label="How to read the spread graph"></button>
+          <h2>Athletes</h2>
+          <button type="button" class="jg-info" data-info="spreadNote" aria-label="How to read the graph"></button>
         </div>
         <p class="ig-muted jg-info-text hidden" id="spreadNote"></p>
         <div class="ig-seg an-measures se-measures" role="group" aria-label="Number on the graph" id="measureSeg"></div>
@@ -91,16 +91,17 @@
         <p class="ig-muted an-key" id="spreadKey"></p>
       </section>
 
-      <section class="ig-card" id="tableCard">
-        <div class="an-head">
-          <h2>Athletes</h2>
+      <details class="ig-card" id="tableCard">
+        <summary>All the numbers</summary>
+        <div class="sq-sub">
+          <span class="ig-muted">The same athletes as a table</span>
           <button type="button" class="jg-info" data-info="tableNote" aria-label="About this table"></button>
         </div>
         <p class="ig-muted jg-info-text hidden" id="tableNote"></p>
         <div id="warnings"></div>
         <div id="athletes" aria-live="polite"></div>
         <p class="ig-muted an-key hidden" id="tableKey"></p>
-      </section>
+      </details>
 
       <!-- Editors only -->
       <details class="ig-card hidden" id="listCard">

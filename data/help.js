@@ -655,17 +655,19 @@ window.JUDGLE_HELP = {
       'Sign in with the selectors\' password. Editors tap I\'m an editor and use the editor password.',
       'Tap Trampoline, Double mini or Tumbling at the top.',
       'Where the squad is: how many athletes are at the semi-final score and the final score, going by their usual score (the middle one of their complete routines).',
-      'Spread: Total, DD and ToF for each athlete (Total and DD for double mini and tumbling). Each green dot is a routine, or a round of both passes, and the upright line, with its number on top, is their usual score.',
-      'The S line runs down the whole graph: anything left of it is short of the semi-final. F marks the final. The number on the right is the gap from their usual score.',
+      'Athletes: one row each. Each green dot is a routine, or a round of both passes. The upright line, with its number on top, is their usual score, and the number on the right is the gap to the semi-final.',
+      'The S line runs down the whole page: anything left of it is short of the semi-final. F marks the final.',
+      'The small numbers under each row are the gap on each part (DD, ToF, E and HD). Green is at or above the semi-finalists.',
+      'Tap an athlete for their DD and ToF graphs, where they would have placed, GA\'s scores and every event. Tap again to close.',
       'To compare everyone on one number, tap that number above the graph.',
-      'Athletes: the same in numbers. Tap a name to see where the gap is and every event.',
       'Compare with: change the World Cup or World Championships they are measured against.'
     ],
     controls: [
       { heading: 'Buttons', items: [
         ['Last 12 months / This Olympic cycle', 'How far back the routines go'], ['All events / World Cups and Worlds', 'Count Australian events too, or only World Cups and World Championships'],
-        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'These for each athlete, one under another. Double mini and tumbling have Total · DD'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
-        ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph (one number at a time only)'], ['Tap a name', 'Open or close that athlete\'s details. The link to their Athlete Dashboard is at the top']
+        ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'All three for everyone, one under another. Double mini and tumbling have Total · DD'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
+        ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph (one number at a time only)'], ['Tap an athlete', 'Open or close their details. The link to their Athlete Dashboard is at the top'],
+        ['All the numbers', 'The same athletes as a table, with their best, the gap to the final and how many routines were complete']
       ] },
       { heading: 'Editors only', items: [
         ['Squad list', 'Type or paste one athlete on each line, under the Trampoline, Double mini or Tumbling heading, then Men or Women. Someone in two disciplines goes under both. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
@@ -679,6 +681,7 @@ window.JUDGLE_HELP = {
       ] }
     ],
     tips: [
+      'Squad shows facts, not advice. A gap says where points are missing, not what to work on.',
       'Athletes stay in the squad list\'s order. Nobody is ranked, and no scores are combined: choosing is up to the selectors.',
       'An athlete\'s Australian results show once the event is on the Events page.',
       'Selectors can look but not change anything. The squad is never kept on a phone or put in a link.'
@@ -694,7 +697,7 @@ window.JUDGLE_HELP = {
       ['To final: double mini and tumbling', 'The semi-final is one pass, so a two-pass total can\'t be set against it. Instead the final\'s level is what three in four finalists scored over both passes in qualification. At a World Cup with no semi-final, it is the lowest two-pass total that got through to the final.'],
       ['E: double mini and tumbling', 'E for both passes after any landing penalty (CJP), so DD and E make up the whole total.'],
       ['To semi and To final: DD, ToF, E, HD', 'There is no cut-off on these by themselves. The level is what three in four of those who got through reached. The athlete\'s number is the middle one for that part by itself, so the parts don\'t quite add up to their total.'],
-      ['Three graphs, one line', 'Total, DD and ToF each have their own scale, lined up on the semi-final so you can see which part is short. A centimetre is not the same number of points on each, so use the numbers on the right for the size of a gap. The final can be the lower one on ToF or DD, because it goes by what three in four finalists reached. If the event had no semi-final, they line up on the final.'],
+      ['One line down the page', 'Every graph has its own scale, lined up on the semi-final. So a centimetre is not the same number of points on Total, DD and ToF: use the numbers on the right for the size of a gap. The final can be the lower one on ToF or DD, because it goes by what three in four finalists reached. If the event had no semi-final, everything lines up on the final.'],
       ['Would have been 44th', 'Where their usual score would have placed in the first round of qualification at that event, against each athlete\'s better routine.'],
       ['Small number under Usual', 'This year\'s usual score less the year before\'s. It only shows when both years have three or more complete routines.'],
       ['Done', 'Complete routines out of routines started.'],
