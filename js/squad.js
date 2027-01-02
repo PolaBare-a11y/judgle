@@ -259,8 +259,9 @@
       var ev = STORE.byId[e.ev];
       return '<li><span>' + esc(ev ? R.shortName(ev) : e.title) + '</span><b>' + R.fmt(e.best) + '</b><small>' + esc([dateText(e.begin, { year: undefined }) + ' ' + e.begin.slice(0, 4), e.got && e.got !== 'Qualification' ? e.got : '', e.place ? L.ordinal(e.place) : '', D.id !== 'TRP' && e.started === 1 ? (e.done ? 'both passes complete' : 'a pass not complete') : e.done + ' of ' + e.started + ' complete'].filter(Boolean).join(' \u00b7 ')) + '</small></li>';
     }).join('') + '</ul>' : '<p class="ig-muted">No senior results in this period.</p>');
-    return '<div class="sq-card">' + (x.twins ? '<p class="ig-muted">Another athlete has the same name, with a different year of birth. Check these are the right results.</p>' : '') + html +
-      '<p><a href="athlete.html?athlete=' + encodeURIComponent(x.p.key) + '&amp;disc=' + S.disc + '">Open in the Athlete Dashboard</a></p></div>';
+    // The dashboard link comes first: a long list of events would push it off the screen.
+    return '<div class="sq-card"><p class="sq-dash"><a href="athlete.html?athlete=' + encodeURIComponent(x.p.key) + '&amp;disc=' + S.disc + '">Open in the Athlete Dashboard <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></p>' +
+      (x.twins ? '<p class="ig-muted">Another athlete has the same name, with a different year of birth. Check these are the right results.</p>' : '') + html + '</div>';
   }
   // The best GA senior team and squad score hit in the last 12 months, and what is missing for the next one up (js/selection-rules.js).
   function gaText(p) {

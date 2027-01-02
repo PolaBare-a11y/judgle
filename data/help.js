@@ -665,7 +665,7 @@ window.JUDGLE_HELP = {
       { heading: 'Buttons', items: [
         ['Last 12 months / This Olympic cycle', 'How far back the routines go'], ['All events / World Cups and Worlds', 'Count Australian events too, or only World Cups and World Championships'],
         ['Compare with', 'The event whose semi-final and final scores are used'], ['Total · DD · ToF', 'These for each athlete, one under another. Double mini and tumbling have Total · DD'], ['Total, Objective, DD, ToF, E, HD', 'One number for everyone, one row each. Objective is DD + ToF + HD'],
-        ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph (one number at a time only)'], ['Tap a name', 'Open or close that athlete\'s details']
+        ['GA team scores', 'Mark GA\'s A, B and C senior team scores on the graph (one number at a time only)'], ['Tap a name', 'Open or close that athlete\'s details. The link to their Athlete Dashboard is at the top']
       ] },
       { heading: 'Editors only', items: [
         ['Squad list', 'Type or paste one athlete on each line, under the Trampoline, Double mini or Tumbling heading, then Men or Women. Someone in two disciplines goes under both. Tables copied from GA\'s squad page work too. A tick means results were found. Then Save squad'],
